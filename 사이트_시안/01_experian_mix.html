@@ -899,7 +899,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 
   /* ------------------------------------------------------------------ copy */
   var T = KO ? {
-    close:'닫기', back:'이전', next:'다음', done:'점수 보기', pick:'하나를 고르세요',
+    close:'닫기', exit:'나가기', back:'이전', next:'다음', done:'점수 보기', pick:'하나를 고르세요',
     s1Title:'질문 8개', step:function(i){return '질문 '+i+' / 8';},
     q:[
       {type:'agesex',t:'나이와 성별은?',hint:'만 나이 기준이에요. 숫자를 직접 쓰거나 목록에서 고르세요.',ph:'예: 47',pick:'목록에서 고르기',sex:['남성','여성']},
@@ -976,12 +976,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
     rcNote:'토큰과 계정의 연결고리는 운영자가 감사 기록 하에만 열 수 있어요. 소득·건강·주소는 어떤 경우에도 서버에 남지 않아요.',
     delTitle:'전부 삭제할까요?', delBody:'답변, 연결한 정보, 점수, 할 일, 저장한 글, 공감·댓글을 이 브라우저에서 지웁니다. 서버의 점수도 삭제 요청을 보내요.', delYes:'네, 전부 삭제', delNo:'취소', delDone:'전부 지웠어요.',
     vTitle:'내 정보 잠그기', vLead:'1단계 답변과 2단계 정보를 이 기기에 암호화해 저장해요. 비밀구절은 서버에 없고 우리도 모르기 때문에, 잊으면 복구할 수 없어요.', vMigrate:'이전에 저장한 정보가 아직 암호화되지 않았어요. 비밀구절을 만들면 지금 바로 잠급니다.',
-    vPass:'비밀구절 (6자 이상)', vPass2:'한 번 더', vCreate:'잠그고 저장', vShort:'6자 이상으로 만들어 주세요', vMismatch:'두 비밀구절이 달라요', vSkip:'암호화 없이 저장 (권장하지 않음)',
+    vPass:'비밀구절 (6자 이상)', vPass2:'한 번 더', vCreate:'잠그고 저장', vShort:'6자 이상으로 만들어 주세요', vMismatch:'두 비밀구절이 달라요', vSkip:'암호화 없이 저장 (권장하지 않음)', vHint:'한글, 영문, 숫자, 기호 다 돼요. 띄어쓰기도 괜찮아요. 확인 칸은 눈 모양을 눌러 보이게 할 수 있어요.', vShow:'비밀구절 보기', vHide:'비밀구절 숨기기',
     vUnlockTitle:'내 정보 열기', vUnlockLead:'이 기기에 암호화되어 있는 내 정보를 열려면 비밀구절을 입력하세요.', vUnlock:'열기', vWrong:'비밀구절이 맞지 않아요', vForgot:'잊었어요 · 전부 지우고 새로 시작', vForgotConfirm:'비밀구절 없이는 복구할 수 없어요. 이 기기의 정보를 모두 지우고 새로 시작할까요?',
     vLockNow:'지금 잠그기', vLocked:'잠갔어요. 다음엔 비밀구절로 여세요.', vUnlocked:'열었어요', vChange:'비밀구절 변경', vChanged:'비밀구절을 바꿨어요', vNavLock:'🔒 내 정보 열기', vNavUnlock:'🔓 잠그기',
     vRow:'암호화 저장', vOn:'켜짐 · AES-256, 비밀구절로 잠금', vOff:'꺼짐 · 암호화 없이 저장됨', vNoCrypto:'이 브라우저는 암호화를 지원하지 않아요', vSaved:'암호화해서 저장했어요'
   } : {
-    close:'Close', back:'Back', next:'Next', done:'See my score', pick:'Pick one',
+    close:'Close', exit:'Exit', back:'Back', next:'Next', done:'See my score', pick:'Pick one',
     s1Title:'8 questions', step:function(i){return 'Question '+i+' of 8';},
     q:[
       {type:'agesex',t:'Your age and sex?',hint:'Type a number or pick from the list.',ph:'e.g. 47',pick:'Pick from list',sex:['Male','Female']},
@@ -1057,7 +1057,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
     rcNote:'Only operators under audit can open the link between token and account. Income, health and address never reach the server.',
     delTitle:'Delete everything?', delBody:'Removes answers, connected data, scores, list, saved posts and reactions from this browser, and asks the server to delete your score.', delYes:'Yes, delete all', delNo:'Cancel', delDone:'Deleted.',
     vTitle:'Lock my data', vLead:'Your stage-1 answers and stage-2 data are encrypted on this device. The passphrase never reaches the server and we cannot recover it.', vMigrate:'Data saved earlier is not encrypted yet. Create a passphrase to lock it now.',
-    vPass:'Passphrase (6+ characters)', vPass2:'Repeat it', vCreate:'Lock and save', vShort:'Use at least 6 characters', vMismatch:'The two passphrases differ', vSkip:'Save without encryption (not recommended)',
+    vPass:'Passphrase (6+ characters)', vPass2:'Repeat it', vCreate:'Lock and save', vShort:'Use at least 6 characters', vMismatch:'The two passphrases differ', vSkip:'Save without encryption (not recommended)', vHint:'Any characters work: letters, numbers, symbols, even spaces. Tap the eye to reveal the second box.', vShow:'Show passphrase', vHide:'Hide passphrase',
     vUnlockTitle:'Unlock my data', vUnlockLead:'Enter your passphrase to open the data encrypted on this device.', vUnlock:'Unlock', vWrong:'Wrong passphrase', vForgot:'Forgot it · wipe and start over', vForgotConfirm:'Without the passphrase nothing can be recovered. Wipe this device’s data and start over?',
     vLockNow:'Lock now', vLocked:'Locked. Use your passphrase next time.', vUnlocked:'Unlocked', vChange:'Change passphrase', vChanged:'Passphrase changed', vNavLock:'🔒 Unlock my data', vNavUnlock:'🔓 Lock',
     vRow:'Encrypted storage', vOn:'On · AES-256, passphrase-locked', vOff:'Off · saved unencrypted', vNoCrypto:'This browser cannot encrypt', vSaved:'Encrypted and saved'
@@ -1079,7 +1079,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   var enc=new TextEncoder(),dec=new TextDecoder();
   function b64(u8){var s='';for(var i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s);}
   function unb64(str){var b=atob(str),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
-  function deriveKey(pass,salt){return crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']).then(function(km){return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);});}
+  function deriveKey(pass,salt){return crypto.subtle.importKey('raw',enc.encode(pass.normalize?pass.normalize('NFC'):pass),'PBKDF2',false,['deriveKey']).then(function(km){return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);});}
   function vaultWrite(){ /* encrypt {s1,s2} with the in-memory key */
     if(!state.key)return Promise.reject(new Error('locked'));
     var iv=crypto.getRandomValues(new Uint8Array(12));var data=enc.encode(JSON.stringify({s1:state.s1,s2:state.s2,t:Date.now()}));
@@ -1102,7 +1102,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   /* ------------------------------------------------------------------ styles */
   var css='.ob-ov{position:fixed;inset:0;background:rgba(17,14,34,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}'+
   '.ob-m{width:min(600px,100%);max-height:92vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#120E26);border:1px solid var(--line,#E6E1F7);border-radius:24px;padding:26px 26px 22px;box-shadow:0 30px 80px rgba(0,0,0,.35);position:relative}'+
-  '.ob-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line,#E6E1F7);background:var(--surface-2,#F3F0FE);color:var(--ink,#120E26);font-size:18px;cursor:pointer;line-height:1;z-index:1}'+
+  '.ob-x{position:absolute;top:14px;right:14px;height:36px;padding:0 12px 0 14px;border-radius:999px;border:1px solid var(--line,#E6E1F7);background:var(--surface-2,#F3F0FE);color:var(--ink,#120E26);font:inherit;font-size:13px;font-weight:700;cursor:pointer;line-height:1;z-index:1;display:inline-flex;align-items:center;gap:6px}.ob-x:hover{border-color:var(--navy,#8A76F7)}.ob-x b{font-size:18px;font-weight:400}.ob-m>.ob-body>.ob-eb:first-child{padding-right:96px;min-height:26px}.ob-pw{position:relative;display:flex;min-width:0}.ob-pw .ob-num{padding-right:48px}.ob-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--muted,#4A4463);cursor:pointer;display:grid;place-items:center}.ob-eye:hover{background:var(--surface-2,#F3F0FE)}.ob-eye[aria-pressed=true]{color:var(--navy,#8A76F7)}.ob-eye svg{width:20px;height:20px}.ob-pwh{margin-top:8px}'+
   '.ob-eb{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--navy,#8A76F7)}'+
   '.ob-prog{display:flex;gap:5px;margin:12px 0 18px}.ob-prog i{flex:1;height:5px;border-radius:99px;background:var(--line,#E6E1F7)}.ob-prog i.on{background:var(--navy,#8A76F7)}'+
   '.ob-q{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:0 0 4px;line-height:1.2}.ob-h{color:var(--muted,#4A4463);font-size:13px;margin:0 0 14px;line-height:1.5}'+
@@ -1146,15 +1146,26 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   function open(build,mcls){
     close();lastFocus=document.activeElement;
     var ov=el('div','ob-ov'),m=el('div','ob-m'+(mcls?' '+mcls:''));m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
-    var x=el('button','ob-x','×');x.type='button';x.setAttribute('aria-label',T.close);x.onclick=close;
+    var x=el('button','ob-x','<span>'+T.exit+'</span><b>×</b>');x.type='button';x.setAttribute('aria-label',T.exit);x.onclick=function(){close();};
     m.appendChild(x);ov.appendChild(m);document.body.appendChild(ov);document.body.style.overflow='hidden';
-    ov.addEventListener('click',function(e){if(e.target===ov)close();});
+    /* no backdrop-click dismiss: a stray tap outside must not throw the answers away */
     document.addEventListener('keydown',esc);
     build(m);
+    if(!(history.state&&history.state.ror))try{history.pushState({ror:1},'');}catch(e){}
     var f=m.querySelector('input.ob-num,input,select,button.ob-opt,button.ob-b');if(f&&!m.classList.contains('ob-st'))try{f.focus();}catch(e){}
   }
   function esc(e){if(e.key==='Escape')close();}
-  function close(){var ov=document.querySelector('.ob-ov');if(ov){if(ov._cleanup)ov._cleanup();ov.remove();}document.body.style.overflow='';document.removeEventListener('keydown',esc);if(lastFocus&&lastFocus.focus)try{lastFocus.focus();}catch(e){}}
+  function close(fromPop){var ov=document.querySelector('.ob-ov');if(ov){if(ov._cleanup)ov._cleanup();ov.remove();}document.body.style.overflow='';document.removeEventListener('keydown',esc);if(lastFocus&&lastFocus.focus)try{lastFocus.focus();}catch(e){}
+    if(ov&&fromPop!==true&&history.state&&history.state.ror){ignorePop=true;try{history.back();}catch(e){ignorePop=false;}}}
+  /* Phone/browser back while a modal is open: step back inside it when it can, otherwise close it. Never leaves the page. */
+  var ignorePop=false;
+  window.addEventListener('popstate',function(){
+    var ov=document.querySelector('.ob-ov'),m=ov&&ov.firstChild;
+    if(ignorePop){ignorePop=false;if(ov&&!(history.state&&history.state.ror))try{history.pushState({ror:1},'');}catch(e){}return;}
+    if(!ov)return;
+    if(m&&m._onBack&&m._onBack()){try{history.pushState({ror:1},'');}catch(e){}return;}
+    close(true);
+  });
   var toastT;function toast(msg){var t=document.querySelector('.ob-toast');if(!t){t=el('div','ob-toast');document.body.appendChild(t);}t.textContent=msg;requestAnimationFrame(function(){t.classList.add('on');});clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on');},2400);}
   function num(v){v=parseFloat(String(v).replace(/,/g,''));return isFinite(v)?v:null;}
   function mkNum(ph,val,onin){var n=document.createElement('input');n.type='number';n.inputMode='decimal';n.className='ob-num';n.placeholder=ph||'';if(val!=null&&val!=='')n.value=val;n.addEventListener('input',function(){onin(n.value,n);});return n;}
@@ -1172,11 +1183,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   }
 
   /* ------------------------------------------------------------------ vault modals */
-  function passField(ph){var i=document.createElement('input');i.type='password';i.className='ob-num';i.style.fontSize='16px';i.placeholder=ph;i.autocomplete='off';i.setAttribute('aria-label',ph);return i;}
+  var EYE_ON='<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>',EYE_OFF='<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24\"/><line x1=\"1\" y1=\"1\" x2=\"23\" y2=\"23\"/></svg>';
+  /* mode 'text': typed characters stay visible (first box). mode 'eye': hidden, with a show/hide toggle (confirm + unlock boxes). */
+  function passField(ph,mode){var i=document.createElement('input');i.type=mode==='text'?'text':'password';i.className='ob-num';i.style.fontSize='16px';i.placeholder=ph;i.autocomplete=mode==='text'?'off':'new-password';i.autocapitalize='off';i.spellcheck=false;i.setAttribute('aria-label',ph);i.box=i;
+    if(mode!=='eye')return i;
+    var w=el('div','ob-pw'),b=el('button','ob-eye',EYE_OFF);b.type='button';b.setAttribute('aria-label',T.vShow);b.setAttribute('aria-pressed','false');b.tabIndex=-1;
+    b.onclick=function(){var show=i.type==='password';i.type=show?'text':'password';b.innerHTML=show?EYE_ON:EYE_OFF;b.setAttribute('aria-label',show?T.vHide:T.vShow);b.setAttribute('aria-pressed',String(show));try{i.focus();}catch(e){}};
+    w.appendChild(i);w.appendChild(b);i.box=w;return i;}
   function openSetup(cb,migrating){
     open(function(m){
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🔒 '+T.vTitle));body.appendChild(el('p','ob-h',(migrating||state.needsMigration?T.vMigrate+' ':'')+T.vLead));
-      var p1=passField(T.vPass),p2=passField(T.vPass2);var row=el('div','ob-row');row.appendChild(p1);row.appendChild(p2);body.appendChild(row);
+      var p1=passField(T.vPass,'text'),p2=passField(T.vPass2,'eye');var row=el('div','ob-row');row.appendChild(p1.box);row.appendChild(p2.box);body.appendChild(row);body.appendChild(el('p','ob-h ob-pwh',T.vHint));
       var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
       var ft=el('div','ob-ft');var go=el('button','ob-b pri',T.vCreate);go.type='button';
       function submit(){var a=p1.value,b=p2.value;if(a.length<6){err.textContent=T.vShort;err.hidden=false;return;}if(a!==b){err.textContent=T.vMismatch;err.hidden=false;return;}go.disabled=true;
@@ -1190,7 +1207,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   function openUnlock(cb){
     open(function(m){
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🔒 '+T.vUnlockTitle));body.appendChild(el('p','ob-h',T.vUnlockLead));
-      var p1=passField(T.vPass);body.appendChild(p1);var err=el('div','ob-note warn',T.vWrong);err.hidden=true;body.appendChild(err);
+      var p1=passField(T.vPass,'eye');body.appendChild(p1.box);var err=el('div','ob-note warn',T.vWrong);err.hidden=true;body.appendChild(err);
       var ft=el('div','ob-ft');var go=el('button','ob-b pri',T.vUnlock);go.type='button';
       function submit(){if(!p1.value)return;go.disabled=true;vaultOpen(p1.value).then(function(){updateLockBadge();applyToPage(cur());toast(T.vUnlocked);close();cb&&cb();}).catch(function(){go.disabled=false;err.hidden=false;p1.select();});}
       go.onclick=submit;p1.addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
@@ -1201,7 +1218,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   function openChangePass(){
     open(function(m){
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🔒 '+T.vChange));
-      var p1=passField(T.vPass),p2=passField(T.vPass2);var row=el('div','ob-row');row.appendChild(p1);row.appendChild(p2);body.appendChild(row);
+      var p1=passField(T.vPass,'text'),p2=passField(T.vPass2,'eye');var row=el('div','ob-row');row.appendChild(p1.box);row.appendChild(p2.box);body.appendChild(row);body.appendChild(el('p','ob-h ob-pwh',T.vHint));
       var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
       var ft=el('div','ob-ft');ft.style.justifyContent='center';var go=el('button','ob-b pri',T.vChange);go.type='button';
       go.onclick=function(){var a=p1.value,b=p2.value;if(a.length<6){err.textContent=T.vShort;err.hidden=false;return;}if(a!==b){err.textContent=T.vMismatch;err.hidden=false;return;}var salt=crypto.getRandomValues(new Uint8Array(16));deriveKey(a,salt).then(function(k){state.key=k;state.vault.salt=b64(salt);return vaultWrite();}).then(function(){toast(T.vChanged);close();});};
@@ -1268,7 +1285,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
     }
     body.appendChild(wrap);
     var ft=el('div','ob-ft');
-    var bk=el('button','ob-b gh',T.back);bk.type='button';bk.disabled=i===0;bk.onclick=function(){if(state.i>0){state.i--;renderQ(m);}};
+    var bk=el('button','ob-b gh',T.back);bk.type='button';bk.disabled=i===0;bk.onclick=function(){if(state.i>0){state.i--;renderQ(m);}};m._onBack=function(){if(state.i>0){state.i--;renderQ(m);return true;}return false;};
     ft.appendChild(bk);ft.appendChild(nx);body.appendChild(ft);refresh();
     if(!body.parentNode)m.appendChild(body);
     function go(){if(!valid(state.i))return;if(state.i<7){state.i++;renderQ(m);}else{finish1(m);}}
@@ -1283,7 +1300,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   }
   function actFor(r){return T.acts[r.top[0]];}
   function renderRes1(m){
-    var r=state.r1,body=m.querySelector('.ob-body');body.innerHTML='';body.className='ob-body ob-res';
+    m._onBack=null;var r=state.r1,body=m.querySelector('.ob-body');body.innerHTML='';body.className='ob-body ob-res';
     body.appendChild(el('div','ob-eb',T.resTitle));
     body.appendChild(el('div','ob-big',String(r.total)));
     body.appendChild(kvBlock(r));
@@ -1314,7 +1331,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   }
   function s2has(k){if(!state.s2)return false;var keys={ins:['ins','pension']}[k]||[k];var gs=T.s2Groups.filter(function(x){return keys.indexOf(x.k)>-1;});return gs.some(function(g){return g.f.some(function(f){var v=state.s2[f[0]];return v!=null&&v!==''&&v!==false;});});}
   function renderConnect(m){
-    var body=m.querySelector('.ob-body')||el('div','ob-body');body.innerHTML='';body.className='ob-body';
+    m._onBack=null;var body=m.querySelector('.ob-body')||el('div','ob-body');body.innerHTML='';body.className='ob-body';
     body.appendChild(el('div','ob-eb',T.s2Title));body.appendChild(el('p','ob-h',T.s2Lead));
     var src=el('div','ob-src');
     T.s2Sources.forEach(function(s,i){var has=s2has(s[0]);src.appendChild(el('div','','<i>'+(i+1)+'</i><div><b>'+s[1]+'</b><small>'+s[2]+'</small></div><span class="st'+(has?' on':'')+'">'+(has?(KO?'입력됨':'entered'):(KO?'연결 전':'not yet'))+'</span>'));});
@@ -1347,7 +1364,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
     });
     var keep=el('label','ob-sw');var kc=document.createElement('input');kc.type='checkbox';kc.checked=true;keep.appendChild(kc);keep.appendChild(document.createTextNode(' '+T.s2Keep));body.appendChild(keep);
     var ft=el('div','ob-ft');
-    var bk=el('button','ob-b gh',T.back);bk.type='button';bk.onclick=function(){renderConnect(m);};
+    var bk=el('button','ob-b gh',T.back);bk.type='button';bk.onclick=function(){renderConnect(m);};m._onBack=function(){renderConnect(m);return true;};
     var go=el('button','ob-b pri',T.s2Compute);go.type='button';go.onclick=function(){var s2={};for(var k in s2draft)if(s2draft[k]!==''&&s2draft[k]!=null)s2[k]=s2draft[k];s2.healthIns=s2.healthIns===1||s2.healthIns===true;s2.carIns=s2.carIns===1||s2.carIns===true;state.s2=s2;if(kc.checked){persistSensitive(function(){computeStage2(m,go);});}else{if(state.key)vaultWrite();else{ls('ror-s2',null);}computeStage2(m,go);}};
     ft.appendChild(bk);ft.appendChild(go);body.appendChild(ft);
   }
@@ -1425,7 +1442,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
       body.appendChild(tb);body.appendChild(el('div','ob-note',T.whyRule+' · '+T.resEl+' '+T.curr(r.el)));
       var ft=el('div','ob-ft');ft.style.justifyContent='center';
       if(!r.stage){var b1=el('button','ob-b pri',T.whyBtn);b1.type='button';b1.onclick=openOnboard;ft.appendChild(b1);}
-      var b2=el('button','ob-b gh',T.close);b2.type='button';b2.onclick=close;ft.appendChild(b2);
+      var b2=el('button','ob-b gh',T.close);b2.type='button';b2.onclick=function(){close();};ft.appendChild(b2);
       body.appendChild(ft);m.appendChild(body);
     });
   }
@@ -1505,7 +1522,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.rcTitle));body.appendChild(el('h3','ob-q',T.delTitle));body.appendChild(el('p','ob-h',T.delBody));
       var ft=el('div','ob-ft');ft.style.justifyContent='center';
       var y=el('button','ob-b bad',T.delYes);y.type='button';y.onclick=function(){api('/scores/'+state.token,null,'DELETE').catch(function(){});['ror-vault','ror-s1','ror-s2','ror-list','ror-saved','ror-ups','ror-cm','ror-token','ror-synced','ror-onboard'].forEach(function(k){ls(k,null);});toast(T.delDone);setTimeout(function(){location.reload();},900);};
-      var n=el('button','ob-b gh',T.delNo);n.type='button';n.onclick=close;ft.appendChild(y);ft.appendChild(n);body.appendChild(ft);m.appendChild(body);
+      var n=el('button','ob-b gh',T.delNo);n.type='button';n.onclick=function(){close();};ft.appendChild(y);ft.appendChild(n);body.appendChild(ft);m.appendChild(body);
     });
   }
 
