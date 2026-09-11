@@ -28,11 +28,9 @@
     resTop:'가장 큰 위험 3가지', resAct:'지금 가장 효과적인 행동',
     resNote:'이 계산은 지금 이 브라우저 안에서만 이루어졌어요. 질문 8개로 낸 점수라 오차 범위가 넓고, 2단계에서 내 정보를 연결하면 좁아져요.',
     apply:'내 화면에 반영', share:'공유 카드 만들기', retry:'다시 답하기', goStage2:'2단계 · 찐위험 보기',
-    s2Title:'2단계 · 나의 모든 정보로 찐위험', s2Lead:'금융·투자·세금·건강 정보를 한 번에 가져오면 오차 범위가 ±45에서 ±25로 줄어요. 가져온 값은 내 기기에 저장되고, 서버는 계산에만 쓰고 저장하지 않아요.',
+    s2Title:'2단계 · 나의 모든 정보로 찐위험', s2Lead:'금융·투자·세금·건강 정보를 더하면 오차 범위가 ±45에서 ±25로 줄어요. 기관 앱에서 내려받은 파일을 넣거나, 확인한 값을 직접 적으면 돼요.', s2DeviceNote:'🔒 불러온 정보는 내 기기에만 저장돼요. 파일과 값은 기기 밖으로 나가지 않고, 점수 계산도 기기 안에서 해요.', s2FormLead:'각 기관 앱에서 확인한 값을 넣어 주세요. 입력한 값은 내 기기에만 저장돼요.',
     s2Sources:[['credit','신용점수·대출·보증','KCB · NICE · 크레딧포유'],['tax','소득·직장','국세청 홈택스'],['bank','예금·대출·금융투자·카드','은행·증권·카드 (어카운트인포)'],['nhis','진료·건강검진·투약','건강보험공단 · 나의건강기록'],['ins','보험·연금','내보험다보여 · 통합연금포털 · 국민연금'],['mobility','운전·차량·사고','티맵 · 카히스토리 · 자동차365'],['life','생활 기록','걸음 수 · 스크린타임 · 통신사']],
     s2Files:'파일로 가져오기 · 내 파일 보관함', s2Device:'계산: 내 기기에서 (파일과 값은 기기 밖으로 나가지 않아요)',
-    s2Connect:'인증서로 한 번에 연결', s2Certs:[['joint','공동인증서'],['fin','금융인증서'],['easy','간편인증(카카오·네이버·토스)']],
-    s2Notice:'인증서 연결은 마이데이터 제휴 심사가 끝나면 열려요. 지금은 각 기관 앱에서 확인한 값을 아래에 직접 넣으면 같은 계산을 해드려요.',
     s2Manual:'직접 입력으로 계속', s2Saved:'이 기기에 저장된 값으로 계산', s2Need1:'먼저 1단계 질문 8개에 답해 주세요. 2단계는 그 위에 정보를 더해요.', s2Start1:'1단계 시작',
     s2Groups:[
       {k:'credit',t:'신용점수',f:[['credit','신용점수 (0~1000)','num','예: 820']]},
@@ -109,11 +107,9 @@
     resTitle:'Stage 1 · from what you told us', resBand:'Range', resEl:'Expected loss per year', resTop:'Your three biggest risks', resAct:'Most effective action right now',
     resNote:'Computed inside this browser and sent nowhere. Eight answers give a wide range; stage 2 narrows it with connected data.',
     apply:'Use it on this page', share:'Make a share card', retry:'Answer again', goStage2:'Stage 2 · real risk',
-    s2Title:'Stage 2 · your real risk, from all your data', s2Lead:'Connecting credit, tax, banking and health-insurance records narrows the range from ±45 to ±25. Values stay on your device; the server computes and forgets.',
+    s2Title:'Stage 2 · your real risk, from all your data', s2Lead:'Adding credit, tax, banking and health records narrows the range from ±45 to ±25. Drop in files you downloaded from each provider, or type the values you see there.', s2DeviceNote:'🔒 Everything you bring in is stored only on this device. Files and values never leave it, and the score is computed here too.', s2FormLead:'Enter the values you see in each provider’s app. They are stored only on this device.',
     s2Sources:[['credit','Credit, loans & guarantees','bureau'],['tax','Income & employer','tax office'],['bank','Deposits, loans, investments & cards','banks · brokers · cards'],['nhis','Visits, check-ups & prescriptions','health insurance'],['ins','Insurance & pension','aggregators'],['mobility','Driving, vehicle & accidents','navigation · vehicle history'],['life','Life records','steps · screen time · telecom']],
     s2Files:'Import files · my file vault', s2Device:'Computed on your device (files and values never leave it)',
-    s2Connect:'Connect everything with one login', s2Certs:[['joint','Digital certificate'],['fin','Bank ID'],['easy','Quick sign-in']],
-    s2Notice:'One-login connection opens after our data-partner review. For now, enter the values you see in each provider’s app and we run the same calculation.',
     s2Manual:'Continue with manual entry', s2Saved:'Use values saved on this device', s2Need1:'Answer the 8 stage-1 questions first. Stage 2 builds on them.', s2Start1:'Start stage 1',
     s2Groups:[
       {k:'credit',t:'Credit',f:[['credit','Credit score (0–1000)','num','e.g. 820']]},
@@ -265,7 +261,7 @@
     document.addEventListener('keydown',esc);
     build(m);
     if(!(history.state&&history.state.ror))try{history.pushState({ror:1},'');}catch(e){}
-    var f=m.querySelector('input.ob-num,input,select,button.ob-opt,button.ob-b');if(f&&!m.classList.contains('ob-st'))try{f.focus();}catch(e){}
+    var f=m.querySelector('input.ob-num,input,select,button.ob-opt,button.ob-b');if(f&&!m.classList.contains('ob-st'))try{f.focus({preventScroll:true});}catch(e){}m.scrollTop=0;
   }
   function esc(e){if(e.key==='Escape')close();}
   function close(fromPop){var ov=document.querySelector('.ob-ov');if(ov){if(ov._cleanup)ov._cleanup();ov.remove();}document.body.style.overflow='';document.removeEventListener('keydown',esc);if(lastFocus&&lastFocus.focus)try{lastFocus.focus();}catch(e){}
@@ -447,14 +443,9 @@
     m._onBack=null;var body=m.querySelector('.ob-body')||el('div','ob-body');body.innerHTML='';body.className='ob-body';
     body.appendChild(el('div','ob-eb',T.s2Title));body.appendChild(el('p','ob-h',T.s2Lead));
     var src=el('div','ob-src');
-    T.s2Sources.forEach(function(s,i){var has=s2has(s[0]);src.appendChild(el('div','','<i>'+(i+1)+'</i><div><b>'+s[1]+'</b><small>'+s[2]+'</small></div><span class="st'+(has?' on':'')+'">'+(has?(KO?'입력됨':'entered'):(KO?'연결 전':'not yet'))+'</span>'));});
+    T.s2Sources.forEach(function(s,i){var has=s2has(s[0]);src.appendChild(el('div','','<i>'+(i+1)+'</i><div><b>'+s[1]+'</b><small>'+s[2]+'</small></div><span class="st'+(has?' on':'')+'">'+(has?(KO?'입력됨':'entered'):(KO?'입력 전':'not yet'))+'</span>'));});
     body.appendChild(src);
-    var cb=el('button','ob-b nv',T.s2Connect);cb.type='button';cb.style.cssText='margin-top:14px;width:100%';
-    var certs=el('div','ob-certs');certs.hidden=true;
-    var notice=el('div','ob-note warn',T.s2Notice);notice.hidden=true;notice.style.marginTop='10px';
-    T.s2Certs.forEach(function(c){var b=el('button','',c[1]);b.type='button';b.onclick=function(){notice.hidden=false;man.focus();};certs.appendChild(b);});
-    cb.onclick=function(){certs.hidden=!certs.hidden;};
-    body.appendChild(cb);body.appendChild(certs);body.appendChild(notice);
+    var note=el('div','ob-note ok',T.s2DeviceNote);note.style.marginTop='12px';body.appendChild(note);
     var ft=el('div','ob-ft');
     var man=el('button','ob-b pri',T.s2Manual);man.type='button';man.onclick=function(){renderForm(m);};
     var fv=el('button','ob-b nv',T.s2Files);fv.type='button';fv.onclick=function(){if(window.RORFiles)window.RORFiles.open();};
@@ -465,7 +456,7 @@
   }
   function renderForm(m){
     var body=m.querySelector('.ob-body');body.innerHTML='';body.className='ob-body';
-    body.appendChild(el('div','ob-eb',T.s2Title));body.appendChild(el('p','ob-h',T.s2Notice));
+    body.appendChild(el('div','ob-eb',T.s2Title));body.appendChild(el('p','ob-h',T.s2FormLead));
     T.s2Groups.forEach(function(g){
       var grp=el('div','ob-grp');grp.appendChild(el('div','gt','<i></i>'+g.t));
       var row=el('div','ob-row');
