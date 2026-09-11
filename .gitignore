@@ -1,0 +1,13 @@
+# non-code project documents live outside the repo
+최종개념/
+기초작업/
+매뉴얼/
+*.docx
+# local backups and runtime data
+_backup/
+배포/_backup/
+배포/api_data/
+사이트_시안/*_backup.html
+# OS / editor
+.DS_Store
+Thumbs.db

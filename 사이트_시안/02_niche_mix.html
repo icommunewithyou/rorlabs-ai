@@ -1,0 +1,401 @@
+<title>ROR Labs × Niche Mix</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Nanum+Gothic:wght@400;700;800&display=swap">
+<style>
+:root{
+  --ground:#FFFFFF; --ground-2:#F4F6F5; --surface:#FFFFFF; --line:#E1E6E3; --line-strong:#C9D1CC;
+  --ink:#1B2A24; --muted:#5F6E67;
+  --green:#1B9E5C; --green-deep:#0F6B3E; --green-soft:#E3F5EA;
+  --gA:#178A4C; --gB:#7FAE2E; --gC:#E29A1C; --gD:#D6493A;
+  --shadow:0 6px 24px rgba(27,42,36,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0F1714; --ground-2:#141F1A; --surface:#182521; --line:#26352E; --line-strong:#35473E;
+    --ink:#E9F1EC; --muted:#9FB0A7;
+    --green:#3CC47E; --green-deep:#8FE0B4; --green-soft:#1C3A2A;
+    --gA:#3CC47E; --gB:#A9D65A; --gC:#F0B24A; --gD:#F0705F;
+    --shadow:0 6px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0F1714; --ground-2:#141F1A; --surface:#182521; --line:#26352E; --line-strong:#35473E;
+  --ink:#E9F1EC; --muted:#9FB0A7;
+  --green:#3CC47E; --green-deep:#8FE0B4; --green-soft:#1C3A2A;
+  --gA:#3CC47E; --gB:#A9D65A; --gC:#F0B24A; --gD:#F0705F;
+  --shadow:0 6px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:Inter,"Nanum Gothic",system-ui,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0;text-wrap:balance;line-height:1.15}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:12px 20px;font-weight:700;font-size:15px;border:2px solid transparent;cursor:pointer;font-family:inherit}
+.btn-green{background:var(--green);color:#fff}
+.btn-outline{border-color:var(--line-strong);color:var(--ink);background:var(--surface)}
+.btn:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+
+/* grade badge */
+.grade{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;color:#fff;font-weight:800;font-size:15px;letter-spacing:-.02em;flex:none}
+.grade.sm{width:30px;height:30px;font-size:12px}
+.grade.lg{width:64px;height:64px;font-size:24px}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}
+
+/* studio note */
+.note{background:var(--green-deep);color:#E3F5EA;font-family:"Nanum Gothic",Inter,sans-serif;font-size:13px}
+:root[data-theme="dark"] .note,.note{color:#E3F5EA}
+.note .wrap{display:flex;gap:18px;align-items:center;padding:10px 24px;flex-wrap:wrap}
+.note b{color:#fff}
+.note .tag{background:#fff;color:#0F6B3E;padding:2px 8px;border-radius:4px;font-weight:700;font-size:11px;letter-spacing:.04em}
+.note ul{margin:0;padding:0;list-style:none;display:flex;gap:16px;flex-wrap:wrap}
+
+/* nav */
+.nav{border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:5}
+.nav .wrap{display:flex;align-items:center;gap:26px;height:62px}
+.logo{font-weight:900;font-size:22px;letter-spacing:-.03em;color:var(--green);display:flex;align-items:center;gap:8px}
+.logo i{width:12px;height:12px;border-radius:50%;background:var(--green);display:inline-block}
+.nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;font-weight:600;font-size:15px}
+.nav .spacer{flex:1}
+
+/* hero */
+.hero{background:var(--ground-2);border-bottom:1px solid var(--line)}
+.hero .wrap{padding:72px 24px 56px;text-align:center;max-width:860px}
+.hero h1{font-size:clamp(36px,5.2vw,58px);font-weight:900;letter-spacing:-.035em}
+.hero .lead{font-size:18px;color:var(--muted);margin:16px auto 0;max-width:56ch}
+.search{margin:30px auto 0;max-width:720px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;text-align:left}
+.search .stabs{display:flex;border-bottom:1px solid var(--line)}
+.search .stabs button{flex:1;padding:12px;border:0;background:transparent;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
+.search .stabs button.on{color:var(--green);border-bottom-color:var(--green)}
+.search .row{display:flex;gap:10px;padding:14px}
+.search input{flex:1;border:1px solid var(--line-strong);border-radius:8px;padding:12px 14px;font:inherit;font-size:16px;background:var(--ground);color:var(--ink)}
+.hero .fine{margin-top:14px;font-size:13px;color:var(--muted)}
+
+/* report card */
+section.block{padding:60px 0}
+.sec-head{margin-bottom:24px}
+.sec-head h2{font-size:30px;font-weight:900;letter-spacing:-.03em}
+.sec-head p{color:var(--muted);margin-top:6px;max-width:60ch}
+.report{display:grid;grid-template-columns:320px 1fr;gap:28px;align-items:start}
+.overall{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;position:sticky;top:80px}
+.overall .hd{display:flex;gap:16px;align-items:center}
+.overall .hd .t{font-size:13px;color:var(--muted)}
+.overall .hd .s{font-size:40px;font-weight:900;letter-spacing:-.04em;line-height:1}
+.overall .hd .s small{font-size:13px;font-weight:600;color:var(--muted);margin-left:4px}
+.overall dl{margin:18px 0 0;display:grid;gap:8px;font-size:14px}
+.overall dl div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:8px}
+.overall dt{color:var(--muted)}
+.overall dd{margin:0;font-weight:700}
+.overall .where{margin-top:16px;font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.overall .where i{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.rc-list{display:grid;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rc{display:grid;grid-template-columns:40px 1fr auto auto;gap:16px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
+.rc:last-child{border-bottom:0}
+.rc .n{font-weight:700}
+.rc .n small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.rc .s{font-weight:800;font-size:18px;text-align:right;min-width:56px}
+.rc .el{font-size:13px;color:var(--muted);text-align:right;min-width:90px}
+.scale{margin-top:12px;font-size:13px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.scale span{display:inline-flex;align-items:center;gap:6px}
+
+/* rankings */
+.rank-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.rank-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rank-card .hd{padding:18px 20px;border-bottom:1px solid var(--line)}
+.rank-card .hd h3{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.rank-card .hd p{font-size:13px;color:var(--muted);margin-top:4px}
+.rank-card ol{list-style:none;margin:0;padding:0}
+.rank-card li{display:grid;grid-template-columns:24px 40px 1fr auto;gap:12px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
+.rank-card li:last-child{border-bottom:0}
+.rank-card li .i{font-weight:800;color:var(--muted);font-size:14px}
+.rank-card li .n{font-weight:700}
+.rank-card li .n small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.rank-card li .v{font-weight:800;text-align:right}
+.rank-card li .v small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+.rank-card .ft{padding:12px 20px;font-size:13px;color:var(--green);font-weight:700;border-top:1px solid var(--line)}
+
+/* actions */
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.act{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.act .top{display:flex;justify-content:space-between;align-items:center}
+.act .dom{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.act .eff{font-weight:900;color:var(--green);font-size:20px;letter-spacing:-.02em}
+.act h3{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.act p{color:var(--muted);font-size:14px}
+.act .ctl{height:6px;background:var(--line);border-radius:999px;overflow:hidden}
+.act .ctl i{display:block;height:100%;background:var(--green)}
+.act .ctl-l{font-size:12px;color:var(--muted)}
+
+/* app */
+.app{background:var(--ground-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.app .wrap{display:grid;grid-template-columns:1fr 1.4fr;gap:40px;align-items:center;padding:64px 24px}
+.app h2{font-size:30px;font-weight:900;letter-spacing:-.03em}
+.app .lead{color:var(--muted);margin-top:12px;max-width:46ch}
+.app .lead + .lead{margin-top:10px;font-size:14px}
+.phones{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
+.phone{width:250px;height:520px;border-radius:34px;background:#1B2A24;padding:10px;box-shadow:var(--shadow);flex:none}
+.screen{background:var(--ground);border-radius:26px;height:100%;overflow:hidden;display:flex;flex-direction:column;font-size:12px}
+.sbar{height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:10px;font-weight:700;color:var(--muted)}
+.shead{padding:6px 14px 6px;display:flex;justify-content:space-between;align-items:center}
+.shead b{font-size:15px;letter-spacing:-.02em}
+.sbody{flex:1;overflow:hidden;padding:0 12px 8px;display:flex;flex-direction:column;gap:8px}
+.mini{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.mini .t{font-size:11px;color:var(--muted)}
+.mini .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0}
+.mini .row + .row{border-top:1px solid var(--line)}
+.mini .row b{font-size:12px}
+.mini .row .s{font-weight:800}
+.sinput{border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;color:var(--muted);background:var(--ground);font-size:11px}
+.tabs{display:flex;border-top:1px solid var(--line);background:var(--surface);padding:6px 4px 10px}
+.tabs div{flex:1;text-align:center;font-size:9px;color:var(--muted);font-weight:600}
+.tabs div i{display:block;width:18px;height:18px;border-radius:50%;background:var(--line);margin:0 auto 3px}
+.tabs div.on{color:var(--green)}
+.tabs div.on i{background:var(--green)}
+.sfoot{font-size:9px;color:var(--muted);padding:2px 14px 6px;display:flex;gap:5px;align-items:center}
+.sfoot i{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block}
+.bigg{display:flex;align-items:center;gap:12px}
+.bigg .s{font-size:30px;font-weight:900;letter-spacing:-.04em;line-height:1}
+.bigg .s small{display:block;font-size:10px;color:var(--muted);font-weight:500;letter-spacing:0}
+
+/* pricing */
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:800px;margin:0 auto}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px}
+.plan.pro{border:2px solid var(--green)}
+.plan .name{font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.plan .price{font-size:38px;font-weight:900;letter-spacing:-.04em;margin-top:6px}
+.plan .price small{font-size:14px;font-weight:500;color:var(--muted)}
+.plan ul{margin:16px 0 20px;padding:0;list-style:none;display:grid;gap:8px;font-size:15px}
+.plan li::before{content:"✓";color:var(--green);font-weight:900;margin-right:8px}
+.plan li.dim{color:var(--muted)}
+.plan li.dim::before{content:"–"}
+
+/* privacy strip */
+.privacy{background:var(--green-soft)}
+.privacy .wrap{display:grid;grid-template-columns:1.2fr 1fr;gap:32px;padding:44px 24px;align-items:center}
+.privacy h2{font-size:26px;font-weight:900;letter-spacing:-.03em;color:var(--green-deep)}
+.privacy p{color:var(--ink);margin-top:10px}
+.privacy table{width:100%;border-collapse:collapse;font-size:14px;background:var(--surface);border-radius:12px;overflow:hidden}
+.privacy th,.privacy td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.privacy th{font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.privacy td.yes{color:var(--green);font-weight:800}
+.privacy td.no{color:var(--muted)}
+
+footer{padding:34px 0 46px;color:var(--muted);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+
+@media (max-width:900px){
+  .report,.rank-grid,.acts,.app .wrap,.plans,.privacy .wrap{grid-template-columns:1fr}
+  .overall{position:static}
+  .nav ul{display:none}
+}
+</style>
+
+<div class="note">
+  <div class="wrap">
+    <span class="tag">시안 2 / 3</span>
+    <b>Niche 믹스</b>
+    <ul>
+      <li>· 경쟁사 요소: 검색창 중심 히어로("Find where you belong"), 원형 A+~D 등급 배지, 리포트카드형 항목 나열, 순위 리스트, 흰 바탕·녹색 단일 강조</li>
+      <li>· 사업계획서 요소: 1,000점 안전점수를 등급으로 번역, 9모듈 리포트카드, 지역·직종 코호트 벤치마크(S-07), 액션 플랜 c·(1−a), Free/Pro, 처리위치 고지</li>
+    </ul>
+  </div>
+</div>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="logo" href="#"><i></i>ROR Labs</a>
+    <ul>
+      <li><a href="#report">My report card</a></li>
+      <li><a href="#places">Places</a></li>
+      <li><a href="#actions">Actions</a></li>
+      <li><a href="#app">App</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+    </ul>
+    <span class="spacer"></span>
+    <a href="#" style="font-weight:700">Log in</a>
+    <a class="btn btn-green" href="#report">Get my grade</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Find where you're safe.</h1>
+    <p class="lead">A report card for your whole life: health, money, driving, home, crime, disaster and more, graded A+ to D on one 1,000-point Safety Score, with the dollars behind every grade.</p>
+    <div class="search" role="search">
+      <div class="stabs">
+        <button class="on" type="button">My life</button>
+        <button type="button">Places to live</button>
+        <button type="button">Compare</button>
+      </div>
+      <div class="row">
+        <input type="text" placeholder="Start with your ZIP code, age and job. 8 questions, about 2 minutes." aria-label="Start your report card">
+        <a class="btn btn-green" href="#report">Grade me</a>
+      </div>
+    </div>
+    <p class="fine">Free. Computed on your device. Only the grade and score reach our server.</p>
+  </div>
+</header>
+
+<section class="block" id="report">
+  <div class="wrap">
+    <div class="sec-head"><h2>Your report card</h2><p>Nine domains, each graded on the same scale as the overall. A 500 means you carry exactly your share of risk; every doubling of expected loss costs 100 points.</p></div>
+    <div class="report">
+      <aside class="overall">
+        <div class="hd">
+          <span class="grade lg gA">A−</span>
+          <div><div class="t">Overall Safety Score</div><div class="s num">742<small>/ 1000</small></div><div class="t num">95% band 707 – 777</div></div>
+        </div>
+        <dl>
+          <div><dt>Expected annual loss</dt><dd class="num">$2,560</dd></div>
+          <div><dt>Concentration gap Δ</dt><dd class="num">41 · finance-heavy</dd></div>
+          <div><dt>People like you</dt><dd>Austin, TX · 50–59 · office</dd></div>
+          <div><dt>Your rank in cohort</dt><dd>Top 34%</dd></div>
+          <div><dt>Data completeness</dt><dd class="num">62%</dd></div>
+        </dl>
+        <div class="where"><i></i>Graded on your device on Sep 1 with model 4.0.0. Example profile.</div>
+      </aside>
+      <div>
+        <div class="rc-list">
+          <div class="rc"><span class="grade gA">A+</span><div class="n">Disaster &amp; environment<small>Flood, wildfire, heat, air quality · weight 0.08</small></div><div class="s num">850</div><div class="el num">$40 / yr</div></div>
+          <div class="rc"><span class="grade gA">A</span><div class="n">Housing &amp; property<small>Fire, water damage, landlord, price drop · 0.10</small></div><div class="s num">820</div><div class="el num">$110 / yr</div></div>
+          <div class="rc"><span class="grade gA">A</span><div class="n">Legal &amp; institutional<small>Disputes, fraud, policy change · 0.08</small></div><div class="s num">800</div><div class="el num">$50 / yr</div></div>
+          <div class="rc"><span class="grade gA">A</span><div class="n">Crime &amp; security<small>Theft, scams, identity, assault · 0.10</small></div><div class="s num">790</div><div class="el num">$95 / yr</div></div>
+          <div class="rc"><span class="grade gA">A−</span><div class="n">Accidents &amp; injury<small>Falls, fire, sports, occupational · 0.14</small></div><div class="s num">760</div><div class="el num">$280 / yr</div></div>
+          <div class="rc"><span class="grade gB">B+</span><div class="n">Social &amp; relationships<small>Isolation, workplace, care burden · 0.08</small></div><div class="s num">720</div><div class="el num">$85 / yr</div></div>
+          <div class="rc"><span class="grade gB">B</span><div class="n">Health &amp; illness<small>Chronic, acute, mental health · 0.16</small></div><div class="s num">690</div><div class="el num">$520 / yr</div></div>
+          <div class="rc"><span class="grade gB">B−</span><div class="n">Finance &amp; investing<small>Income shock, debt, tail losses · 0.16</small></div><div class="s num">640</div><div class="el num">$750 / yr</div></div>
+          <div class="rc"><span class="grade gC">C+</span><div class="n">Transport<small>Driving, passenger, pedestrian, two-wheel · 0.10</small></div><div class="s num">610</div><div class="el num">$640 / yr</div></div>
+        </div>
+        <div class="scale">
+          <span><i class="grade sm gA">A</i>750+</span>
+          <span><i class="grade sm gB">B</i>650–749</span>
+          <span><i class="grade sm gC">C</i>450–649</span>
+          <span><i class="grade sm gD">D</i>below 450</span>
+          <span>Grades are a translation of the score, not a separate judgement.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="places" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><h2>Places, graded for people like you</h2><p>Location risk is one layer of your score. Benchmarks come from k≥50 cohorts and public data, never from other users' inputs.</p></div>
+    <div class="rank-grid">
+      <div class="rank-card">
+        <div class="hd"><h3>Where you live now</h3><p>Austin, TX · Travis County · location layer only</p></div>
+        <ol>
+          <li><span class="i">·</span><span class="grade gA">A</span><div class="n">Crime &amp; security<small>Below county median for property crime</small></div><div class="v num">790</div></li>
+          <li><span class="i">·</span><span class="grade gB">B</span><div class="n">Air quality &amp; heat<small>21 days over 100°F last summer</small></div><div class="v num">700</div></li>
+          <li><span class="i">·</span><span class="grade gC">C</span><div class="n">Flood<small>Within 400 m of a 100-year floodplain</small></div><div class="v num">560</div></li>
+          <li><span class="i">·</span><span class="grade gC">C</span><div class="n">Road exposure<small>Commute 48 min by car, arterial roads</small></div><div class="v num">590</div></li>
+        </ol>
+        <div class="ft">Simulate a move → Pro</div>
+      </div>
+      <div class="rank-card">
+        <div class="hd"><h3>2026 Safest places for your profile</h3><p>50–59 · office · two-person household · within 30 miles</p></div>
+        <ol>
+          <li><span class="i">1</span><span class="grade gA">A+</span><div class="n">Round Rock, TX<small>Williamson County</small></div><div class="v num">861<small>+119 vs now</small></div></li>
+          <li><span class="i">2</span><span class="grade gA">A</span><div class="n">Cedar Park, TX<small>Williamson County</small></div><div class="v num">832<small>+90</small></div></li>
+          <li><span class="i">3</span><span class="grade gA">A</span><div class="n">Pflugerville, TX<small>Travis County</small></div><div class="v num">804<small>+62</small></div></li>
+          <li><span class="i">4</span><span class="grade gA">A−</span><div class="n">Austin, TX · Allandale<small>Travis County</small></div><div class="v num">768<small>+26</small></div></li>
+          <li><span class="i">5</span><span class="grade gB">B+</span><div class="n">Austin, TX · East Riverside<small>Travis County · current</small></div><div class="v num">742<small>now</small></div></li>
+        </ol>
+        <div class="ft">See all 42 places →</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="actions" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><h2>Three actions that move your grade this month</h2><p>Ranked by expected loss removed, times how much of it you actually control. Ranges, not promises.</p></div>
+    <div class="acts">
+      <div class="act"><div class="top"><span class="dom">Transport · C+</span><span class="eff num">+18 to +31</span></div><h3>Cut driving hours by 20%</h3><p>Shift two commute days to rail. Exposure time is the biggest single lever in your transport domain.</p><div class="ctl"><i style="width:80%"></i></div><div class="ctl-l">You control 80% of this risk</div></div>
+      <div class="act"><div class="top"><span class="dom">Finance · B−</span><span class="eff num">+12 to +20</span></div><h3>Build a 3-month cash buffer</h3><p>Raises your recovery rate on income shocks. Nothing else in finance moves the tail as far for the cost.</p><div class="ctl"><i style="width:65%"></i></div><div class="ctl-l">You control 65% of this risk</div></div>
+      <div class="act"><div class="top"><span class="dom">Health · B</span><span class="eff num">+6 to +11</span></div><h3>Book the annual screening</h3><p>Earlier detection lowers loss severity on the two chronic conditions your cohort sees most.</p><div class="ctl"><i style="width:45%"></i></div><div class="ctl-l">You control 45% of this risk</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="app" id="app">
+  <div class="wrap">
+    <div>
+      <h2>Search first. Grade everywhere.</h2>
+      <p class="lead">The app opens on a search bar, like the site. Type a place to see its grades, or open your own report card. Saved places and compare lists sync through your Encrypted Vault, so we never see them.</p>
+      <p class="lead">Risk is computed on the phone. A monthly model package updates the grades in the background.</p>
+    </div>
+    <div class="phones">
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="shead"><b>Explore</b><span class="grade sm gA">A−</span></div>
+        <div class="sbody">
+          <div class="sinput">Search a place, a job, a decision…</div>
+          <div class="mini"><div class="t">My report card</div><div class="bigg"><span class="grade gA">A−</span><div class="s num">742<small>95% band 707–777</small></div></div></div>
+          <div class="mini"><div class="t">Saved places</div><div class="row"><b>Round Rock, TX</b><span class="grade sm gA">A+</span></div><div class="row"><b>Cedar Park, TX</b><span class="grade sm gA">A</span></div><div class="row"><b>East Riverside · now</b><span class="grade sm gB">B+</span></div></div>
+          <div class="mini"><div class="row"><b>Top action</b><span style="color:var(--green);font-weight:800" class="num">+18~31</span></div><div class="t">Cut driving hours by 20%</div></div>
+        </div>
+        <div class="sfoot"><i></i>Graded on this device</div>
+        <div class="tabs"><div class="on"><i></i>Explore</div><div><i></i>Report</div><div><i></i>Saved</div><div><i></i>Compare</div><div><i></i>Me</div></div>
+      </div></div>
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="shead"><b>Report card</b><span class="t" style="color:var(--muted)">Sep 2026</span></div>
+        <div class="sbody">
+          <div class="mini"><div class="row"><span class="grade sm gA">A+</span><b style="flex:1;margin-left:8px">Disaster</b><span class="s num">850</span></div><div class="row"><span class="grade sm gA">A</span><b style="flex:1;margin-left:8px">Housing</b><span class="s num">820</span></div><div class="row"><span class="grade sm gA">A</span><b style="flex:1;margin-left:8px">Legal</b><span class="s num">800</span></div><div class="row"><span class="grade sm gA">A</span><b style="flex:1;margin-left:8px">Crime</b><span class="s num">790</span></div><div class="row"><span class="grade sm gA">A−</span><b style="flex:1;margin-left:8px">Accidents</b><span class="s num">760</span></div><div class="row"><span class="grade sm gB">B+</span><b style="flex:1;margin-left:8px">Social</b><span class="s num">720</span></div><div class="row"><span class="grade sm gB">B</span><b style="flex:1;margin-left:8px">Health</b><span class="s num">690</span></div><div class="row"><span class="grade sm gB">B−</span><b style="flex:1;margin-left:8px">Finance</b><span class="s num">640</span></div><div class="row"><span class="grade sm gC">C+</span><b style="flex:1;margin-left:8px">Transport</b><span class="s num">610</span></div></div>
+        </div>
+        <div class="sfoot"><i></i>Tap a domain for its top 5 risks in dollars</div>
+        <div class="tabs"><div><i></i>Explore</div><div class="on"><i></i>Report</div><div><i></i>Saved</div><div><i></i>Compare</div><div><i></i>Me</div></div>
+      </div></div>
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="shead"><b>Compare</b><span class="t" style="color:var(--green);font-weight:800">Pro</span></div>
+        <div class="sbody">
+          <div class="mini"><div class="t">Move to Round Rock, keep job</div><div class="row"><b>Overall</b><span class="s num">742 → 861</span></div><div class="row"><b>Transport</b><span class="s num">610 → 655</span></div><div class="row"><b>Flood</b><span class="s num">560 → 830</span></div><div class="row"><b>Expected loss</b><span class="s num">−$1,120/yr</span></div></div>
+          <div class="mini"><div class="t">Stay, cut driving 20%</div><div class="row"><b>Overall</b><span class="s num">742 → 760~773</span></div><div class="row"><b>Expected loss</b><span class="s num">−$310/yr</span></div></div>
+          <div class="mini" style="border-style:dashed"><div class="t">Scenarios run on device. Pro adds 5/10/20-year bands.</div></div>
+        </div>
+        <div class="sfoot"><i></i>Nothing from this screen was sent</div>
+        <div class="tabs"><div><i></i>Explore</div><div><i></i>Report</div><div><i></i>Saved</div><div class="on"><i></i>Compare</div><div><i></i>Me</div></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="pricing">
+  <div class="wrap">
+    <div class="sec-head" style="text-align:center"><h2>Free report card. Pro for what-ifs.</h2><p style="margin:6px auto 0">The Vault backup is free in both plans.</p></div>
+    <div class="plans">
+      <div class="plan"><div class="name">Free</div><div class="price num">$0</div>
+        <ul><li>Overall grade and score with 95% band</li><li>9 domain grades and expected loss</li><li>Where-you-live grades</li><li>3 ranked actions a month</li><li>Encrypted Vault</li><li class="dim">Compare and forecast</li></ul>
+        <a class="btn btn-outline" href="#report">Get my grade</a></div>
+      <div class="plan pro"><div class="name" style="color:var(--green)">Pro</div><div class="price num">$9.99<small>/mo · ₩12,900 in Korea</small></div>
+        <ul><li>Everything in Free</li><li>Compare places, jobs, cars, loans</li><li>5, 10, 20-year forecast bands</li><li>Full ranked action list, weekly refresh</li><li>Shareable report</li></ul>
+        <a class="btn btn-green" href="#">Go Pro</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="privacy">
+  <div class="wrap">
+    <div>
+      <h2>We grade you without keeping you.</h2>
+      <p>Your answers stay on your device. The server receives a pseudonymous token, the scores, bucketed factor codes and a model version, and nothing else. We can re-identify the token under audit, so this is pseudonymous data, not anonymous, and we treat it as personal data.</p>
+    </div>
+    <table>
+      <tr><th>Data</th><th>Device</th><th>Server</th></tr>
+      <tr><td>Income, assets, health answers</td><td class="yes">yes</td><td class="no">never</td></tr>
+      <tr><td>Address, birth date</td><td class="yes">yes</td><td class="no">never</td></tr>
+      <tr><td>Scores, grades, 95% band</td><td class="yes">yes</td><td class="yes">yes</td></tr>
+      <tr><td>Factor codes, bucketed</td><td class="yes">yes</td><td class="yes">yes</td></tr>
+      <tr><td>Cohort key (state, age band, job class)</td><td class="yes">yes</td><td class="yes">yes</td></tr>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 ROR Labs · Design study mixing Niche's search-and-grade patterns with the ROR Labs v4.1 business plan. Example profile and places; not real users.</div>
+    <div>Grades A+ to D translate the 1,000-point Safety Score. Higher is safer.</div>
+  </div>
+</footer>

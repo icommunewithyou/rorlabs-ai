@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script>
+(function(){
+  try{
+    var saved=localStorage.getItem('ror-lang');
+    if(saved==='ko'){location.replace('/ko/');return;}
+    if(!saved){
+      var langs=navigator.languages||[navigator.language||''];
+      for(var i=0;i<langs.length;i++){
+        if(/^ko/i.test(langs[i])){localStorage.setItem('ror-lang','ko');location.replace('/ko/');return;}
+      }
+    }
+    localStorage.setItem('ror-lang','en');
+  }catch(e){}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROR Labs — Your risk, in one score</title>
+<meta name="description" content="Health, money, driving, your home, your mind — all of it worked out into one score out of 1,000. The maths runs on your phone, and you decide what gets shared.">
+<link rel="canonical" href="https://rorlabs.ai/">
+<link rel="alternate" hreflang="ko" href="https://rorlabs.ai/ko/">
+<meta name="theme-color" content="#8A76F7">
+<link rel="icon" type="image/svg+xml" href="/assets/ror-mark-orbit.svg">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ROR Labs">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=Roboto:wght@400;500;700;900&family=Roboto+Mono:wght@500&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{
+  --ground:#FBFAFF; --surface:#FFFFFF; --surface-2:#F3F0FE; --line:#E6E1F7;
+  --ink:#120E26; --muted:#4A4463; --navy:#8A76F7; --navy-deep:#352C6B; --navy-soft:#EDE8FF;
+  --accent:#D2C4FF; --accent-ink:#241C4F;
+  --good:#1C8E5A; --good-soft:#DDF3E6; --warn:#D98A1C; --warn-soft:#FBECD3; --bad:#C63B3B;
+  --live:#22C48B;
+  --gauge-track:#ECE7FC;
+  --glass:rgba(255,255,255,.72); --glass-line:rgba(138,118,247,.25);
+  --shadow:0 10px 30px rgba(74,58,140,.10);
+  --dark-tile:#352C6B;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#110E22; --surface:#1B1734; --surface-2:#252045; --line:#352E5C;
+    --ink:#ECE8FA; --muted:#ABA4C8; --navy:#B3A2FF; --navy-deep:#1B1734; --navy-soft:#2C2554;
+    --accent:#C9B8FF; --accent-ink:#1B1734;
+    --good:#4FD69B; --good-soft:#173A2B; --warn:#F0B24A; --warn-soft:#3D2E12; --bad:#F0705F;
+    --gauge-track:#2C2554;
+    --glass:rgba(27,23,52,.72); --glass-line:rgba(179,162,255,.28);
+    --shadow:0 10px 30px rgba(0,0,0,.4);
+    --dark-tile:#251F4A;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#110E22; --surface:#1B1734; --surface-2:#252045; --line:#352E5C;
+  --ink:#ECE8FA; --muted:#ABA4C8; --navy:#B3A2FF; --navy-deep:#1B1734; --navy-soft:#2C2554;
+  --accent:#C9B8FF; --accent-ink:#1B1734;
+  --good:#4FD69B; --good-soft:#173A2B; --warn:#F0B24A; --warn-soft:#3D2E12; --bad:#F0705F;
+  --gauge-track:#2C2554;
+  --glass:rgba(27,23,52,.72); --glass-line:rgba(179,162,255,.28);
+  --shadow:0 10px 30px rgba(0,0,0,.4);
+  --dark-tile:#251F4A;
+}
+html{scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:Roboto,"Noto Sans KR",system-ui,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3,h4{margin:0;text-wrap:balance;line-height:1.12;font-family:Sora,Roboto,"Noto Sans KR",sans-serif;letter-spacing:-.025em}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+.num{font-family:"Roboto Mono",Roboto,monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--navy)}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:12px 22px;font-weight:700;font-size:15px;border:2px solid transparent;cursor:pointer;white-space:nowrap;transition:transform .15s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn-accent{background:var(--accent);color:var(--accent-ink)}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-ghost{border-color:var(--navy);color:var(--navy);background:transparent}
+.btn:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.04em;background:var(--navy-soft);color:var(--navy)}
+.tag.live{background:var(--good-soft);color:var(--good)}
+.tag.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--live);margin-right:6px;vertical-align:1px}
+.tag.phase{background:var(--warn-soft);color:var(--warn)}
+
+/* nav */
+.nav{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.nav .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:.04em;text-transform:uppercase}
+.logo svg{width:30px;height:30px;display:block}
+.logo small{font-weight:500;font-size:11px;letter-spacing:.14em;color:var(--muted);margin-left:-3px}
+.nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;font-weight:500;font-size:15px}
+.nav .spacer{flex:1}
+.theme{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.theme svg{width:18px;height:18px}
+.lang{font-size:13px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:8px 12px;white-space:nowrap}
+
+/* hero */
+.hero{background:radial-gradient(900px 420px at 15% 0%,var(--navy-soft) 0%,transparent 70%),radial-gradient(700px 400px at 95% 20%,rgba(210,196,255,.35) 0%,transparent 70%)}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;padding:56px 24px 40px}
+.hero h1{font-size:clamp(36px,5vw,60px);font-weight:800}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--navy),#C9A8FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:18px;color:var(--muted);max-width:50ch;margin-top:18px}
+.hero .cta{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap;align-items:center}
+.hero .proof{display:flex;gap:18px;margin-top:22px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.hero .proof b{color:var(--ink);font-family:"Roboto Mono",monospace}
+.avatars{display:inline-flex;margin-right:8px}
+.avatars i{width:22px;height:22px;border-radius:50%;border:2px solid var(--ground);margin-left:-8px;background:linear-gradient(135deg,var(--navy),var(--accent))}
+.avatars i:first-child{margin-left:0}
+
+/* phone (shared) */
+.phone{width:262px;height:540px;border-radius:36px;background:var(--dark-tile);padding:10px;box-shadow:var(--shadow);flex:none}
+.screen{background:var(--ground);border-radius:28px;height:100%;overflow:hidden;display:flex;flex-direction:column;font-size:12px;position:relative}
+.sbar{height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:10px;font-weight:700;color:var(--muted)}
+.shead{padding:4px 14px 6px;display:flex;justify-content:space-between;align-items:center}
+.shead b{font-size:15px;font-family:Sora,sans-serif;letter-spacing:-.02em}
+.sbody{flex:1;overflow:hidden;padding:0 12px 8px;display:flex;flex-direction:column;gap:8px}
+.mini{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.mini .t{font-size:11px;color:var(--muted)}
+.mini .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}
+.mini .row + .row{border-top:1px solid var(--line)}
+.mini .row b{font-size:12px}
+.tabs{display:flex;border-top:1px solid var(--line);background:var(--surface);padding:6px 4px 10px}
+.tabs div{flex:1;text-align:center;font-size:9px;color:var(--muted);font-weight:600}
+.tabs div i{display:block;width:18px;height:18px;border-radius:6px;background:var(--line);margin:0 auto 3px}
+.tabs div.on{color:var(--navy)}
+.tabs div.on i{background:var(--navy)}
+.sfoot{font-size:9px;color:var(--muted);padding:2px 14px 6px;display:flex;gap:5px;align-items:center}
+.sfoot i{width:6px;height:6px;border-radius:50%;background:var(--live);display:inline-block}
+.stories{display:flex;gap:8px;padding:2px 12px 6px;overflow:hidden}
+.story{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:9px;color:var(--muted);flex:none;width:52px;text-align:center}
+.story i{width:44px;height:44px;border-radius:50%;padding:2px;background:linear-gradient(135deg,var(--navy),#C9A8FF);display:grid;place-items:center}
+.story i span{width:100%;height:100%;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-weight:900;font-size:11px;color:var(--ink);font-family:"Roboto Mono",monospace}
+.story.seen i{background:var(--line)}
+.scoreline{display:flex;align-items:center;gap:12px}
+.scoreline .v{font-size:36px;font-weight:800;font-family:Sora,sans-serif;letter-spacing:-.04em;line-height:1}
+.scoreline .v small{display:block;font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:3px;font-family:Roboto,sans-serif}
+.ringmini{width:56px;height:56px;border-radius:50%;background:conic-gradient(var(--navy) 0 74.2%,var(--gauge-track) 74.2% 100%);display:grid;place-items:center;flex:none}
+.ringmini div{width:42px;height:42px;border-radius:50%;background:var(--surface)}
+.feedmini{display:flex;gap:8px;align-items:flex-start}
+.feedmini .av{width:24px;height:24px;border-radius:50%;background:var(--navy-soft);flex:none;display:grid;place-items:center;font-size:10px;font-weight:900;color:var(--navy)}
+.feedmini .tx{font-size:11px;line-height:1.35}
+.feedmini .tx b{display:block;font-size:11px}
+.feedmini .re{margin-top:4px;display:flex;gap:8px;font-size:9px;color:var(--muted)}
+.chat{display:flex;flex-direction:column;gap:6px}
+.chat .u,.chat .a{max-width:88%;padding:8px 10px;border-radius:14px;font-size:11px;line-height:1.35}
+.chat .u{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}
+.chat .a{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
+.chat .a b{font-family:"Roboto Mono",monospace}
+.sinput{border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:var(--muted);background:var(--surface);font-size:11px;display:flex;justify-content:space-between}
+
+/* ticker */
+.ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface);overflow:hidden;white-space:nowrap}
+.ticker .track{display:inline-flex;gap:36px;padding:10px 0;font-size:13px;color:var(--muted);animation:slide 42s linear infinite}
+.ticker .track span b{color:var(--ink)}
+.ticker .track span .up{color:var(--good);font-weight:700}
+.ticker .track span .dn{color:var(--bad);font-weight:700}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* bento */
+section.block{padding:64px 0}
+.sec-head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:26px}
+.sec-head h2{font-size:32px;font-weight:800}
+.sec-head p{color:var(--muted);max-width:56ch;margin-top:8px}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:minmax(150px,auto);gap:16px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden;transition:transform .2s ease,box-shadow .2s ease}
+.tile:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.tile h3{font-size:19px;font-weight:700}
+.tile p{color:var(--muted);font-size:14px}
+.tile .foot{margin-top:auto;font-size:13px;font-weight:700;color:var(--navy)}
+.t-score{grid-column:span 2;grid-row:span 2;background:linear-gradient(160deg,var(--navy-deep),#5B48C7);color:#fff;border:0}
+.t-score p,.t-score .foot{color:#DDD6F5}
+.t-score .big{font-size:84px;font-weight:800;font-family:Sora,sans-serif;letter-spacing:-.05em;line-height:1}
+.t-score .band{font-size:14px;color:#DDD6F5}
+.t-score .spark{margin-top:8px}
+.t-story{grid-column:span 2}
+.t-pulse{grid-column:span 2}
+.t-ask{grid-column:span 2}
+.t-share{grid-column:span 2}
+.t-future{grid-column:span 2}
+.t-mind{grid-column:span 2}
+.bars{display:flex;gap:6px;align-items:flex-end;height:54px}
+.bars i{flex:1;background:var(--navy-soft);border-radius:6px 6px 2px 2px}
+.bars i.on{background:var(--navy)}
+.pulse{display:grid;gap:6px;font-size:13px}
+.pulse div{display:flex;justify-content:space-between}
+.pulse b{font-family:"Roboto Mono",monospace}
+
+/* feed */
+.feedwrap{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.post{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.post .who{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.post .who .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff;background:var(--navy);font-size:13px;flex:none}
+.post .who .av.ev{background:#352C6B}
+.post .who .av.me{background:linear-gradient(135deg,var(--navy),#C9A8FF)}
+.post .who b{color:var(--ink);display:block;font-size:14px}
+.post .body{font-size:15px}
+.post .body strong{font-family:"Roboto Mono",monospace;font-weight:500;background:var(--navy-soft);padding:1px 6px;border-radius:6px}
+.post .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.post .stat div{background:var(--surface-2);border-radius:12px;padding:10px 12px}
+.post .stat .k{font-size:11px;color:var(--muted)}
+.post .stat .v{font-size:20px;font-weight:800;font-family:Sora,sans-serif;letter-spacing:-.03em}
+.post .react{display:flex;gap:14px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.post .react button{border:0;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;padding:4px 6px;border-radius:8px}
+.post .react button:hover{background:var(--surface-2);color:var(--ink)}
+.poll{display:grid;gap:8px}
+.poll button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;font-size:14px;cursor:pointer;position:relative;overflow:hidden;color:var(--ink)}
+.poll button i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--navy-soft);z-index:0;transition:width .5s ease}
+.poll button span{position:relative;z-index:1;display:flex;justify-content:space-between}
+.poll button span em{font-style:normal;font-family:"Roboto Mono",monospace;color:var(--muted);opacity:0}
+.poll.voted button i{width:var(--w)}
+.poll.voted button span em{opacity:1}
+.poll.voted button{cursor:default}
+.vote{display:flex;gap:10px;align-items:center}
+.vote button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;color:var(--ink)}
+.vote button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.vote .cnt{font-family:"Roboto Mono",monospace;color:var(--muted);font-size:13px}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cats span{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+
+/* share studio */
+.studio{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
+.card-share{width:100%;max-width:380px;aspect-ratio:4/5;border-radius:28px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative;overflow:hidden;box-shadow:var(--shadow);margin:0 auto;transition:background .3s ease}
+.card-share[data-skin="aurora"]{background:linear-gradient(160deg,#5B48C7 0%,#8A76F7 45%,#3DDCA5 130%)}
+.card-share[data-skin="ink"]{background:linear-gradient(160deg,#1B1734 0%,#352C6B 100%)}
+.card-share[data-skin="paper"]{background:linear-gradient(160deg,#F3F0FE 0%,#D2C4FF 100%);color:#241C4F}
+.card-share .orb{position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:26px solid rgba(255,255,255,.14)}
+.card-share .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;opacity:.85;letter-spacing:.08em;text-transform:uppercase}
+.card-share .num-big{font-size:96px;font-weight:800;font-family:Sora,sans-serif;letter-spacing:-.06em;line-height:1}
+.card-share .sub{font-size:14px;opacity:.9;margin-top:6px}
+.card-share .sub b{font-family:"Roboto Mono",monospace;font-weight:500}
+.card-share .row3{display:flex;gap:10px}
+.card-share .row3 div{flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:10px;font-size:12px}
+.card-share[data-skin="paper"] .row3 div{background:rgba(36,28,79,.08)}
+.card-share .row3 b{display:block;font-size:16px;font-family:"Roboto Mono",monospace;font-weight:500}
+.card-share .bottom{display:flex;justify-content:space-between;align-items:center;font-size:12px;opacity:.85}
+.card-share .bottom svg{width:22px;height:22px}
+.controls{display:flex;flex-direction:column;gap:18px}
+.controls h2{font-size:32px;font-weight:800}
+.controls p{color:var(--muted)}
+.skins{display:flex;gap:10px}
+.skins button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.skins button.on{border-color:var(--ink)}
+.skins .aurora{background:linear-gradient(160deg,#5B48C7,#8A76F7 55%,#3DDCA5)}
+.skins .ink{background:linear-gradient(160deg,#1B1734,#352C6B)}
+.skins .paper{background:linear-gradient(160deg,#F3F0FE,#D2C4FF)}
+.switch{display:flex;align-items:center;gap:10px;font-size:14px}
+.switch input{width:40px;height:22px;appearance:none;background:var(--line);border-radius:999px;position:relative;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.switch input:checked{background:var(--navy)}
+.switch input:checked::after{left:21px}
+.controls .rules{font-size:13px;color:var(--muted);background:var(--surface-2);border-radius:12px;padding:12px 14px;line-height:1.5}
+
+/* future me */
+.future{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:28px;display:grid;grid-template-columns:1fr 1.4fr;gap:28px;align-items:center}
+.future h2{font-size:28px;font-weight:800}
+.future p{color:var(--muted);margin-top:8px}
+.future input[type=range]{width:100%;accent-color:var(--navy);margin-top:18px}
+.future .yrs{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-family:"Roboto Mono",monospace}
+.fut-out{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fut-out div{background:var(--surface-2);border-radius:14px;padding:14px 16px}
+.fut-out .k{font-size:12px;color:var(--muted)}
+.fut-out .v{font-size:26px;font-weight:800;font-family:Sora,sans-serif;letter-spacing:-.03em;margin-top:2px}
+.fut-out .v small{font-size:12px;color:var(--muted);font-weight:500;font-family:Roboto,sans-serif;margin-left:6px}
+.fut-out .full{grid-column:span 2}
+.fut-out .full .v{font-size:16px;font-family:Roboto,sans-serif;font-weight:500}
+
+/* app */
+.app{background:var(--surface-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.app .wrap{display:grid;grid-template-columns:1fr 1.6fr;gap:40px;align-items:center;padding:64px 24px}
+.app h2{font-size:32px;font-weight:800}
+.app .lead{color:var(--muted);margin-top:12px;max-width:44ch}
+.app ul{margin:16px 0 0;padding-left:18px;color:var(--muted);font-size:14px;display:grid;gap:6px}
+.phones{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
+
+/* pricing */
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:820px;margin:0 auto}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:28px}
+.plan.pro{border:2px solid var(--navy)}
+.plan .name{font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.plan .price{font-size:40px;font-weight:800;font-family:Sora,sans-serif;letter-spacing:-.04em;margin-top:6px}
+.plan .price small{font-size:14px;font-weight:500;color:var(--muted);font-family:Roboto,sans-serif}
+.plan ul{margin:18px 0 22px;padding:0;list-style:none;display:grid;gap:9px;font-size:15px}
+.plan li::before{content:"✓";color:var(--good);font-weight:900;margin-right:8px}
+.plan li.dim{color:var(--muted)}
+.plan li.dim::before{content:"–";color:var(--muted)}
+
+/* honesty */
+.honest{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.honest .col{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px}
+.honest h3{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.honest h3 i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.honest ul{margin:12px 0 0;padding-left:18px;color:var(--muted);display:grid;gap:8px;font-size:15px}
+.honest ul li b{color:var(--ink);font-weight:500}
+
+footer{padding:34px 0 46px;color:var(--muted);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+
+@media (max-width:960px){
+  .hero .wrap,.feedwrap,.studio,.future,.app .wrap,.plans,.honest{grid-template-columns:1fr}
+  .bento{grid-template-columns:repeat(2,1fr)}
+  .t-score,.t-story,.t-pulse,.t-ask,.t-share,.t-future,.t-mind{grid-column:span 2}
+  .nav ul{display:none}
+}
+@media (max-width:480px){
+  .wrap{padding:0 16px}
+  .nav .wrap{gap:6px}
+  .logo{font-size:16px;gap:6px}
+  .logo svg{width:24px;height:24px}
+  .logo small{display:none}
+  .lang{padding:6px 9px;font-size:11px}
+  .theme{width:32px;height:32px}
+  .theme svg{width:14px;height:14px}
+  .nav .btn{padding:8px 12px;font-size:12px}
+  .sec-head{flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){
+  .ticker .track{animation:none}
+  .tile:hover,.btn:hover{transform:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  .gauge-arc{stroke-dasharray:420;stroke-dashoffset:420;animation:sweep 1.2s ease-out forwards}
+  @keyframes sweep{to{stroke-dashoffset:calc(420 - 420 * .742)}}
+}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="wrap">
+    <a class="logo" href="#" aria-label="ROR Labs">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <circle cx="16" cy="16" r="12" stroke="var(--navy)" stroke-width="3" stroke-linecap="round" stroke-dasharray="56 20" transform="rotate(135 16 16)"/>
+        <circle cx="16" cy="16" r="3.5" fill="var(--navy)"/>
+        <circle cx="25.5" cy="6.5" r="2.5" fill="var(--accent)"/>
+      </svg>
+      ROR<small>LABS</small>
+    </a>
+    <ul>
+      <li><a href="#today">Today</a></li>
+      <li><a href="#feed">Feed</a></li>
+      <li><a href="#share">Share</a></li>
+      <li><a href="#future">Future me</a></li>
+    </ul>
+    <span class="spacer"></span>
+    <a class="lang" href="/ko/" onclick="try{localStorage.setItem('ror-lang','ko')}catch(e){}">한국어</a>
+    <button class="theme" id="themeBtn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+    <a class="btn btn-accent" href="#today">Get your score</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Personal Risk &amp; Return · your risk, in numbers</div>
+      <h1 style="margin-top:12px">Everything you worry about, <em>in one score.</em></h1>
+      <p class="lead">Health, money, driving, your home, your mind. We work it all out and give you one score out of 1,000 — plus what it costs you in a year, and why. The maths runs on your phone.</p>
+      <div class="cta">
+        <a class="btn btn-accent" href="#today">Start with 8 questions</a>
+        <a class="btn btn-ghost" href="#" data-stage2>See my real risk with all my data</a>
+        <a class="btn btn-ghost" href="#share">See a share card</a>
+      </div>
+      <div class="proof">
+        <span><span class="avatars"><i></i><i></i><i></i><i></i></span><b>3,412</b> people like you changed something this month</span>
+        <span>Their scores went up <b>+14</b></span>
+        <span><b>4</b> things reach our servers. None of them what you typed</span>
+      </div>
+    </div>
+
+    <div class="phones" style="justify-content:flex-end">
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="shead"><b>Today</b><span class="tag live">on your phone</span></div>
+        <div class="stories">
+          <div class="story"><i><span>−12</span></i>Transport</div>
+          <div class="story"><i><span>↻</span></i>Update</div>
+          <div class="story"><i><span>☔</span></i>Rain alert</div>
+          <div class="story seen"><i><span>+6</span></i>Monthly</div>
+          <div class="story seen"><i><span>720</span></i>Mind</div>
+        </div>
+        <div class="sbody">
+          <div class="mini"><div class="scoreline"><div class="ringmini"><div></div></div><div class="v num">742<small>Range 707–777 · about $2,560 a year</small></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av">G</div><div class="tx"><b>Your group · Seoul · 50s · office</b>2,140 people cut their driving this month and gained 14 points. About 80% of this risk is yours to change.<div class="re"><span>↑ 318</span><span>💬 42</span><span>Try it →</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:#352C6B;color:#fff">E</div><div class="tx"><b>Read · Money</b>Why three months of savings does more for you than clearing a 4% loan.<div class="re"><span>3 min</span><span>rorlabs.io</span></div></div></div></div>
+        </div>
+        <div class="sfoot"><i></i>Worked out on this phone. Only the score left it.</div>
+        <div class="tabs"><div class="on"><i></i>Today</div><div><i></i>Feed</div><div><i></i>Ask</div><div><i></i>Actions</div><div><i></i>Me</div></div>
+      </div></div>
+    </div>
+  </div>
+</header>
+
+<div class="ticker" aria-label="Anonymous group activity">
+  <div class="track">
+    <span><b>Seoul · 50s · office</b> <span class="up">+14</span> points this month</span>
+    <span><b>Austin · 20s · student</b> transport <span class="dn">−9</span> after semester start</span>
+    <span><b>London · 30s · nurse</b> 61% built up three months of savings</span>
+    <span><b>Busan · 40s · self-employed</b> mind &amp; relationships <span class="up">+7</span></span>
+    <span><b>Risk model</b> refreshed for everyone this month</span>
+    <span><b>Up next</b> "Heat at outdoor work" hit 1,000 votes</span>
+    <span><b>Seoul · 50s · office</b> <span class="up">+14</span> points this month</span>
+    <span><b>Austin · 20s · student</b> transport <span class="dn">−9</span> after semester start</span>
+    <span><b>London · 30s · nurse</b> 61% built up three months of savings</span>
+    <span><b>Busan · 40s · self-employed</b> mind &amp; relationships <span class="up">+7</span></span>
+    <span><b>Risk model</b> refreshed for everyone this month</span>
+    <span><b>Up next</b> "Heat at outdoor work" hit 1,000 votes</span>
+  </div>
+</div>
+
+<section class="block" id="today">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>Today, at a glance</h2><p>Open the app and you don’t get a form. You get the number first, then the reason behind it, then one thing worth doing today. All of it worked out on your phone.</p></div>
+      <a class="tag live" href="#" data-onboard>Sample view · make it mine</a>
+    </div>
+    <div class="bento">
+      <div class="tile t-score">
+        <div class="eyebrow" style="color:#C9B8FF">Safety Score · higher is safer</div>
+        <div class="big num">742</div>
+        <div class="band">Range <span class="num">707 – 777</span> · costs you about <span class="num">$2,560</span> a year · concentration <span class="num">41</span></div>
+        <svg class="spark" viewBox="0 0 300 70" width="100%" height="70" aria-label="12-month score trend from 698 to 742">
+          <polyline fill="none" stroke="#C9B8FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="0,54 27,50 54,52 81,44 108,46 135,40 162,42 189,34 216,36 243,28 270,26 297,18"/>
+          <circle cx="297" cy="18" r="5" fill="#fff"/>
+          <text x="0" y="68" font-size="10" fill="#C9B8FF" font-family="Roboto Mono,monospace">Oct 2025 · 698</text>
+          <text x="297" y="68" font-size="10" fill="#fff" text-anchor="end" font-family="Roboto Mono,monospace">Sep 2026 · 742</text>
+        </svg>
+        <div class="foot">Wondering why it’s 742? Tap the number →</div>
+      </div>
+      <div class="tile t-story">
+        <span class="tag">Weekly recap · stories</span>
+        <h3>Driving dropped 12 points. Everything else held.</h3>
+        <p>Five cards, eight seconds each, swipe through. Your commute got longer, you drove more at night, there was one rain alert. Mind and relationships stayed put.</p>
+        <div class="foot">See your week →</div>
+      </div>
+      <div class="tile t-pulse">
+        <span class="tag live">Group trends · 50+ people</span>
+        <div class="pulse">
+          <div><span>People like you who changed something</span><b class="num">2,140</b></div>
+          <div><span>What it did to their score</span><b class="num" style="color:var(--good)">+14</b></div>
+          <div><span>Where you sit</span><b class="num">top 34%</b></div>
+        </div>
+        <p>You only ever see totals. What you typed stays on your phone, and so does everyone else’s.</p>
+      </div>
+      <div class="tile t-ask">
+        <span class="tag phase">Ask · on device · coming soon</span>
+        <h3>"Why is driving my worst area?"</h3>
+        <p>Because you drive a lot — 11 hours a week, and 30% of that at night. Drop two commute days and this area gains 18 to 31 points. The assistant reads the risk info on your phone and sends none of it anywhere.</p>
+        <div class="foot">Ask anything →</div>
+      </div>
+      <div class="tile t-mind">
+        <span class="tag">Mind &amp; relationships</span>
+        <div class="bars"><i style="height:40%"></i><i style="height:48%"></i><i style="height:44%"></i><i style="height:56%"></i><i style="height:60%"></i><i style="height:58%"></i><i style="height:66%"></i><i class="on" style="height:72%"></i></div>
+        <h3 style="font-size:17px">720 · steady 8 weeks</h3>
+        <p>Loneliness, pressure at work, looking after someone — we put a number on these the same way we do with money. It’s a scored area, not a wellbeing tip.</p>
+      </div>
+      <div class="tile t-share">
+        <span class="tag">Share card</span>
+        <h3>Just the score and the range.</h3>
+        <p>Three designs, one switch for the dollar figure. What you typed never goes on it.</p>
+        <div class="foot"><a href="#share">Open the studio →</a></div>
+      </div>
+      <div class="tile t-future">
+        <span class="tag phase">Future me · in the works</span>
+        <h3>Carry on as you are and 2036 looks like 690 to 760.</h3>
+        <p>Slide out to 5, 10, 20 years and watch the range get wider. Then change one habit and see what happens.</p>
+        <div class="foot"><a href="#future">Have a go →</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="feed" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>The feed</h2><p>Nobody writes these posts. What shows up is what groups like yours actually did, and the research behind the scores. You see what people changed and how far their scores moved — never who they are.</p></div>
+    </div>
+    <div class="feedwrap">
+      <div style="display:grid;gap:18px">
+        <article class="post">
+          <div class="who"><div class="av">G</div><div><b>Group · Seoul · 50s · office</b>2,140 people · aggregate of 50+</div><span style="margin-left:auto" class="tag live">live</span></div>
+          <div class="body">The most common thing people did this month was <strong>cut their driving</strong>. Nothing else moved driving scores as much.</div>
+          <div class="stat"><div><div class="k">Did it</div><div class="v num">61%</div></div><div><div class="k">Score change</div><div class="v num" style="color:var(--good)">+14</div></div><div><div class="k">If you did it</div><div class="v num">+18~31</div></div></div>
+          <div class="react"><button type="button">↑ 318</button><button type="button">💬 42</button><button type="button">Add to my list</button></div>
+        </article>
+        <article class="post">
+          <div class="who"><div class="av me">Me</div><div><b>You · private</b>Stays on your phone</div></div>
+          <div class="body">Booked my annual check-up. Health should go up <strong>6 to 11 points</strong> when it recalculates next month.</div>
+          <div class="react"><span>Three months running with at least one thing done</span></div>
+        </article>
+        <article class="post">
+          <div class="who"><div class="av">P</div><div><b>Poll · Money group</b>1,204 votes · closes Friday</div></div>
+          <div class="body">Which one would you do first?</div>
+          <div class="poll" id="poll">
+            <button type="button" style="--w:54%"><i></i><span>Build up three months of savings<em>54%</em></span></button>
+            <button type="button" style="--w:31%"><i></i><span>Clear the 4% loan<em>31%</em></span></button>
+            <button type="button" style="--w:15%"><i></i><span>Raise my insurance excess<em>15%</em></span></button>
+          </div>
+          <div class="react"><span id="pollMsg">Tap to vote. We count the votes, not who cast them.</span></div>
+        </article>
+      </div>
+      <div style="display:grid;gap:18px">
+        <article class="post">
+          <div class="who"><div class="av ev">E</div><div><b>Read · rorlabs.io</b>Money · 3 min</div></div>
+          <div class="body">Why three months of savings does more for you than clearing a 4% loan. The workings and the sources are all there.</div>
+          <div class="cats"><span>Health</span><span>Accidents</span><span>Crime</span><span>Scams</span><span>Money</span><span>Environment</span><span>Social</span><span>Law</span><span>Infrastructure</span></div>
+          <div class="react"><button type="button">↑ 92</button><button type="button">Save</button><button type="button">Share</button></div>
+        </article>
+        <article class="post">
+          <div class="who"><div class="av" style="background:var(--warn)">V</div><div><b>Up next</b>Tell us what we should score</div></div>
+          <div class="body">The Busan 20s delivery group suggested "heat at outdoor work". At 1,000 votes it goes to review.</div>
+          <div class="vote"><button type="button" id="voteBtn">Vote</button><span class="cnt" id="voteCnt">998 / 1,000</span></div>
+          <div class="react"><span>We add what people keep asking for. 200 risks so far.</span></div>
+        </article>
+        <article class="post">
+          <div class="who"><div class="av" style="background:#352C6B">R</div><div><b>Your data receipt</b>As of Sep 1</div></div>
+          <div class="body">Left your phone — one anonymous ID, 10 scores, 2 risk factors as rough bands, the model version. Never left — your income, your health answers, your address, everything else you typed.</div>
+          <div class="react"><button type="button">See the details</button><button type="button">Delete everything</button></div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="share" style="padding-top:0">
+  <div class="wrap">
+    <div class="studio">
+      <div class="card-share" id="shareCard" data-skin="aurora">
+        <div class="orb"></div>
+        <div class="top"><span>Safety Score · Sep 2026</span><span>ROR Labs</span></div>
+        <div>
+          <div class="num-big">742</div>
+          <div class="sub">Range <b>707 – 777</b> · higher is safer</div>
+          <div class="sub" id="shareAmt" hidden>About <b>$2,560</b> a year</div>
+        </div>
+        <div class="row3"><div>Safest<b>Disaster</b></div><div>Working on<b>Driving</b></div><div>This month<b>+6</b></div></div>
+        <div class="bottom"><span>Worked out on my phone</span>
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="56 20" transform="rotate(135 16 16)"/><circle cx="16" cy="16" r="3.5" fill="currentColor"/></svg>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="eyebrow">Share studio</div>
+        <h2>The score goes out. Nothing else does.</h2>
+        <p>A share card is a 4:5 image your phone builds. It carries the score, the range and three area names — that’s it. You pick the design and whether the dollar figure goes on. The card builder can’t read what you typed, and the server never had it, so it can’t end up there by accident.</p>
+        <div class="skins" role="group" aria-label="Card skin">
+          <button type="button" class="aurora on" data-skin="aurora" aria-label="Aurora skin"></button>
+          <button type="button" class="ink" data-skin="ink" aria-label="Ink skin"></button>
+          <button type="button" class="paper" data-skin="paper" aria-label="Paper skin"></button>
+        </div>
+        <label class="switch"><input type="checkbox" id="amtToggle"> Put the yearly cost on the card</label>
+        <div class="rules">On the card — score, range, area names, this month’s change, model version. Not on the card — what each area costs you, your risk factors, your group code, anything you typed. The switch above is the only exception, and it’s off unless you turn it on.</div>
+        <div><a class="btn btn-navy" href="#">Save card as image</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="future" style="padding-top:0">
+  <div class="wrap">
+    <div class="future">
+      <div>
+        <span class="tag phase">Coming later</span>
+        <h2 style="margin-top:10px">Future me</h2>
+        <p>Slide it out to see where your score goes if nothing changes. The range gets wider the further ahead you look — that’s the model being honest about what it can’t know. Then change one habit and watch.</p>
+        <input type="range" id="yrs" min="0" max="20" step="5" value="10" aria-label="Years ahead">
+        <div class="yrs"><span>now</span><span>5y</span><span>10y</span><span>15y</span><span>20y</span></div>
+        <label class="switch" style="margin-top:16px"><input type="checkbox" id="leverToggle"> Try this: drive 20% less</label>
+      </div>
+      <div class="fut-out">
+        <div><div class="k">Year</div><div class="v num" id="fYear">2036</div></div>
+        <div><div class="k">Score then</div><div class="v num" id="fScore">725</div></div>
+        <div><div class="k">Range</div><div class="v num" id="fBand">690 – 760</div></div>
+        <div><div class="k">Cost per year</div><div class="v num" id="fLoss">$2,910</div></div>
+        <div class="full"><div class="k">Why it moves</div><div class="v" id="fWhy">Getting older pushes health and accident risk up a little each year. Housing and disaster stay flat. Driving follows however much you drive.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="app" id="app">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">The app</div>
+      <h2 style="margin-top:10px">It works like the apps you already use</h2>
+      <p class="lead">Stories at the top, a feed in the middle, a chat that answers "why", a card you can post. All familiar. What’s different is underneath: the maths runs on your phone, and only the score leaves it.</p>
+      <ul>
+        <li>Face or fingerprint to sign in. No password to forget</li>
+        <li>Dark by default on the phone, light on the web</li>
+        <li>We only notify you when a score drops. Never to get you to open the app</li>
+        <li>Ask uses a small model on your phone that reads your risk info and nothing else (coming soon)</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="shead"><b>Ask</b><span class="tag phase">on your phone</span></div>
+        <div class="sbody">
+          <div class="chat">
+            <div class="u">why is driving my worst area</div>
+            <div class="a">You drive a lot. <b>11 hours a week</b>, 30% of it at night on main roads. That alone is 38% of what driving costs you.</div>
+            <div class="u">what if I took the train twice a week</div>
+            <div class="a">Transport <b>610 → 628~641</b>, total <b>742 → 760~773</b>. That’s about <b>$310 a year</b> less. Want me to add it to your list?</div>
+            <div class="u">yes</div>
+            <div class="a">Added. I’ll check back on Oct 1 when it recalculates.</div>
+          </div>
+          <div class="sinput"><span>Ask me about your risk…</span><span>🎙</span></div>
+        </div>
+        <div class="sfoot"><i></i>This chat never left your phone</div>
+        <div class="tabs"><div><i></i>Today</div><div><i></i>Feed</div><div class="on"><i></i>Ask</div><div><i></i>Actions</div><div><i></i>Me</div></div>
+      </div></div>
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="shead"><b>Feed</b><span class="tag live">50+ people</span></div>
+        <div class="sbody">
+          <div class="mini"><div class="feedmini"><div class="av">G</div><div class="tx"><b>Group · Seoul · 50s · office</b>61% cut their driving and gained 14 points.<div class="re"><span>↑ 318</span><span>💬 42</span><span>Add →</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:var(--warn);color:#fff">V</div><div class="tx"><b>Up next</b>"Heat at outdoor work" · 998 / 1,000<div class="re"><span>Vote</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:#352C6B;color:#fff">E</div><div class="tx"><b>Read · Social</b>Can loneliness be scored? How we turn isolation into a number.<div class="re"><span>4 min</span><span>Save</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:linear-gradient(135deg,var(--navy),#C9A8FF);color:#fff">Me</div><div class="tx"><b>You · private</b>Check-up booked. +6 to 11 next month.<div class="re"><span>Streak 3 mo</span></div></div></div></div>
+        </div>
+        <div class="sfoot"><i></i>Groups post here, not people</div>
+        <div class="tabs"><div><i></i>Today</div><div class="on"><i></i>Feed</div><div><i></i>Ask</div><div><i></i>Actions</div><div><i></i>Me</div></div>
+      </div></div>
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="shead"><b>Me</b><span class="tag">My data</span></div>
+        <div class="sbody">
+          <div class="mini"><div class="row"><b>Share card</b><span class="tag">3 skins</span></div><div class="row"><b>Streak</b><span class="num">3 months</span></div><div class="row"><b>Vault backup</b><span class="tag live">on</span></div></div>
+          <div class="mini"><div class="t">Left your phone</div><div class="row"><b>Your anonymous ID</b><span class="num">1</span></div><div class="row"><b>Scores + bands</b><span class="num">12 mo</span></div><div class="row"><b>Risk factors, as rough bands</b><span class="num">2</span></div><div class="row"><b>Income · health · address</b><span style="color:var(--good);font-weight:700">never</span></div></div>
+          <div class="mini"><div class="row"><b>Download my data</b><span>›</span></div><div class="row"><b>Withdraw consent</b><span>›</span></div><div class="row"><b style="color:var(--bad)">Delete everything</b><span>›</span></div></div>
+        </div>
+        <div class="sfoot"><i></i>We can link this ID back to you, but only through a logged, audited request</div>
+        <div class="tabs"><div><i></i>Today</div><div><i></i>Feed</div><div><i></i>Ask</div><div><i></i>Actions</div><div class="on"><i></i>Me</div></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 결제·요금제 화면: 이용자 규모 확보 후 검토. 그때까지 숨김 -->
+<section class="block" id="pricing" hidden>
+  <div class="wrap">
+    <div class="sec-head" style="justify-content:center;text-align:center"><div><h2>Pricing</h2><p style="margin:8px auto 0">We’ll work this out once enough people are using it.</p></div></div>
+    </div>
+</section>
+
+<section class="block" id="privacy" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>What we say, and what we refuse to say</h2><p>Every line we write about privacy — in the app, in the feed, on the share card — has to pass this.</p></div></div>
+    <div class="honest">
+      <div class="col">
+        <h3><i style="background:var(--good)"></i>We say</h3>
+        <ul>
+          <li><b>Your income, assets and health answers are never stored on our servers.</b></li>
+          <li><b>The server holds your scores, your risk factors and an anonymous ID. Not your name.</b></li>
+          <li><b>Feed posts are totals from groups of at least 50 people.</b></li>
+          <li><b>The share card is built on your phone, from the score alone.</b></li>
+          <li><b>This score is a statistical estimate and we’re still checking it — stage 1 of 4.</b></li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3><i style="background:var(--bad)"></i>We do not say</h3>
+        <ul>
+          <li>"We cannot know who you are."</li>
+          <li>"Fully anonymous." / "Not personal data."</li>
+          <li>"Ask is private" before the on-phone model has even shipped.</li>
+          <li>"The web works it out on your device too." (not true yet — the web version still runs on our servers)</li>
+          <li>"Your objective personal risk."</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 ROR Labs · Personal Risk &amp; Return Platform · The scores and groups on this page are examples, not real users.</div>
+    <div>Everyday risk, checked against the evidence.</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  // theme toggle
+  var btn=document.getElementById('themeBtn');
+  try{var saved=localStorage.getItem('ror-theme');if(saved)root.setAttribute('data-theme',saved);}catch(e){}
+  btn.addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    var dark=cur?cur==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var next=dark?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('ror-theme',next);}catch(e){}
+  });
+  // poll
+  var poll=document.getElementById('poll');
+  poll.addEventListener('click',function(e){
+    if(poll.classList.contains('voted'))return;
+    if(e.target.closest('button')){poll.classList.add('voted');document.getElementById('pollMsg').textContent='Voted. 1,205 so far. Results only ever show as percentages.';}
+  });
+  // vote
+  var vb=document.getElementById('voteBtn'),vc=document.getElementById('voteCnt'),voted=false;
+  vb.addEventListener('click',function(){voted=!voted;vb.classList.toggle('on',voted);vb.textContent=voted?'Voted':'Vote';vc.textContent=voted?'999 / 1,000':'998 / 1,000';});
+  // share studio
+  var card=document.getElementById('shareCard');
+  document.querySelectorAll('.skins button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.skins button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');card.setAttribute('data-skin',b.getAttribute('data-skin'));});});
+  document.getElementById('amtToggle').addEventListener('change',function(){document.getElementById('shareAmt').hidden=!this.checked;});
+  // future me
+  var yrs=document.getElementById('yrs'),lever=document.getElementById('leverToggle');
+  var base={0:[742,707,777,2560],5:[734,695,772,2740],10:[725,690,760,2910],15:[712,672,752,3180],20:[696,650,742,3520]};
+  function fmt(n){return '$'+n.toLocaleString('en-US');}
+  function upd(){
+    var y=+yrs.value,d=base[y].slice(),lift=lever.checked?[24,18,30,-310]:[0,0,0,0];
+    document.getElementById('fYear').textContent=2026+y;
+    document.getElementById('fScore').textContent=d[0]+lift[0];
+    document.getElementById('fBand').textContent=(d[1]+lift[1])+' – '+(d[2]+lift[2]);
+    document.getElementById('fLoss').textContent=fmt(d[3]+lift[3]);
+    document.getElementById('fWhy').textContent=(y===0?'That’s today’s score. ':'Getting older pushes health and accident risk up a little each year. Housing and disaster stay flat. ')+(lever.checked?'Drive 20% less and driving takes less of the hit.':'Driving follows however much you drive.');
+  }
+  yrs.addEventListener('input',upd);lever.addEventListener('change',upd);upd();
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}
+})();
+</script>
+<script src="/assets/engine.js?v=20260911f" defer></script>
+<script src="/assets/ror-onboard.js?v=20260911f" defer></script>
+<script src="/assets/ror-files.js?v=20260911f" defer></script>
+</body>
+</html>

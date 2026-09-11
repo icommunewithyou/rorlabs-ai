@@ -1,0 +1,440 @@
+<title>ROR Labs × NICE지키미 믹스</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Nanum+Gothic:wght@400;700;800&display=swap">
+<style>
+:root{
+  --ground:#F4F7FC; --surface:#FFFFFF; --surface-2:#EAF0FA; --line:#DCE4F2;
+  --ink:#1A2438; --muted:#65708A;
+  --blue:#1D5CD6; --blue-deep:#123E96; --blue-soft:#E4EDFF;
+  --yellow:#FFC531; --yellow-ink:#3A2B00;
+  --good:#1E9A62; --warn:#E08A17; --bad:#D64545;
+  --shadow:0 8px 26px rgba(29,60,120,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E1526; --surface:#172038; --surface-2:#1E2A4A; --line:#2B3A60;
+    --ink:#E9EEF9; --muted:#A4B0CB;
+    --blue:#6D9BFF; --blue-deep:#123E96; --blue-soft:#20305A;
+    --yellow:#FFD15C; --yellow-ink:#2A1F00;
+    --shadow:0 8px 26px rgba(0,0,0,.4);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E1526; --surface:#172038; --surface-2:#1E2A4A; --line:#2B3A60;
+  --ink:#E9EEF9; --muted:#A4B0CB;
+  --blue:#6D9BFF; --blue-deep:#123E96; --blue-soft:#20305A;
+  --yellow:#FFD15C; --yellow-ink:#2A1F00;
+  --shadow:0 8px 26px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:"Nanum Gothic",system-ui,sans-serif;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;word-break:keep-all}
+h1,h2,h3{margin:0;text-wrap:balance;line-height:1.2}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+.num{font-family:Inter,"Nanum Gothic",sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:13px 22px;font-weight:700;font-size:15px;border:2px solid transparent;cursor:pointer;font-family:inherit}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-yellow{background:var(--yellow);color:var(--yellow-ink)}
+.btn-line{border-color:var(--line);background:var(--surface);color:var(--ink)}
+.btn:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+
+/* studio note */
+.note{background:var(--blue-deep);color:#DCE7FF;font-size:13px}
+.note .wrap{display:flex;gap:18px;align-items:center;padding:10px 24px;flex-wrap:wrap}
+.note b{color:#fff}
+.note .tag{background:var(--yellow);color:var(--yellow-ink);padding:2px 8px;border-radius:4px;font-weight:700;font-size:11px;letter-spacing:.04em}
+.note ul{margin:0;padding:0;list-style:none;display:flex;gap:16px;flex-wrap:wrap}
+
+/* top util + nav (NICE: 로그인/회원가입 상단 유틸 + 대메뉴) */
+.util{background:var(--surface);border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.util .wrap{display:flex;justify-content:flex-end;gap:18px;height:34px;align-items:center}
+.nav{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.nav .wrap{display:flex;align-items:center;gap:30px;height:66px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:21px;letter-spacing:-.03em;color:var(--blue)}
+.logo svg{width:30px;height:30px}
+.nav ul{display:flex;gap:26px;list-style:none;margin:0;padding:0;font-weight:700;font-size:16px}
+.nav ul li small{display:block;font-weight:400;font-size:11px;color:var(--muted);letter-spacing:.02em}
+.nav .spacer{flex:1}
+
+/* hero: 캐릭터 + 세 가지 질문 */
+.hero{background:linear-gradient(180deg,var(--blue-soft) 0%,var(--ground) 100%)}
+.hero .wrap{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding:56px 24px 48px}
+.hero .q{font-size:clamp(28px,3.8vw,42px);font-weight:900;letter-spacing:-.03em;display:grid;gap:6px}
+.hero .q span{color:var(--muted);font-weight:500;font-size:.62em}
+.hero .q em{font-style:normal;color:var(--blue)}
+.hero .lead{color:var(--muted);margin-top:18px;max-width:46ch}
+.hero .cta{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+.hero .fine{font-size:13px;color:var(--muted);margin-top:14px}
+.mascot{display:grid;place-items:center;position:relative}
+.mascot svg{width:min(100%,380px);height:auto}
+.bubble{position:absolute;top:8%;right:6%;background:var(--surface);border:1px solid var(--line);border-radius:14px 14px 14px 2px;padding:10px 14px;font-size:14px;font-weight:700;box-shadow:var(--shadow)}
+.bubble small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+
+/* 점수 카드 (NICE '내 신용점수' 스타일) */
+.scorebox{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:24px 26px;margin-top:-18px;position:relative;z-index:1}
+.scorebox .grid{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:20px;align-items:center}
+.scorebox .main{display:flex;align-items:center;gap:18px}
+.ring{width:118px;height:118px;border-radius:50%;background:conic-gradient(var(--blue) 0 74.2%,var(--surface-2) 74.2% 100%);display:grid;place-items:center;flex:none}
+.ring div{width:92px;height:92px;border-radius:50%;background:var(--surface);display:grid;place-items:center;text-align:center;line-height:1}
+.ring .v{font-size:32px;font-weight:900;letter-spacing:-.04em}
+.ring .l{font-size:10px;color:var(--muted);margin-top:4px}
+.scorebox .main .t{font-size:13px;color:var(--muted)}
+.scorebox .main .band{font-size:14px;font-weight:700;margin-top:4px}
+.scorebox .main .pct{display:inline-block;margin-top:8px;background:var(--blue-soft);color:var(--blue);font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}
+.scorebox .cell .k{font-size:12px;color:var(--muted)}
+.scorebox .cell .v{font-size:22px;font-weight:900;letter-spacing:-.03em;margin-top:2px}
+.scorebox .cell .v small{font-size:12px;font-weight:500;color:var(--muted);margin-left:4px}
+.scorebox .cell .v.ok{color:var(--good)}
+.scorebox .where{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.scorebox .where i{width:8px;height:8px;border-radius:50%;background:var(--good)}
+
+/* 아이콘 타일 메뉴 (NICE 추천 메뉴) */
+section.block{padding:56px 0}
+.sec-head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:22px}
+.sec-head h2{font-size:26px;font-weight:900;letter-spacing:-.03em}
+.sec-head p{color:var(--muted);margin-top:6px;max-width:56ch}
+.sec-head a{color:var(--blue);font-weight:700;font-size:14px;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;min-height:150px}
+.tile .ic{width:40px;height:40px;border-radius:12px;background:var(--blue-soft);display:grid;place-items:center;color:var(--blue)}
+.tile h3{font-size:16px;font-weight:700}
+.tile p{font-size:13px;color:var(--muted)}
+.tile .scr{font-size:11px;color:var(--muted);margin-top:auto;font-family:Inter,sans-serif}
+.tile .badge{font-size:11px;font-weight:700;color:var(--good);letter-spacing:.04em}
+.tile .badge.pro{color:var(--blue)}
+
+/* 모듈 표 */
+.mods{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.mod{display:grid;grid-template-columns:170px 1fr 70px 110px 110px;gap:14px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line);font-size:15px}
+.mod:last-child{border-bottom:0}
+.mod.head{font-size:12px;color:var(--muted);font-weight:700;background:var(--surface-2)}
+.mod .n{font-weight:700}
+.mod .n small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.mod .bar{height:10px;background:var(--surface-2);border-radius:999px;overflow:hidden}
+.mod .bar i{display:block;height:100%;background:var(--blue);border-radius:999px}
+.mod .bar i.low{background:var(--warn)}
+.mod .s{font-weight:900;text-align:right}
+.mod .el,.mod .d{text-align:right;color:var(--muted);font-size:13px}
+.mod .d.up{color:var(--good);font-weight:700}
+.mod .d.dn{color:var(--bad);font-weight:700}
+.legend{font-size:13px;color:var(--muted);margin-top:12px}
+
+/* 액션 + 알림 2단 */
+.two{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px}
+.panel h3{font-size:18px;font-weight:900;letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:center}
+.panel h3 span{font-size:12px;font-weight:700;color:var(--blue)}
+.acts{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.acts li{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.acts li .i{width:28px;height:28px;border-radius:8px;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:900;font-size:13px}
+.acts li b{display:block;font-size:15px}
+.acts li small{color:var(--muted);font-size:12px}
+.acts li .eff{font-weight:900;color:var(--good);white-space:nowrap}
+.acts li.lock{border-style:dashed;color:var(--muted)}
+.acts li.lock .i{background:var(--surface-2);color:var(--muted)}
+.alerts{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:0}
+.alerts li{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:flex-start}
+.alerts li:last-child{border-bottom:0}
+.alerts .dot{width:9px;height:9px;border-radius:50%;margin-top:7px;flex:none}
+.alerts .when{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap}
+
+/* 앱 */
+.app{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.app .wrap{display:grid;grid-template-columns:1fr 1.45fr;gap:40px;align-items:center;padding:60px 24px}
+.app h2{font-size:28px;font-weight:900;letter-spacing:-.03em}
+.app .lead{color:var(--muted);margin-top:12px;max-width:44ch}
+.stores{display:flex;gap:10px;margin-top:20px}
+.store{border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;font-weight:700;background:var(--ground)}
+.phones{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
+.phone{width:250px;height:520px;border-radius:34px;background:#0F1B3A;padding:10px;box-shadow:var(--shadow);flex:none}
+.screen{background:var(--ground);border-radius:26px;height:100%;overflow:hidden;display:flex;flex-direction:column;font-size:12px}
+.sbar{height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:10px;font-weight:700;color:var(--muted)}
+.shead{padding:6px 14px 6px;display:flex;justify-content:space-between;align-items:center}
+.shead b{font-size:15px;letter-spacing:-.02em}
+.sbody{flex:1;overflow:hidden;padding:0 12px 8px;display:flex;flex-direction:column;gap:8px}
+.mini{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.mini .t{font-size:11px;color:var(--muted)}
+.mini .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0}
+.mini .row + .row{border-top:1px solid var(--line)}
+.mini .row b{font-size:12px}
+.mini .big{display:flex;align-items:center;gap:12px}
+.mini .big .v{font-size:32px;font-weight:900;letter-spacing:-.04em;line-height:1}
+.mini .big .v small{display:block;font-size:10px;color:var(--muted);font-weight:500;letter-spacing:0;margin-top:3px}
+.chip{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;background:var(--blue-soft);color:var(--blue)}
+.chip.up{background:#DDF3E6;color:#14683F}
+.chip.warn{background:#FBECD3;color:#7A4A05}
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sgrid div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;font-size:10px;font-weight:700}
+.sgrid div i{display:block;width:18px;height:18px;border-radius:6px;background:var(--blue-soft);margin:0 auto 4px}
+.tabs{display:flex;border-top:1px solid var(--line);background:var(--surface);padding:6px 4px 10px}
+.tabs div{flex:1;text-align:center;font-size:9px;color:var(--muted);font-weight:700}
+.tabs div i{display:block;width:18px;height:18px;border-radius:6px;background:var(--line);margin:0 auto 3px}
+.tabs div.on{color:var(--blue)}
+.tabs div.on i{background:var(--blue)}
+.sfoot{font-size:9px;color:var(--muted);padding:2px 14px 6px;display:flex;gap:5px;align-items:center}
+.sfoot i{width:6px;height:6px;border-radius:50%;background:var(--good);display:inline-block}
+.ring.sm{width:78px;height:78px;background:conic-gradient(var(--blue) 0 74.2%,var(--surface-2) 74.2% 100%)}
+.ring.sm div{width:60px;height:60px}
+.ring.sm .v{font-size:20px}
+.ring.sm .l{font-size:8px}
+
+/* 요금 + 데이터 */
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:820px;margin:0 auto}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px}
+.plan.pro{border:2px solid var(--blue)}
+.plan .name{font-weight:700;font-size:13px;letter-spacing:.08em;color:var(--muted)}
+.plan .price{font-size:36px;font-weight:900;letter-spacing:-.03em;margin-top:6px}
+.plan .price small{font-size:14px;font-weight:500;color:var(--muted)}
+.plan ul{margin:16px 0 20px;padding:0;list-style:none;display:grid;gap:8px;font-size:15px}
+.plan li::before{content:"✓";color:var(--good);font-weight:900;margin-right:8px}
+.plan li.dim{color:var(--muted)}
+.plan li.dim::before{content:"–"}
+.datab{background:var(--blue-deep);color:#fff}
+.datab .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:36px;padding:48px 24px;align-items:center}
+.datab h2{font-size:26px;font-weight:900;letter-spacing:-.03em}
+.datab h2 span{color:var(--yellow)}
+.datab p{color:#C9D7F7;margin-top:12px;max-width:50ch}
+.datab table{width:100%;border-collapse:collapse;font-size:14px;background:rgba(255,255,255,.06);border-radius:12px;overflow:hidden}
+.datab th,.datab td{padding:10px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.12)}
+.datab th{font-size:12px;letter-spacing:.06em;color:#C9D7F7;font-weight:700}
+.datab td.y{color:var(--yellow);font-weight:700}
+.datab td.n{color:#8FA3D3}
+
+footer{padding:32px 0 46px;color:var(--muted);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+@media (max-width:900px){
+  .hero .wrap,.two,.app .wrap,.plans,.datab .wrap{grid-template-columns:1fr}
+  .scorebox .grid{grid-template-columns:1fr 1fr}
+  .tiles{grid-template-columns:repeat(2,1fr)}
+  .mod{grid-template-columns:120px 1fr 56px 90px}
+  .mod .d{display:none}
+  .nav ul{display:none}
+}
+</style>
+
+<div class="note">
+  <div class="wrap">
+    <span class="tag">시안 3 / 3</span>
+    <b>NICE지키미 믹스</b>
+    <ul>
+      <li>· 경쟁사 요소: 캐릭터 히어로와 "나의 ○○은?" 3질문, 원형 점수 링과 상위 % 표시, 아이콘 타일 추천 메뉴, 알림·명의보호 패널, 상단 유틸바(로그인/회원가입)</li>
+      <li>· 사업계획서 요소: 1,000점 안전점수·95% 밴드·전월 대비, 연간 기대손실 원화, 9모듈 표, 액션 3개 무료, 12,900원 Pro, 내 데이터(S-15), 정직성 원칙(§4.9)</li>
+    </ul>
+  </div>
+</div>
+
+<div class="util"><div class="wrap"><a href="#">로그인</a><a href="#">회원가입</a><a href="#">고객센터</a><a href="#">한국어 · ₩</a></div></div>
+<nav class="nav">
+  <div class="wrap">
+    <a class="logo" href="#">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M16 2l12 5v8c0 8-5 13-12 15C9 28 4 23 4 15V7z" fill="#1D5CD6"/><path d="M10 17l4 4 8-9" stroke="#FFC531" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ROR Labs
+    </a>
+    <ul>
+      <li><a href="#score">안전점수<small>조회·밴드·전월비</small></a></li>
+      <li><a href="#modules">위험관리<small>9개 모듈</small></a></li>
+      <li><a href="#actions">액션플랜<small>이번 달 3개</small></a></li>
+      <li><a href="#app">앱<small>기기 내 계산</small></a></li>
+      <li><a href="#data">내 데이터<small>보기·삭제·철회</small></a></li>
+      <li><a href="#pricing">요금제</a></li>
+    </ul>
+    <span class="spacer"></span>
+    <a class="btn btn-yellow" href="#score">내 안전점수 조회</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="q">
+        <span>신용점수처럼, 내 삶 전체의 위험을 한 숫자로</span>
+        <div>나의 <em>안전점수</em>는?</div>
+        <div>나의 <em>연간 기대손실</em>은?</div>
+        <div>나의 <em>가장 큰 위험</em>은?</div>
+      </div>
+      <p class="lead">건강·사고·교통·재무·주거·범죄·재해·사회·법률 9개 영역의 위험을 원화 기대손실로 환산해 1,000점 안전점수로 보여드립니다. 8개 문항, 2분. 소득·자산·건강 정보는 서버에 저장하지 않습니다.</p>
+      <div class="cta">
+        <a class="btn btn-blue" href="#score">무료로 조회하기</a>
+        <a class="btn btn-line" href="#data">서버에 남는 것 보기</a>
+      </div>
+      <p class="fine">점수·9개 모듈 점수·95% 밴드·액션 3개는 <b>평생 무료</b>. 시뮬레이션과 미래 예측은 Pro 월 12,900원.</p>
+    </div>
+    <div class="mascot" aria-hidden="true">
+      <svg viewBox="0 0 320 300">
+        <ellipse cx="160" cy="262" rx="110" ry="14" fill="var(--surface-2)"/>
+        <path d="M160 30l88 34v70c0 60-37 98-88 114-51-16-88-54-88-114V64z" fill="var(--blue)"/>
+        <path d="M160 52l68 26v58c0 48-29 78-68 92-39-14-68-44-68-92V78z" fill="var(--surface)" opacity=".18"/>
+        <circle cx="130" cy="130" r="9" fill="#fff"/><circle cx="190" cy="130" r="9" fill="#fff"/>
+        <circle cx="133" cy="132" r="4" fill="#0F1B3A"/><circle cx="193" cy="132" r="4" fill="#0F1B3A"/>
+        <path d="M132 168q28 22 56 0" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <circle cx="112" cy="156" r="7" fill="#FF8FA3" opacity=".7"/><circle cx="208" cy="156" r="7" fill="#FF8FA3" opacity=".7"/>
+        <path d="M236 92l10-22 10 22-10 6z" fill="var(--yellow)"/>
+        <path d="M70 200l8-16 8 16-8 5z" fill="var(--yellow)"/>
+      </svg>
+      <div class="bubble">지금 742점, 상위 34%예요<small>연간 기대손실 342만 원</small></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap" id="score">
+  <div class="scorebox">
+    <div class="grid">
+      <div class="main">
+        <div class="ring"><div><div class="v num">742</div><div class="l">/ 1000</div></div></div>
+        <div>
+          <div class="t">내 안전점수 · 9월 1일 갱신</div>
+          <div class="band">95% 밴드 <span class="num">707 ~ 777</span></div>
+          <span class="pct">같은 코호트 상위 34%</span>
+          <div class="t" style="margin-top:8px">서울 · 50대 · 사무직 코호트 기준</div>
+        </div>
+      </div>
+      <div class="cell"><div class="k">연간 기대손실</div><div class="v num">₩3,420,000</div></div>
+      <div class="cell"><div class="k">전월 대비</div><div class="v num ok">+6<small>점</small></div></div>
+      <div class="cell"><div class="k">집중도 갭 Δ</div><div class="v num">41<small>재무 편중</small></div></div>
+    </div>
+    <div class="where"><i></i>이 계산은 당신의 기기에서 이루어졌습니다. 서버에는 점수·밴드·요인 코드만 전송되었습니다. 예시 프로필입니다.</div>
+  </div>
+</div>
+
+<section class="block">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>추천 메뉴</h2><p>화면 번호(S-xx)는 사업계획서 3.2 화면 목록 기준입니다.</p></div><a href="#">전체 메뉴 ›</a></div>
+    <div class="tiles">
+      <a class="tile" href="#score"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>안전점수 조회</h3><p>종합·모듈 점수, 밴드, 전월 대비</p><span class="badge">무료</span><span class="scr">S-04 대시보드</span></a>
+      <a class="tile" href="#modules"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></div><h3>위험 원인 분해</h3><p>모듈별 상위 위험 5개와 금액</p><span class="badge">무료</span><span class="scr">S-05 모듈 상세</span></a>
+      <a class="tile" href="#actions"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l4 4L19 6"/></svg></div><h3>액션 플랜</h3><p>효과 순 행동 목록, 예상 점수 구간</p><span class="badge">무료 3개 · Pro 전체</span><span class="scr">S-06</span></a>
+      <a class="tile" href="#app"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div><h3>시뮬레이션·미래예측</h3><p>이사·대출상환·차량·직업 변경, 5·10·20년</p><span class="badge pro">Pro</span><span class="scr">S-12 · S-13</span></a>
+      <a class="tile" href="#data"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>내 데이터</h3><p>보기·내려받기·삭제·동의 철회·Vault</p><span class="badge">무료 · 항상</span><span class="scr">S-15</span></a>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="modules" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>9개 모듈 점수</h2><p>모듈 500점은 "제 몫만큼만 부담"입니다. 종합점수는 모듈 평균이 아니라 기대손실 합계에서 직접 계산합니다.</p></div><a href="#">계산 방식 ›</a></div>
+    <div class="mods">
+      <div class="mod head"><div>모듈</div><div>점수 (0~1000)</div><div style="text-align:right">점수</div><div style="text-align:right">연간 기대손실</div><div style="text-align:right">전월 대비</div></div>
+      <div class="mod"><div class="n">M1 건강·질병<small>가중치 0.16</small></div><div class="bar"><i style="width:69%"></i></div><div class="s num">690</div><div class="el num">₩700,000</div><div class="d num up">+4</div></div>
+      <div class="mod"><div class="n">M2 사고·상해<small>0.14</small></div><div class="bar"><i style="width:76%"></i></div><div class="s num">760</div><div class="el num">₩370,000</div><div class="d num">0</div></div>
+      <div class="mod"><div class="n">M3 교통<small>0.10</small></div><div class="bar"><i class="low" style="width:61%"></i></div><div class="s num">610</div><div class="el num">₩850,000</div><div class="d num dn">−12</div></div>
+      <div class="mod"><div class="n">M4 재무·투자<small>0.16</small></div><div class="bar"><i class="low" style="width:64%"></i></div><div class="s num">640</div><div class="el num">₩1,000,000</div><div class="d num up">+9</div></div>
+      <div class="mod"><div class="n">M5 주거·재산<small>0.10</small></div><div class="bar"><i style="width:82%"></i></div><div class="s num">820</div><div class="el num">₩150,000</div><div class="d num">0</div></div>
+      <div class="mod"><div class="n">M6 범죄·보안<small>0.10</small></div><div class="bar"><i style="width:79%"></i></div><div class="s num">790</div><div class="el num">₩130,000</div><div class="d num up">+3</div></div>
+      <div class="mod"><div class="n">M7 자연재해·환경<small>0.08</small></div><div class="bar"><i style="width:85%"></i></div><div class="s num">850</div><div class="el num">₩50,000</div><div class="d num">0</div></div>
+      <div class="mod"><div class="n">M8 사회·관계<small>0.08</small></div><div class="bar"><i style="width:72%"></i></div><div class="s num">720</div><div class="el num">₩110,000</div><div class="d num up">+2</div></div>
+      <div class="mod"><div class="n">M9 법률·제도·인프라<small>0.08</small></div><div class="bar"><i style="width:80%"></i></div><div class="s num">800</div><div class="el num">₩60,000</div><div class="d num">0</div></div>
+    </div>
+    <p class="legend">주황 막대는 650점 미만으로 이번 달 액션 플랜의 대상입니다. 점수는 로그 스케일 상대지표이며, 부담률이 2배가 될 때마다 100점이 내려갑니다.</p>
+  </div>
+</section>
+
+<section class="block" id="actions" style="padding-top:0">
+  <div class="wrap">
+    <div class="two">
+      <div class="panel">
+        <h3>이번 달 가장 효과적인 행동 <span>c·(1−a) 순</span></h3>
+        <ul class="acts">
+          <li><span class="i">1</span><div><b>운전 노출시간 20% 줄이기</b><small>교통 · 통제 가능 비율 80% · 주 2회 철도 통근</small></div><span class="eff num">+18 ~ +31</span></li>
+          <li><span class="i">2</span><div><b>비상자금 3개월치 만들기</b><small>재무 · 소득 충격 회복률 상승</small></div><span class="eff num">+12 ~ +20</span></li>
+          <li><span class="i">3</span><div><b>올해 건강검진 예약</b><small>건강 · 조기 발견으로 손실 심도 하락</small></div><span class="eff num">+6 ~ +11</span></li>
+          <li class="lock"><span class="i">4+</span><div><b>나머지 행동 7개와 시뮬레이션</b><small>이사 · 대출 상환 · 차량 변경 · 직업 변경 조합</small></div><span class="eff" style="color:var(--blue)">Pro</span></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>알림 <span>하락 시에만</span></h3>
+        <ul class="alerts">
+          <li><i class="dot" style="background:var(--warn)"></i><div><b>교통 모듈 −12점</b><br><span style="color:var(--muted)">출퇴근 노출시간 증가. 300점 미만 아님, 참고 알림</span></div><span class="when">9월 1일</span></li>
+          <li><i class="dot" style="background:var(--good)"></i><div><b>모델 패키지 4.0.0 적용</b><br><span style="color:var(--muted)">기기에서 재계산 완료. 카탈로그 1.1.0 · 데이터 KR-2026Q2</span></div><span class="when">9월 1일</span></li>
+          <li><i class="dot" style="background:var(--blue)"></i><div><b>환경 스캐닝: 집중호우 예보</b><br><span style="color:var(--muted)">주거 모듈 단기 노출. 점수 변동 없음</span></div><span class="when">8월 27일</span></li>
+          <li><i class="dot" style="background:var(--good)"></i><div><b>Encrypted Vault 백업 완료</b><br><span style="color:var(--muted)">서버는 암호문만 보관하며 키를 갖지 않습니다</span></div><span class="when">8월 25일</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="app" id="app">
+  <div class="wrap">
+    <div>
+      <h2>앱에서는 계산이 기기 안에서 끝납니다</h2>
+      <p class="lead">iOS·Android 앱은 같은 위험 엔진을 휴대폰에서 실행합니다. 생체 인증과 passkey, 월 1회 모델 갱신 시 자동 재계산, 점수 하락 시에만 푸시.</p>
+      <div class="stores"><span class="store">App Store</span><span class="store">Google Play</span></div>
+      <p class="lead" style="font-size:13px;margin-top:16px">웹에서는 입력값이 저장하지 않는 계산 서버로 전송되어 계산 후 즉시 삭제됩니다. 이것도 개인정보 "처리"이며, 동의 화면에 그대로 적습니다.</p>
+    </div>
+    <div class="phones">
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="shead"><b>홈</b><span class="chip">서울 · 9월</span></div>
+        <div class="sbody">
+          <div class="mini"><div class="big"><div class="ring sm"><div><div class="v num">742</div><div class="l">/1000</div></div></div><div class="v num" style="font-size:14px;font-weight:700">상위 34%<small>95% 밴드 707~777 · 전월 +6</small></div></div></div>
+          <div class="sgrid"><div><i></i>점수조회</div><div><i></i>위험분해</div><div><i></i>액션</div><div><i></i>내 데이터</div></div>
+          <div class="mini"><div class="row"><span class="t">연간 기대손실</span><b class="num">₩3,420,000</b></div><div class="row"><span class="t">가장 큰 위험</span><b>교통 · 재무 · 건강</b></div></div>
+          <div class="mini"><div class="row"><b>교통 모듈 −12점</b><span class="chip warn">알림</span></div><div class="t">출퇴근 노출시간 증가</div></div>
+        </div>
+        <div class="sfoot"><i></i>기기에서 계산됨</div>
+        <div class="tabs"><div class="on"><i></i>홈</div><div><i></i>위험관리</div><div><i></i>액션</div><div><i></i>내 데이터</div><div><i></i>전체</div></div>
+      </div></div>
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="shead"><b>교통 모듈</b><span class="chip warn">610</span></div>
+        <div class="sbody">
+          <div class="mini"><div class="t">상위 위험 5개 · 연간 기대손실</div><div class="row"><b>자동차사고(운전)</b><span class="num">₩410,000</span></div><div class="row"><b>보행자 교통사고</b><span class="num">₩160,000</span></div><div class="row"><b>자동차사고(동승)</b><span class="num">₩120,000</span></div><div class="row"><b>대중교통 사고</b><span class="num">₩90,000</span></div><div class="row"><b>차량 고장·결함</b><span class="num">₩70,000</span></div></div>
+          <div class="mini"><div class="t">원인 분해</div><div class="row"><b>노출시간 (주 11시간)</b><span class="chip">38%</span></div><div class="row"><b>도로 유형·야간 비율</b><span class="chip">24%</span></div><div class="row"><b>코호트 기저율</b><span class="chip">21%</span></div></div>
+        </div>
+        <div class="sfoot"><i></i>상세는 이 기기에만 있습니다</div>
+        <div class="tabs"><div><i></i>홈</div><div class="on"><i></i>위험관리</div><div><i></i>액션</div><div><i></i>내 데이터</div><div><i></i>전체</div></div>
+      </div></div>
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="shead"><b>내 데이터</b><span class="chip">S-15</span></div>
+        <div class="sbody">
+          <div class="mini"><div class="t">이 기기에 있음</div><div class="row"><b>프로필 8문항</b><span>보기</span></div><div class="row"><b>재무 입력 (B안 · 직접 입력)</b><span>보기</span></div><div class="row"><b>ARU 200건 계산 벡터</b><span>내려받기</span></div></div>
+          <div class="mini"><div class="t">ROR 서버에 있음</div><div class="row"><b>가명 토큰</b><span class="num">1</span></div><div class="row"><b>점수·밴드 이력</b><span class="num">12개월</span></div><div class="row"><b>요인 코드 (구간)</b><span class="num">2</span></div><div class="row"><b>소득·건강·주소</b><span style="color:var(--good);font-weight:700">없음</span></div></div>
+          <div class="mini"><div class="row"><b>동의 철회</b><span>›</span></div><div class="row"><b style="color:var(--bad)">전부 삭제</b><span>›</span></div></div>
+        </div>
+        <div class="sfoot"><i></i>토큰↔계정 연결은 운영자가 감사 기록 하에만 엽니다</div>
+        <div class="tabs"><div><i></i>홈</div><div><i></i>위험관리</div><div><i></i>액션</div><div class="on"><i></i>내 데이터</div><div><i></i>전체</div></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="pricing">
+  <div class="wrap">
+    <div class="sec-head" style="justify-content:center;text-align:center"><div><h2>요금제</h2><p style="margin:6px auto 0">Encrypted Vault는 Free에도 포함됩니다. 안전이 돈 내는 사람만의 것이 되면 안 되니까요.</p></div></div>
+    <div class="plans">
+      <div class="plan"><div class="name">FREE</div><div class="price num">0원</div>
+        <ul><li>안전점수 · 9개 모듈 점수 · 95% 밴드</li><li>월 1회 갱신, 전월 대비</li><li>액션 3개</li><li>코호트 벤치마크</li><li>Encrypted Vault</li><li class="dim">시뮬레이션 · 미래 예측</li></ul>
+        <a class="btn btn-line" href="#score">무료로 시작</a></div>
+      <div class="plan pro"><div class="name" style="color:var(--blue)">PRO</div><div class="price num">12,900원<small>/월 · 해외 $9.99</small></div>
+        <ul><li>Free의 모든 것</li><li>시뮬레이션: 이사 · 대출상환 · 차량 · 직업</li><li>5 · 10 · 20년 미래 예측 밴드</li><li>주간 갱신, 리포트 공유</li><li>액션 전체 목록</li></ul>
+        <a class="btn btn-blue" href="#">Pro 시작</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="datab" id="data">
+  <div class="wrap">
+    <div>
+      <h2>당신의 소득·자산·건강 정보는 우리 서버에 <span>없습니다.</span> 있는 것은 점수뿐입니다.</h2>
+      <p>이 문장은 DB 스키마로 증명되는 사실입니다. 다만 서버의 토큰은 가명처리이지 익명화가 아닙니다. 운영자는 계정 삭제와 알림 발송을 위해 감사 기록 하에 재식별할 수 있으며, 그래서 점수 데이터도 개인정보로 취급합니다. "완전 익명"이라고 말하지 않습니다.</p>
+    </div>
+    <table>
+      <tr><th>데이터</th><th>기기</th><th>서버</th></tr>
+      <tr><td>소득·자산·건강 입력값</td><td class="y">있음</td><td class="n">없음</td></tr>
+      <tr><td>상세 주소·생년월일</td><td class="y">있음</td><td class="n">없음</td></tr>
+      <tr><td>점수·밴드·Δ</td><td class="y">있음</td><td class="y">있음</td></tr>
+      <tr><td>요인 코드 (금액 아닌 구간)</td><td class="y">있음</td><td class="y">있음</td></tr>
+      <tr><td>코호트 키 (시도·연령대·직종대분류)</td><td class="y">있음</td><td class="y">있음</td></tr>
+      <tr><td>Vault 백업</td><td class="y">키 보유</td><td class="y">암호문만</td></tr>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 ROR Labs · Personal Risk &amp; Return Platform · NICE지키미의 홈페이지·앱 패턴과 사업계획서 v4.1을 믹스한 디자인 시안. 수치는 예시 프로필입니다.</div>
+    <div>검증 단계 V0~V3 중 현재 V1. "객관적 개인 위험도"로 표현하지 않습니다.</div>
+  </div>
+</footer>

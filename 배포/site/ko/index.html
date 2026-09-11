@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<script>
+(function(){
+  try{
+    var saved=localStorage.getItem('ror-lang');
+    if(saved==='en'){location.replace('/');return;}
+    if(!saved){
+      var langs=navigator.languages||[navigator.language||''];
+      var isKo=false;
+      for(var i=0;i<langs.length;i++){if(/^ko/i.test(langs[i])){isKo=true;break;}}
+      if(!isKo){localStorage.setItem('ror-lang','en');location.replace('/');return;}
+    }
+    localStorage.setItem('ror-lang','ko');
+  }catch(e){}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROR Labs — 내 위험, 점수 하나로</title>
+<meta name="description" content="건강, 돈, 운전, 집, 마음까지. 흩어져 있던 내 위험을 1,000점짜리 점수 하나로 봅니다. 계산은 내 폰에서 끝나고, 공유는 내가 정할 때만 합니다.">
+<link rel="canonical" href="https://rorlabs.ai/ko/">
+<link rel="alternate" hreflang="en" href="https://rorlabs.ai/">
+<meta name="theme-color" content="#8A76F7">
+<link rel="icon" type="image/svg+xml" href="/assets/ror-mark-orbit.svg">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ROR Labs">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=Roboto:wght@400;500;700;900&family=Roboto+Mono:wght@500&display=swap">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --ground:#FBFAFF; --surface:#FFFFFF; --surface-2:#F3F0FE; --line:#E6E1F7;
+  --ink:#120E26; --muted:#4A4463; --navy:#8A76F7; --navy-deep:#352C6B; --navy-soft:#EDE8FF;
+  --accent:#D2C4FF; --accent-ink:#241C4F;
+  --good:#1C8E5A; --good-soft:#DDF3E6; --warn:#D98A1C; --warn-soft:#FBECD3; --bad:#C63B3B;
+  --live:#22C48B;
+  --gauge-track:#ECE7FC;
+  --glass:rgba(255,255,255,.72); --glass-line:rgba(138,118,247,.25);
+  --shadow:0 10px 30px rgba(74,58,140,.10);
+  --dark-tile:#352C6B;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#110E22; --surface:#1B1734; --surface-2:#252045; --line:#352E5C;
+    --ink:#ECE8FA; --muted:#ABA4C8; --navy:#B3A2FF; --navy-deep:#1B1734; --navy-soft:#2C2554;
+    --accent:#C9B8FF; --accent-ink:#1B1734;
+    --good:#4FD69B; --good-soft:#173A2B; --warn:#F0B24A; --warn-soft:#3D2E12; --bad:#F0705F;
+    --gauge-track:#2C2554;
+    --glass:rgba(27,23,52,.72); --glass-line:rgba(179,162,255,.28);
+    --shadow:0 10px 30px rgba(0,0,0,.4);
+    --dark-tile:#251F4A;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#110E22; --surface:#1B1734; --surface-2:#252045; --line:#352E5C;
+  --ink:#ECE8FA; --muted:#ABA4C8; --navy:#B3A2FF; --navy-deep:#1B1734; --navy-soft:#2C2554;
+  --accent:#C9B8FF; --accent-ink:#1B1734;
+  --good:#4FD69B; --good-soft:#173A2B; --warn:#F0B24A; --warn-soft:#3D2E12; --bad:#F0705F;
+  --gauge-track:#2C2554;
+  --glass:rgba(27,23,52,.72); --glass-line:rgba(179,162,255,.28);
+  --shadow:0 10px 30px rgba(0,0,0,.4);
+  --dark-tile:#251F4A;
+}
+html{scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:Roboto,"Noto Sans KR",system-ui,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3,h4{margin:0;text-wrap:balance;line-height:1.12;font-family:Sora,Roboto,"Noto Sans KR",sans-serif;letter-spacing:-.025em}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+.num{font-family:"Roboto Mono",Roboto,monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--navy)}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:12px 22px;font-weight:700;font-size:15px;border:2px solid transparent;cursor:pointer;white-space:nowrap;transition:transform .15s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn-accent{background:var(--accent);color:var(--accent-ink)}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-ghost{border-color:var(--navy);color:var(--navy);background:transparent}
+.btn:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.04em;background:var(--navy-soft);color:var(--navy)}
+.tag.live{background:var(--good-soft);color:var(--good)}
+.tag.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--live);margin-right:6px;vertical-align:1px}
+.tag.phase{background:var(--warn-soft);color:var(--warn)}
+
+/* nav */
+.nav{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.nav .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:.04em;text-transform:uppercase}
+.logo svg{width:30px;height:30px;display:block}
+.logo small{font-weight:500;font-size:11px;letter-spacing:.14em;color:var(--muted);margin-left:-3px}
+.nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;font-weight:500;font-size:15px}
+.nav .spacer{flex:1}
+.theme{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.theme svg{width:18px;height:18px}
+
+/* hero */
+.hero{background:radial-gradient(900px 420px at 15% 0%,var(--navy-soft) 0%,transparent 70%),radial-gradient(700px 400px at 95% 20%,rgba(210,196,255,.35) 0%,transparent 70%)}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;padding:56px 24px 40px}
+.hero h1{font-size:clamp(36px,5vw,60px);font-weight:800}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--navy),#C9A8FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:18px;color:var(--muted);max-width:50ch;margin-top:18px}
+.hero .cta{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap;align-items:center}
+.hero .proof{display:flex;gap:18px;margin-top:22px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.hero .proof b{color:var(--ink);font-family:"Roboto Mono",monospace}
+.avatars{display:inline-flex;margin-right:8px}
+.avatars i{width:22px;height:22px;border-radius:50%;border:2px solid var(--ground);margin-left:-8px;background:linear-gradient(135deg,var(--navy),var(--accent))}
+.avatars i:first-child{margin-left:0}
+
+/* phone (shared) */
+.phone{width:262px;height:540px;border-radius:36px;background:var(--dark-tile);padding:10px;box-shadow:var(--shadow);flex:none}
+.screen{background:var(--ground);border-radius:28px;height:100%;overflow:hidden;display:flex;flex-direction:column;font-size:12px;position:relative}
+.sbar{height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:10px;font-weight:700;color:var(--muted)}
+.shead{padding:4px 14px 6px;display:flex;justify-content:space-between;align-items:center}
+.shead b{font-size:15px;font-family:Sora,sans-serif;letter-spacing:-.02em}
+.sbody{flex:1;overflow:hidden;padding:0 12px 8px;display:flex;flex-direction:column;gap:8px}
+.mini{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.mini .t{font-size:11px;color:var(--muted)}
+.mini .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}
+.mini .row + .row{border-top:1px solid var(--line)}
+.mini .row b{font-size:12px}
+.tabs{display:flex;border-top:1px solid var(--line);background:var(--surface);padding:6px 4px 10px}
+.tabs div{flex:1;text-align:center;font-size:9px;color:var(--muted);font-weight:600}
+.tabs div i{display:block;width:18px;height:18px;border-radius:6px;background:var(--line);margin:0 auto 3px}
+.tabs div.on{color:var(--navy)}
+.tabs div.on i{background:var(--navy)}
+.sfoot{font-size:9px;color:var(--muted);padding:2px 14px 6px;display:flex;gap:5px;align-items:center}
+.sfoot i{width:6px;height:6px;border-radius:50%;background:var(--live);display:inline-block}
+.stories{display:flex;gap:8px;padding:2px 12px 6px;overflow:hidden}
+.story{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:9px;color:var(--muted);flex:none;width:52px;text-align:center}
+.story i{width:44px;height:44px;border-radius:50%;padding:2px;background:linear-gradient(135deg,var(--navy),#C9A8FF);display:grid;place-items:center}
+.story i span{width:100%;height:100%;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-weight:900;font-size:11px;color:var(--ink);font-family:"Roboto Mono",monospace}
+.story.seen i{background:var(--line)}
+.scoreline{display:flex;align-items:center;gap:12px}
+.scoreline .v{font-size:36px;font-weight:800;font-family:Sora,sans-serif;letter-spacing:-.04em;line-height:1}
+.scoreline .v small{display:block;font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:3px;font-family:Roboto,sans-serif}
+.ringmini{width:56px;height:56px;border-radius:50%;background:conic-gradient(var(--navy) 0 74.2%,var(--gauge-track) 74.2% 100%);display:grid;place-items:center;flex:none}
+.ringmini div{width:42px;height:42px;border-radius:50%;background:var(--surface)}
+.feedmini{display:flex;gap:8px;align-items:flex-start}
+.feedmini .av{width:24px;height:24px;border-radius:50%;background:var(--navy-soft);flex:none;display:grid;place-items:center;font-size:10px;font-weight:900;color:var(--navy)}
+.feedmini .tx{font-size:11px;line-height:1.35}
+.feedmini .tx b{display:block;font-size:11px}
+.feedmini .re{margin-top:4px;display:flex;gap:8px;font-size:9px;color:var(--muted)}
+.chat{display:flex;flex-direction:column;gap:6px}
+.chat .u,.chat .a{max-width:88%;padding:8px 10px;border-radius:14px;font-size:11px;line-height:1.35}
+.chat .u{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}
+.chat .a{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
+.chat .a b{font-family:"Roboto Mono",monospace}
+.sinput{border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:var(--muted);background:var(--surface);font-size:11px;display:flex;justify-content:space-between}
+
+/* ticker */
+.ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface);overflow:hidden;white-space:nowrap}
+.ticker .track{display:inline-flex;gap:36px;padding:10px 0;font-size:13px;color:var(--muted);animation:slide 42s linear infinite}
+.ticker .track span b{color:var(--ink)}
+.ticker .track span .up{color:var(--good);font-weight:700}
+.ticker .track span .dn{color:var(--bad);font-weight:700}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* bento */
+section.block{padding:64px 0}
+.sec-head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:26px}
+.sec-head h2{font-size:32px;font-weight:800}
+.sec-head p{color:var(--muted);max-width:56ch;margin-top:8px}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:minmax(150px,auto);gap:16px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden;transition:transform .2s ease,box-shadow .2s ease}
+.tile:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.tile h3{font-size:19px;font-weight:700}
+.tile p{color:var(--muted);font-size:14px}
+.tile .foot{margin-top:auto;font-size:13px;font-weight:700;color:var(--navy)}
+.t-score{grid-column:span 2;grid-row:span 2;background:linear-gradient(160deg,var(--navy-deep),#5B48C7);color:#fff;border:0}
+.t-score p,.t-score .foot{color:#DDD6F5}
+.t-score .big{font-size:84px;font-weight:800;font-family:Sora,sans-serif;letter-spacing:-.05em;line-height:1}
+.t-score .band{font-size:14px;color:#DDD6F5}
+.t-score .spark{margin-top:8px}
+.t-story{grid-column:span 2}
+.t-pulse{grid-column:span 2}
+.t-ask{grid-column:span 2}
+.t-share{grid-column:span 2}
+.t-future{grid-column:span 2}
+.t-mind{grid-column:span 2}
+.bars{display:flex;gap:6px;align-items:flex-end;height:54px}
+.bars i{flex:1;background:var(--navy-soft);border-radius:6px 6px 2px 2px}
+.bars i.on{background:var(--navy)}
+.pulse{display:grid;gap:6px;font-size:13px}
+.pulse div{display:flex;justify-content:space-between}
+.pulse b{font-family:"Roboto Mono",monospace}
+
+/* feed */
+.feedwrap{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.post{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.post .who{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.post .who .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff;background:var(--navy);font-size:13px;flex:none}
+.post .who .av.ev{background:#352C6B}
+.post .who .av.me{background:linear-gradient(135deg,var(--navy),#C9A8FF)}
+.post .who b{color:var(--ink);display:block;font-size:14px}
+.post .body{font-size:15px}
+.post .body strong{font-family:"Roboto Mono",monospace;font-weight:500;background:var(--navy-soft);padding:1px 6px;border-radius:6px}
+.post .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.post .stat div{background:var(--surface-2);border-radius:12px;padding:10px 12px}
+.post .stat .k{font-size:11px;color:var(--muted)}
+.post .stat .v{font-size:20px;font-weight:800;font-family:Sora,sans-serif;letter-spacing:-.03em}
+.post .react{display:flex;gap:14px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.post .react button{border:0;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;padding:4px 6px;border-radius:8px}
+.post .react button:hover{background:var(--surface-2);color:var(--ink)}
+.poll{display:grid;gap:8px}
+.poll button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;font-size:14px;cursor:pointer;position:relative;overflow:hidden;color:var(--ink)}
+.poll button i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--navy-soft);z-index:0;transition:width .5s ease}
+.poll button span{position:relative;z-index:1;display:flex;justify-content:space-between}
+.poll button span em{font-style:normal;font-family:"Roboto Mono",monospace;color:var(--muted);opacity:0}
+.poll.voted button i{width:var(--w)}
+.poll.voted button span em{opacity:1}
+.poll.voted button{cursor:default}
+.vote{display:flex;gap:10px;align-items:center}
+.vote button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;color:var(--ink)}
+.vote button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.vote .cnt{font-family:"Roboto Mono",monospace;color:var(--muted);font-size:13px}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cats span{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+
+/* share studio */
+.studio{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
+.card-share{width:100%;max-width:380px;aspect-ratio:4/5;border-radius:28px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative;overflow:hidden;box-shadow:var(--shadow);margin:0 auto;transition:background .3s ease}
+.card-share[data-skin="aurora"]{background:linear-gradient(160deg,#5B48C7 0%,#8A76F7 45%,#3DDCA5 130%)}
+.card-share[data-skin="ink"]{background:linear-gradient(160deg,#1B1734 0%,#352C6B 100%)}
+.card-share[data-skin="paper"]{background:linear-gradient(160deg,#F3F0FE 0%,#D2C4FF 100%);color:#241C4F}
+.card-share .orb{position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:26px solid rgba(255,255,255,.14)}
+.card-share .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;opacity:.85;letter-spacing:.08em;text-transform:uppercase}
+.card-share .num-big{font-size:96px;font-weight:800;font-family:Sora,sans-serif;letter-spacing:-.06em;line-height:1}
+.card-share .sub{font-size:14px;opacity:.9;margin-top:6px}
+.card-share .sub b{font-family:"Roboto Mono",monospace;font-weight:500}
+.card-share .row3{display:flex;gap:10px}
+.card-share .row3 div{flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:10px;font-size:12px}
+.card-share[data-skin="paper"] .row3 div{background:rgba(36,28,79,.08)}
+.card-share .row3 b{display:block;font-size:16px;font-family:"Roboto Mono",monospace;font-weight:500}
+.card-share .bottom{display:flex;justify-content:space-between;align-items:center;font-size:12px;opacity:.85}
+.card-share .bottom svg{width:22px;height:22px}
+.controls{display:flex;flex-direction:column;gap:18px}
+.controls h2{font-size:32px;font-weight:800}
+.controls p{color:var(--muted)}
+.skins{display:flex;gap:10px}
+.skins button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.skins button.on{border-color:var(--ink)}
+.skins .aurora{background:linear-gradient(160deg,#5B48C7,#8A76F7 55%,#3DDCA5)}
+.skins .ink{background:linear-gradient(160deg,#1B1734,#352C6B)}
+.skins .paper{background:linear-gradient(160deg,#F3F0FE,#D2C4FF)}
+.switch{display:flex;align-items:center;gap:10px;font-size:14px}
+.switch input{width:40px;height:22px;appearance:none;background:var(--line);border-radius:999px;position:relative;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.switch input:checked{background:var(--navy)}
+.switch input:checked::after{left:21px}
+.controls .rules{font-size:13px;color:var(--muted);background:var(--surface-2);border-radius:12px;padding:12px 14px;line-height:1.5}
+
+/* future me */
+.future{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:28px;display:grid;grid-template-columns:1fr 1.4fr;gap:28px;align-items:center}
+.future h2{font-size:28px;font-weight:800}
+.future p{color:var(--muted);margin-top:8px}
+.future input[type=range]{width:100%;accent-color:var(--navy);margin-top:18px}
+.future .yrs{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-family:"Roboto Mono",monospace}
+.fut-out{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fut-out div{background:var(--surface-2);border-radius:14px;padding:14px 16px}
+.fut-out .k{font-size:12px;color:var(--muted)}
+.fut-out .v{font-size:26px;font-weight:800;font-family:Sora,sans-serif;letter-spacing:-.03em;margin-top:2px}
+.fut-out .v small{font-size:12px;color:var(--muted);font-weight:500;font-family:Roboto,sans-serif;margin-left:6px}
+.fut-out .full{grid-column:span 2}
+.fut-out .full .v{font-size:16px;font-family:Roboto,sans-serif;font-weight:500}
+
+/* app */
+.app{background:var(--surface-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.app .wrap{display:grid;grid-template-columns:1fr 1.6fr;gap:40px;align-items:center;padding:64px 24px}
+.app h2{font-size:32px;font-weight:800}
+.app .lead{color:var(--muted);margin-top:12px;max-width:44ch}
+.app ul{margin:16px 0 0;padding-left:18px;color:var(--muted);font-size:14px;display:grid;gap:6px}
+.phones{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
+
+/* pricing */
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:820px;margin:0 auto}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:28px}
+.plan.pro{border:2px solid var(--navy)}
+.plan .name{font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.plan .price{font-size:40px;font-weight:800;font-family:Sora,sans-serif;letter-spacing:-.04em;margin-top:6px}
+.plan .price small{font-size:14px;font-weight:500;color:var(--muted);font-family:Roboto,sans-serif}
+.plan ul{margin:18px 0 22px;padding:0;list-style:none;display:grid;gap:9px;font-size:15px}
+.plan li::before{content:"✓";color:var(--good);font-weight:900;margin-right:8px}
+.plan li.dim{color:var(--muted)}
+.plan li.dim::before{content:"–";color:var(--muted)}
+
+/* honesty */
+.honest{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.honest .col{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px}
+.honest h3{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.honest h3 i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.honest ul{margin:12px 0 0;padding-left:18px;color:var(--muted);display:grid;gap:8px;font-size:15px}
+.honest ul li b{color:var(--ink);font-weight:500}
+
+footer{padding:34px 0 46px;color:var(--muted);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+
+@media (max-width:960px){
+  .hero .wrap,.feedwrap,.studio,.future,.app .wrap,.plans,.honest{grid-template-columns:1fr}
+  .bento{grid-template-columns:repeat(2,1fr)}
+  .t-score,.t-story,.t-pulse,.t-ask,.t-share,.t-future,.t-mind{grid-column:span 2}
+  .nav ul{display:none}
+}
+@media (max-width:480px){
+  .wrap{padding:0 16px}
+  .nav .wrap{gap:6px}
+  .logo{font-size:16px;gap:6px}
+  .logo svg{width:24px;height:24px}
+  .logo small{display:none}
+  .lang{padding:6px 9px;font-size:11px}
+  .theme{width:32px;height:32px}
+  .theme svg{width:14px;height:14px}
+  .nav .btn{padding:8px 12px;font-size:12px}
+  .sec-head{flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){
+  .ticker .track{animation:none}
+  .tile:hover,.btn:hover{transform:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  .gauge-arc{stroke-dasharray:420;stroke-dashoffset:420;animation:sweep 1.2s ease-out forwards}
+  @keyframes sweep{to{stroke-dashoffset:calc(420 - 420 * .742)}}
+}
+</style>
+<style>
+/* ── 한글 타이포그래피 ────────────────────────────────────────────────
+   본문 글꼴: Pretendard (한국 서비스에서 가장 널리 쓰는 본문용 산세리프).
+   Noto Sans KR 보다 글자폭이 좁아 같은 자간에서도 덜 벌어져 보인다.
+   자간·어간은 네이버 계열 기준(본문 -0.2px, 큰 제목 -0.03em 안팎)에 맞춤.
+   Sora·Roboto·Roboto Mono 는 한글 글자가 없어 그대로 두면 한글만 시스템 글꼴로
+   떨어지므로, 모든 스택에 Pretendard 를 함께 지정한다. */
+:root{--kr:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",Roboto,system-ui,sans-serif}
+
+body{font-family:var(--kr);word-break:keep-all;letter-spacing:-.2px;word-spacing:-.3px}
+h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em}
+.hero h1{font-size:clamp(32px,4.6vw,54px);line-height:1.22;letter-spacing:-.035em}
+.hero .lead{letter-spacing:-.3px;word-spacing:-.4px}
+.sec-head p,.tile p,.post .body,.controls p,.controls .rules,.future p,.honest li,.plan li{letter-spacing:-.25px}
+.btn,.tabs div,.nav ul a{letter-spacing:-.2px}
+
+/* 대문자 라틴에만 넓은 자간을 주고, 한글 구간은 원래대로 */
+.eyebrow{letter-spacing:0}
+.eyebrow .en{letter-spacing:.1em}
+.tag{letter-spacing:-.01em}
+.card-share .top{letter-spacing:0;text-transform:none}
+.plan .name{letter-spacing:0}
+
+/* 한글이 섞이는 요소의 폰트 스택 보정 */
+.num,.pulse b,.poll button span em,.vote .cnt,
+.card-share .sub b,.card-share .row3 b,.story i span{font-family:"Roboto Mono",var(--kr)}
+.hero .proof b,.post .body strong,.chat .a b{font-family:var(--kr);font-weight:700;letter-spacing:-.1px}
+.future .yrs{font-family:var(--kr);letter-spacing:-.1px}
+.scoreline .v,.t-score .big,.post .stat .v,.card-share .num-big,.fut-out .v,.shead b,
+.plan .price{font-family:Sora,var(--kr)}
+.scoreline .v small,.fut-out .v small,.fut-out .full .v,.plan .price small,
+.feedmini .tx,.chat .u,.chat .a{font-family:var(--kr)}
+.scoreline .v small,.feedmini .tx,.chat .u,.chat .a{letter-spacing:-.1px}
+
+.lang{font-size:13px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:8px 12px;white-space:nowrap}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="wrap">
+    <a class="logo" href="#" aria-label="ROR Labs">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <circle cx="16" cy="16" r="12" stroke="var(--navy)" stroke-width="3" stroke-linecap="round" stroke-dasharray="56 20" transform="rotate(135 16 16)"/>
+        <circle cx="16" cy="16" r="3.5" fill="var(--navy)"/>
+        <circle cx="25.5" cy="6.5" r="2.5" fill="var(--accent)"/>
+      </svg>
+      ROR<small>LABS</small>
+    </a>
+    <ul>
+      <li><a href="#today">오늘</a></li>
+      <li><a href="#feed">피드</a></li>
+      <li><a href="#share">공유</a></li>
+      <li><a href="#future">미래의 나</a></li>
+    </ul>
+    <span class="spacer"></span>
+    <a class="lang" href="/" onclick="try{localStorage.setItem('ror-lang','en')}catch(e){}">EN</a>
+    <button class="theme" id="themeBtn" type="button" aria-label="다크모드 전환" title="다크모드 전환">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+    <a class="btn btn-accent" href="#today">내 안전점수 보기</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow"><span class="en">Personal Risk &amp; Return</span> · 내 위험을 숫자로 봅니다</div>
+      <h1 style="margin-top:12px">흩어져 있던 내 위험, <em>점수 하나로</em> 봅니다.</h1>
+      <p class="lead">건강, 돈, 운전, 집, 마음까지 한 번에 계산해서 1,000점 만점 점수로 보여드려요. 그 점수가 1년에 얼마짜리 위험인지, 왜 그렇게 나왔는지도 함께요. 계산은 내 폰 안에서 끝납니다.</p>
+      <div class="cta">
+        <a class="btn btn-accent" href="#today">질문 8개로 시작하기</a>
+        <a class="btn btn-ghost" href="#" data-stage2>나의 모든 정보로 찐위험 보기</a>
+        <a class="btn btn-ghost" href="#share">공유 카드 보기</a>
+      </div>
+      <div class="proof">
+        <span><span class="avatars"><i></i><i></i><i></i><i></i></span>이번 달 나와 비슷한 사람 <b>3,412</b>명이 뭔가를 바꿨어요</span>
+        <span>그 사람들 점수 <b>+14</b>점</span>
+        <span>서버에 남는 건 <b>4</b>가지, 입력값은 안 남아요</span>
+      </div>
+    </div>
+
+    <div class="phones" style="justify-content:flex-end">
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="shead"><b>오늘</b><span class="tag live">내 폰에서 계산</span></div>
+        <div class="stories">
+          <div class="story"><i><span>−12</span></i>교통</div>
+          <div class="story"><i><span>↻</span></i>갱신</div>
+          <div class="story"><i><span>☔</span></i>호우 알림</div>
+          <div class="story seen"><i><span>+6</span></i>이번 달</div>
+          <div class="story seen"><i><span>720</span></i>마음</div>
+        </div>
+        <div class="sbody">
+          <div class="mini"><div class="scoreline"><div class="ringmini"><div></div></div><div class="v num">742<small>오차 범위 707~777 · 1년에 예상되는 손해 ₩3,420,000</small></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av">그</div><div class="tx"><b>내 그룹 · 서울 · 50대 · 사무직</b>이번 달 2,140명이 운전 시간을 줄였고, 점수는 14점 올랐어요. 교통 위험의 80%는 내가 줄일 수 있는 몫이에요.<div class="re"><span>↑ 318</span><span>💬 42</span><span>해보기 →</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:#352C6B;color:#fff">근</div><div class="tx"><b>읽을거리 · 돈</b>금리 4% 대출을 갚기 전에 비상자금 3개월치를 먼저 모으는 게 나은 이유.<div class="re"><span>3분</span><span>rorlabs.io</span></div></div></div></div>
+        </div>
+        <div class="sfoot"><i></i>계산은 이 폰에서 끝났어요. 밖으로 나간 건 점수뿐이에요.</div>
+        <div class="tabs"><div class="on"><i></i>오늘</div><div><i></i>피드</div><div><i></i>물어보기</div><div><i></i>할 일</div><div><i></i>나</div></div>
+      </div></div>
+    </div>
+  </div>
+</header>
+
+<div class="ticker" aria-label="익명 그룹 활동">
+  <div class="track">
+    <span><b>서울 · 50대 · 사무직</b> 이번 달 <span class="up">+14</span>점</span>
+    <span><b>부산 · 20대 · 대학생</b> 개강 후 교통 <span class="dn">−9</span></span>
+    <span><b>런던 · 30대 · 간호사</b> 61%가 비상자금 3개월치 모으기 완료</span>
+    <span><b>대구 · 40대 · 자영업</b> 마음·관계 <span class="up">+7</span></span>
+    <span><b>위험 계산 기준</b> 이번 달 최신으로 갱신됐어요</span>
+    <span><b>다음에 다룰 위험</b> "야외 근무 폭염" 1,000표 달성</span>
+    <span><b>서울 · 50대 · 사무직</b> 이번 달 <span class="up">+14</span>점</span>
+    <span><b>부산 · 20대 · 대학생</b> 개강 후 교통 <span class="dn">−9</span></span>
+    <span><b>런던 · 30대 · 간호사</b> 61%가 비상자금 3개월치 모으기 완료</span>
+    <span><b>대구 · 40대 · 자영업</b> 마음·관계 <span class="up">+7</span></span>
+    <span><b>위험 계산 기준</b> 이번 달 최신으로 갱신됐어요</span>
+    <span><b>다음에 다룰 위험</b> "야외 근무 폭염" 1,000표 달성</span>
+  </div>
+</div>
+
+<section class="block" id="today">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>오늘, 한눈에</h2><p>앱을 열면 입력창부터 나오지 않아요. 큰 숫자가 먼저, 그다음이 이유, 마지막이 오늘 해볼 만한 것 하나. 여기 보이는 숫자는 전부 내 폰 안에서 계산됩니다.</p></div>
+      <a class="tag live" href="#" data-onboard>샘플 화면 · 내 점수로 바꾸기</a>
+    </div>
+    <div class="bento">
+      <div class="tile t-score">
+        <div class="eyebrow" style="color:#C9B8FF">안전점수 · 높을수록 안전</div>
+        <div class="big num">742</div>
+        <div class="band">오차 범위 <span class="num">707 ~ 777</span> · 1년에 예상되는 손해 <span class="num">₩3,420,000</span> · 쏠림 <span class="num">41</span></div>
+        <svg class="spark" viewBox="0 0 300 70" width="100%" height="70" aria-label="12개월 점수 추이 698에서 742">
+          <polyline fill="none" stroke="#C9B8FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="0,54 27,50 54,52 81,44 108,46 135,40 162,42 189,34 216,36 243,28 270,26 297,18"/>
+          <circle cx="297" cy="18" r="5" fill="#fff"/>
+          <text x="0" y="68" font-size="10" fill="#C9B8FF" font-family="Roboto Mono,monospace">2025.10 · 698</text>
+          <text x="297" y="68" font-size="10" fill="#fff" text-anchor="end" font-family="Roboto Mono,monospace">2026.09 · 742</text>
+        </svg>
+        <div class="foot">742점인 이유가 궁금하면 숫자를 눌러보세요 →</div>
+      </div>
+      <div class="tile t-story">
+        <span class="tag">이번 주 요약</span>
+        <h3>이번 주엔 교통만 12점 내려갔어요.</h3>
+        <p>8초짜리 카드 다섯 장을 넘기면서 봅니다. 출퇴근 시간이 늘었고, 밤 운전이 많아졌고, 호우 알림이 한 번 있었어요. 마음·관계는 그대로입니다.</p>
+        <div class="foot">이번 주 요약 보기 →</div>
+      </div>
+      <div class="tile t-pulse">
+        <span class="tag live">그룹 동향 · 50명 이상</span>
+        <div class="pulse">
+          <div><span>뭔가 바꾼 사람</span><b class="num">2,140</b></div>
+          <div><span>그 사람들 점수 변화</span><b class="num" style="color:var(--good)">+14</b></div>
+          <div><span>이 그룹에서 내 위치</span><b class="num">상위 34%</b></div>
+        </div>
+        <p>보이는 건 여러 명을 모아서 계산한 값뿐이에요. 내가 입력한 내용도, 다른 사람이 입력한 내용도 각자 폰 밖으로 나가지 않습니다.</p>
+      </div>
+      <div class="tile t-ask">
+        <span class="tag phase">물어보기 · 폰 안에서 · 준비 중</span>
+        <h3>"교통이 왜 제일 나빠?"</h3>
+        <p>운전을 주 11시간 하시는데 그중 30%가 밤이라서요. 출퇴근 운전을 이틀만 줄여도 교통 점수가 18~31점 올라요. 답을 만드는 건 폰 안에 있는 작은 모델이고, 내 정보를 어디로도 보내지 않습니다.</p>
+        <div class="foot">무엇이든 물어보기 →</div>
+      </div>
+      <div class="tile t-mind">
+        <span class="tag">마음 · 관계</span>
+        <div class="bars"><i style="height:40%"></i><i style="height:48%"></i><i style="height:44%"></i><i style="height:56%"></i><i style="height:60%"></i><i style="height:58%"></i><i style="height:66%"></i><i class="on" style="height:72%"></i></div>
+        <h3 style="font-size:17px">720 · 8주째 안정</h3>
+        <p>외로움, 직장에서 받는 압박, 돌봄 부담도 돈 문제와 똑같은 방식으로 계산합니다. 좋은 말 몇 줄이 아니라 실제로 점수가 매겨지는 영역이에요.</p>
+      </div>
+      <div class="tile t-share">
+        <span class="tag">공유 카드</span>
+        <h3>점수랑 오차 범위만 나갑니다.</h3>
+        <p>디자인 세 가지에 금액 표시 스위치 하나. 내가 입력한 값은 카드에 올라가지 않아요.</p>
+        <div class="foot"><a href="#share">스튜디오 열기 →</a></div>
+      </div>
+      <div class="tile t-future">
+        <span class="tag phase">미래의 나 · 준비 중</span>
+        <h3>지금처럼 지내면 2036년에 690~760점.</h3>
+        <p>5년, 10년, 20년으로 밀어 보면 범위가 점점 넓어져요. 먼 미래일수록 확실하게 말할 수 없다는 뜻입니다. 그다음 습관을 하나 바꿔서 숫자가 어떻게 움직이는지 보세요.</p>
+        <div class="foot"><a href="#future">직접 밀어보기 →</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="feed" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>피드</h2><p>여기 올라오는 글은 사람이 쓰지 않아요. 나와 조건이 비슷한 사람들의 통계와, 근거를 정리한 자료가 올라옵니다. 누가 무엇을 했는지가 아니라, 비슷한 사람들이 무엇을 바꿨고 점수가 얼마나 움직였는지가 보입니다.</p></div>
+    </div>
+    <div class="feedwrap">
+      <div style="display:grid;gap:18px">
+        <article class="post">
+          <div class="who"><div class="av">그</div><div><b>그룹 · 서울 · 50대 · 사무직</b>2,140명 · 50명 이상 집계</div><span style="margin-left:auto" class="tag live">실시간</span></div>
+          <div class="body">이번 달 이 그룹에서 가장 많이 한 일은 <strong>운전 시간 줄이기</strong>였어요. 교통 점수를 가장 크게 움직인 것도 이거고요.</div>
+          <div class="stat"><div><div class="k">실천한 사람</div><div class="v num">61%</div></div><div><div class="k">점수 변화</div><div class="v num" style="color:var(--good)">+14</div></div><div><div class="k">내가 하면</div><div class="v num">+18~31</div></div></div>
+          <div class="react"><button type="button">↑ 318</button><button type="button">💬 42</button><button type="button">내 할 일에 담기</button></div>
+        </article>
+        <article class="post">
+          <div class="who"><div class="av me">나</div><div><b>나 · 나만 보는 기록</b>이 폰에만 있어요</div></div>
+          <div class="body">건강검진 예약 완료. 건강 점수 <strong>+6~11</strong> 예상, 다음 달 다시 계산할 때 반영돼요.</div>
+          <div class="react"><span>3개월 연속으로 매달 한 가지씩 실천 중</span></div>
+        </article>
+        <article class="post">
+          <div class="who"><div class="av">투</div><div><b>투표 · 돈 그룹</b>1,204표 · 금요일 마감</div></div>
+          <div class="body">셋 중에 뭐부터 해볼까요?</div>
+          <div class="poll" id="poll">
+            <button type="button" style="--w:54%"><i></i><span>비상자금 3개월치 모으기<em>54%</em></span></button>
+            <button type="button" style="--w:31%"><i></i><span>금리 4% 대출 갚기<em>31%</em></span></button>
+            <button type="button" style="--w:15%"><i></i><span>보험 자기부담금 올리기<em>15%</em></span></button>
+          </div>
+          <div class="react"><span id="pollMsg">눌러서 투표하세요. 표는 숫자로만 세고, 누가 눌렀는지는 저장하지 않아요.</span></div>
+        </article>
+      </div>
+      <div style="display:grid;gap:18px">
+        <article class="post">
+          <div class="who"><div class="av ev">근</div><div><b>읽을거리 · rorlabs.io</b>돈 · 3분</div></div>
+          <div class="body">금리 4% 대출을 갚기 전에 비상자금 3개월치를 먼저 모으는 게 나은 이유. 계산 과정과 출처까지 함께 정리했어요.</div>
+          <div class="cats"><span>건강</span><span>사고</span><span>범죄</span><span>사기</span><span>돈</span><span>환경</span><span>사회</span><span>제도</span><span>인프라</span></div>
+          <div class="react"><button type="button">↑ 92</button><button type="button">저장</button><button type="button">공유</button></div>
+        </article>
+        <article class="post">
+          <div class="who"><div class="av" style="background:var(--warn)">제</div><div><b>다음에 다룰 위험</b>어떤 위험을 점수에 넣을지 골라주세요</div></div>
+          <div class="body">부산 20대 배달 그룹에서 "야외 근무 폭염"을 제안했어요. 1,000표가 모이면 검토 대상에 올라갑니다.</div>
+          <div class="vote"><button type="button" id="voteBtn">투표</button><span class="cnt" id="voteCnt">998 / 1,000</span></div>
+          <div class="react"><span>필요하다는 얘기가 많은 위험부터 목록에 넣습니다. 지금까지 200개예요.</span></div>
+        </article>
+        <article class="post">
+          <div class="who"><div class="av" style="background:#352C6B">영</div><div><b>내 데이터 영수증</b>9월 1일 기준</div></div>
+          <div class="body">폰 밖으로 나간 것 — 이름 대신 쓰는 번호 하나, 점수 10개, 구간으로만 뭉뚱그린 위험 요인 2개, 모델 버전. 나가지 않은 것 — 소득, 건강 관련 답변, 주소, 그 밖에 내가 입력한 모든 것.</div>
+          <div class="react"><button type="button">자세히 보기</button><button type="button">전부 삭제</button></div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="share" style="padding-top:0">
+  <div class="wrap">
+    <div class="studio">
+      <div class="card-share" id="shareCard" data-skin="aurora">
+        <div class="orb"></div>
+        <div class="top"><span>안전점수 · 2026년 9월</span><span>ROR Labs</span></div>
+        <div>
+          <div class="num-big">742</div>
+          <div class="sub">오차 범위 <b>707 ~ 777</b> · 높을수록 안전</div>
+          <div class="sub" id="shareAmt" hidden>1년에 예상되는 손해 <b>₩3,420,000</b></div>
+        </div>
+        <div class="row3"><div>가장 안전<b>재해</b></div><div>손보는 중<b>교통</b></div><div>이번 달<b>+6</b></div></div>
+        <div class="bottom"><span>내 폰에서 계산했어요</span>
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="56 20" transform="rotate(135 16 16)"/><circle cx="16" cy="16" r="3.5" fill="currentColor"/></svg>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="eyebrow">공유 스튜디오</div>
+        <h2>점수만 올리고, 나머지는 안 올립니다.</h2>
+        <p>공유 카드는 내 폰에서 만들어지는 4:5 이미지예요. 점수와 오차 범위, 영역 이름 세 개까지만 들어갑니다. 디자인과 금액 표시 여부는 내가 고르고요. 애초에 서버에 입력값이 없고 카드 만드는 기능도 입력값을 읽지 않기 때문에, 실수로라도 카드에 들어갈 수가 없습니다.</p>
+        <div class="skins" role="group" aria-label="카드 스킨">
+          <button type="button" class="aurora on" data-skin="aurora" aria-label="오로라 스킨"></button>
+          <button type="button" class="ink" data-skin="ink" aria-label="잉크 스킨"></button>
+          <button type="button" class="paper" data-skin="paper" aria-label="페이퍼 스킨"></button>
+        </div>
+        <label class="switch"><input type="checkbox" id="amtToggle"> 예상 손해 금액도 카드에 넣기</label>
+        <div class="rules">카드에 들어가는 것 — 점수, 오차 범위, 영역 이름, 이번 달 변화, 모델 버전. 들어가지 않는 것 — 영역별 금액, 위험 요인, 그룹 코드, 내가 입력한 모든 것. 금액은 위 스위치를 켤 때만 나오고 기본은 꺼져 있어요.</div>
+        <div><a class="btn btn-navy" href="#">카드 이미지로 저장</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="future" style="padding-top:0">
+  <div class="wrap">
+    <div class="future">
+      <div>
+        <span class="tag phase">준비 중인 기능</span>
+        <h2 style="margin-top:10px">미래의 나</h2>
+        <p>지금처럼 지내면 점수가 어디로 가는지 밀어서 확인해 보세요. 뒤로 갈수록 범위가 넓어지는 건, 모르는 걸 아는 척하지 않기 때문이에요. 그다음 습관을 하나 바꿔서 숫자가 어떻게 달라지는지 보세요.</p>
+        <input type="range" id="yrs" min="0" max="20" step="5" value="10" aria-label="몇 년 뒤">
+        <div class="yrs"><span>지금</span><span>5년</span><span>10년</span><span>15년</span><span>20년</span></div>
+        <label class="switch" style="margin-top:16px"><input type="checkbox" id="leverToggle"> 해볼 것: 운전 시간 20% 줄이기</label>
+      </div>
+      <div class="fut-out">
+        <div><div class="k">연도</div><div class="v num" id="fYear">2036</div></div>
+        <div><div class="k">그때 점수</div><div class="v num" id="fScore">725</div></div>
+        <div><div class="k">오차 범위</div><div class="v num" id="fBand">690 ~ 760</div></div>
+        <div><div class="k">1년에 예상되는 손해</div><div class="v num" id="fLoss">₩3,890,000</div></div>
+        <div class="full"><div class="k">이렇게 되는 이유</div><div class="v" id="fWhy">나이가 들면서 건강·사고 위험이 조금씩 올라가요. 주거·재해는 그대로고, 교통은 지금 운전량을 그대로 따라갑니다.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="app" id="app">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">앱</div>
+      <h2 style="margin-top:10px">늘 쓰던 앱처럼 쓰면 됩니다</h2>
+      <p class="lead">위에는 스토리, 가운데는 피드, 궁금한 걸 물어보는 대화, 올릴 수 있는 카드. 손에 익은 구조 그대로예요. 대신 그 아래에서 돌아가는 계산과 규칙이 다릅니다. 위험은 폰에서 계산하고, 밖으로 나가는 건 점수뿐이에요.</p>
+      <ul>
+        <li>지문·얼굴로 로그인해요. 외울 비밀번호가 없습니다</li>
+        <li>앱은 어두운 화면, 웹은 밝은 화면이 기본이에요</li>
+        <li>알림은 점수가 내려갔을 때만 보내요. 앱 열게 하려고 보내는 알림은 없습니다</li>
+        <li>물어보기는 폰 안의 작은 모델이 내 위험 정보만 읽고 답해요 (준비 중)</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="shead"><b>물어보기</b><span class="tag phase">폰 안에서</span></div>
+        <div class="sbody">
+          <div class="chat">
+            <div class="u">교통이 왜 제일 나빠?</div>
+            <div class="a">운전을 많이 하셔서요. 주 <b>11시간</b>인데 그중 30%가 밤이고 간선도로예요. 이것만으로 교통 영역 예상 손해의 38%를 차지해요.</div>
+            <div class="u">일주일에 두 번 기차 타면?</div>
+            <div class="a">교통 <b>610 → 628~641</b>, 종합 <b>742 → 760~773</b>. 예상 손해가 <b>₩410,000</b>쯤 줄어요. 할 일에 넣어둘까요?</div>
+            <div class="u">응</div>
+            <div class="a">넣어뒀어요. 10월 1일에 다시 계산해서 알려드릴게요.</div>
+          </div>
+          <div class="sinput"><span>내 위험에 대해 물어보세요…</span><span>🎙</span></div>
+        </div>
+        <div class="sfoot"><i></i>이 대화는 폰 밖으로 나가지 않았어요</div>
+        <div class="tabs"><div><i></i>오늘</div><div><i></i>피드</div><div class="on"><i></i>물어보기</div><div><i></i>할 일</div><div><i></i>나</div></div>
+      </div></div>
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="shead"><b>피드</b><span class="tag live">50명 이상</span></div>
+        <div class="sbody">
+          <div class="mini"><div class="feedmini"><div class="av">그</div><div class="tx"><b>그룹 · 서울 · 50대 · 사무직</b>61%가 운전 시간을 줄였고, 점수는 14점 올랐어요.<div class="re"><span>↑ 318</span><span>💬 42</span><span>추가 →</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:var(--warn);color:#fff">제</div><div class="tx"><b>다음에 다룰 위험</b>"야외 근무 폭염" · 998 / 1,000<div class="re"><span>투표</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:#352C6B;color:#fff">근</div><div class="tx"><b>읽을거리 · 사회</b>외로움도 점수로 매길 수 있을까: 고립을 금액으로 바꾸는 방법.<div class="re"><span>4분</span><span>저장</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:linear-gradient(135deg,var(--navy),#C9A8FF);color:#fff">나</div><div class="tx"><b>나 · 나만 봄</b>검진 예약 완료. 다음 달 +6~11 예상.<div class="re"><span>연속 3개월</span></div></div></div></div>
+        </div>
+        <div class="sfoot"><i></i>사람이 아니라 그룹 통계가 올리는 글이에요</div>
+        <div class="tabs"><div><i></i>오늘</div><div class="on"><i></i>피드</div><div><i></i>물어보기</div><div><i></i>할 일</div><div><i></i>나</div></div>
+      </div></div>
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="shead"><b>나</b><span class="tag">내 데이터</span></div>
+        <div class="sbody">
+          <div class="mini"><div class="row"><b>공유 카드</b><span class="tag">스킨 3종</span></div><div class="row"><b>연속 기록</b><span class="num">3개월</span></div><div class="row"><b>Vault 백업</b><span class="tag live">켜짐</span></div></div>
+          <div class="mini"><div class="t">폰 밖으로 나간 것</div><div class="row"><b>이름 대신 쓰는 번호</b><span class="num">1</span></div><div class="row"><b>점수 + 밴드</b><span class="num">12개월</span></div><div class="row"><b>위험 요인 (구간으로만)</b><span class="num">2</span></div><div class="row"><b>소득 · 건강 · 주소</b><span style="color:var(--good);font-weight:700">없음</span></div></div>
+          <div class="mini"><div class="row"><b>내 데이터 내려받기</b><span>›</span></div><div class="row"><b>동의 철회</b><span>›</span></div><div class="row"><b style="color:var(--bad)">전부 삭제</b><span>›</span></div></div>
+        </div>
+        <div class="sfoot"><i></i>이 번호를 실제 계정과 연결하려면 운영자도 기록을 남겨야 합니다</div>
+        <div class="tabs"><div><i></i>오늘</div><div><i></i>피드</div><div><i></i>물어보기</div><div><i></i>할 일</div><div class="on"><i></i>나</div></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 결제·요금제 화면: 이용자 규모 확보 후 검토. 그때까지 숨김 -->
+<section class="block" id="pricing" hidden>
+  <div class="wrap">
+    <div class="sec-head" style="justify-content:center;text-align:center"><div><h2>요금제</h2><p style="margin:8px auto 0">이용자가 어느 정도 모인 뒤에 정하겠습니다.</p></div></div>
+  </div>
+</section>
+
+<section class="block" id="privacy">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>말하는 것, 말하지 않는 것</h2><p>개인정보에 대해 말할 때는 앱에서든 피드에서든 카드에서든 이 기준을 지킵니다.</p></div></div>
+    <div class="honest">
+      <div class="col">
+        <h3><i style="background:var(--good)"></i>말합니다</h3>
+        <ul>
+          <li><b>소득·자산·건강처럼 직접 입력한 값은 서버에 저장하지 않습니다.</b></li>
+          <li><b>서버에 있는 것은 점수와 위험 요인, 그리고 이름 대신 쓰는 번호입니다.</b></li>
+          <li><b>피드에 보이는 숫자는 50명 이상 모인 그룹의 집계값입니다.</b></li>
+          <li><b>공유 카드는 점수만 가지고 내 폰에서 만듭니다.</b></li>
+          <li><b>이 점수는 통계 모델이 내놓은 추정치이고, 지금은 검증 4단계 중 1단계입니다.</b></li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3><i style="background:var(--bad)"></i>말하지 않습니다</h3>
+        <ul>
+          <li>"우리는 당신이 누구인지 알 수 없습니다."</li>
+          <li>"완전 익명입니다." / "개인정보가 아닙니다."</li>
+          <li>폰 안에서 도는 모델이 나오기도 전에 "물어보기는 비공개입니다"라고 말하는 것</li>
+          <li>"웹도 폰에서만 계산됩니다." (사실이 아닙니다. 웹은 지금도 서버에서 계산합니다)</li>
+          <li>"객관적 개인 위험도"</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 ROR Labs · Personal Risk &amp; Return Platform · 화면에 나오는 점수와 그룹은 예시이며, 실제 이용자가 아닙니다.</div>
+    <div>일상의 위험을 근거로 따져 봅니다.</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var btn=document.getElementById('themeBtn');
+  try{var saved=localStorage.getItem('ror-theme');if(saved)root.setAttribute('data-theme',saved);}catch(e){}
+  btn.addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    var dark=cur?cur==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var next=dark?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('ror-theme',next);}catch(e){}
+  });
+  var poll=document.getElementById('poll');
+  poll.addEventListener('click',function(e){
+    if(poll.classList.contains('voted'))return;
+    if(e.target.closest('button')){poll.classList.add('voted');document.getElementById('pollMsg').textContent='투표했어요. 지금까지 1,205표. 결과는 비율로만 보여드려요.';}
+  });
+  var vb=document.getElementById('voteBtn'),vc=document.getElementById('voteCnt'),voted=false;
+  vb.addEventListener('click',function(){voted=!voted;vb.classList.toggle('on',voted);vb.textContent=voted?'투표함':'투표';vc.textContent=voted?'999 / 1,000':'998 / 1,000';});
+  var card=document.getElementById('shareCard');
+  document.querySelectorAll('.skins button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.skins button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');card.setAttribute('data-skin',b.getAttribute('data-skin'));});});
+  document.getElementById('amtToggle').addEventListener('change',function(){document.getElementById('shareAmt').hidden=!this.checked;});
+  var yrs=document.getElementById('yrs'),lever=document.getElementById('leverToggle');
+  var base={0:[742,707,777,3420000],5:[734,695,772,3660000],10:[725,690,760,3890000],15:[712,672,752,4250000],20:[696,650,742,4700000]};
+  function fmt(n){return '₩'+n.toLocaleString('ko-KR');}
+  function upd(){
+    var y=+yrs.value,d=base[y].slice(),lift=lever.checked?[24,18,30,-410000]:[0,0,0,0];
+    document.getElementById('fYear').textContent=2026+y;
+    document.getElementById('fScore').textContent=d[0]+lift[0];
+    document.getElementById('fBand').textContent=(d[1]+lift[1])+' ~ '+(d[2]+lift[2]);
+    document.getElementById('fLoss').textContent=fmt(d[3]+lift[3]);
+    document.getElementById('fWhy').textContent=(y===0?'오늘 점수예요. ':'나이가 들면서 건강·사고 위험이 조금씩 올라가요. 주거·재해는 그대로고요. ')+(lever.checked?'운전을 20% 줄이면 교통이 덜 깎입니다.':'교통은 지금 운전량을 그대로 따라갑니다.');
+  }
+  yrs.addEventListener('input',upd);lever.addEventListener('change',upd);upd();
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}
+})();
+</script>
+<script src="/assets/engine.js?v=20260911f" defer></script>
+<script src="/assets/ror-onboard.js?v=20260911f" defer></script>
+<script src="/assets/ror-files.js?v=20260911f" defer></script>
+</body>
+</html>
