@@ -306,9 +306,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   .t-score,.t-story,.t-pulse,.t-ask,.t-share,.t-future,.t-mind{grid-column:span 2}
   .nav ul{display:none}
 }
+@media (max-width:640px){
+  .nav .wrap{gap:6px;min-width:0}
+  .ob-placebtn .lbl,.ob-lockbtn .lbl{display:none}
+  .ob-placebtn,.ob-lockbtn{padding:7px 9px!important;font-size:15px!important}
+  .ob-listbtn{padding:7px 9px!important;font-size:12px!important}
+  .nav{overflow-x:clip}
+}
 @media (max-width:480px){
   .wrap{padding:0 16px}
-  .nav .wrap{gap:6px}
   .logo{font-size:16px;gap:6px}
   .logo svg{width:24px;height:24px}
   .logo small{font-size:9px;letter-spacing:.1em;margin-left:-2px}
@@ -317,6 +323,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   .theme svg{width:14px;height:14px}
   .nav .btn{padding:8px 12px;font-size:12px}
   .sec-head{flex-wrap:wrap}
+  .nav .wrap{gap:4px}
+  .theme{display:none}
+  .lang{padding:6px 7px}
+  .nav .btn.btn-accent{padding:7px 10px;font-size:0;white-space:nowrap}
+  .nav .btn.btn-accent::after{content:'내 점수';font-size:12px}
+  .ob-listbtn .lbl{display:none}
+  .future{padding:20px}
+  .future>*,.fut-out>*{min-width:0}
+  .fut-out{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){
   .ticker .track{animation:none}
@@ -754,10 +769,10 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
   if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}
 })();
 </script>
-<script src="/assets/region-data.js?v=20260912g" defer></script>
-<script src="/assets/engine.js?v=20260912g" defer></script>
-<script src="/assets/ror-onboard.js?v=20260912g" defer></script>
-<script src="/assets/ror-files.js?v=20260912g" defer></script>
-<script src="/assets/ror-places.js?v=20260912g" defer></script>
+<script src="/assets/region-data.js?v=20260912h" defer></script>
+<script src="/assets/engine.js?v=20260912h" defer></script>
+<script src="/assets/ror-onboard.js?v=20260912h" defer></script>
+<script src="/assets/ror-files.js?v=20260912h" defer></script>
+<script src="/assets/ror-places.js?v=20260912h" defer></script>
 </body>
 </html>
