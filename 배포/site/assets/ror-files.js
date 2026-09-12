@@ -44,10 +44,12 @@
       {id:'sns',g:'private',name:'SNS 데이터 내보내기',doc:'계정 데이터 (준비 중)',how:'각 SNS 설정 → 내 데이터 내려받기 (ZIP)',types:['zip'],feeds:[]}
     ],
     fields:{credit:'신용점수',annualIncome:'연소득 (만 원)',jobType:'직장 형태',tenure:'재직 기간 (년)',deposits:'예·적금 잔액 (만 원)',invest:'금융투자 평가액 (만 원)',derivCoin:'옵션·선물·코인 (만 원)',loanBalance:'대출 잔액 (만 원)',monthlyRepay:'월 상환액 (만 원)',visits:'최근 1년 진료 횟수',chronic:'만성질환 (0·1·2+)',healthIns:'실손·건강보험 (0/1)',carIns:'자동차·운전자보험 (0/1)',pensionMonthly:'예상 월 연금 (만 원)',employmentInsured:'고용보험 (0/1)',drivingScore:'운전점수',accidents:'사고 건수',steps:'하루 걸음 수',screenHours:'하루 사용 시간',propertyOwned:'거주 주택 소유 (0/1)'},
-    t:{title:'내 파일 보관함',lead:'각 기관에서 내려받은 내 파일을 여기에 넣으면 기기 안에서 읽어 점수에 씁니다. 파일과 값은 기기 밖으로 나가지 않아요.',
+    t:{title:'내 파일 보관함',lead:'기관에서 인증서로 내려받은 내 파일을 여기에 넣으면 기기 안에서 읽어 점수에 씁니다. 파일과 값은 기기 밖으로 나가지 않고, 서버로는 점수만 가요.',
+       cert:'인증서로 가져오기',certLead:'기관 페이지가 새 탭으로 열려요. 거기서 본인 인증서나 간편인증으로 로그인해 파일을 내려받으면, 이 기기 안에서만 읽어 점수에 씁니다.',certOpen:'새 탭에서 열기',certApp:'앱에서 받기',certOpened:'열었어요',certAfter:'내려받은 파일을 아래 「파일 직접 넣기」로 넣어 주세요. 폴더를 연결해 둔 데스크톱은 돌아오면 자동으로 확인해요.',certScan:'받은 파일 확인',
+       prev:'이전 기록 이용하기',prevNone:'아직 저장된 기록이 없어요',prevNeed1:'먼저 1단계 질문 8개에 답해 주세요',prevApplied:function(n){return '기록 '+n+'개의 값을 반영했어요';},back:'보관함으로',
        storage:'보관 위치',opfs:'브라우저 전용 저장 공간',opfsOff:'이 브라우저는 전용 저장 공간이 없어 값만 저장돼요',persist:'영구 보관',persistOn:'켜짐',persistOff:'브라우저가 정리할 수 있음',
        folder:'내가 지정한 폴더',folderNone:'연결 안 됨',folderLink:'폴더 연결',folderRelink:'폴더 다시 연결',folderScan:'새 파일 스캔',folderNA:'이 브라우저에서는 폴더 연결이 안 돼요 (데스크톱 크롬·엣지 지원)',folderOk:'폴더에 연결했어요',
-       add:'파일 가져오기',guide:'어디서 내려받나요?',empty:'아직 넣은 파일이 없어요.',reparse:'다시 읽기',del:'삭제',
+       add:'파일 직접 넣기',guide:'어디서 내려받나요?',empty:'아직 넣은 파일이 없어요.',reparse:'다시 읽기',del:'삭제',
        src:'출처',pick:'출처를 고르세요',detected:'파일에서 찾은 값이에요. 틀리면 고쳐 주세요.',none:'파일에서 값을 자동으로 찾지 못했어요. 직접 적어 주세요.',
        save:'보관함에 저장하고 값 반영',saved:'저장했어요',compute:'지금 찐위험 계산',lockNeeded:'파일을 암호화하려면 먼저 내 정보 잠금을 만들어야 해요.',
        reading:'읽는 중…',libFail:'파일 읽기 도구를 불러오지 못했어요. 값을 직접 적어 주세요.',scanNone:'새 파일이 없어요',scanFound:function(n){return '새 파일 '+n+'개를 찾았어요';},
@@ -75,10 +77,12 @@
       {id:'sns',g:'private',name:'Social media export',doc:'Account data (coming soon)',how:'Settings → download your data (ZIP)',types:['zip'],feeds:[]}
     ],
     fields:{credit:'Credit score',annualIncome:'Annual income',jobType:'Employment',tenure:'Years in job',deposits:'Deposits',invest:'Investments',derivCoin:'Options / futures / crypto',loanBalance:'Loan balance',monthlyRepay:'Monthly repayment',visits:'Visits in the last year',chronic:'Chronic conditions (0·1·2+)',healthIns:'Health cover (0/1)',carIns:'Car cover (0/1)',pensionMonthly:'Monthly pension',employmentInsured:'Unemployment insurance (0/1)',drivingScore:'Driving score',accidents:'Accidents',steps:'Daily steps',screenHours:'Daily screen hours',propertyOwned:'Own home (0/1)'},
-    t:{title:'My file vault',lead:'Drop the records you downloaded from each provider here. They are read on your device and used for your score. Files and values never leave the device.',
+    t:{title:'My file vault',lead:'Drop the records you downloaded from each provider with your own login here. They are read on your device and used for your score. Files and values never leave the device; only the score reaches our server.',
+       cert:'Fetch with my login',certLead:'The provider’s page opens in a new tab. Sign in there with your own credentials and download the record; it is read only on this device.',certOpen:'Open in new tab',certApp:'Use the app',certOpened:'Opened',certAfter:'Now add the downloaded file with “Add files manually”. On desktop with a linked folder it is picked up automatically when you return.',certScan:'Check for downloads',
+       prev:'Use previous records',prevNone:'No saved records yet',prevNeed1:'Answer the 8 stage-1 questions first',prevApplied:function(n){return 'Applied values from '+n+' record(s)';},back:'Back to vault',
        storage:'Where it is kept',opfs:'Browser private storage',opfsOff:'This browser has no private file storage; only values are kept',persist:'Persistent',persistOn:'on',persistOff:'browser may clear it',
        folder:'Your chosen folder',folderNone:'not linked',folderLink:'Link a folder',folderRelink:'Re-link folder',folderScan:'Scan for new files',folderNA:'Folder linking works on desktop Chrome/Edge only',folderOk:'Folder linked',
-       add:'Import files',guide:'Where do I download these?',empty:'No files yet.',reparse:'Re-read',del:'Delete',
+       add:'Add files manually',guide:'Where do I download these?',empty:'No files yet.',reparse:'Re-read',del:'Delete',
        src:'Source',pick:'Choose a source',detected:'Values found in the file. Fix anything that is wrong.',none:'No values found automatically. Enter them yourself.',
        save:'Save to vault and apply',saved:'Saved',compute:'Compute real risk now',lockNeeded:'Create your data lock first so files can be encrypted.',
        reading:'Reading…',libFail:'Could not load the file reader. Enter the values yourself.',scanNone:'No new files',scanFound:function(n){return n+' new file(s) found';},
@@ -91,6 +95,7 @@
   '.fv-list{display:grid;gap:8px;margin-top:12px}.fv-item{border:1px solid var(--line,#E6E1F7);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}.fv-item b{font-size:14px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fv-item small{color:var(--muted,#4A4463);font-size:12px}.fv-item .acts{display:flex;gap:6px}.fv-item .acts button{border:1px solid var(--line,#E6E1F7);background:transparent;color:var(--ink,#120E26);border-radius:999px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}'+
   '.fv-chips{display:flex;gap:4px;flex-wrap:wrap;grid-column:1/-1}.fv-chips span{font-size:11px;background:var(--navy-soft,#EDE8FF);color:var(--navy,#8A76F7);border-radius:999px;padding:2px 8px;font-weight:700}'+
   '.fv-guide h4{font-size:13px;margin:14px 0 6px;color:var(--navy,#8A76F7);letter-spacing:.04em;text-transform:uppercase}.fv-src{border:1px solid var(--line,#E6E1F7);border-radius:12px;padding:10px 12px;margin-top:6px;font-size:13px}.fv-src b{display:block;font-size:14px}.fv-src .how{color:var(--muted,#4A4463);margin-top:2px}.fv-src .meta{margin-top:4px;font-size:12px;color:var(--muted,#4A4463)}'+
+  '.fv-cert{display:flex;align-items:center;justify-content:space-between;gap:10px}.fv-cert>div{min-width:0}.fv-cert .ob-b{flex:none}'+
   '.fv-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}@media(max-width:560px){.fv-fields{grid-template-columns:1fr}.fv-item{grid-template-columns:1fr}}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
@@ -296,11 +301,52 @@
       });
       body.appendChild(list);
       var ft=el('div','ob-ft');
-      var gd=el('button','ob-b gh',T.guide);gd.type='button';gd.onclick=openGuide;
-      var add=el('button','ob-b pri',T.add);add.type='button';add.onclick=function(){var inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.pdf,.xlsx,.xls,.csv,.json,.txt,.xml,.png,.jpg,.jpeg,.zip';inp.onchange=function(){if(inp.files.length)importFiles(inp.files);};inp.click();};
-      ft.appendChild(gd);ft.appendChild(add);
-      if(state.s1&&state.s2&&Object.keys(state.s2).length){var cp=el('button','ob-b nv',T.compute);cp.type='button';cp.onclick=function(){I.computeStage2(m,cp);};ft.appendChild(cp);}
+      var gd=el('button','ob-b gh',T.guide);gd.type='button';gd.onclick=openGuide;ft.appendChild(gd);
+      var right=el('div','');right.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end';
+      var ct=el('button','ob-b pri',T.cert);ct.type='button';ct.onclick=openCert;right.appendChild(ct);
+      if(manifest.length||(state.s2&&Object.keys(state.s2).length)){var pv=el('button','ob-b nv',T.prev);pv.type='button';pv.onclick=function(){usePrevious(m,pv);};right.appendChild(pv);}
+      var add=el('button','ob-b gh',T.add);add.type='button';add.onclick=pickFiles;right.appendChild(add);
+      ft.appendChild(right);body.appendChild(ft);m.appendChild(body);
+    });
+  }
+
+  /* ------------------------------------------------------------------ "fetch with my login": the provider page opens in a new tab,
+     the user signs in there with their own certificate / simple-auth and downloads the record. Nothing runs on our server:
+     the browser cannot log in to another site for the user, so the device-side path is open → download → read here. */
+  var URLS={hometax_income:'https://www.hometax.go.kr/',hometax_biz:'https://www.hometax.go.kr/',nhis_visits:'https://www.nhis.or.kr/',nhis_check:'https://hi.nhis.or.kr/',nhis_qual:'https://www.nhis.or.kr/',
+    nps:'https://csa.nps.or.kr/',employment24:'https://www.work24.go.kr/',gov24_property:'https://www.gov.kr/',car365:'https://www.car365.go.kr/',police_accident:'https://minwon.police.go.kr/',
+    kcb_nice:'https://www.allcredit.co.kr/',credit4u:'https://www.credit4u.or.kr/',accountinfo:'https://www.payinfo.or.kr/',insurance:'https://cont.insure.or.kr/',pension_portal:'https://100lifeplan.fss.or.kr/',carhistory:'https://www.carhistory.or.kr/'};
+  var certOpened=false;
+  function pickFiles(){var inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.pdf,.xlsx,.xls,.csv,.json,.txt,.xml,.png,.jpg,.jpeg,.zip';inp.onchange=function(){if(inp.files.length)importFiles(inp.files);};inp.click();}
+  function scanNow(){folderScan().then(function(fs){if(!fs.length){toast(T.scanNone);return;}toast(T.scanFound(fs.length));importFiles(fs);});}
+  function openCert(){
+    needKey(function(){loadManifest().then(function(){open(function(m){
+      var body=el('div','ob-body fv-guide');body.appendChild(el('div','ob-eb','🔐 '+T.cert));body.appendChild(el('p','ob-h',T.certLead));
+      var after=el('div','ob-note ok',T.certAfter);after.hidden=!certOpened;
+      CAT.groups.forEach(function(g){body.appendChild(el('h4','',g[1]));CAT.sources.filter(function(s){return s.g===g[0];}).forEach(function(s){
+        var row=el('div','fv-src fv-cert');row.appendChild(el('div','','<b>'+s.name+' · '+s.doc+'</b><div class="how">'+s.how+'</div>'));
+        var u=URLS[s.id];var b=el('button','ob-b '+(u?'nv':'gh')+' sm',u?T.certOpen:T.certApp);b.type='button';
+        b.onclick=function(){if(u)window.open(u,'_blank','noopener');certOpened=true;b.textContent=T.certOpened;b.className='ob-b gh sm';after.hidden=false;};
+        row.appendChild(b);body.appendChild(row);});});
+      body.appendChild(after);
+      var ft=el('div','ob-ft');var bk=el('button','ob-b gh',T.back);bk.type='button';bk.onclick=openVault;ft.appendChild(bk);
+      if(HAS_FSA&&folderState==='granted'){var sc=el('button','ob-b nv',T.certScan);sc.type='button';sc.onclick=scanNow;ft.appendChild(sc);}
+      var add=el('button','ob-b pri',T.add);add.type='button';add.onclick=pickFiles;ft.appendChild(add);
       body.appendChild(ft);m.appendChild(body);
+    });});});
+  }
+  /* coming back from the provider tab: on desktop with a linked folder, pick up what was just downloaded */
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&certOpened&&folderState==='granted'&&document.querySelector('.ob-ov'))folderScan().then(function(fs){if(fs.length){toast(T.scanFound(fs.length));importFiles(fs);}});});
+  /* "use previous records": merge every saved record (newest wins per field) and score it */
+  function usePrevious(m,btn){
+    loadManifest().then(function(){
+      var merged={};(manifest||[]).slice().sort(function(a,b){return a.at-b.at;}).forEach(function(r){Object.keys(r.values||{}).forEach(function(k){merged[k]=r.values[k];});});
+      var n=(manifest||[]).length;
+      if(!n&&!(state.s2&&Object.keys(state.s2).length)){toast(T.prevNone);return;}
+      if(n)applyValues(merged);
+      if(!state.s1){toast(T.prevNeed1);return;}
+      if(n)toast(T.prevApplied(n));
+      I.computeStage2(m,btn);
     });
   }
   function openGuide(){
@@ -311,5 +357,5 @@
     });
   }
 
-  window.RORFiles={open:openVault,importFiles:importFiles,guide:openGuide,sources:CAT.sources,extract:extract,guessSource:guessSource,manifest:function(){return manifest;}};
+  window.RORFiles={open:openVault,cert:openCert,importFiles:importFiles,guide:openGuide,sources:CAT.sources,extract:extract,guessSource:guessSource,manifest:function(){return manifest;}};
 })();
