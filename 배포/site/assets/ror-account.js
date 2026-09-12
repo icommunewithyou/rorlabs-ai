@@ -119,8 +119,7 @@
       go.onclick=submit;p1.addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
       var links=el('div','ac-links');
       var fp=el('button','ob-b gh sm',T.forgotPass);fp.type='button';fp.onclick=function(){recoverPass(cb);};
-      var rs=el('button','ob-b gh sm',T0.vForgot);rs.type='button';rs.onclick=function(){if(confirm(T0.vForgotConfirm)){var a=account();if(a&&a.registered)I.api('/account/delete',{id:a.id,token:a.token}).catch(function(){});I.api('/scores/'+state.token,null,'DELETE').catch(function(){});['ror-vault','ror-s1','ror-s2','ror-token','ror-synced','ror-list','ror-account','ror-recover','ror-places','ror-files'].forEach(function(k){ls(k,null);});location.reload();}};
-      links.appendChild(fp);links.appendChild(rs);body.appendChild(links);
+      links.appendChild(fp);body.appendChild(links);
       ft.style.justifyContent='flex-end';ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
     });
   }

@@ -950,7 +950,7 @@ h1,h2,h3,h4{font-family:Inter,"Nanum Gothic",Inter,sans-serif;letter-spacing:-.0
     vTitle:'내 정보 잠그기', vLead:'1단계 답변과 2단계 정보를 이 기기에 암호화해 저장해요. 비밀구절은 서버에 없고 우리도 모르기 때문에, 잊으면 복구할 수 없어요.', vMigrate:'이전에 저장한 정보가 아직 암호화되지 않았어요. 비밀구절을 만들면 지금 바로 잠급니다.',
     vPass:'비밀구절 (6자 이상)', vPass2:'한 번 더', vCreate:'잠그고 저장', vShort:'6자 이상으로 만들어 주세요', vMismatch:'두 비밀구절이 달라요', vSkip:'암호화 없이 저장 (권장하지 않음)', vHint:'한글, 영문, 숫자, 기호 다 돼요. 띄어쓰기도 괜찮아요. 확인 칸은 눈 모양을 눌러 보이게 할 수 있어요.', vShow:'비밀구절 보기', vHide:'비밀구절 숨기기',
     vUnlockTitle:'내 정보 열기', vUnlockLead:'이 기기에 암호화되어 있는 내 정보를 열려면 비밀구절을 입력하세요.', vUnlock:'열기', vWrong:'비밀구절이 맞지 않아요', vForgot:'잊었어요 · 전부 지우고 새로 시작', vForgotConfirm:'비밀구절 없이는 복구할 수 없어요. 이 기기의 정보를 모두 지우고 새로 시작할까요?',
-    vLockNow:'지금 잠그기', vLocked:'잠갔어요. 다음엔 비밀구절로 여세요.', vUnlocked:'열었어요', vChange:'비밀구절 변경', vChanged:'비밀구절을 바꿨어요', vNavLock:'🔒 내 정보 열기', vNavUnlock:'🔓 잠그기',
+    vLockNow:'지금 잠그기', vLocked:'잠갔어요. 다음엔 비밀구절로 여세요.', vUnlocked:'열었어요', vChange:'비밀구절 변경', vChanged:'비밀구절을 바꿨어요', vNavLock:'🔒 내 정보 열기', vNavUnlock:'🔓 잠그기 · 나가기',
     vRow:'암호화 저장', vOn:'켜짐 · AES-256, 비밀구절로 잠금', vOff:'꺼짐 · 암호화 없이 저장됨', vNoCrypto:'이 브라우저는 암호화를 지원하지 않아요', vSaved:'암호화해서 저장했어요'
   } : {
     close:'Close', exit:'Exit', back:'Back', next:'Next', done:'See my score', pick:'Pick one',
@@ -1029,7 +1029,7 @@ h1,h2,h3,h4{font-family:Inter,"Nanum Gothic",Inter,sans-serif;letter-spacing:-.0
     vTitle:'Lock my data', vLead:'Your stage-1 answers and stage-2 data are encrypted on this device. The passphrase never reaches the server and we cannot recover it.', vMigrate:'Data saved earlier is not encrypted yet. Create a passphrase to lock it now.',
     vPass:'Passphrase (6+ characters)', vPass2:'Repeat it', vCreate:'Lock and save', vShort:'Use at least 6 characters', vMismatch:'The two passphrases differ', vSkip:'Save without encryption (not recommended)', vHint:'Any characters work: letters, numbers, symbols, even spaces. Tap the eye to reveal the second box.', vShow:'Show passphrase', vHide:'Hide passphrase',
     vUnlockTitle:'Unlock my data', vUnlockLead:'Enter your passphrase to open the data encrypted on this device.', vUnlock:'Unlock', vWrong:'Wrong passphrase', vForgot:'Forgot it · wipe and start over', vForgotConfirm:'Without the passphrase nothing can be recovered. Wipe this device’s data and start over?',
-    vLockNow:'Lock now', vLocked:'Locked. Use your passphrase next time.', vUnlocked:'Unlocked', vChange:'Change passphrase', vChanged:'Passphrase changed', vNavLock:'🔒 Unlock my data', vNavUnlock:'🔓 Lock',
+    vLockNow:'Lock now', vLocked:'Locked. Use your passphrase next time.', vUnlocked:'Unlocked', vChange:'Change passphrase', vChanged:'Passphrase changed', vNavLock:'🔒 Unlock my data', vNavUnlock:'🔓 Lock · sign out',
     vRow:'Encrypted storage', vOn:'On · AES-256, passphrase-locked', vOff:'Off · saved unencrypted', vNoCrypto:'This browser cannot encrypt', vSaved:'Encrypted and saved'
   };
 
@@ -1181,8 +1181,7 @@ h1,h2,h3,h4{font-family:Inter,"Nanum Gothic",Inter,sans-serif;letter-spacing:-.0
       var ft=el('div','ob-ft');var go=el('button','ob-b pri',T.vUnlock);go.type='button';
       function submit(){if(!p1.value)return;go.disabled=true;vaultOpen(p1.value).then(function(){updateLockBadge();applyToPage(cur());toast(T.vUnlocked);close();cb&&cb();}).catch(function(){go.disabled=false;err.hidden=false;p1.select();});}
       go.onclick=submit;p1.addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
-      var fg=el('button','ob-b gh sm',T.vForgot);fg.type='button';fg.onclick=function(){if(confirm(T.vForgotConfirm)){api('/scores/'+state.token,null,'DELETE').catch(function(){});['ror-vault','ror-s1','ror-s2','ror-token','ror-synced','ror-list'].forEach(function(k){ls(k,null);});location.reload();}};
-      ft.appendChild(fg);ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
+      ft.style.justifyContent='flex-end';ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
     });
   }
   function openChangePass(){
