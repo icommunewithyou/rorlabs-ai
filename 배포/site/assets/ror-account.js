@@ -1,6 +1,6 @@
 /* ROR Labs — account: ID + passphrase + recovery.
-   ID (2–20 chars) is the name shown in the feed; it is registered on the server encrypted, with the e-mail used only
-   for recovery. The passphrase (6–20 chars) locks the vault on this device and never reaches the server in normal use.
+   ID (2–20 chars) is the name shown in the feed; it is registered on the server encrypted. No e-mail is stored anywhere:
+   for e-mail recovery the user types the address at that moment and the server uses it once. The passphrase (6–20 chars) locks the vault on this device and never reaches the server in normal use.
    Recovery seal: the passphrase encrypted five times, once per security answer (key = PBKDF2-SHA256 250k over the
    normalised answer + question index). Any ONE correct answer opens its seal. The seal is kept on the device (first
    choice: recover here, no server involved) and on the server (fallback: answers → server opens the seal → e-mails
@@ -12,36 +12,34 @@
   var KO=/^ko/i.test(document.documentElement.lang||'')||/[가-힣]/.test((document.querySelector('.hero h1')||{}).textContent||'');
   var enc=new TextEncoder(), dec=new TextDecoder();
   var T=KO?{
-    title:'가입하고 내 정보 잠그기', lead:'아이디는 피드에서 보이는 이름이에요. 비밀구절은 이 기기의 내 정보를 잠급니다. 아이디·이메일은 서버에 암호화해 두고, 비밀구절은 서버가 몰라요.',
-    id:'아이디', email:'이메일', idHint:'아이디 2~20자(한글·영문·숫자·_). 이메일은 아이디나 비밀구절을 잊었을 때만 써요.',
+    title:'가입하고 내 정보 잠그기', lead:'아이디는 피드에서 보이는 이름이에요. 비밀구절은 이 기기의 내 정보를 잠급니다. 아이디는 서버에 암호화해 두고, 비밀구절과 이메일은 서버에 없어요.',
+    id:'아이디', email:'받을 이메일', idHint:'아이디 2~20자(한글·영문·숫자·_). 이메일은 받지 않아요.',
     idBad:'아이디는 2~20자, 한글·영문·숫자·_만 돼요', emailBad:'이메일 주소를 확인해 주세요', idTaken:'이미 쓰는 아이디예요',
     passHint:'비밀구절은 6자 이상 20자 이내. 한글, 영문, 숫자, 기호 다 돼요. 확인 칸은 눈 모양으로 보이게 할 수 있어요.',
-    qTitle:'비밀구절을 잊었을 때를 위한 질문 5개', qHint:'하나만 맞아도 찾을 수 있어요. 답은 기기와 서버에 잠겨 있고 서버는 답을 몰라요. 띄어쓰기와 대소문자는 구분하지 않아요.',
+    qTitle:'비밀구절을 잊었을 때를 위한 질문 5개', qHint:'하나만 맞아도 찾을 수 있어요. 답은 기기와 서버에 잠겨 있고 서버는 답을 몰라요. 띄어쓰기와 대소문자는 구분하지 않아요. 아이디는 꼭 기억해 두세요.',
     questions:['태어난 곳(도시)은?','가장 좋아하는 태양계 행성은?','첫 반려동물 이름이나 어릴 적 별명은?','가장 좋아하는 음식은?','처음 다닌 학교 이름은?'],
     ansBad:'질문 5개에 모두 답해 주세요', regFail:'서버에 아이디를 등록하지 못했어요. 기기에는 저장됐고, 다음 접속 때 다시 시도해요.',
-    forgotId:'아이디를 잊었어요', forgotPass:'비밀구절을 잊었어요',
-    rpTitle:'비밀구절 찾기', rpLead:'가입 때 답한 질문 중 하나만 맞히면 돼요. 먼저 이 기기에서 찾고, 안 되면 이메일로 보내 드려요.', rpFind:'이 기기에서 찾기', rpMail:'이메일로 받기',
-    rpNoLocal:'이 기기에는 찾을 자료가 없어요. 이메일로 받기를 이용해 주세요.', rpOk:'비밀구절을 찾아 열었어요. 새 비밀구절로 바꿔 주세요.', rpBad:'답이 맞지 않아요', rpSent:'등록한 이메일로 보냈어요', rpRate:'시도가 너무 많아요. 한 시간 뒤 다시 해 주세요.', rpNeedId:'아이디를 먼저 적어 주세요',
-    riTitle:'아이디 찾기', riLead:'가입 때 넣은 이메일을 적으면 아이디를 보내 드려요.', riSend:'보내기', riSent:'등록된 주소라면 아이디를 보냈어요',
+    forgotPass:'비밀구절을 잊었어요',
+    rpTitle:'비밀구절 찾기', rpLead:'가입 때 답한 질문 중 하나만 맞히면 돼요. 먼저 이 기기에서 찾고, 안 되면 적어 주신 이메일로 보내 드려요. 이메일 주소는 보내고 나서 남기지 않아요.', rpFind:'이 기기에서 찾기', rpMail:'이메일로 받기',
+    rpNoLocal:'이 기기에는 찾을 자료가 없어요. 이메일로 받기를 이용해 주세요.', rpOk:'비밀구절을 찾아 열었어요. 새 비밀구절로 바꿔 주세요.', rpBad:'답이 맞지 않아요', rpSent:'등록한 이메일로 보냈어요', rpRate:'시도가 너무 많아요. 한 시간 뒤 다시 해 주세요.', rpNeedId:'아이디를 먼저 적어 주세요', rpNeedMail:'받을 이메일 주소를 적어 주세요',
     mailNotSet:'이메일 발송이 아직 준비되지 않았어요. 기기에서 찾기를 이용해 주세요.', netErr:'서버에 연결하지 못했어요',
     cpTitle:'비밀구절 변경', cpLead:'새 비밀구절과 함께 질문 5개의 답을 다시 적어 주세요. 찾기용 봉인을 새로 만들어요.', cpDone:'비밀구절을 바꿨어요',
-    eaTitle:'아이디 만들기', eaLead:'피드에서 쓸 아이디와, 잊었을 때를 위한 이메일·질문 5개를 정해요.', later:'나중에', make:'만들기',
+    eaTitle:'아이디 만들기', eaLead:'피드에서 쓸 아이디와, 비밀구절을 잊었을 때를 위한 질문 5개를 정해요.', later:'나중에', make:'만들기',
     idLbl:'아이디'
   }:{
-    title:'Sign up and lock my data', lead:'Your ID is the name shown in the feed. The passphrase locks your data on this device. ID and e-mail are stored encrypted on the server; the server never knows the passphrase.',
-    id:'ID', email:'E-mail', idHint:'ID: 2–20 characters (letters, digits, _). The e-mail is used only if you forget your ID or passphrase.',
+    title:'Sign up and lock my data', lead:'Your ID is the name shown in the feed. The passphrase locks your data on this device. The ID is stored encrypted on the server; neither the passphrase nor any e-mail is.',
+    id:'ID', email:'E-mail to send to', idHint:'ID: 2–20 characters (letters, digits, _). We do not collect an e-mail.',
     idBad:'ID must be 2–20 letters, digits or _', emailBad:'Check the e-mail address', idTaken:'That ID is taken',
     passHint:'Passphrase: 6 to 20 characters, any letters, digits, symbols. Tap the eye to reveal the second box.',
-    qTitle:'Five questions in case you forget the passphrase', qHint:'One correct answer is enough. Answers are sealed on the device and the server; the server does not know them. Spacing and case do not matter.',
+    qTitle:'Five questions in case you forget the passphrase', qHint:'One correct answer is enough. Answers are sealed on the device and the server; the server does not know them. Spacing and case do not matter. Remember your ID.',
     questions:['Where were you born (city)?','Your favourite planet in the solar system?','Your first pet or childhood nickname?','Your favourite food?','The first school you attended?'],
     ansBad:'Answer all five questions', regFail:'Could not register the ID on the server. It is saved on this device; we retry next time.',
-    forgotId:'Forgot my ID', forgotPass:'Forgot my passphrase',
-    rpTitle:'Recover passphrase', rpLead:'One correct answer is enough. We look on this device first, then e-mail it if needed.', rpFind:'Find on this device', rpMail:'Send by e-mail',
-    rpNoLocal:'Nothing to recover on this device. Use e-mail recovery.', rpOk:'Passphrase recovered and unlocked. Please set a new one.', rpBad:'No answer matched', rpSent:'Sent to your registered e-mail', rpRate:'Too many attempts. Try again in an hour.', rpNeedId:'Enter your ID first',
-    riTitle:'Find my ID', riLead:'Enter the e-mail you signed up with and we send your ID.', riSend:'Send', riSent:'If that address is registered, the ID is on its way',
+    forgotPass:'Forgot my passphrase',
+    rpTitle:'Recover passphrase', rpLead:'One correct answer is enough. We look on this device first; otherwise we send it to the address you type here, and forget the address afterwards.', rpFind:'Find on this device', rpMail:'Send by e-mail',
+    rpNoLocal:'Nothing to recover on this device. Use e-mail recovery.', rpOk:'Passphrase recovered and unlocked. Please set a new one.', rpBad:'No answer matched', rpSent:'Sent to your registered e-mail', rpRate:'Too many attempts. Try again in an hour.', rpNeedId:'Enter your ID first', rpNeedMail:'Enter the e-mail address to send to',
     mailNotSet:'E-mail sending is not set up yet. Use on-device recovery.', netErr:'Could not reach the server',
     cpTitle:'Change passphrase', cpLead:'Enter the new passphrase and answer the five questions again to rebuild the recovery seal.', cpDone:'Passphrase changed',
-    eaTitle:'Create an ID', eaLead:'Pick the ID for the feed plus an e-mail and five answers for recovery.', later:'Later', make:'Create',
+    eaTitle:'Create an ID', eaLead:'Pick the ID for the feed plus five answers for passphrase recovery.', later:'Later', make:'Create',
     idLbl:'ID'
   };
   var css='.ac-q{display:grid;gap:8px;margin-top:6px}.ac-id{display:flex;justify-content:space-between;gap:10px;background:var(--surface-2,#F3F0FE);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}.ac-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}';
@@ -66,23 +64,23 @@
   function questions(body){var wrap=el('div','ac-q');var inputs=[];Q.forEach(function(q,i){var fd=el('div','ob-field');fd.appendChild(el('div','ob-lbl',(i+1)+'. '+q));var inp=field('');inputs.push(inp);fd.appendChild(inp);wrap.appendChild(fd);});body.appendChild(wrap);return inputs;}
   function answersOf(inputs){return inputs.map(function(i){return i.value.trim();});}
   function fail(err,go,msg){err.textContent=msg;err.hidden=false;if(go)go.disabled=false;}
-  function registerNow(idv,em,rec,tok){return I.api('/account/register',{id:idv,email:em,rec:rec,token:tok}).then(function(r){if(r&&r.error==='taken')throw 'taken';var acc=ls('ror-account')||{};acc.registered=true;ls('ror-account',acc);return true;});}
+  function registerNow(idv,rec,tok){return I.api('/account/register',{id:idv,rec:rec,token:tok}).then(function(r){if(r&&r.error==='taken')throw 'taken';var acc=ls('ror-account')||{};acc.registered=true;ls('ror-account',acc);return true;});}
 
   /* ---- sign-up: replaces the old passphrase-only setup ---- */
   function setup(cb,migrating){
     open(function(m){
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🔒 '+T.title));body.appendChild(el('p','ob-h',(migrating||state.needsMigration?T0.vMigrate+' ':'')+T.lead));
-      var idI=field(T.id),emI=field(T.email,'email');var row0=el('div','ob-row');row0.appendChild(idI);row0.appendChild(emI);body.appendChild(row0);body.appendChild(el('p','ob-h ob-pwh',T.idHint));
+      var idI=field(T.id);body.appendChild(idI);body.appendChild(el('p','ob-h ob-pwh',T.idHint));
       var p1=I.passField(T0.vPass,'text'),p2=I.passField(T0.vPass2,'eye');var row=el('div','ob-row');row.appendChild(p1.box);row.appendChild(p2.box);body.appendChild(row);body.appendChild(el('p','ob-h ob-pwh',T.passHint));
       body.appendChild(el('div','ob-lbl',T.qTitle));body.appendChild(el('p','ob-h ob-pwh',T.qHint));var qs=questions(body);
       var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
       var ft=el('div','ob-ft');var go=el('button','ob-b pri',T0.vCreate);go.type='button';
-      function submit(){var idv=idI.value.trim(),em=emI.value.trim(),a=p1.value,b=p2.value,ans=answersOf(qs);
-        if(!ID_RE.test(idv))return fail(err,go,T.idBad);if(!EMAIL_RE.test(em))return fail(err,go,T.emailBad);if(!validPass(a))return fail(err,go,T0.vShort);if(a!==b)return fail(err,go,T0.vMismatch);if(!ans.every(Boolean))return fail(err,go,T.ansBad);
+      function submit(){var idv=idI.value.trim(),a=p1.value,b=p2.value,ans=answersOf(qs);
+        if(!ID_RE.test(idv))return fail(err,go,T.idBad);if(!validPass(a))return fail(err,go,T0.vShort);if(a!==b)return fail(err,go,T0.vMismatch);if(!ans.every(Boolean))return fail(err,go,T.ansBad);
         go.disabled=true;err.hidden=true;var tok=newToken(),rec;
         I.api('/account/check',{id:idv}).then(function(r){if(r&&r.available===false)throw 'taken';},function(e){if(e==='taken')throw e;/* offline: register later */})
           .then(function(){return sealPass(a,ans);}).then(function(r){rec=r;var salt=crypto.getRandomValues(new Uint8Array(16));return I.deriveKey(a,salt).then(function(k){state.key=k;state.vault={salt:I.b64(salt)};state.locked=false;return I.vaultWrite();});})
-          .then(function(){ls('ror-recover',rec);ls('ror-account',{id:idv,email:em,token:tok,at:Date.now(),registered:false});return registerNow(idv,em,rec,tok).catch(function(e){if(e==='taken')throw e;toast(T.regFail);});})
+          .then(function(){ls('ror-recover',rec);ls('ror-account',{id:idv,token:tok,at:Date.now(),registered:false});return registerNow(idv,rec,tok).catch(function(e){if(e==='taken')throw e;toast(T.regFail);});})
           .then(function(){I.updateLockBadge();toast(T0.vSaved);close();cb&&cb();})
           .catch(function(e){if(e==='taken'){state.key=null;state.vault=null;state.locked=false;ls('ror-vault',null);ls('ror-account',null);ls('ror-recover',null);return fail(err,go,T.idTaken);}fail(err,go,T0.vNoCrypto);});}
       go.onclick=submit;
@@ -95,15 +93,15 @@
   function ensureAccount(pass,cb){
     open(function(m){
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🪪 '+T.eaTitle));body.appendChild(el('p','ob-h',T.eaLead));
-      var idI=field(T.id),emI=field(T.email,'email');var row0=el('div','ob-row');row0.appendChild(idI);row0.appendChild(emI);body.appendChild(row0);body.appendChild(el('p','ob-h ob-pwh',T.idHint));
+      var idI=field(T.id);body.appendChild(idI);body.appendChild(el('p','ob-h ob-pwh',T.idHint));
       body.appendChild(el('div','ob-lbl',T.qTitle));body.appendChild(el('p','ob-h ob-pwh',T.qHint));var qs=questions(body);
       var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
       var ft=el('div','ob-ft');var later=el('button','ob-b gh sm',T.later);later.type='button';later.onclick=function(){close();cb&&cb();};
       var go=el('button','ob-b pri',T.make);go.type='button';
-      go.onclick=function(){var idv=idI.value.trim(),em=emI.value.trim(),ans=answersOf(qs);
-        if(!ID_RE.test(idv))return fail(err,go,T.idBad);if(!EMAIL_RE.test(em))return fail(err,go,T.emailBad);if(!ans.every(Boolean))return fail(err,go,T.ansBad);
+      go.onclick=function(){var idv=idI.value.trim(),ans=answersOf(qs);
+        if(!ID_RE.test(idv))return fail(err,go,T.idBad);if(!ans.every(Boolean))return fail(err,go,T.ansBad);
         go.disabled=true;var tok=newToken();
-        sealPass(pass,ans).then(function(rec){ls('ror-recover',rec);ls('ror-account',{id:idv,email:em,token:tok,at:Date.now(),registered:false});return registerNow(idv,em,rec,tok);})
+        sealPass(pass,ans).then(function(rec){ls('ror-recover',rec);ls('ror-account',{id:idv,token:tok,at:Date.now(),registered:false});return registerNow(idv,rec,tok);})
           .then(function(){toast(T0.vSaved);close();cb&&cb();})
           .catch(function(e){if(e==='taken'){ls('ror-account',null);ls('ror-recover',null);return fail(err,go,T.idTaken);}toast(T.regFail);close();cb&&cb();});};
       ft.appendChild(later);ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
@@ -120,10 +118,9 @@
       function submit(){if(!p1.value)return;go.disabled=true;var pv=p1.value;I.vaultOpen(pv).then(function(){I.updateLockBadge();I.applyToPage(I.cur());toast(T0.vUnlocked);close();if(!account())ensureAccount(pv,cb);else cb&&cb();}).catch(function(){go.disabled=false;err.hidden=false;p1.select();});}
       go.onclick=submit;p1.addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
       var links=el('div','ac-links');
-      var fi=el('button','ob-b gh sm',T.forgotId);fi.type='button';fi.onclick=function(){recoverId(function(){unlock(cb);});};
       var fp=el('button','ob-b gh sm',T.forgotPass);fp.type='button';fp.onclick=function(){recoverPass(cb);};
       var rs=el('button','ob-b gh sm',T0.vForgot);rs.type='button';rs.onclick=function(){if(confirm(T0.vForgotConfirm)){var a=account();if(a&&a.registered)I.api('/account/delete',{id:a.id,token:a.token}).catch(function(){});I.api('/scores/'+state.token,null,'DELETE').catch(function(){});['ror-vault','ror-s1','ror-s2','ror-token','ror-synced','ror-list','ror-account','ror-recover','ror-places','ror-files'].forEach(function(k){ls(k,null);});location.reload();}};
-      links.appendChild(fi);links.appendChild(fp);links.appendChild(rs);body.appendChild(links);
+      links.appendChild(fp);links.appendChild(rs);body.appendChild(links);
       ft.style.justifyContent='flex-end';ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
     });
   }
@@ -133,7 +130,7 @@
     open(function(m){
       var acc=account(),rec=ls('ror-recover');var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🔑 '+T.rpTitle));body.appendChild(el('p','ob-h',T.rpLead));
       var idI=null;if(!acc||!acc.id){idI=field(T.id);body.appendChild(idI);}
-      var qs=questions(body);var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
+      var qs=questions(body);var emI=field(T.email,'email');emI.style.marginTop='8px';body.appendChild(emI);var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
       if(!rec)body.appendChild(el('div','ob-note',T.rpNoLocal));
       var ft=el('div','ob-ft');
       var local=el('button','ob-b pri',T.rpFind);local.type='button';local.disabled=!rec;
@@ -141,20 +138,10 @@
         unsealPass(rec,ans).then(function(pass){return I.vaultOpen(pass).then(function(){I.updateLockBadge();I.applyToPage(I.cur());toast(T.rpOk);close();changePass(cb);});})
           .catch(function(){fail(err,local,T.rpBad);});};
       var mailB=el('button','ob-b nv',T.rpMail);mailB.type='button';
-      mailB.onclick=function(){var ans=answersOf(qs),idv=acc&&acc.id||(idI&&idI.value.trim());if(!idv)return fail(err,null,T.rpNeedId);if(!ans.some(Boolean))return fail(err,null,T.ansBad);mailB.disabled=true;err.hidden=true;
-        I.api('/account/recover-pass',{id:idv,answers:ans,lang:KO?'ko':'en'}).then(function(r){mailB.disabled=false;if(r.error==='rate')return fail(err,null,T.rpRate);if(r.error)return fail(err,null,T.rpBad);if(!r.configured)return fail(err,null,T.mailNotSet);toast(T.rpSent);close();cb&&unlock(cb);})
+      mailB.onclick=function(){var ans=answersOf(qs),idv=acc&&acc.id||(idI&&idI.value.trim()),em=emI.value.trim();if(!idv)return fail(err,null,T.rpNeedId);if(!ans.some(Boolean))return fail(err,null,T.ansBad);if(!EMAIL_RE.test(em))return fail(err,null,T.rpNeedMail);mailB.disabled=true;err.hidden=true;
+        I.api('/account/recover-pass',{id:idv,answers:ans,email:em,lang:KO?'ko':'en'}).then(function(r){mailB.disabled=false;if(r.error==='rate')return fail(err,null,T.rpRate);if(r.error)return fail(err,null,T.rpBad);if(!r.configured)return fail(err,null,T.mailNotSet);toast(T.rpSent);close();cb&&unlock(cb);})
           .catch(function(){fail(err,mailB,T.netErr);});};
       ft.appendChild(mailB);ft.appendChild(local);body.appendChild(ft);m.appendChild(body);
-    });
-  }
-  function recoverId(cb){
-    open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🪪 '+T.riTitle));body.appendChild(el('p','ob-h',T.riLead));
-      var emI=field(T.email,'email');body.appendChild(emI);var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
-      var ft=el('div','ob-ft');ft.style.justifyContent='flex-end';var go=el('button','ob-b pri',T.riSend);go.type='button';
-      go.onclick=function(){var em=emI.value.trim();if(!EMAIL_RE.test(em))return fail(err,null,T.emailBad);go.disabled=true;
-        I.api('/account/recover-id',{email:em,lang:KO?'ko':'en'}).then(function(r){go.disabled=false;if(r.configured===false)return fail(err,null,T.mailNotSet);toast(T.riSent);close();cb&&cb();}).catch(function(){fail(err,go,T.netErr);});};
-      ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
     });
   }
 
@@ -176,7 +163,7 @@
   }
 
   /* retry a registration that failed offline */
-  var acc0=account();if(acc0&&acc0.id&&!acc0.registered&&ls('ror-recover')){setTimeout(function(){registerNow(acc0.id,acc0.email,ls('ror-recover'),acc0.token).catch(function(){});},3000);}
+  var acc0=account();if(acc0&&acc0.id&&!acc0.registered&&ls('ror-recover')){setTimeout(function(){registerNow(acc0.id,ls('ror-recover'),acc0.token).catch(function(){});},3000);}
 
-  window.RORAccount={setup:setup,unlock:unlock,changePass:changePass,recoverPass:recoverPass,recoverId:recoverId,ensureAccount:ensureAccount,id:id,account:account,sealPass:sealPass,unsealPass:unsealPass};
+  window.RORAccount={setup:setup,unlock:unlock,changePass:changePass,recoverPass:recoverPass,ensureAccount:ensureAccount,id:id,account:account,sealPass:sealPass,unsealPass:unsealPass};
 })();

@@ -109,13 +109,12 @@ const server = http.createServer(async (req, res) => {
       const key = cohortKey({ country: url.searchParams.get('country') || '', age_band: url.searchParams.get('age_band') || '', region: url.searchParams.get('region') || '', occ: url.searchParams.get('occ') || '' });
       return json(res, 200, cohortStats(key));
     }
-    /* ---- accounts: ID for the feed + recovery. ID/e-mail encrypted at rest; passphrase only inside the answer-sealed blob ---- */
+    /* ---- accounts: ID for the feed + recovery. ID encrypted at rest, no e-mail stored; passphrase only inside the answer-sealed blob ---- */
     if (req.method === 'POST' && url.pathname === '/api/account/check') { const b = await readBody(req); return json(res, 200, account.check(b && b.id)); }
     if (req.method === 'POST' && url.pathname === '/api/account/register') { const b = await readBody(req); const r = account.register(b); return json(res, r.error ? (r.error === 'taken' ? 409 : 400) : 200, r); }
     if (req.method === 'PUT' && url.pathname === '/api/account/recovery') { const b = await readBody(req); const r = account.update(b); return json(res, r.error ? (r.error === 'auth' ? 403 : 400) : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const r = account.remove(b); return json(res, r.error ? 403 : 200, r); }
-    if (req.method === 'POST' && url.pathname === '/api/account/recover-id') { const b = await readBody(req); const r = await account.recoverId(b && b.email, b && b.lang); return json(res, r.error ? 400 : 200, r); }
-    if (req.method === 'POST' && url.pathname === '/api/account/recover-pass') { const b = await readBody(req); const r = await account.recoverPass(b && b.id, b && b.answers, b && b.lang); return json(res, r.error ? (r.error === 'rate' ? 429 : 400) : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/recover-pass') { const b = await readBody(req); const r = await account.recoverPass(b && b.id, b && b.answers, b && b.email, b && b.lang); return json(res, r.error ? (r.error === 'rate' ? 429 : 400) : 200, r); }
     /* ---- phone ↔ PC place sync: district names only, under a random sync id (no accounts) ---- */
     if (req.method === 'POST' && url.pathname === '/api/places/pair') { const b = await readBody(req); return json(res, 200, places.pair(b || {})); }
     if (req.method === 'POST' && url.pathname === '/api/places/claim') { const b = await readBody(req); const r = places.claim(b && b.code); return r ? json(res, 200, r) : json(res, 404, { error: 'code' }); }
