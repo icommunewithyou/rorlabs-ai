@@ -132,7 +132,7 @@ function init(dataDir, opts) {
     return { subscriptions: Object.keys(subs).length, risk, news, places_by_sido: bySido };
   }
 
-  return { publicKey: vapid.pub, subscribe, unsubscribe, deliver, broadcast, stats, idOf };
+  return { publicKey: vapid.pub, subscribe, unsubscribe, deliver, broadcast, stats, idOf, cleanPlaces };
 }
 
 module.exports = { init };

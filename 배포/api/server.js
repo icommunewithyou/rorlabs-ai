@@ -4,13 +4,15 @@
    POST /api/scores   : Risk Store. Accepts ONLY the whitelisted score payload (§4.5). Any raw field is rejected with 400.
    GET  /api/cohort   : k>=50 aggregate for a cohort key; below 50 returns n only.
    DELETE /api/scores/:token : erase a token's record.
-   /api/push/*        : Web Push subscriptions and operator broadcasts — see README-push.md. */
+   /api/push/*        : Web Push subscriptions and operator broadcasts — see README-push.md.
+   /api/places/*      : phone ↔ PC sync of home/work district names via a one-time 6-digit code (places.js). */
 'use strict';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const E = require('./engine.js');
 const PUSH = require('./push.js');
+const PLACES = require('./places.js');
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || '/data';
@@ -20,6 +22,7 @@ const MAX_BODY = 64 * 1024;
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const push = PUSH.init(DATA_DIR, { subject: process.env.PUSH_SUBJECT || 'https://rorlabs.ai' });
 const ADMIN_KEY = process.env.PUSH_ADMIN_KEY || '';
+const places = PLACES.init(DATA_DIR, push.cleanPlaces);
 function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
 let store = {};
 try { store = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { store = {}; }
@@ -100,6 +103,15 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/cohort') {
       const key = cohortKey({ country: url.searchParams.get('country') || '', age_band: url.searchParams.get('age_band') || '', region: url.searchParams.get('region') || '', occ: url.searchParams.get('occ') || '' });
       return json(res, 200, cohortStats(key));
+    }
+    /* ---- phone ↔ PC place sync: district names only, under a random sync id (no accounts) ---- */
+    if (req.method === 'POST' && url.pathname === '/api/places/pair') { const b = await readBody(req); return json(res, 200, places.pair(b || {})); }
+    if (req.method === 'POST' && url.pathname === '/api/places/claim') { const b = await readBody(req); const r = places.claim(b && b.code); return r ? json(res, 200, r) : json(res, 404, { error: 'code' }); }
+    const pm = url.pathname.match(/^\/api\/places\/([0-9a-f]{24})$/);
+    if (pm) {
+      if (req.method === 'GET') { const r = places.get(pm[1]); return r ? json(res, 200, r) : json(res, 404, { error: 'sid' }); }
+      if (req.method === 'PUT') { const b = await readBody(req); const r = places.put(pm[1], b || {}); return r ? json(res, 200, r) : json(res, 404, { error: 'sid' }); }
+      if (req.method === 'DELETE') return json(res, 200, places.remove(pm[1]));
     }
     /* ---- web push: the only channel that reaches a user who is not on the site ---- */
     if (req.method === 'GET' && url.pathname === '/api/push/key') return json(res, 200, { key: push.publicKey });

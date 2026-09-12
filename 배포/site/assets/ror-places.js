@@ -1,51 +1,76 @@
 /* ROR Labs — 내 장소·이동 알림 (places & alerts).
-   Home / work / trip districts live in the encrypted vault. "Where am I now" uses the phone's location on the device,
-   turns it into a district name, and compares that district's risk profile with home using the same engine.
+   Phone: learns "frequent places" on the device — while the app is open it samples the district (never coordinates)
+   every 10 minutes, and after enough weekday-daytime / night-and-weekend samples proposes work / home for one-tap
+   confirmation. PC: reads the phone's places through a 6-digit pairing code (server keeps district names only under a
+   random sync id); without a phone it falls back to manual selection. Trip is always manual.
    Push alerts: the browser subscribes with the server's VAPID key; the server keeps only the push endpoint,
-   the district names of the registered places, and the opted-in topics. Coordinates never leave the device. */
+   district names and opted-in topics. Coordinates never leave the device. */
 (function(){
   'use strict';
   if(!window.RORLabs||!window.RORLabs._){return;}
   var I=window.RORLabs._, state=I.state, el=I.el, open=I.open, close=I.close, toast=I.toast, ls=I.ls, E=window.ROREngine;
   var KO=/^ko/i.test(document.documentElement.lang||'')||/[가-힣]/.test((document.querySelector('.hero h1')||{}).textContent||'');
   var API='/api';
+  var IS_MOBILE=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches&&innerWidth<900);
   var T=KO?{
     nav:'📍 내 장소·알림', title:'내 장소와 이동 알림',
-    lead:'집·직장·다녀올 곳을 두면 지역마다 다른 위험을 비교해요. 위치와 동네 이름은 이 기기에서만 다뤄요.',
+    leadM:'폰이 자주 있는 동네를 익혀 집과 직장을 알아서 채워요. 위치와 동네 이름은 이 기기에서만 다뤄요.',
+    leadP:'휴대폰에서 익힌 집·직장을 먼저 가져오고, 없으면 직접 골라요.',
     home:'집', work:'직장', trip:'다녀올 곳', tripWhen:'언제', sido:'시·도', sgg:'시·군·구', none:'아직 안 정함',
+    learnTitle:'자주 있는 곳 학습', learnOff:'앱을 열어 둔 동안 10분마다 동네를 기록해요. 좌표가 아니라 동네 이름만 남고, 서버로는 가지 않아요.',
+    learnStart:'학습 시작', learnStop:'학습 끄기', learnOn:function(n,d){return '학습 중 · 기록 '+n+'개 · '+d+'일치';}, learnNeed:'위치 권한이 있어야 학습할 수 있어요.',
+    suggest:function(sh){return '제안 · 기록의 '+Math.round(sh*100)+'%';}, useIt:'이걸로', hereAs:'지금 여기를', asHome:'집으로', asWork:'직장으로', confirmed:'확정',
+    learning:function(n,need){return '아직 기록이 적어요 ('+n+'/'+need+'). 며칠 더 앱을 열면 채워져요.';}, manualOpen:'직접 고르기', manualClose:'직접 고르기 닫기',
+    pairTitle:'PC와 연결', pairLead:'PC에서 이 코드를 넣으면 집·직장이 넘어가요. 동네 이름만 서버를 거치고 10분 뒤 코드는 사라져요.', pairBtn:'연결 코드 만들기', pairCode:'연결 코드', pairExp:'10분 안에 PC에 입력하세요', pairLinked:'PC와 연결됨 · 바꾸면 자동으로 넘어가요',
+    fetchTitle:'휴대폰 자료 가져오기', fetchLead:'휴대폰 앱의 「PC와 연결」에서 만든 6자리 코드를 넣으세요.', fetchBtn:'가져오기', fetchBad:'코드가 맞지 않거나 시간이 지났어요.', fetchOk:'휴대폰 자료를 가져왔어요',
+    fromPhone:function(when,src){return '휴대폰에서 가져옴 · '+when+(src==='learned'?' · 자동 학습':'');}, fromPhoneNone:'휴대폰에 아직 자료가 없어요. 아래에서 직접 고르세요.', editHere:'여기서 직접 고치기', unlink:'휴대폰 연결 끊기',
     cmpTitle:'집과 비교하면', same:'집과 같은 유형의 지역이라 점수 차이가 없어요.', worse:'위험이 올라가요', better:'위험이 내려가요', total:'총점',
-    hereBtn:'지금 위치로 확인', hereBusy:'위치 확인 중…', here:'지금 여기', hereDenied:'위치 권한이 없어요. 아래에서 동네를 직접 골라 주세요.', hereFail:'동네 이름을 찾지 못했어요. 직접 골라 주세요.',
+    hereBtn:'지금 위치로 확인', hereBusy:'위치 확인 중…', here:'지금 여기', hereDenied:'위치 권한이 없어요. 동네를 직접 골라 주세요.', hereFail:'동네 이름을 찾지 못했어요. 직접 골라 주세요.',
     hereNote:'위치는 폰에서 읽고, 동네 이름을 알아내려고 좌표만 지도 서비스(OpenStreetMap)에 보내요. 우리 서버로는 가지 않아요.',
-    manual:'동네 직접 고르기', srcNote:function(y){return '시·군·구 통계 기준 · 행정안전부 지역안전지수 '+y.grades+'년, 교통사고 '+y.traffic+'년, 화재 '+y.fire+'년 (통계청 KOSIS)';}, srcType:'이 동네는 통계표에 없어 지역 유형(도시·군 등)으로만 비교해요.', noS1:'1단계 답변이 없어 기준 인물(40세)로 비교해요. 질문 8개에 답하면 내 기준으로 바뀌어요.',
+    srcNote:function(y){return '시·군·구 통계 기준 · 행정안전부 지역안전지수 '+y.grades+'년, 교통사고 '+y.traffic+'년, 화재 '+y.fire+'년 (통계청 KOSIS)';}, srcType:'이 동네는 통계표에 없어 지역 유형(도시·군 등)으로만 비교해요.',
+    noS1:'1단계 답변이 없어 기준 인물(40세)로 비교해요. 질문 8개에 답하면 내 기준으로 바뀌어요.',
     alTitle:'알림', alLead:'앱을 열지 않아도 알림을 받으려면 켜 두세요. 서버에는 알림 주소와 동네 이름(시·군·구)만 저장돼요. 이름·좌표·입력값은 안 가요.',
     alOn:'위험 알림 켜기', alOff:'알림 끄기', alOnNow:'알림이 켜졌어요', alOffNow:'알림을 껐어요', alTest:'테스트 알림 보내기', alTestSent:'보냈어요. 잠시 뒤 알림이 와요.',
     alRisk:'내 장소의 위험 변화 알림', alNews:'참여·혜택 소식도 받기 (선택)', alNA:'이 브라우저는 알림을 지원하지 않아요.', alIOS:'아이폰은 공유 → 홈 화면에 추가한 뒤 앱에서 켜야 알림이 와요.',
-    alDenied:'알림이 차단돼 있어요. 브라우저 설정에서 허용해 주세요.', alErr:'알림 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+    alDenied:'알림이 차단돼 있어요. 브라우저 설정에서 허용해 주세요.', alErr:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
     alStatusOn:'켜짐', alStatusOff:'꺼짐', save:'저장', saved:'저장했어요', localAlert:function(n){return '지금 있는 곳은 집보다 총점이 '+n+'점 낮아요.';}
   }:{
     nav:'📍 Places & alerts', title:'My places and travel alerts',
-    lead:'Set home, work and a trip so the score can compare each area. Location and district names stay on this device.',
+    leadM:'The phone learns the districts you are in most and fills home and work for you. Location and district names stay on this device.',
+    leadP:'Home and work come from your phone first; pick them manually if there is no phone data.',
     home:'Home', work:'Work', trip:'Trip', tripWhen:'When', sido:'Region', sgg:'District', none:'not set',
+    learnTitle:'Learn frequent places', learnOff:'While the app is open it records the district every 10 minutes. Only district names, never coordinates, and nothing goes to the server.',
+    learnStart:'Start learning', learnStop:'Stop', learnOn:function(n,d){return 'Learning · '+n+' records · '+d+' day(s)';}, learnNeed:'Location permission is needed to learn.',
+    suggest:function(sh){return 'Suggested · '+Math.round(sh*100)+'% of records';}, useIt:'Use it', hereAs:'Set here as', asHome:'home', asWork:'work', confirmed:'set',
+    learning:function(n,need){return 'Not enough records yet ('+n+'/'+need+'). Open the app over a few more days.';}, manualOpen:'Pick manually', manualClose:'Close manual pick',
+    pairTitle:'Link a PC', pairLead:'Enter this code on the PC to carry home and work over. Only district names pass through the server; the code expires in 10 minutes.', pairBtn:'Make a link code', pairCode:'Link code', pairExp:'Enter it on the PC within 10 minutes', pairLinked:'Linked to a PC · changes carry over automatically',
+    fetchTitle:'Get places from my phone', fetchLead:'Enter the 6-digit code from “Link a PC” in the phone app.', fetchBtn:'Fetch', fetchBad:'Wrong or expired code.', fetchOk:'Fetched from your phone',
+    fromPhone:function(when,src){return 'From your phone · '+when+(src==='learned'?' · learned automatically':'');}, fromPhoneNone:'No phone data yet. Pick below.', editHere:'Edit here instead', unlink:'Unlink phone',
     cmpTitle:'Compared with home', same:'Same kind of area as home, so no score difference.', worse:'risk goes up', better:'risk goes down', total:'Total',
-    hereBtn:'Check my location now', hereBusy:'Locating…', here:'Right here', hereDenied:'Location permission missing. Pick the district below.', hereFail:'Could not name this district. Pick it below.',
+    hereBtn:'Check my location now', hereBusy:'Locating…', here:'Right here', hereDenied:'Location permission missing. Pick the district manually.', hereFail:'Could not name this district. Pick it manually.',
     hereNote:'Location is read on the phone; only the coordinates go to a map service (OpenStreetMap) to get the district name. Nothing goes to our server.',
-    manual:'Pick district manually', srcNote:function(y){return 'District statistics · MOIS regional safety index '+y.grades+', traffic '+y.traffic+', fires '+y.fire+' (KOSIS)';}, srcType:'This district is not in the table, so only the area type is compared.', noS1:'No stage-1 answers yet, so this compares a reference person (40). Answer the 8 questions to make it yours.',
+    srcNote:function(y){return 'District statistics · MOIS regional safety index '+y.grades+', traffic '+y.traffic+', fires '+y.fire+' (KOSIS)';}, srcType:'This district is not in the table, so only the area type is compared.',
+    noS1:'No stage-1 answers yet, so this compares a reference person (40). Answer the 8 questions to make it yours.',
     alTitle:'Alerts', alLead:'Turn this on to be notified without opening the app. The server keeps only the push address and district names. No name, coordinates or inputs.',
     alOn:'Turn on risk alerts', alOff:'Turn off', alOnNow:'Alerts are on', alOffNow:'Alerts are off', alTest:'Send a test alert', alTestSent:'Sent. It should arrive shortly.',
     alRisk:'Risk changes for my places', alNews:'Also send participation and offers (optional)', alNA:'This browser does not support notifications.', alIOS:'On iPhone, add to Home Screen first (Share → Add to Home Screen), then turn alerts on from the app.',
-    alDenied:'Notifications are blocked. Allow them in the browser settings.', alErr:'Could not reach the alert server. Try again later.',
+    alDenied:'Notifications are blocked. Allow them in the browser settings.', alErr:'Could not reach the server. Try again later.',
     alStatusOn:'on', alStatusOff:'off', save:'Save', saved:'Saved', localAlert:function(n){return 'Where you are now scores '+n+' points below home.';}
   };
-  var css='.pl-grid{display:grid;gap:10px;margin-top:10px}.pl-row{border:1px solid var(--line,#E6E1F7);border-radius:14px;padding:12px 14px}.pl-row .h{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px;margin-bottom:8px}.pl-row .h small{color:var(--muted,#4A4463);font-weight:600}'+
+  var css='.pl-grid{display:grid;gap:10px;margin-top:10px}.pl-row{border:1px solid var(--line,#E6E1F7);border-radius:14px;padding:12px 14px}.pl-row .h{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px;margin-bottom:8px;gap:8px}.pl-row .h small{color:var(--muted,#4A4463);font-weight:600;text-align:right}'+
   '.pl-cmp{display:grid;gap:6px;margin-top:10px}.pl-cmp div{display:flex;justify-content:space-between;background:var(--surface-2,#F3F0FE);border-radius:12px;padding:10px 12px;font-size:14px}.pl-cmp b{font-variant-numeric:tabular-nums}.pl-cmp .dn{color:var(--bad,#C63B3B)}.pl-cmp .up{color:var(--good,#1C8E5A)}'+
-  '.pl-here{border:1.5px solid var(--navy,#8A76F7);border-radius:16px;padding:14px;margin-top:12px;background:var(--navy-soft,#EDE8FF)}.pl-here .t{font-size:12px;font-weight:700;color:var(--navy,#8A76F7);letter-spacing:.06em;text-transform:uppercase}.pl-here .n{font-size:20px;font-weight:800;margin:4px 0 6px}'+
+  '.pl-here{border:1.5px solid var(--navy,#8A76F7);border-radius:16px;padding:14px;margin-top:12px;background:var(--navy-soft,#EDE8FF)}.pl-here .t,.pl-card .t{font-size:12px;font-weight:700;color:var(--navy,#8A76F7);letter-spacing:.06em;text-transform:uppercase}.pl-here .n{font-size:20px;font-weight:800;margin:4px 0 6px}'+
+  '.pl-card{border:1px solid var(--line,#E6E1F7);border-radius:16px;padding:14px;margin-top:12px}.pl-card .st{font-size:13px;color:var(--muted,#4A4463);margin:6px 0 8px}.pl-sug{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface-2,#F3F0FE);border-radius:12px;padding:8px 10px;font-size:13px;margin-top:6px}.pl-sug b{font-size:14px}.pl-sug small{display:block;color:var(--muted,#4A4463)}'+
+  '.pl-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.pl-code{font-size:34px;font-weight:800;letter-spacing:.18em;text-align:center;margin:8px 0 2px;font-variant-numeric:tabular-nums}.pl-codein{border:1.5px solid var(--line,#E6E1F7);border-radius:14px;padding:12px 14px;font:inherit;font-size:22px;letter-spacing:.14em;text-align:center;width:100%;background:var(--surface,#fff);color:var(--ink,#120E26)}'+
   '.pl-al{display:grid;gap:8px;margin-top:10px}.pl-al label{display:flex;gap:8px;align-items:center;font-size:14px}.pl-al input{width:18px;height:18px}.pl-st{font-size:13px;color:var(--muted,#4A4463)}.pl-st b.on{color:var(--good,#1C8E5A)}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
-  /* ------------------------------------------------------------------ places (in the vault, or plain storage when the user skipped the lock) */
-  function getPlaces(){var p=state.places||(!state.vault?ls('ror-places'):null)||{};if(!p.home&&state.s1&&state.s1.sido)p.home={sido:state.s1.sido,sgg:state.s1.sgg||null};return p;}
-  function setPlaces(p){state.places=p;if(state.key){I.persist();}else{ls('ror-places',p);}if(pushOn())syncSub();}
+  /* ------------------------------------------------------------------ store (vault, or plain storage when the user skipped the lock) */
+  function getPlaces(){var p=state.places||(!state.vault?ls('ror-places'):null)||{};if(!p.home&&state.s1&&state.s1.sido)p.home={sido:state.s1.sido,sgg:state.s1.sgg||null};if(!p.samples)p.samples=[];return p;}
+  function setPlaces(p,quiet){state.places=p;if(state.key){I.persist();}else{ls('ror-places',p);}if(!quiet){if(pushOn())syncSub().catch(function(){});if(p.sid&&IS_MOBILE)pushToPc(p).catch(function(){});}}
   function placeList(p){var out=[];['home','work','trip'].forEach(function(r){if(p[r]&&p[r].sido)out.push({role:r,sido:p[r].sido,sgg:p[r].sgg||null});});return out;}
+  function label(v){return v&&v.sido?v.sido+(v.sgg?' '+v.sgg:''):T.none;}
+  function api(path,body,method){return fetch(API+path,{method:method||'POST',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,credentials:'omit'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();});}
 
   /* ------------------------------------------------------------------ compare: same person, different district */
   function baseS1(){return state.s1||{age:40,sex:'m',occ:0,house:0,income:350,health:2,assets:{},housing:0,country:'KR',fx:10000};}
@@ -66,22 +91,54 @@
     return box;
   }
 
-  /* ------------------------------------------------------------------ where am I: device location → district name */
+  /* ------------------------------------------------------------------ device location → district name */
   function norm(s){return String(s||'').replace(/\s/g,'');}
   function matchSido(names){var keys=Object.keys(E.KR_REGIONS);for(var i=0;i<names.length;i++){var n=norm(names[i]);if(!n)continue;for(var j=0;j<keys.length;j++){var k=keys[j];if(k===n||k.slice(0,2)===n.slice(0,2)&&(n.length<=4||k.indexOf(n.slice(0,2))===0))return k;}}return null;}
   function matchSgg(sido,names){var list=E.regionList(sido).map(function(r){return r.name;});for(var i=0;i<names.length;i++){var n=norm(names[i]);if(!n)continue;for(var j=0;j<list.length;j++){if(list[j]===n||n.indexOf(list[j])===0||list[j].indexOf(n)===0)return list[j];}}return null;}
-  function locate(){
-    return new Promise(function(res,rej){if(!navigator.geolocation)return rej('na');navigator.geolocation.getCurrentPosition(function(p){res(p.coords);},function(){rej('denied');},{timeout:12000,maximumAge:60000});})
-      .then(function(c){return fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=ko&lat='+c.latitude.toFixed(4)+'&lon='+c.longitude.toFixed(4),{headers:{'Accept':'application/json'}}).then(function(r){return r.json();});})
-      .then(function(j){var a=j&&j.address||{};var sido=matchSido([a.city,a.province,a.state,a.region]);if(!sido)throw 'nomatch';var sgg=matchSgg(sido,[a.borough,a.city_district,a.county,a.city,a.town,a.municipality]);return {sido:sido,sgg:sgg};});
+  function getPos(){return new Promise(function(res,rej){if(!navigator.geolocation)return rej('na');navigator.geolocation.getCurrentPosition(function(p){res(p.coords);},function(){rej('denied');},{timeout:12000,maximumAge:60000});});}
+  var geoCache={};
+  function geocode(c){
+    var key=c.latitude.toFixed(3)+','+c.longitude.toFixed(3);              /* ~100 m grid: same cell → no new request */
+    if(geoCache[key])return Promise.resolve(geoCache[key]);
+    return fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=ko&lat='+c.latitude.toFixed(4)+'&lon='+c.longitude.toFixed(4),{headers:{'Accept':'application/json'}}).then(function(r){return r.json();})
+      .then(function(j){var a=j&&j.address||{};var sido=matchSido([a.city,a.province,a.state,a.region]);if(!sido)throw 'nomatch';var sgg=matchSgg(sido,[a.borough,a.city_district,a.county,a.city,a.town,a.municipality]);var d={sido:sido,sgg:sgg};geoCache[key]=d;return d;});
   }
+  function locate(){return getPos().then(geocode);}
+  function permGranted(){if(!navigator.permissions||!navigator.permissions.query)return Promise.resolve(false);return navigator.permissions.query({name:'geolocation'}).then(function(p){return p.state==='granted';}).catch(function(){return false;});}
+
+  /* ------------------------------------------------------------------ learning (phone only): district samples → home / work */
+  var SAMPLE_MS=10*60*1000, NEED=6, SHARE=0.5, lastSample=0;
+  function sampleNow(force){
+    var p=getPlaces();if(!IS_MOBILE||(!p.learn&&!force)||state.locked)return Promise.resolve(false);
+    if(Date.now()-lastSample<SAMPLE_MS-5000&&!force)return Promise.resolve(false);
+    return locate().then(function(d){lastSample=Date.now();var now=new Date();p.samples.push({s:d.sido,g:d.sgg,t:now.getTime()});if(p.samples.length>1500)p.samples=p.samples.slice(-1500);setPlaces(p,true);return true;}).catch(function(){return false;});
+  }
+  function infer(samples){
+    var slots={home:{},work:{}},seen={};
+    (samples||[]).forEach(function(x){var d=new Date(x.t),dow=d.getDay(),h=d.getHours();var key=x.s+'|'+(x.g||'');var slot=d.toDateString()+'|'+h;
+      var bucket=null;if(h>=22||h<6||dow===0||dow===6)bucket='home';else if(dow>=1&&dow<=5&&h>=10&&h<17)bucket='work';if(!bucket)return;
+      var sk=bucket+'|'+key+'|'+slot;if(seen[sk])return;seen[sk]=1;slots[bucket][key]=(slots[bucket][key]||0)+1;});
+    function top(b){var o=slots[b],keys=Object.keys(o);if(!keys.length)return {n:0};var tot=0;keys.forEach(function(k){tot+=o[k];});keys.sort(function(a,c){return o[c]-o[a];});var k=keys[0].split('|');return {sido:k[0],sgg:k[1]||null,n:o[keys[0]],total:tot,share:o[keys[0]]/tot};}
+    var h=top('home'),w=top('work');
+    return {home:h,work:w,homeOk:h.n>=NEED&&h.share>=SHARE,workOk:w.n>=NEED&&w.share>=SHARE,days:new Set((samples||[]).map(function(x){return new Date(x.t).toDateString();})).size};
+  }
+  if(IS_MOBILE){
+    setInterval(function(){if(document.visibilityState==='visible')permGranted().then(function(ok){if(ok)sampleNow();});},SAMPLE_MS);
+    document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')permGranted().then(function(ok){if(ok)sampleNow();});});
+    setTimeout(function(){permGranted().then(function(ok){if(ok)sampleNow();});},5000);
+  }
+
+  /* ------------------------------------------------------------------ phone ↔ PC sync (district names only, random sync id) */
+  function pushToPc(p){return api('/places/'+p.sid,{places:placeList(p),src:p.learnedHome||p.learnedWork?'learned':'manual'},'PUT');}
+  function makeCode(p){return api('/places/pair',{sid:p.sid||null,places:placeList(p),src:p.learnedHome||p.learnedWork?'learned':'manual'}).then(function(r){p.sid=r.sid;setPlaces(p,true);return r;});}
+  function claimCode(code){return api('/places/claim',{code:code});}
+  function fetchPhone(sid){return api('/places/'+sid,null,'GET');}
 
   /* ------------------------------------------------------------------ push subscription */
   var PUSH_OK=('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
   var IOS=/iP(hone|ad|od)/.test(navigator.userAgent)&&!window.MSStream;
   var STANDALONE=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   function pushOn(){var p=ls('ror-push');return !!(p&&p.endpoint);}
-  function api(path,body,method){return fetch(API+path,{method:method||'POST',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,credentials:'omit'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();});}
   function u8(b64){var s=(b64+'='.repeat((4-b64.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');var raw=atob(s);var out=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;}
   function syncSub(topics){
     var p=ls('ror-push')||{};topics=topics||p.topics||{risk:true,news:false};
@@ -91,48 +148,90 @@
     });
   }
   function enablePush(topics){
-    return Notification.requestPermission().then(function(perm){
-      if(perm!=='granted')throw 'denied';
-      return api('/push/key',null,'GET');
-    }).then(function(k){return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.key)});});});})
+    return Notification.requestPermission().then(function(perm){if(perm!=='granted')throw 'denied';return api('/push/key',null,'GET');})
+      .then(function(k){return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.key)});});});})
       .then(function(){return syncSub(topics);});
   }
   function disablePush(){
-    return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription();}).then(function(sub){
-      if(sub){api('/push/unsubscribe',{endpoint:sub.endpoint}).catch(function(){});return sub.unsubscribe();}
-    }).then(function(){ls('ror-push',null);});
+    return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription();}).then(function(sub){if(sub){api('/push/unsubscribe',{endpoint:sub.endpoint}).catch(function(){});return sub.unsubscribe();}}).then(function(){ls('ror-push',null);});
+  }
+
+  /* ------------------------------------------------------------------ screen pieces */
+  function sel(opts,val,ph,onch){return I.mkSel(opts,val,onch,ph);}
+  function selects(cur,onChange){
+    var grid=el('div','ob-row');var sidos=Object.keys(E.KR_REGIONS).map(function(s){return [s,s];});
+    var sgg=sel([],cur.sgg,T.sgg,function(v){cur.sgg=v||null;onChange(cur);});
+    function fill(){sgg.innerHTML='';var o0=document.createElement('option');o0.value='';o0.textContent=T.sgg;sgg.appendChild(o0);E.regionList(cur.sido).forEach(function(r){var op=document.createElement('option');op.value=r.name;op.textContent=r.name;if(cur.sgg===r.name)op.selected=true;sgg.appendChild(op);});}
+    var sido=sel(sidos,cur.sido,T.sido,function(v){cur.sido=v||null;cur.sgg=null;fill();onChange(cur);});
+    if(cur.sido)fill();grid.appendChild(sido);grid.appendChild(sgg);grid._sync=function(){sido.value=cur.sido||'';fill();};return grid;
+  }
+  function placeRow(labelTxt,key,p,onChange,opts){
+    opts=opts||{};var row=el('div','pl-row');var cur=p[key]||{};p[key]=cur;
+    var head=el('div','h','<span>'+labelTxt+'</span><small>'+label(cur)+'</small>');row.appendChild(head);
+    function changed(){head.querySelector('small').textContent=label(cur);onChange(key,cur);}
+    if(opts.manual!=='hidden'){var grid=selects(cur,function(){changed();});if(opts.manual==='collapsed'){grid.style.display='none';var tg=el('button','ob-b gh sm',T.manualOpen);tg.type='button';tg.onclick=function(){var hid=grid.style.display==='none';grid.style.display=hid?'':'none';tg.textContent=hid?T.manualClose:T.manualOpen;};row.appendChild(grid);row.appendChild(tg);}else row.appendChild(grid);}
+    if(key==='trip'){var w=document.createElement('input');w.type='date';w.className='ob-num';w.style.fontSize='15px';w.style.marginTop='8px';w.value=cur.when||'';w.setAttribute('aria-label',T.tripWhen);w.onchange=function(){cur.when=w.value||null;onChange(key,cur);};row.appendChild(w);}
+    row._set=function(v){cur.sido=v.sido;cur.sgg=v.sgg||null;var g=row.querySelector('.ob-row');if(g&&g._sync)g._sync();changed();};
+    return row;
+  }
+  function learnCard(p,rows,onChange){
+    var card=el('div','pl-card');card.appendChild(el('div','t','🧭 '+T.learnTitle));
+    var stt=el('div','st','');card.appendChild(stt);var sug=el('div','');card.appendChild(sug);var btns=el('div','pl-btns');card.appendChild(btns);
+    var tog=el('button','ob-b '+(p.learn?'gh':'pri')+' sm',p.learn?T.learnStop:T.learnStart);tog.type='button';btns.appendChild(tog);
+    var hh=el('button','ob-b nv sm',T.hereAs+' '+T.asHome);hh.type='button';var hw=el('button','ob-b nv sm',T.hereAs+' '+T.asWork);hw.type='button';btns.appendChild(hh);btns.appendChild(hw);
+    function hereAs(key){var b=key==='home'?hh:hw;b.disabled=true;locate().then(function(d){rows[key]._set(d);p['learned'+(key==='home'?'Home':'Work')]=false;toast(T.confirmed+' · '+label(d));}).catch(function(e){toast(e==='denied'?T.hereDenied:T.hereFail);}).then(function(){b.disabled=false;});}
+    hh.onclick=function(){hereAs('home');};hw.onclick=function(){hereAs('work');};
+    function draw(){
+      var f=infer(p.samples);
+      stt.textContent=p.learn?T.learnOn(p.samples.length,f.days):T.learnOff;sug.innerHTML='';
+      [['home',f.home,f.homeOk,'Home'],['work',f.work,f.workOk,'Work']].forEach(function(x){var key=x[0],c=x[1],ok=x[2];
+        if(!p.learn)return;
+        if(!ok){sug.appendChild(el('div','pl-sug','<span><b>'+(key==='home'?T.home:T.work)+'</b><small>'+T.learning(c.n||0,NEED)+'</small></span>'));return;}
+        var cur=p[key]||{};var same=cur.sido===c.sido&&(cur.sgg||null)===(c.sgg||null);
+        var d=el('div','pl-sug','<span><b>'+(key==='home'?T.home:T.work)+' · '+label(c)+'</b><small>'+T.suggest(c.share)+(same?' · '+T.confirmed:'')+'</small></span>');
+        if(!same){var u=el('button','ob-b pri sm',T.useIt);u.type='button';u.onclick=function(){rows[key]._set(c);p['learned'+x[3]]=true;draw();};d.appendChild(u);}
+        sug.appendChild(d);});
+    }
+    tog.onclick=function(){if(p.learn){p.learn=false;tog.textContent=T.learnStart;tog.className='ob-b pri sm';onChange();draw();return;}
+      tog.disabled=true;locate().then(function(){p.learn=true;lastSample=0;return sampleNow(true);}).then(function(){tog.textContent=T.learnStop;tog.className='ob-b gh sm';onChange();draw();}).catch(function(){toast(T.learnNeed);}).then(function(){tog.disabled=false;});};
+    draw();return card;
+  }
+  function pairCard(p,onChange){
+    var card=el('div','pl-card');card.appendChild(el('div','t','💻 '+T.pairTitle));card.appendChild(el('p','ob-h',T.pairLead)).style.margin='6px 0 8px';
+    var out=el('div','');card.appendChild(out);if(p.sid)out.appendChild(el('div','st',T.pairLinked));
+    var b=el('button','ob-b nv sm',T.pairBtn);b.type='button';b.onclick=function(){b.disabled=true;makeCode(p).then(function(r){out.innerHTML='';out.appendChild(el('div','st',T.pairCode));out.appendChild(el('div','pl-code',r.code));out.appendChild(el('div','st',T.pairExp));onChange();}).catch(function(){toast(T.alErr);}).then(function(){b.disabled=false;});};
+    card.appendChild(b);return card;
+  }
+  function fetchCard(p,rows,onChange){
+    var card=el('div','pl-card');card.appendChild(el('div','t','📱 '+T.fetchTitle));var info=el('div','st','');card.appendChild(info);var body=el('div','');card.appendChild(body);
+    function apply(r){if(!r||!r.places||!r.places.length){info.textContent=T.fromPhoneNone;return false;}r.places.forEach(function(x){if(rows[x.role])rows[x.role]._set({sido:x.sido,sgg:x.sgg});});info.textContent=T.fromPhone(new Date(r.at).toLocaleString(),r.src);return true;}
+    function showInput(){body.innerHTML='';body.appendChild(el('p','ob-h',T.fetchLead)).style.margin='0 0 8px';var inp=document.createElement('input');inp.className='pl-codein';inp.inputMode='numeric';inp.maxLength=6;inp.placeholder='000000';inp.setAttribute('aria-label',T.pairCode);body.appendChild(inp);
+      var go=el('button','ob-b pri sm',T.fetchBtn);go.type='button';go.style.marginTop='8px';go.onclick=function(){var c=inp.value.replace(/\D/g,'');if(c.length!==6)return;go.disabled=true;claimCode(c).then(function(r){p.sid=r.sid;p.fromPhone=true;apply(r);toast(T.fetchOk);onChange();showLinked();}).catch(function(){toast(T.fetchBad);}).then(function(){go.disabled=false;});};body.appendChild(go);}
+    function showLinked(){body.innerHTML='';var un=el('button','ob-b gh sm',T.unlink);un.type='button';un.onclick=function(){p.sid=null;p.fromPhone=false;info.textContent='';onChange();showInput();};body.appendChild(un);}
+    if(p.sid){showLinked();fetchPhone(p.sid).then(apply).catch(function(){info.textContent=T.fromPhoneNone;});}else showInput();
+    return card;
   }
 
   /* ------------------------------------------------------------------ screen */
-  function sel(opts,val,ph,onch){return I.mkSel(opts,val,onch,ph);}
-  function placeRow(label,key,p,onChange){
-    var row=el('div','pl-row');var cur=p[key]||{};
-    row.appendChild(el('div','h','<span>'+label+'</span><small>'+(cur.sido?cur.sido+(cur.sgg?' '+cur.sgg:''):T.none)+'</small>'));
-    var grid=el('div','ob-row');
-    var sidos=Object.keys(E.KR_REGIONS).map(function(s){return [s,s];});
-    var sgg=sel([],cur.sgg,T.sgg,function(v){cur.sgg=v||null;onChange(key,cur);});
-    function fill(){sgg.innerHTML='';var o0=document.createElement('option');o0.value='';o0.textContent=T.sgg;sgg.appendChild(o0);E.regionList(cur.sido).forEach(function(r){var op=document.createElement('option');op.value=r.name;op.textContent=r.name;if(cur.sgg===r.name)op.selected=true;sgg.appendChild(op);});}
-    var sido=sel(sidos,cur.sido,T.sido,function(v){cur.sido=v||null;cur.sgg=null;fill();onChange(key,cur);});
-    if(cur.sido)fill();
-    grid.appendChild(sido);grid.appendChild(sgg);row.appendChild(grid);
-    if(key==='trip'){var w=document.createElement('input');w.type='date';w.className='ob-num';w.style.fontSize='15px';w.style.marginTop='8px';w.value=cur.when||'';w.setAttribute('aria-label',T.tripWhen);w.onchange=function(){cur.when=w.value||null;onChange(key,cur);};row.appendChild(w);}
-    return row;
-  }
   function openPlaces(){
     if(state.locked){window.RORLabs.openUnlock(openPlaces);return;}
     open(function(m){
       var p=JSON.parse(JSON.stringify(getPlaces()));var body=el('div','ob-body');
-      body.appendChild(el('div','ob-eb',T.nav));body.appendChild(el('h3','ob-q',T.title));body.appendChild(el('p','ob-h',T.lead));
+      body.appendChild(el('div','ob-eb',T.nav));body.appendChild(el('h3','ob-q',T.title));body.appendChild(el('p','ob-h',IS_MOBILE?T.leadM:T.leadP));
       if(!state.s1)body.appendChild(el('div','ob-note warn',T.noS1));
-      var grid=el('div','pl-grid');var cmpWrap=el('div','');
-      function redraw(){cmpWrap.innerHTML='';['work','trip'].forEach(function(k){if(p[k]&&p[k].sido&&p.home&&p.home.sido){cmpWrap.appendChild(el('div','ob-lbl',T.cmpTitle+' · '+(k==='work'?T.work:T.trip)+' '+p[k].sido+(p[k].sgg?' '+p[k].sgg:'')));cmpWrap.appendChild(cmpBlock(compare(p.home,p[k])));}});}
-      function onChange(k,v){p[k]=v;grid.querySelectorAll('.pl-row .h small')[['home','work','trip'].indexOf(k)].textContent=v.sido?v.sido+(v.sgg?' '+v.sgg:''):T.none;redraw();}
-      grid.appendChild(placeRow(T.home,'home',p,onChange));grid.appendChild(placeRow(T.work,'work',p,onChange));grid.appendChild(placeRow(T.trip,'trip',p,onChange));
-      body.appendChild(grid);body.appendChild(cmpWrap);redraw();
+      var grid=el('div','pl-grid'),cmpWrap=el('div',''),rows={};
+      function redraw(){cmpWrap.innerHTML='';['work','trip'].forEach(function(k){if(p[k]&&p[k].sido&&p.home&&p.home.sido){cmpWrap.appendChild(el('div','ob-lbl',T.cmpTitle+' · '+(k==='work'?T.work:T.trip)+' '+label(p[k])));cmpWrap.appendChild(cmpBlock(compare(p.home,p[k])));}});}
+      function onChange(){redraw();}
+      var manual=IS_MOBILE?'collapsed':(p.sid?'collapsed':'shown');
+      rows.home=placeRow(T.home,'home',p,onChange,{manual:manual});rows.work=placeRow(T.work,'work',p,onChange,{manual:manual});rows.trip=placeRow(T.trip,'trip',p,onChange,{manual:'shown'});
+      if(IS_MOBILE){body.appendChild(learnCard(p,rows,onChange));}
+      else{body.appendChild(fetchCard(p,rows,onChange));}
+      grid.appendChild(rows.home);grid.appendChild(rows.work);grid.appendChild(rows.trip);body.appendChild(grid);body.appendChild(cmpWrap);redraw();
+      if(IS_MOBILE)body.appendChild(pairCard(p,onChange));
       /* here & now */
       var here=el('div','pl-here');here.appendChild(el('div','t',T.here));var hn=el('div','n','—');here.appendChild(hn);var hc=el('div','');here.appendChild(hc);
       var hb=el('button','ob-b nv sm',T.hereBtn);hb.type='button';hb.style.marginTop='8px';
-      hb.onclick=function(){hb.disabled=true;hb.textContent=T.hereBusy;locate().then(function(d){hn.textContent=d.sido+(d.sgg?' '+d.sgg:'');hc.innerHTML='';var c=compare(p.home,d);hc.appendChild(cmpBlock(c));if(c&&c.total<0&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('ROR Labs',{body:T.localAlert(-c.total),icon:'/icons/icon-192.png'});}catch(e){}}})
+      hb.onclick=function(){hb.disabled=true;hb.textContent=T.hereBusy;locate().then(function(d){hn.textContent=label(d);hc.innerHTML='';var c=compare(p.home,d);hc.appendChild(cmpBlock(c));if(c&&c.total<0&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('ROR Labs',{body:T.localAlert(-c.total),icon:'/icons/icon-192.png'});}catch(e){}}})
         .catch(function(e){hn.textContent='—';hc.innerHTML='';hc.appendChild(el('div','ob-note warn',e==='denied'?T.hereDenied:T.hereFail));}).then(function(){hb.disabled=false;hb.textContent=T.hereBtn;});};
       here.appendChild(hb);here.appendChild(el('p','ob-h',T.hereNote)).style.margin='8px 0 0';body.appendChild(here);
       /* alerts */
@@ -148,7 +247,7 @@
         var row=el('div','ob-ft');row.style.marginTop='6px';
         var on=el('button','ob-b pri',pushOn()?T.alOff:T.alOn);on.type='button';
         on.onclick=function(){on.disabled=true;(pushOn()?disablePush().then(function(){toast(T.alOffNow);}):enablePush(topics).then(function(ok){toast(ok?T.alOnNow:T.alErr);})).catch(function(e){toast(e==='denied'||(Notification.permission==='denied')?T.alDenied:T.alErr);}).then(function(){on.disabled=false;on.textContent=pushOn()?T.alOff:T.alOn;tb.hidden=!pushOn();drawSt();});};
-        var tb=el('button','ob-b gh',T.alTest);tb.type='button';tb.hidden=!pushOn();tb.onclick=function(){var pr=ls('ror-push');if(!pr)return;api('/push/test',{endpoint:pr.endpoint}).then(function(){toast(T.alTestSent);}).catch(function(){toast(T.alErr);});};
+        var tb=el('button','ob-b gh',T.alTest);tb.type='button';tb.hidden=!pushOn();tb.onclick=function(){var pr=ls('ror-push');if(!pr)return;api('/push/test',{endpoint:pr.endpoint},'POST').then(function(){toast(T.alTestSent);}).catch(function(){toast(T.alErr);});};
         row.appendChild(tb);row.appendChild(on);al.appendChild(row);
       }
       body.appendChild(al);
@@ -160,7 +259,6 @@
   /* nav entry */
   function addNav(){var nav=document.querySelector('.nav .wrap');if(!nav||nav.querySelector('.ob-placebtn'))return;var b=el('button','ob-placebtn',T.nav);b.type='button';b.style.cssText='border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap';b.onclick=openPlaces;var ref=nav.querySelector('.ob-lockbtn,.ob-listbtn,.theme,.lang');nav.insertBefore(b,ref||null);}
   addNav();
-  /* keep the server's copy of places/topics fresh after a page load when alerts are on */
   if(PUSH_OK&&pushOn()&&!state.locked){setTimeout(function(){syncSub().catch(function(){});},4000);}
-  window.RORPlaces={open:openPlaces,compare:compare,locate:locate};
+  window.RORPlaces={open:openPlaces,compare:compare,locate:locate,infer:infer,sample:sampleNow,isMobile:IS_MOBILE};
 })();
