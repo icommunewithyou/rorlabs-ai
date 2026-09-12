@@ -25,6 +25,8 @@ services:
       - DATA_DIR=/data
       - PUSH_ADMIN_KEY=${PUSH_ADMIN_KEY:-}
       - PUSH_SUBJECT=https://rorlabs.ai
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - MAIL_FROM=${MAIL_FROM:-ROR Labs <no-reply@rorlabs.ai>}
     volumes:
       - ./api:/app:ro
       - ./api_data:/data

@@ -5,7 +5,8 @@
    GET  /api/cohort   : k>=50 aggregate for a cohort key; below 50 returns n only.
    DELETE /api/scores/:token : erase a token's record.
    /api/push/*        : Web Push subscriptions and operator broadcasts — see README-push.md.
-   /api/places/*      : phone ↔ PC sync of home/work district names via a one-time 6-digit code (places.js). */
+   /api/places/*      : phone ↔ PC sync of home/work district names via a one-time 6-digit code (places.js).
+   /api/account/*     : ID + recovery (account.js); mail via Resend when RESEND_API_KEY is set (mail.js). */
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -13,6 +14,8 @@ const path = require('path');
 const E = require('./engine.js');
 const PUSH = require('./push.js');
 const PLACES = require('./places.js');
+const MAIL = require('./mail.js');
+const ACCOUNT = require('./account.js');
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || '/data';
@@ -23,6 +26,8 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 const push = PUSH.init(DATA_DIR, { subject: process.env.PUSH_SUBJECT || 'https://rorlabs.ai' });
 const ADMIN_KEY = process.env.PUSH_ADMIN_KEY || '';
 const places = PLACES.init(DATA_DIR, push.cleanPlaces);
+const mail = MAIL.init();
+const account = ACCOUNT.init(DATA_DIR, mail);
 function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
 let store = {};
 try { store = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { store = {}; }
@@ -104,6 +109,13 @@ const server = http.createServer(async (req, res) => {
       const key = cohortKey({ country: url.searchParams.get('country') || '', age_band: url.searchParams.get('age_band') || '', region: url.searchParams.get('region') || '', occ: url.searchParams.get('occ') || '' });
       return json(res, 200, cohortStats(key));
     }
+    /* ---- accounts: ID for the feed + recovery. ID/e-mail encrypted at rest; passphrase only inside the answer-sealed blob ---- */
+    if (req.method === 'POST' && url.pathname === '/api/account/check') { const b = await readBody(req); return json(res, 200, account.check(b && b.id)); }
+    if (req.method === 'POST' && url.pathname === '/api/account/register') { const b = await readBody(req); const r = account.register(b); return json(res, r.error ? (r.error === 'taken' ? 409 : 400) : 200, r); }
+    if (req.method === 'PUT' && url.pathname === '/api/account/recovery') { const b = await readBody(req); const r = account.update(b); return json(res, r.error ? (r.error === 'auth' ? 403 : 400) : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const r = account.remove(b); return json(res, r.error ? 403 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/recover-id') { const b = await readBody(req); const r = await account.recoverId(b && b.email, b && b.lang); return json(res, r.error ? 400 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/recover-pass') { const b = await readBody(req); const r = await account.recoverPass(b && b.id, b && b.answers, b && b.lang); return json(res, r.error ? (r.error === 'rate' ? 429 : 400) : 200, r); }
     /* ---- phone ↔ PC place sync: district names only, under a random sync id (no accounts) ---- */
     if (req.method === 'POST' && url.pathname === '/api/places/pair') { const b = await readBody(req); return json(res, 200, places.pair(b || {})); }
     if (req.method === 'POST' && url.pathname === '/api/places/claim') { const b = await readBody(req); const r = places.claim(b && b.code); return r ? json(res, 200, r) : json(res, 404, { error: 'code' }); }
