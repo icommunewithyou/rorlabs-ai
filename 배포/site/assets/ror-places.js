@@ -16,7 +16,7 @@
     cmpTitle:'집과 비교하면', same:'집과 같은 유형의 지역이라 점수 차이가 없어요.', worse:'위험이 올라가요', better:'위험이 내려가요', total:'총점',
     hereBtn:'지금 위치로 확인', hereBusy:'위치 확인 중…', here:'지금 여기', hereDenied:'위치 권한이 없어요. 아래에서 동네를 직접 골라 주세요.', hereFail:'동네 이름을 찾지 못했어요. 직접 골라 주세요.',
     hereNote:'위치는 폰에서 읽고, 동네 이름을 알아내려고 좌표만 지도 서비스(OpenStreetMap)에 보내요. 우리 서버로는 가지 않아요.',
-    manual:'동네 직접 고르기', noS1:'1단계 답변이 없어 기준 인물(40세)로 비교해요. 질문 8개에 답하면 내 기준으로 바뀌어요.',
+    manual:'동네 직접 고르기', srcNote:function(y){return '시·군·구 통계 기준 · 행정안전부 지역안전지수 '+y.grades+'년, 교통사고 '+y.traffic+'년, 화재 '+y.fire+'년 (통계청 KOSIS)';}, srcType:'이 동네는 통계표에 없어 지역 유형(도시·군 등)으로만 비교해요.', noS1:'1단계 답변이 없어 기준 인물(40세)로 비교해요. 질문 8개에 답하면 내 기준으로 바뀌어요.',
     alTitle:'알림', alLead:'앱을 열지 않아도 알림을 받으려면 켜 두세요. 서버에는 알림 주소와 동네 이름(시·군·구)만 저장돼요. 이름·좌표·입력값은 안 가요.',
     alOn:'위험 알림 켜기', alOff:'알림 끄기', alOnNow:'알림이 켜졌어요', alOffNow:'알림을 껐어요', alTest:'테스트 알림 보내기', alTestSent:'보냈어요. 잠시 뒤 알림이 와요.',
     alRisk:'내 장소의 위험 변화 알림', alNews:'참여·혜택 소식도 받기 (선택)', alNA:'이 브라우저는 알림을 지원하지 않아요.', alIOS:'아이폰은 공유 → 홈 화면에 추가한 뒤 앱에서 켜야 알림이 와요.',
@@ -29,7 +29,7 @@
     cmpTitle:'Compared with home', same:'Same kind of area as home, so no score difference.', worse:'risk goes up', better:'risk goes down', total:'Total',
     hereBtn:'Check my location now', hereBusy:'Locating…', here:'Right here', hereDenied:'Location permission missing. Pick the district below.', hereFail:'Could not name this district. Pick it below.',
     hereNote:'Location is read on the phone; only the coordinates go to a map service (OpenStreetMap) to get the district name. Nothing goes to our server.',
-    manual:'Pick district manually', noS1:'No stage-1 answers yet, so this compares a reference person (40). Answer the 8 questions to make it yours.',
+    manual:'Pick district manually', srcNote:function(y){return 'District statistics · MOIS regional safety index '+y.grades+', traffic '+y.traffic+', fires '+y.fire+' (KOSIS)';}, srcType:'This district is not in the table, so only the area type is compared.', noS1:'No stage-1 answers yet, so this compares a reference person (40). Answer the 8 questions to make it yours.',
     alTitle:'Alerts', alLead:'Turn this on to be notified without opening the app. The server keeps only the push address and district names. No name, coordinates or inputs.',
     alOn:'Turn on risk alerts', alOff:'Turn off', alOnNow:'Alerts are on', alOffNow:'Alerts are off', alTest:'Send a test alert', alTestSent:'Sent. It should arrive shortly.',
     alRisk:'Risk changes for my places', alNews:'Also send participation and offers (optional)', alNA:'This browser does not support notifications.', alIOS:'On iPhone, add to Home Screen first (Share → Add to Home Screen), then turn alerts on from the app.',
@@ -54,13 +54,15 @@
     if(!home||!home.sido||!there||!there.sido)return null;
     var a=scoreAt(home.sido,home.sgg),b=scoreAt(there.sido,there.sgg),rows=[];
     Object.keys(a.m).forEach(function(k){var d=Math.round(b.m[k]-a.m[k]);if(d)rows.push({k:k,d:d});});
-    return {total:Math.round(b.total-a.total),rows:rows};
+    var lvl=(E.districtEffect&&E.districtEffect(there.sido,there.sgg)||{}).level||'type';
+    return {total:Math.round(b.total-a.total),rows:rows,level:lvl};
   }
   function cmpBlock(c){
     var box=el('div','pl-cmp');
     if(!c||(!c.total&&!c.rows.length)){box.appendChild(el('div','','<span>'+T.same+'</span>'));return box;}
     c.rows.forEach(function(r){box.appendChild(el('div','','<span>'+(I.T.mods[r.k]||r.k)+'</span><b class="'+(r.d<0?'dn':'up')+'">'+(r.d>0?'+':'')+r.d+'</b>'));});
     box.appendChild(el('div','','<span><strong>'+T.total+'</strong> · '+(c.total<0?T.worse:T.better)+'</span><b class="'+(c.total<0?'dn':'up')+'">'+(c.total>0?'+':'')+c.total+'</b>'));
+    var RD=window.RORRegion;var note=el('p','ob-h pl-src',c.level==='type'||!RD?T.srcType:T.srcNote(RD.meta.years));note.style.margin='6px 0 0';note.style.fontSize='12px';box.appendChild(note);
     return box;
   }
 

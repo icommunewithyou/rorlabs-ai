@@ -5,7 +5,7 @@
   else root.ROREngine = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var VERSION = '1.3.0';
+  var VERSION = '1.4.0';
   var BASE = { M1: 690, M2: 760, M3: 610, M4: 640, M5: 820, M6: 790, M7: 850, M8: 720, M9: 800 };
   var W = { M1: .16, M2: .14, M3: .10, M4: .16, M5: .10, M6: .10, M7: .08, M8: .08, M9: .08 };
 
@@ -53,6 +53,32 @@
   }
   var SEX = { m: { M1: -4, M2: -8 }, f: { M1: 4, M2: 8, M6: -6 } };
   var REGION = { M3: [-10, -5, 0, 5, -20], M6: [-10, 0, 5, 15, 20], M7: [0, -5, 0, -10, -25] };
+  /* ---- district table (KOSIS: 행정안전부 지역안전지수 등급, 한국도시통계 교통사고, 소방청 화재) ----
+     Loaded from region-data.js (window.RORRegion in the browser, require() on the server). When the district is in the
+     table its own statistics replace the 5-type REGION effect above; otherwise the type effect is the fallback. */
+  function regionData() {
+    if (typeof self !== 'undefined' && self.RORRegion) return self.RORRegion;
+    if (typeof require === 'function') { try { return require('./region-data.js'); } catch (e) { return null; } }
+    return null;
+  }
+  function districtEffect(sido, sgg) {
+    var RD = regionData(); if (!RD || !sido) return null;
+    var o = sgg ? RD.d[sido + '|' + sgg] : null, level = 'district';
+    if (!o) { o = RD.sido[sido]; level = 'sido'; }
+    if (!o) return null;
+    var g = o.g || [], ref = RD.meta.ref || {};
+    var gd = function (i, w) { return g[i] != null ? (3 - g[i]) * w : 0; };                       /* grade 1 best … 5 worst */
+    var lr = function (v, r, w, cap) { if (v == null || !r || v <= 0) return 0; var x = -w * Math.log2(v / r); return Math.max(-cap, Math.min(cap, x)); };
+    var e = {};
+    e.M3 = gd(0, 7) + lr(o.ti, ref.ti, 5, 10) + lr(o.td, ref.td, 3, 8);   /* 교통: grade + injuries/deaths per 100k vs national median */
+    e.M7 = gd(1, 6) + lr(o.fr, ref.fr, 5, 10);                             /* 재해·환경: fire grade + fires per 10k residents */
+    e.M6 = gd(2, 8) + gd(3, 3);                                            /* 범죄·보안: crime grade, a little life-safety */
+    e.M2 = gd(3, 5);                                                       /* 사고: life-safety grade */
+    e.M8 = gd(4, 4);                                                       /* 마음·관계: suicide grade */
+    e.M1 = gd(5, 3);                                                       /* 건강: infectious-disease grade */
+    for (var k in e) e[k] = Math.round(e[k] * 10) / 10;
+    return { e: e, level: level, grades: g, years: RD.meta.years, src: o };
+  }
   /* occupation: [M2 accidents, M3 transport, M4 money, M8 mind] */
   var OCC = [[0, 0, 0, 0], [-5, 0, 15, -10], [0, 5, 5, -5], [-5, -10, -5, -5], [0, 0, 0, 0], [-10, 0, 0, -15], [-40, -5, -5, -5], [-30, -35, -10, -10], [-5, -5, -25, -10], [0, 0, 10, 0], [0, 0, -20, -5], [0, 5, -20, 0], [-5, 5, -10, -5], [0, 5, -30, -15], [-5, 5, -10, -10]];
   /* household: [M8 mind, M4 money] */
@@ -88,8 +114,9 @@
     var m = {}, k; for (k in BASE) m[k] = BASE[k];
     var e = ageEffect(s.age); for (k in e) m[k] += e[k];
     if (SEX[s.sex]) for (k in SEX[s.sex]) m[k] += SEX[s.sex][k];
-    var rc = s.regionCat != null ? s.regionCat : regionCat(s.sido, s.sgg);
-    for (k in REGION) m[k] += REGION[k][rc] || 0;
+    var de = s.regionCat == null ? districtEffect(s.sido, s.sgg) : null;
+    if (de) { for (k in de.e) m[k] += de.e[k]; }
+    else { var rc = s.regionCat != null ? s.regionCat : regionCat(s.sido, s.sgg); for (k in REGION) m[k] += REGION[k][rc] || 0; }
     var o = OCC[s.occ] || OCC[0]; m.M2 += o[0]; m.M3 += o[1]; m.M4 += o[2]; m.M8 += o[3];
     var h = HOUSE[s.house] || HOUSE[0]; m.M8 += h[0]; m.M4 += h[1];
     var income = Math.max(0, +s.income || 0);            /* monthly, 만원 (or USD/100 for US) */
@@ -100,7 +127,7 @@
     var ae = assetEffect(income, s.assets); m.M4 += ae.delta; var months = ae.months, risky = ae.risky;
     var hs = HOUSING[s.housing] || HOUSING[0]; m.M5 += hs[0]; m.M4 += hs[1];
     var A = Math.max(income * 12 * fx, s.country === 'US' ? 18000 : 18000000);
-    return finish(m, A, 45, { stage: 1, months: Math.round(months * 10) / 10, risky: Math.round(risky * 100), assetDelta: ae.delta });
+    return finish(m, A, 45, { stage: 1, months: Math.round(months * 10) / 10, risky: Math.round(risky * 100), assetDelta: ae.delta, region: de ? de.level : 'type' });
   }
 
   /* stage 2 input: {credit(0-1000), annualIncome(만원), jobType(0 정규직·1 계약직·2 자영업·3 프리랜서·4 무직), tenure(years),
@@ -154,5 +181,5 @@
       data_completeness: r.stage === 2 ? 0.85 : 0.45, source_mode: r.stage === 2 ? 'secure' : 'local', versions: { engine: VERSION } };
   }
 
-  return { VERSION: VERSION, BASE: BASE, W: W, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, stage1: stage1, stage2: stage2, burden: burden, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
+  return { VERSION: VERSION, BASE: BASE, W: W, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, stage1: stage1, stage2: stage2, burden: burden, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
 });
