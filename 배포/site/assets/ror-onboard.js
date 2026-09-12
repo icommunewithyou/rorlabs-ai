@@ -191,12 +191,12 @@
   function deriveKey(pass,salt){return crypto.subtle.importKey('raw',enc.encode(pass.normalize?pass.normalize('NFC'):pass),'PBKDF2',false,['deriveKey']).then(function(km){return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);});}
   function vaultWrite(){ /* encrypt {s1,s2} with the in-memory key */
     if(!state.key)return Promise.reject(new Error('locked'));
-    var iv=crypto.getRandomValues(new Uint8Array(12));var data=enc.encode(JSON.stringify({s1:state.s1,s2:state.s2,t:Date.now()}));
+    var iv=crypto.getRandomValues(new Uint8Array(12));var data=enc.encode(JSON.stringify({s1:state.s1,s2:state.s2,pl:state.places||null,t:Date.now()}));
     return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},state.key,data).then(function(ct){state.vault={v:1,kdf:'PBKDF2-SHA256-250k',salt:state.vault.salt,iv:b64(iv),ct:b64(new Uint8Array(ct))};ls('ror-vault',state.vault);ls('ror-s1',null);ls('ror-s2',null);state.plain=false;state.needsMigration=false;});
   }
   function vaultCreate(pass){var salt=crypto.getRandomValues(new Uint8Array(16));return deriveKey(pass,salt).then(function(k){state.key=k;state.vault={salt:b64(salt)};state.locked=false;return vaultWrite();});}
-  function vaultOpen(pass){var v=state.vault;return deriveKey(pass,unb64(v.salt)).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},k,unb64(v.ct)).then(function(pt){var o=JSON.parse(dec.decode(pt));state.key=k;state.s1=o.s1||null;state.s2=o.s2||null;state.locked=false;hydrate();});});}
-  function vaultLock(){state.key=null;state.s1=null;state.s2=null;state.locked=!!state.vault;hydrate();applied=null;updateLockBadge();}
+  function vaultOpen(pass){var v=state.vault;return deriveKey(pass,unb64(v.salt)).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},k,unb64(v.ct)).then(function(pt){var o=JSON.parse(dec.decode(pt));state.key=k;state.s1=o.s1||null;state.s2=o.s2||null;state.places=o.pl||null;state.locked=false;hydrate();});});}
+  function vaultLock(){state.key=null;state.s1=null;state.s2=null;state.places=null;state.locked=!!state.vault;hydrate();applied=null;updateLockBadge();}
   function persistSensitive(cb){ /* save s1/s2 on device; sets up the vault on first use */
     if(!CRYPTO||state.plain&&!state.vault&&state.skipVault){ls('ror-s1',state.s1);ls('ror-s2',state.s2);state.plain=true;cb&&cb();return;}
     if(state.key){vaultWrite().then(function(){updateLockBadge();cb&&cb();});return;}

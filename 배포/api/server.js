@@ -3,12 +3,14 @@
                         nothing is written to disk or logs (Secure Processing, business plan §4.4).
    POST /api/scores   : Risk Store. Accepts ONLY the whitelisted score payload (§4.5). Any raw field is rejected with 400.
    GET  /api/cohort   : k>=50 aggregate for a cohort key; below 50 returns n only.
-   DELETE /api/scores/:token : erase a token's record. */
+   DELETE /api/scores/:token : erase a token's record.
+   /api/push/*        : Web Push subscriptions and operator broadcasts — see README-push.md. */
 'use strict';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const E = require('./engine.js');
+const PUSH = require('./push.js');
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || '/data';
@@ -16,6 +18,9 @@ const FILE = path.join(DATA_DIR, 'scores.json');
 const MAX_BODY = 64 * 1024;
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
+const push = PUSH.init(DATA_DIR, { subject: process.env.PUSH_SUBJECT || 'https://rorlabs.ai' });
+const ADMIN_KEY = process.env.PUSH_ADMIN_KEY || '';
+function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
 let store = {};
 try { store = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { store = {}; }
 let saveT = null;
@@ -95,6 +100,23 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/cohort') {
       const key = cohortKey({ country: url.searchParams.get('country') || '', age_band: url.searchParams.get('age_band') || '', region: url.searchParams.get('region') || '', occ: url.searchParams.get('occ') || '' });
       return json(res, 200, cohortStats(key));
+    }
+    /* ---- web push: the only channel that reaches a user who is not on the site ---- */
+    if (req.method === 'GET' && url.pathname === '/api/push/key') return json(res, 200, { key: push.publicKey });
+    if (req.method === 'POST' && url.pathname === '/api/push/subscribe') { const b = await readBody(req); const r = push.subscribe(b || {}); return json(res, r.error ? 400 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/push/unsubscribe') { const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' }); return json(res, 200, push.unsubscribe(b.endpoint)); }
+    if (req.method === 'POST' && url.pathname === '/api/push/test') {
+      const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' });
+      const r = await push.deliver(push.idOf(b.endpoint), { t: 'ROR Labs', b: b.lang === 'en' ? 'Alerts are on. This is a test.' : '알림이 켜졌어요. 테스트 알림입니다.', u: '/', tag: 'test' }, 600);
+      return json(res, r === 'sent' ? 200 : 502, { result: r });
+    }
+    if (url.pathname === '/api/push/broadcast' || url.pathname === '/api/push/stats') {
+      if (!isAdmin(req)) return json(res, 403, { error: ADMIN_KEY ? 'forbidden' : 'admin key not configured' });
+      if (req.method === 'GET' && url.pathname === '/api/push/stats') return json(res, 200, push.stats());
+      if (req.method === 'POST' && url.pathname === '/api/push/broadcast') {
+        const b = await readBody(req); if (!b || typeof b.title !== 'string' || typeof b.body !== 'string') return json(res, 400, { error: 'title/body' });
+        return json(res, 200, await push.broadcast({ topic: b.topic, sido: b.sido, sgg: b.sgg, title: b.title.slice(0, 80), body: b.body.slice(0, 300), url: typeof b.url === 'string' && b.url.startsWith('/') ? b.url : '/', tag: b.tag, ttl: b.ttl }));
+      }
     }
     return json(res, 404, { error: 'not found' });
   } catch (e) {

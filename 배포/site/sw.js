@@ -1,4 +1,4 @@
-const CACHE = 'rorlabs-v5';
+const CACHE = 'rorlabs-v6';
 const SHELL = ['/', '/ko/', '/manifest.json'];
 
 self.addEventListener('install', (e) => {
@@ -24,4 +24,21 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(e.request))
   );
+});
+
+/* ---- push: {t: title, b: body, u: url to open, tag} ---- */
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { b: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.t || 'ROR Labs', {
+    body: d.b || '', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: d.tag || 'ror', renotify: !!d.tag, data: { url: d.u || '/' }
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if (c.url.split('#')[0] === url.split('#')[0] && 'focus' in c) { c.navigate(url); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
 });
