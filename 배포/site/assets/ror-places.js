@@ -2,7 +2,7 @@
    Phone: learns "frequent places" on the device — while the app is open it samples the district (never coordinates)
    every 10 minutes, and after enough weekday-daytime / night-and-weekend samples proposes work / home for one-tap
    confirmation. PC: reads the phone's places through a 6-digit pairing code (server keeps district names only under a
-   random sync id); without a phone it falls back to manual selection. Trip is always manual.
+   random sync id); without a phone it falls back to manual selection. No trip entry: travel is checked from the live location.
    Push alerts: the browser subscribes with the server's VAPID key; the server keeps only the push endpoint,
    district names and opted-in topics. Coordinates never leave the device. */
 (function(){
@@ -16,7 +16,7 @@
     nav:'📍 내 장소·알림', title:'내 장소와 이동 알림',
     leadM:'폰이 자주 있는 동네를 익혀 집과 직장을 알아서 채워요. 위치와 동네 이름은 이 기기에서만 다뤄요.',
     leadP:'휴대폰에서 익힌 집·직장을 먼저 가져오고, 없으면 직접 골라요.',
-    home:'집', work:'직장', trip:'다녀올 곳', tripWhen:'언제', sido:'시·도', sgg:'시·군·구', none:'아직 안 정함',
+    home:'집', work:'직장', sido:'시·도', sgg:'시·군·구', none:'아직 안 정함',
     learnTitle:'자주 있는 곳 학습', learnOff:'앱을 열어 둔 동안 10분마다 동네를 기록해요. 좌표가 아니라 동네 이름만 남고, 서버로는 가지 않아요.',
     learnStart:'학습 시작', learnStop:'학습 끄기', learnOn:function(n,d){return '학습 중 · 기록 '+n+'개 · '+d+'일치';}, learnNeed:'위치 권한이 있어야 학습할 수 있어요.',
     suggest:function(sh){return '제안 · 기록의 '+Math.round(sh*100)+'%';}, useIt:'이걸로', hereAs:'지금 여기를', asHome:'집으로', asWork:'직장으로', confirmed:'확정',
@@ -38,7 +38,7 @@
     nav:'📍 Places & alerts', title:'My places and travel alerts',
     leadM:'The phone learns the districts you are in most and fills home and work for you. Location and district names stay on this device.',
     leadP:'Home and work come from your phone first; pick them manually if there is no phone data.',
-    home:'Home', work:'Work', trip:'Trip', tripWhen:'When', sido:'Region', sgg:'District', none:'not set',
+    home:'Home', work:'Work', sido:'Region', sgg:'District', none:'not set',
     learnTitle:'Learn frequent places', learnOff:'While the app is open it records the district every 10 minutes. Only district names, never coordinates, and nothing goes to the server.',
     learnStart:'Start learning', learnStop:'Stop', learnOn:function(n,d){return 'Learning · '+n+' records · '+d+' day(s)';}, learnNeed:'Location permission is needed to learn.',
     suggest:function(sh){return 'Suggested · '+Math.round(sh*100)+'% of records';}, useIt:'Use it', hereAs:'Set here as', asHome:'home', asWork:'work', confirmed:'set',
@@ -68,7 +68,7 @@
   /* ------------------------------------------------------------------ store (vault, or plain storage when the user skipped the lock) */
   function getPlaces(){var p=state.places||(!state.vault?ls('ror-places'):null)||{};if(!p.home&&state.s1&&state.s1.sido)p.home={sido:state.s1.sido,sgg:state.s1.sgg||null};if(!p.samples)p.samples=[];return p;}
   function setPlaces(p,quiet){state.places=p;if(state.key){I.persist();}else{ls('ror-places',p);}if(!quiet){if(pushOn())syncSub().catch(function(){});if(p.sid&&IS_MOBILE)pushToPc(p).catch(function(){});}}
-  function placeList(p){var out=[];['home','work','trip'].forEach(function(r){if(p[r]&&p[r].sido)out.push({role:r,sido:p[r].sido,sgg:p[r].sgg||null});});return out;}
+  function placeList(p){var out=[];['home','work'].forEach(function(r){if(p[r]&&p[r].sido)out.push({role:r,sido:p[r].sido,sgg:p[r].sgg||null});});return out;}
   function label(v){return v&&v.sido?v.sido+(v.sgg?' '+v.sgg:''):T.none;}
   function api(path,body,method){return fetch(API+path,{method:method||'POST',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,credentials:'omit'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();});}
 
@@ -170,7 +170,6 @@
     var head=el('div','h','<span>'+labelTxt+'</span><small>'+label(cur)+'</small>');row.appendChild(head);
     function changed(){head.querySelector('small').textContent=label(cur);onChange(key,cur);}
     if(opts.manual!=='hidden'){var grid=selects(cur,function(){changed();});if(opts.manual==='collapsed'){grid.style.display='none';var tg=el('button','ob-b gh sm',T.manualOpen);tg.type='button';tg.onclick=function(){var hid=grid.style.display==='none';grid.style.display=hid?'':'none';tg.textContent=hid?T.manualClose:T.manualOpen;};row.appendChild(grid);row.appendChild(tg);}else row.appendChild(grid);}
-    if(key==='trip'){var w=document.createElement('input');w.type='date';w.className='ob-num';w.style.fontSize='15px';w.style.marginTop='8px';w.value=cur.when||'';w.setAttribute('aria-label',T.tripWhen);w.onchange=function(){cur.when=w.value||null;onChange(key,cur);};row.appendChild(w);}
     row._set=function(v){cur.sido=v.sido;cur.sgg=v.sgg||null;var g=row.querySelector('.ob-row');if(g&&g._sync)g._sync();changed();};
     return row;
   }
@@ -220,13 +219,13 @@
       body.appendChild(el('div','ob-eb',T.nav));body.appendChild(el('h3','ob-q',T.title));body.appendChild(el('p','ob-h',IS_MOBILE?T.leadM:T.leadP));
       if(!state.s1)body.appendChild(el('div','ob-note warn',T.noS1));
       var grid=el('div','pl-grid'),cmpWrap=el('div',''),rows={};
-      function redraw(){cmpWrap.innerHTML='';['work','trip'].forEach(function(k){if(p[k]&&p[k].sido&&p.home&&p.home.sido){cmpWrap.appendChild(el('div','ob-lbl',T.cmpTitle+' · '+(k==='work'?T.work:T.trip)+' '+label(p[k])));cmpWrap.appendChild(cmpBlock(compare(p.home,p[k])));}});}
+      function redraw(){cmpWrap.innerHTML='';if(p.work&&p.work.sido&&p.home&&p.home.sido){cmpWrap.appendChild(el('div','ob-lbl',T.cmpTitle+' · '+T.work+' '+label(p.work)));cmpWrap.appendChild(cmpBlock(compare(p.home,p.work)));}}
       function onChange(){redraw();}
       var manual=IS_MOBILE?'collapsed':(p.sid?'collapsed':'shown');
-      rows.home=placeRow(T.home,'home',p,onChange,{manual:manual});rows.work=placeRow(T.work,'work',p,onChange,{manual:manual});rows.trip=placeRow(T.trip,'trip',p,onChange,{manual:'shown'});
+      rows.home=placeRow(T.home,'home',p,onChange,{manual:manual});rows.work=placeRow(T.work,'work',p,onChange,{manual:manual});delete p.trip;
       if(IS_MOBILE){body.appendChild(learnCard(p,rows,onChange));}
       else{body.appendChild(fetchCard(p,rows,onChange));}
-      grid.appendChild(rows.home);grid.appendChild(rows.work);grid.appendChild(rows.trip);body.appendChild(grid);body.appendChild(cmpWrap);redraw();
+      grid.appendChild(rows.home);grid.appendChild(rows.work);body.appendChild(grid);body.appendChild(cmpWrap);redraw();
       if(IS_MOBILE)body.appendChild(pairCard(p,onChange));
       /* here & now */
       var here=el('div','pl-here');here.appendChild(el('div','t',T.here));var hn=el('div','n','—');here.appendChild(hn);var hc=el('div','');here.appendChild(hc);
