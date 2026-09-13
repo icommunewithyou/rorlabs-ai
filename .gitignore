@@ -34,3 +34,4 @@ app/ios/App/CapApp-SPM/
 app/ios/capacitor-cordova-ios-plugins/
 app/ios/App/App.xcodeproj/xcuserdata/
 app/ios/App/App.xcodeproj/project.xcworkspace/xcuserdata/
+app/dist/
