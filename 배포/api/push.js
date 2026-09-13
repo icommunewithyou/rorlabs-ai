@@ -14,6 +14,7 @@ function ub64u(s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); w
 
 function init(dataDir, opts) {
   opts = opts || {};
+  const native = require("./push-native.js").init(dataDir, opts.env);
   const VFILE = path.join(dataDir, 'vapid.json');
   const PFILE = path.join(dataDir, 'push.json');
   const SUBJECT = opts.subject || 'https://rorlabs.ai';
@@ -46,11 +47,16 @@ function init(dataDir, opts) {
   }
   function validSub(s) { return s && typeof s.endpoint === 'string' && /^https:\/\/|^http:\/\/127\.0\.0\.1[:\/]/.test(s.endpoint) && s.endpoint.length < 1024 && s.keys && typeof s.keys.p256dh === 'string' && typeof s.keys.auth === 'string'; }
 
+  function validNative(n) { return n && (n.platform === "android" || n.platform === "ios") && typeof n.token === "string" && n.token.length >= 16 && n.token.length <= 4096 && /^[A-Za-z0-9:_-]+$/.test(n.token); }
   function subscribe(b) {
-    if (!validSub(b.sub)) return { error: 'sub' };
-    const id = idOf(b.sub.endpoint);
+    const isNative = !!b.native;
+    if (isNative ? !validNative(b.native) : !validSub(b.sub)) return { error: "sub" };
+    /* native records are addressed by the same endpoint-style string the app stores: native:<platform>:<token> */
+    const endpoint = isNative ? "native:" + b.native.platform + ":" + b.native.token : b.sub.endpoint;
+    const id = idOf(endpoint);
     subs[id] = {
-      sub: { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } },
+      sub: isNative ? null : { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } },
+      native: isNative ? { platform: b.native.platform, token: b.native.token } : null,
       token: typeof b.token === 'string' && b.token.length <= 40 ? b.token : null,
       places: cleanPlaces(b.places),
       topics: { risk: b.topics ? !!b.topics.risk : true, news: b.topics ? !!b.topics.news : false },
@@ -106,7 +112,8 @@ function init(dataDir, opts) {
 
   /* send to one stored subscription; drops it when the push service says it is gone */
   async function deliver(id, data, ttl) {
-    const rec = subs[id]; if (!rec) return 'missing';
+    const rec = subs[id]; if (!rec) return "missing";
+    if (rec.native) { const r = await native.send(rec.native.platform, rec.native.token, data); if (r === "removed") { delete subs[id]; persist(); } return r; }
     const code = await send(rec.sub, data, ttl);
     if (code === 404 || code === 410) { delete subs[id]; persist(); return 'removed'; }
     return code >= 200 && code < 300 ? 'sent' : 'failed';
@@ -127,9 +134,9 @@ function init(dataDir, opts) {
   }
 
   function stats() {
-    const bySido = {}; let risk = 0, news = 0;
-    Object.values(subs).forEach(r => { if (r.topics.risk) risk++; if (r.topics.news) news++; r.places.forEach(p => { bySido[p.sido] = (bySido[p.sido] || 0) + 1; }); });
-    return { subscriptions: Object.keys(subs).length, risk, news, places_by_sido: bySido };
+    const bySido = {}; let risk = 0, news = 0, android = 0, ios = 0, web = 0;
+    Object.values(subs).forEach(r => { if (r.native) { if (r.native.platform === "android") android++; else ios++; } else web++; if (r.topics.risk) risk++; if (r.topics.news) news++; r.places.forEach(p => { bySido[p.sido] = (bySido[p.sido] || 0) + 1; }); });
+    return { subscriptions: Object.keys(subs).length, web, android, ios, native_configured: native.configured, risk, news, places_by_sido: bySido };
   }
 
   return { publicKey: vapid.pub, subscribe, unsubscribe, deliver, broadcast, stats, idOf, cleanPlaces };

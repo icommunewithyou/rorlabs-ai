@@ -1,0 +1,59 @@
+# ROR Labs 모바일 앱 (Android · iOS)
+
+`배포/site/`의 웹 화면을 그대로 Android·iOS 앱으로 감싼 Capacitor 8 프로젝트입니다.
+앱 안에서는 웹과 같은 HTML/JS가 돌고, 브라우저에만 있는 기능(푸시·알림·GPS·공유·다운로드·새 탭)은 `native/native.js`가 네이티브 기능으로 바꿔 줍니다.
+
+| 경로 | 내용 |
+|---|---|
+| `native/native.js`, `native/native.css` | 앱 전용 브리지. 웹에는 없는 파일이며 앱에서만 로드됨 |
+| `scripts/sync.mjs` | `배포/site` → `www/` 복사 + 앱용 패치(브리지 삽입, `/`·`/ko/` → 파일 경로, `viewport-fit=cover`, sw·manifest 제거) |
+| `scripts/make-assets.mjs` | Orbit 로고 SVG → 앱 아이콘·스플래시 원본 PNG, 알림 상태바 아이콘, 웹 `icons/*.png` |
+| `android/`, `ios/` | 네이티브 프로젝트 (앱 ID `ai.rorlabs.app`, 이름 "ROR Labs") |
+| `../.github/workflows/app-android.yml`, `app-ios.yml` | GitHub Actions 빌드 |
+
+## 웹을 고친 뒤 앱에 반영하기
+
+```bash
+cd app
+npm install          # 처음 한 번
+npm run cap:sync     # 배포/site → www → android/ios 로 복사
+```
+
+웹 코드에는 앱용 훅이 세 군데만 있습니다(웹에서는 아무 영향 없음).
+`ror-onboard.js`·`ror-places.js`의 `API` 기본 경로가 `window.ROR_API_BASE`를 따르고, `ror-places.js`의 푸시 세 함수(`syncSub`·`enablePush`·`disablePush`)가 `window.RORNative.push`가 있으면 그쪽으로 넘깁니다.
+
+## 빌드
+
+**GitHub Actions(권장)** — `app/**` 또는 `배포/site/**`가 master에 올라가면 자동 실행. Actions 탭 → 실행 → Artifacts:
+- `rorlabs-android-debug-apk`: 안드로이드 폰에 바로 설치해 볼 수 있는 APK
+- `rorlabs-android-release-aab`: Play Console 업로드용(서명 시크릿 있을 때만 서명됨)
+- `rorlabs-ios-unsigned-app`: 컴파일 확인용. 실기기 설치·TestFlight는 아래 서명 시크릿 필요
+
+**로컬** — Android는 Android Studio(JDK 21)에서 `npx cap open android`, iOS는 Mac의 Xcode 15+에서 `npx cap open ios` (Swift Package Manager 방식이라 CocoaPods 불필요).
+
+## 스토어 제출 전에 넣어야 하는 것
+
+1. **Android 푸시(FCM)** — Firebase 프로젝트에 Android 앱 `ai.rorlabs.app` 등록 → `google-services.json`을 `android/app/`에(로컬) 또는 시크릿 `GOOGLE_SERVICES_JSON`(CI)으로. 서버 발송용 서비스 계정 JSON은 VPS `/root/rorlabs_site/api_data/fcm-service-account.json`.
+2. **iOS 푸시(APNs)** — Apple Developer에서 Key(APNs) 생성 → `.p8`를 VPS `api_data/apns-key.p8`에, `.env`에 `APNS_KEY_ID`·`APNS_TEAM_ID`. Xcode에서 Signing & Capabilities → Push Notifications 추가(엔타이틀먼트 파일은 이미 있음). 배포 빌드는 `APNS_SANDBOX=0`.
+3. **Android 서명** — 키스토어 생성 후 CI 시크릿 `ANDROID_KEYSTORE_BASE64`·`ANDROID_KEYSTORE_PASSWORD`·`ANDROID_KEY_ALIAS`·`ANDROID_KEY_PASSWORD`. 버전 코드는 CI 실행 번호가 자동으로 들어감.
+4. **iOS 서명·TestFlight** — 시크릿 `IOS_P12_BASE64`·`IOS_P12_PASSWORD`·`IOS_PROFILE_BASE64`·`IOS_TEAM_ID`·`ASC_KEY_ID`·`ASC_ISSUER_ID`·`ASC_KEY_BASE64`. 있으면 워크플로가 IPA를 만들어 TestFlight에 올림.
+5. 스토어 등록 정보: 개인정보 처리방침 URL(rorlabs.ai에 페이지 필요), 위치 권한 사용 목적 문구(이미 Info.plist에 있음), 스크린샷.
+
+서버 쪽은 이미 준비돼 있습니다: `/api/push/subscribe`가 `{native:{platform,token}}`를 받고, 발송은 `배포/api/push-native.js`(FCM HTTP v1 · APNs HTTP/2, 의존성 없음). 키가 없으면 등록만 되고 발송은 `unconfigured`로 남습니다. `/api/push/stats`에 `native_configured`로 상태가 보입니다.
+
+## 앱에서 웹과 다르게 동작하는 것
+
+- **API**: `https://rorlabs.ai/api`로 직접 호출(서버가 `https://localhost`·`capacitor://localhost` 출처에 CORS 허용).
+- **저장소**: `ror-*` localStorage 키를 네이티브 저장소(Preferences)에 미러링. WebView 저장소가 비워져도 첫 실행 때 복구 후 한 번 새로고침.
+- **푸시**: Web Push 대신 FCM/APNs 토큰. 저장 형식은 같고 endpoint가 `native:<platform>:<token>`.
+- **알림·GPS**: `Notification`은 로컬 알림 플러그인으로, `navigator.geolocation`·`permissions.query`는 Geolocation 플러그인으로 대체(권한 창은 OS 기본).
+- **다운로드**(백업 JSON, 공유 카드 PNG): 캐시에 쓴 뒤 OS 공유 시트로 넘김(파일 앱·사진·드라이브에 저장 가능).
+- **새 탭**(기관 사이트 열기, 외부 링크): 앱 안 브라우저 탭(Custom Tabs / SFSafariViewController).
+- **뒤로 가기**(Android): 모달이 열려 있으면 페이지의 history 처리로 모달 안에서 한 단계, 루트에서는 종료.
+- **없는 것**: 서비스 워커·manifest(앱이라 불필요), 데스크톱 전용 폴더 연결(File System Access API)은 폰에서는 원래 없음.
+
+## 알려진 한계
+
+- 앱이 꺼진 상태의 위치 학습은 하지 않음(웹과 동일하게 앱이 열려 있을 때만 샘플링). 백그라운드 위치는 스토어 심사 부담이 커서 일부러 넣지 않음.
+- iOS는 실기기·TestFlight 테스트를 Mac 또는 위 서명 시크릿으로만 할 수 있음. 이 저장소만으로는 컴파일 확인까지.
+- Android 앱은 Android 7.0(API 24)+, iOS는 15+.

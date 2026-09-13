@@ -27,6 +27,11 @@ services:
       - PUSH_SUBJECT=https://rorlabs.ai
       - RESEND_API_KEY=${RESEND_API_KEY:-}
       - MAIL_FROM=${MAIL_FROM:-ROR Labs <no-reply@rorlabs.ai>}
+      # native app push (optional): drop fcm-service-account.json and apns-key.p8 into ./api_data and set the APNs ids in .env
+      - APNS_KEY_ID=${APNS_KEY_ID:-}
+      - APNS_TEAM_ID=${APNS_TEAM_ID:-}
+      - APNS_BUNDLE_ID=${APNS_BUNDLE_ID:-ai.rorlabs.app}
+      - APNS_SANDBOX=${APNS_SANDBOX:-0}
     volumes:
       - ./api:/app:ro
       - ./api_data:/data

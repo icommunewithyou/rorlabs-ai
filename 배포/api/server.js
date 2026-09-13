@@ -4,7 +4,7 @@
    POST /api/scores   : Risk Store. Accepts ONLY the whitelisted score payload (§4.5). Any raw field is rejected with 400.
    GET  /api/cohort   : k>=50 aggregate for a cohort key; below 50 returns n only.
    DELETE /api/scores/:token : erase a token's record.
-   /api/push/*        : Web Push subscriptions and operator broadcasts — see README-push.md.
+   /api/push/*        : Web Push + native app push (FCM/APNs, push-native.js) subscriptions and operator broadcasts — see README-push.md.
    /api/places/*      : phone ↔ PC sync of home/work district names via a one-time 6-digit code (places.js).
    /api/account/*     : ID + recovery (account.js); mail via Resend when RESEND_API_KEY is set (mail.js). */
 'use strict';
@@ -23,7 +23,7 @@ const FILE = path.join(DATA_DIR, 'scores.json');
 const MAX_BODY = 64 * 1024;
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
-const push = PUSH.init(DATA_DIR, { subject: process.env.PUSH_SUBJECT || 'https://rorlabs.ai' });
+const push = PUSH.init(DATA_DIR, { subject: process.env.PUSH_SUBJECT || "https://rorlabs.ai", env: process.env });
 const ADMIN_KEY = process.env.PUSH_ADMIN_KEY || '';
 const places = PLACES.init(DATA_DIR, push.cleanPlaces);
 const mail = MAIL.init();
@@ -77,8 +77,19 @@ function readBody(req) {
 const hits = new Map();
 function limited(ip) { const now = Date.now(); const h = hits.get(ip) || []; const recent = h.filter(t => now - t < 60000); recent.push(now); hits.set(ip, recent); return recent.length > 120; }
 
+/* CORS: only the app shells (Capacitor local origins) call the API cross-origin; the web site is same-origin */
+const CORS_ORIGINS = new Set(["https://localhost", "capacitor://localhost", "http://localhost"]);
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x');
+  const url = new URL(req.url, "http://x");
+  const origin = req.headers.origin;
+  if (origin && CORS_ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Admin-Key");
+    res.setHeader("Access-Control-Max-Age", "86400");
+  }
+  if (req.method === "OPTIONS") { res.writeHead(origin && CORS_ORIGINS.has(origin) ? 204 : 403); return res.end(); }
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   if (limited(ip)) return json(res, 429, { error: 'rate' });
   try {

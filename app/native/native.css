@@ -1,0 +1,6 @@
+/* App-only styles: pad the sticky nav for the status bar / notch, keep the bottom safe area clear. */
+html.ror-native .nav{padding-top:env(safe-area-inset-top,var(--safe-area-inset-top,0px))}
+html.ror-native body{padding-bottom:env(safe-area-inset-bottom,var(--safe-area-inset-bottom,0px))}
+html.ror-native .ob-ov{padding-top:env(safe-area-inset-top,var(--safe-area-inset-top,0px))}
+html.ror-native{-webkit-tap-highlight-color:transparent}
+html.ror-native body{overscroll-behavior-y:none}

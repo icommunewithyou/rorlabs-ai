@@ -1,0 +1,33 @@
+{
+  "appId": "ai.rorlabs.app",
+  "appName": "ROR Labs",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#FBFAFF"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#FBFAFF",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor",
+    "hostname": "localhost"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "backgroundColor": "#FBFAFF",
+      "showSpinner": false
+    },
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_ror",
+      "iconColor": "#8A76F7"
+    }
+  }
+}

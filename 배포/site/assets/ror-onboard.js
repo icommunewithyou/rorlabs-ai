@@ -8,7 +8,7 @@
   'use strict';
   var E=window.ROREngine; if(!E){console.warn('ROREngine missing');return;}
   var KO = /^ko/i.test(document.documentElement.lang||'') || /[가-힣]/.test((document.querySelector('.hero h1')||{}).textContent||'');
-  var API = '/api';
+  var API = (window.ROR_API_BASE||'')+'/api'; /* the native app sets ROR_API_BASE to https://rorlabs.ai */
 
   /* ------------------------------------------------------------------ copy */
   var T = KO ? {

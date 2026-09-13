@@ -13,6 +13,9 @@ Personal Risk & Return 플랫폼의 웹 프론트엔드, 점수 엔진, 최소 A
 | `배포/api/server.js` | Node API: `/api/compute`(무저장 계산), `/api/scores`(점수만 저장), `/api/cohort`, 삭제 |
 | `배포/docker-compose.yml`, `배포/nginx.conf` | VPS 배포 구성 (nginx + node, Traefik 라벨 라우팅) |
 | `사이트_시안/` | 디자인 시안 3종, 로고 시안, 로고 SVG |
+| `app/` | Android·iOS 앱(Capacitor 8). 웹 화면을 그대로 담고 푸시·GPS·공유 등만 네이티브로 — [app/README.md](app/README.md) |
+| `배포/api/push-native.js` | 앱 푸시 발송(FCM HTTP v1 · APNs), 키 없으면 비활성 |
+| `.github/workflows/` | 앱 빌드(Android APK/AAB, iOS) — `app/**`·`배포/site/**` 변경 시 자동 |
 
 ## 원칙
 

@@ -1,0 +1,32 @@
+{
+  "name": "rorlabs-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ROR Labs mobile app (Android + iOS) — Capacitor shell around the rorlabs.ai web front-end",
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "assets": "node scripts/make-assets.mjs && npx @capacitor/assets generate --iconBackgroundColor #352C6B --iconBackgroundColorDark #352C6B --splashBackgroundColor #FBFAFF --splashBackgroundColorDark #1B1734",
+    "cap:sync": "npm run sync && npx cap sync",
+    "android": "npm run cap:sync && npx cap open android",
+    "ios": "npm run cap:sync && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.5.2",
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/browser": "^8.0.0",
+    "@capacitor/core": "^8.5.2",
+    "@capacitor/filesystem": "^8.0.0",
+    "@capacitor/geolocation": "^8.0.0",
+    "@capacitor/ios": "^8.5.2",
+    "@capacitor/local-notifications": "^8.0.0",
+    "@capacitor/preferences": "^8.0.0",
+    "@capacitor/push-notifications": "^8.0.0",
+    "@capacitor/share": "^8.0.0",
+    "@capacitor/splash-screen": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.5.2",
+    "sharp": "^0.35.4"
+  }
+}

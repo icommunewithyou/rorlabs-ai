@@ -10,7 +10,7 @@
   if(!window.RORLabs||!window.RORLabs._){return;}
   var I=window.RORLabs._, state=I.state, el=I.el, open=I.open, close=I.close, toast=I.toast, ls=I.ls, E=window.ROREngine;
   var KO=/^ko/i.test(document.documentElement.lang||'')||/[가-힣]/.test((document.querySelector('.hero h1')||{}).textContent||'');
-  var API='/api';
+  var API=(window.ROR_API_BASE||'')+'/api';
   var IS_MOBILE=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches&&innerWidth<900);
   var T=KO?{
     nav:'📍 내 장소·알림', title:'내 장소와 이동 알림',
@@ -135,24 +135,28 @@
   function fetchPhone(sid){return api('/places/'+sid,null,'GET');}
 
   /* ------------------------------------------------------------------ push subscription */
-  var PUSH_OK=('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
+  var NP=window.RORNative&&window.RORNative.push; /* native app: push goes through the bridge, same server routes */
+  var PUSH_OK=!!NP||(('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window));
   var IOS=/iP(hone|ad|od)/.test(navigator.userAgent)&&!window.MSStream;
-  var STANDALONE=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  var STANDALONE=!!window.RORNative||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
   function pushOn(){var p=ls('ror-push');return !!(p&&p.endpoint);}
   function u8(b64){var s=(b64+'='.repeat((4-b64.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');var raw=atob(s);var out=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;}
   function syncSub(topics){
     var p=ls('ror-push')||{};topics=topics||p.topics||{risk:true,news:false};
+    if(NP)return NP.sync({token:state.token||null,places:placeList(getPlaces()),topics:topics,lang:KO?'ko':'en'}).then(function(ep){ls('ror-push',{endpoint:ep,topics:topics,at:Date.now()});return true;});
     return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription();}).then(function(sub){
       if(!sub)return false;
       return api('/push/subscribe',{sub:sub.toJSON(),token:state.token||null,places:placeList(getPlaces()),topics:topics,lang:KO?'ko':'en'}).then(function(){ls('ror-push',{endpoint:sub.endpoint,topics:topics,at:Date.now()});return true;});
     });
   }
   function enablePush(topics){
+    if(NP)return NP.enable().then(function(){return syncSub(topics);});
     return Notification.requestPermission().then(function(perm){if(perm!=='granted')throw 'denied';return api('/push/key',null,'GET');})
       .then(function(k){return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.key)});});});})
       .then(function(){return syncSub(topics);});
   }
   function disablePush(){
+    if(NP){var pr=ls('ror-push');if(pr&&pr.endpoint)api('/push/unsubscribe',{endpoint:pr.endpoint}).catch(function(){});ls('ror-push',null);return NP.disable();}
     return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription();}).then(function(sub){if(sub){api('/push/unsubscribe',{endpoint:sub.endpoint}).catch(function(){});return sub.unsubscribe();}}).then(function(){ls('ror-push',null);});
   }
 

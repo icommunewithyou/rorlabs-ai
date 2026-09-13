@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ROR Labs</string>
+    <string name="title_activity_main">ROR Labs</string>
+    <string name="package_name">ai.rorlabs.app</string>
+    <string name="custom_url_scheme">ai.rorlabs.app</string>
+</resources>

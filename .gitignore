@@ -11,3 +11,26 @@ _backup/
 # OS / editor
 .DS_Store
 Thumbs.db
+# mobile app (Capacitor) — generated / local-only
+app/node_modules/
+app/www/
+app/android/.gradle/
+app/android/build/
+app/android/app/build/
+app/android/local.properties
+app/android/app/google-services.json
+app/android/app/src/main/assets/public/
+app/android/app/src/main/assets/capacitor.config.json
+app/android/app/src/main/assets/capacitor.plugins.json
+app/android/app/capacitor.build.gradle
+app/android/capacitor.settings.gradle
+app/android/capacitor-cordova-android-plugins/
+app/ios/App/App/public/
+app/ios/App/App/capacitor.config.json
+app/ios/App/App/GoogleService-Info.plist
+app/ios/App/build/
+app/ios/App/DerivedData/
+app/ios/App/CapApp-SPM/
+app/ios/capacitor-cordova-ios-plugins/
+app/ios/App/App.xcodeproj/xcuserdata/
+app/ios/App/App.xcodeproj/project.xcworkspace/xcuserdata/
