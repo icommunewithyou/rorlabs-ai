@@ -341,8 +341,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   @keyframes sweep{to{stroke-dashoffset:calc(420 - 420 * .742)}}
 }
 </style>
+<link rel="stylesheet" href="/assets/ror-3d.css?v=20260927a">
 </head>
 <body>
+<div id="ror3d" aria-hidden="true"></div><div id="ror3d-labels" aria-hidden="true"></div>
 <nav class="nav">
   <div class="wrap">
     <a class="logo" href="#" aria-label="ROR Labs">
@@ -386,25 +388,21 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
       </div>
     </div>
 
-    <div class="phones" style="justify-content:flex-end">
-      <div class="phone"><div class="screen">
-        <div class="sbar"><span>9:41</span><span>●●●</span></div>
-        <div class="shead"><b>Today</b><span class="tag live">on your phone</span></div>
-        <div class="stories">
-          <div class="story"><i><span>−12</span></i>Transport</div>
-          <div class="story"><i><span>↻</span></i>Update</div>
-          <div class="story"><i><span>☔</span></i>Rain alert</div>
-          <div class="story seen"><i><span>+6</span></i>Monthly</div>
-          <div class="story seen"><i><span>720</span></i>Mind</div>
-        </div>
-        <div class="sbody">
-          <div class="mini"><div class="scoreline"><div class="ringmini"><div></div></div><div class="v num">742<small>Range 707–777 · about $2,560 a year</small></div></div></div>
-          <div class="mini"><div class="feedmini"><div class="av">G</div><div class="tx"><b>Your group · Seoul · 50s · office</b>2,140 people cut their driving this month and gained 14 points. About 80% of this risk is yours to change.<div class="re"><span>↑ 318</span><span>💬 42</span><span>Try it →</span></div></div></div></div>
-          <div class="mini"><div class="feedmini"><div class="av" style="background:#352C6B;color:#fff">E</div><div class="tx"><b>Read · Money</b>Why three months of savings does more for you than clearing a 4% loan.<div class="re"><span>3 min</span><span>rorlabs.io</span></div></div></div></div>
-        </div>
-        <div class="sfoot"><i></i>Worked out on this phone. Only the score left it.</div>
-        <div class="tabs"><div class="on"><i></i>Today</div><div><i></i>Feed</div><div><i></i>Ask</div><div><i></i>Actions</div><div><i></i>Me</div></div>
-      </div></div>
+    <div class="hero-stage">
+      <svg class="poster" viewBox="0 0 480 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <g fill="none" stroke="var(--navy)" stroke-linejoin="round">
+          <path d="M0 300 L60 262 L110 280 L170 200 L220 250 L262 236 L310 150 L360 214 L420 196 L480 240" stroke-opacity=".55" stroke-width="2"/>
+          <path d="M0 330 L70 300 L130 316 L190 268 L250 292 L300 272 L350 238 L410 262 L480 250" stroke-opacity=".35" stroke-width="1.5"/>
+          <path d="M0 362 L80 342 L150 352 L220 322 L290 338 L350 310 L420 324 L480 304" stroke-opacity=".22" stroke-width="1.2"/>
+        </g>
+        <g fill="var(--navy)" fill-opacity=".35"><circle cx="70" cy="318" r="3"/><circle cx="120" cy="300" r="2.5"/><circle cx="330" cy="300" r="3"/><circle cx="380" cy="286" r="2.5"/><circle cx="160" cy="336" r="2.5"/><circle cx="420" cy="312" r="3"/><circle cx="300" cy="326" r="2.5"/></g>
+        <g transform="translate(240 262)">
+          <ellipse rx="46" ry="16" fill="none" stroke="var(--navy)" stroke-width="5" stroke-linecap="round" stroke-dasharray="160 56" transform="rotate(-8)"/>
+          <circle r="11" fill="var(--navy)"/>
+          <circle cx="40" cy="-15" r="6" fill="var(--accent)"/>
+        </g>
+      </svg>
+      <p class="stage-cap"><i></i>Peaks are risks, valleys are safe. The glowing dot is you.</p>
     </div>
   </div>
 </header>
@@ -423,6 +421,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
     <span><b>Busan · 40s · self-employed</b> mind &amp; relationships <span class="up">+7</span></span>
     <span><b>Risk model</b> refreshed for everyone this month</span>
     <span><b>Up next</b> "Heat at outdoor work" hit 1,000 votes</span>
+  </div>
+</div>
+
+<div class="chap-intro" data-for="today">
+  <div class="wrap">
+    <div class="txt"><div class="eyebrow">01 · Score</div><h2>The higher the peak, the bigger the risk</h2><p>Health, money, area and transport, all on one map. The glowing dot is where you stand today.</p></div>
+    <div class="spot" aria-hidden="true"></div>
   </div>
 </div>
 
@@ -488,6 +493,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   </div>
 </section>
 
+<div class="chap-intro" data-for="feed">
+  <div class="wrap">
+    <div class="txt"><div class="eyebrow">02 · Stories</div><h2>People like you, right next to you</h2><p>The dots around you are people of a similar age, area and job. The feed shows what they changed.</p></div>
+    <div class="spot" aria-hidden="true"></div>
+  </div>
+</div>
+
 <section class="block" id="feed" style="padding-top:0">
   <div class="wrap">
     <div class="sec-head">
@@ -540,6 +552,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   </div>
 </section>
 
+<div class="chap-intro" data-for="share">
+  <div class="wrap">
+    <div class="txt"><div class="eyebrow">03 · Share</div><h2>Only your score goes on the card</h2><p>What you typed stays where it is. The card carries your score and its range, nothing else.</p></div>
+    <div class="spot" aria-hidden="true"></div>
+  </div>
+</div>
+
 <section class="block" id="share" style="padding-top:0">
   <div class="wrap">
     <div class="studio">
@@ -572,6 +591,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
     </div>
   </div>
 </section>
+
+<div class="chap-intro" data-for="future">
+  <div class="wrap">
+    <div class="txt"><div class="eyebrow">04 · Future</div><h2>Where does this path lead?</h2><p>Change one habit and the path bends toward the valley. Try it below.</p></div>
+    <div class="spot" aria-hidden="true"></div>
+  </div>
+</div>
 
 <section class="block" id="future" style="padding-top:0">
   <div class="wrap">
@@ -660,6 +686,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
     </div>
 </section>
 
+<div class="chap-intro" data-for="privacy">
+  <div class="wrap">
+    <div class="txt"><div class="eyebrow">05 · My data</div><h2>Your details stay locked on your device</h2><p>What you enter is encrypted on your device. Our server only keeps your score.</p></div>
+    <div class="spot" aria-hidden="true"></div>
+  </div>
+</div>
+
 <section class="block" id="privacy" style="padding-top:0">
   <div class="wrap">
     <div class="sec-head"><div><h2>What we say, and what we refuse to say</h2><p>Every line we write about privacy — in the app, in the feed, on the share card — has to pass this.</p></div></div>
@@ -737,11 +770,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}
 })();
 </script>
-<script src="/assets/region-data.js?v=20260913a" defer></script>
-<script src="/assets/engine.js?v=20260913a" defer></script>
-<script src="/assets/ror-onboard.js?v=20260913a" defer></script>
-<script src="/assets/ror-files.js?v=20260913a" defer></script>
-<script src="/assets/ror-places.js?v=20260913a" defer></script>
-<script src="/assets/ror-account.js?v=20260913a" defer></script>
+<nav class="chap" aria-label="Sections"><a href="#today">Score</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#privacy">My data</a></nav>
+<script src="/assets/region-data.js?v=20260927a" defer></script>
+<script src="/assets/engine.js?v=20260927a" defer></script>
+<script src="/assets/ror-onboard.js?v=20260927a" defer></script>
+<script src="/assets/ror-files.js?v=20260927a" defer></script>
+<script src="/assets/ror-places.js?v=20260927a" defer></script>
+<script src="/assets/ror-account.js?v=20260927a" defer></script>
+<script src="/assets/ror-3d.js?v=20260927a" defer></script>
 </body>
 </html>

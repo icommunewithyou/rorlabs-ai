@@ -378,8 +378,10 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
 
 .lang{font-size:13px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:8px 12px;white-space:nowrap}
 </style>
+<link rel="stylesheet" href="/assets/ror-3d.css?v=20260927a">
 </head>
 <body>
+<div id="ror3d" aria-hidden="true"></div><div id="ror3d-labels" aria-hidden="true"></div>
 <nav class="nav">
   <div class="wrap">
     <a class="logo" href="#" aria-label="ROR Labs">
@@ -423,25 +425,21 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
       </div>
     </div>
 
-    <div class="phones" style="justify-content:flex-end">
-      <div class="phone"><div class="screen">
-        <div class="sbar"><span>9:41</span><span>●●●</span></div>
-        <div class="shead"><b>오늘</b><span class="tag live">내 폰에서 계산</span></div>
-        <div class="stories">
-          <div class="story"><i><span>−12</span></i>교통</div>
-          <div class="story"><i><span>↻</span></i>갱신</div>
-          <div class="story"><i><span>☔</span></i>호우 알림</div>
-          <div class="story seen"><i><span>+6</span></i>이번 달</div>
-          <div class="story seen"><i><span>720</span></i>마음</div>
-        </div>
-        <div class="sbody">
-          <div class="mini"><div class="scoreline"><div class="ringmini"><div></div></div><div class="v num">742<small>오차 범위 707~777 · 1년에 예상되는 손해 ₩3,420,000</small></div></div></div>
-          <div class="mini"><div class="feedmini"><div class="av">그</div><div class="tx"><b>내 그룹 · 서울 · 50대 · 사무직</b>이번 달 2,140명이 운전 시간을 줄였고, 점수는 14점 올랐어요. 교통 위험의 80%는 내가 줄일 수 있는 몫이에요.<div class="re"><span>↑ 318</span><span>💬 42</span><span>해보기 →</span></div></div></div></div>
-          <div class="mini"><div class="feedmini"><div class="av" style="background:#352C6B;color:#fff">근</div><div class="tx"><b>읽을거리 · 돈</b>금리 4% 대출을 갚기 전에 비상자금 3개월치를 먼저 모으는 게 나은 이유.<div class="re"><span>3분</span><span>rorlabs.io</span></div></div></div></div>
-        </div>
-        <div class="sfoot"><i></i>계산은 이 폰에서 끝났어요. 밖으로 나간 건 점수뿐이에요.</div>
-        <div class="tabs"><div class="on"><i></i>오늘</div><div><i></i>피드</div><div><i></i>물어보기</div><div><i></i>할 일</div><div><i></i>나</div></div>
-      </div></div>
+    <div class="hero-stage">
+      <svg class="poster" viewBox="0 0 480 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <g fill="none" stroke="var(--navy)" stroke-linejoin="round">
+          <path d="M0 300 L60 262 L110 280 L170 200 L220 250 L262 236 L310 150 L360 214 L420 196 L480 240" stroke-opacity=".55" stroke-width="2"/>
+          <path d="M0 330 L70 300 L130 316 L190 268 L250 292 L300 272 L350 238 L410 262 L480 250" stroke-opacity=".35" stroke-width="1.5"/>
+          <path d="M0 362 L80 342 L150 352 L220 322 L290 338 L350 310 L420 324 L480 304" stroke-opacity=".22" stroke-width="1.2"/>
+        </g>
+        <g fill="var(--navy)" fill-opacity=".35"><circle cx="70" cy="318" r="3"/><circle cx="120" cy="300" r="2.5"/><circle cx="330" cy="300" r="3"/><circle cx="380" cy="286" r="2.5"/><circle cx="160" cy="336" r="2.5"/><circle cx="420" cy="312" r="3"/><circle cx="300" cy="326" r="2.5"/></g>
+        <g transform="translate(240 262)">
+          <ellipse rx="46" ry="16" fill="none" stroke="var(--navy)" stroke-width="5" stroke-linecap="round" stroke-dasharray="160 56" transform="rotate(-8)"/>
+          <circle r="11" fill="var(--navy)"/>
+          <circle cx="40" cy="-15" r="6" fill="var(--accent)"/>
+        </g>
+      </svg>
+      <p class="stage-cap"><i></i>봉우리는 위험, 골짜기는 안전. 빛나는 점이 나예요.</p>
     </div>
   </div>
 </header>
@@ -460,6 +458,13 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
     <span><b>대구 · 40대 · 자영업</b> 마음·관계 <span class="up">+7</span></span>
     <span><b>위험 계산 기준</b> 이번 달 최신으로 갱신됐어요</span>
     <span><b>다음에 다룰 위험</b> "야외 근무 폭염" 1,000표 달성</span>
+  </div>
+</div>
+
+<div class="chap-intro" data-for="today">
+  <div class="wrap">
+    <div class="txt"><div class="eyebrow">01 · 점수</div><h2>봉우리가 높을수록 위험이 커요</h2><p>건강, 돈, 지역, 교통. 네 가지 위험을 지도 한 장에 올렸어요. 빛나는 점이 지금 내 자리예요.</p></div>
+    <div class="spot" aria-hidden="true"></div>
   </div>
 </div>
 
@@ -525,6 +530,13 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
   </div>
 </section>
 
+<div class="chap-intro" data-for="feed">
+  <div class="wrap">
+    <div class="txt"><div class="eyebrow">02 · 이야기</div><h2>나와 비슷한 사람들이 곁에 있어요</h2><p>내 주변에 모인 점들은 나이·지역·직업이 비슷한 사람들이에요. 이 사람들이 무엇을 바꿨는지 피드에서 보여드려요.</p></div>
+    <div class="spot" aria-hidden="true"></div>
+  </div>
+</div>
+
 <section class="block" id="feed" style="padding-top:0">
   <div class="wrap">
     <div class="sec-head">
@@ -577,6 +589,13 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
   </div>
 </section>
 
+<div class="chap-intro" data-for="share">
+  <div class="wrap">
+    <div class="txt"><div class="eyebrow">03 · 공유</div><h2>카드로는 점수만 나가요</h2><p>내가 입력한 값은 그대로 두고, 점수와 오차 범위만 카드에 담겨요.</p></div>
+    <div class="spot" aria-hidden="true"></div>
+  </div>
+</div>
+
 <section class="block" id="share" style="padding-top:0">
   <div class="wrap">
     <div class="studio">
@@ -609,6 +628,13 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
     </div>
   </div>
 </section>
+
+<div class="chap-intro" data-for="future">
+  <div class="wrap">
+    <div class="txt"><div class="eyebrow">04 · 미래</div><h2>지금처럼 가면 어디에 닿을까요</h2><p>습관 하나를 바꾸면 길이 골짜기 쪽으로 휘어요. 아래에서 직접 밀어 보세요.</p></div>
+    <div class="spot" aria-hidden="true"></div>
+  </div>
+</div>
 
 <section class="block" id="future" style="padding-top:0">
   <div class="wrap">
@@ -697,6 +723,13 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
   </div>
 </section>
 
+<div class="chap-intro" data-for="privacy">
+  <div class="wrap">
+    <div class="txt"><div class="eyebrow">05 · 내 정보</div><h2>내 정보는 내 기기에 잠가 둬요</h2><p>입력한 값은 내 기기에서 암호로 잠가요. 서버에는 점수만 남아요.</p></div>
+    <div class="spot" aria-hidden="true"></div>
+  </div>
+</div>
+
 <section class="block" id="privacy">
   <div class="wrap">
     <div class="sec-head"><div><h2>말하는 것, 말하지 않는 것</h2><p>개인정보에 대해 말할 때는 앱에서든 피드에서든 카드에서든 이 기준을 지킵니다.</p></div></div>
@@ -769,11 +802,13 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
   if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}
 })();
 </script>
-<script src="/assets/region-data.js?v=20260913a" defer></script>
-<script src="/assets/engine.js?v=20260913a" defer></script>
-<script src="/assets/ror-onboard.js?v=20260913a" defer></script>
-<script src="/assets/ror-files.js?v=20260913a" defer></script>
-<script src="/assets/ror-places.js?v=20260913a" defer></script>
-<script src="/assets/ror-account.js?v=20260913a" defer></script>
+<nav class="chap" aria-label="섹션 이동"><a href="#today">점수</a><a href="#feed">이야기</a><a href="#share">공유</a><a href="#future">미래</a><a href="#privacy">내 정보</a></nav>
+<script src="/assets/region-data.js?v=20260927a" defer></script>
+<script src="/assets/engine.js?v=20260927a" defer></script>
+<script src="/assets/ror-onboard.js?v=20260927a" defer></script>
+<script src="/assets/ror-files.js?v=20260927a" defer></script>
+<script src="/assets/ror-places.js?v=20260927a" defer></script>
+<script src="/assets/ror-account.js?v=20260927a" defer></script>
+<script src="/assets/ror-3d.js?v=20260927a" defer></script>
 </body>
 </html>
