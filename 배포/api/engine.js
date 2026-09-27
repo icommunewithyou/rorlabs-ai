@@ -111,23 +111,28 @@
 
   /* stage 1 input: {age, sex:'m'|'f', sido, sgg, occ, house, income(만원/월), health, assets:{dep,stock,deriv,coin}(만원), housing, country:'KR'|'US', fx} */
   function stage1(s) {
-    var m = {}, k; for (k in BASE) m[k] = BASE[k];
-    var e = ageEffect(s.age); for (k in e) m[k] += e[k];
-    if (SEX[s.sex]) for (k in SEX[s.sex]) m[k] += SEX[s.sex][k];
+    /* every adjustment goes through add(), which also records it in trace[module] so the site can show
+       "why is my transport score 565" step by step. The arithmetic is exactly the sum of the steps. */
+    var m = {}, tr = {}, k;
+    for (k in BASE) { m[k] = BASE[k]; tr[k] = [{ f: 'base', v: BASE[k] }]; }
+    function add(mod, v, f, x) { if (!v) return; m[mod] += v; tr[mod].push({ f: f, v: Math.round(v * 10) / 10, x: x }); }
+    var e = ageEffect(s.age); for (k in e) add(k, e[k], 'age', +s.age || 40);
+    if (SEX[s.sex]) for (k in SEX[s.sex]) add(k, SEX[s.sex][k], 'sex', s.sex);
     var de = s.regionCat == null ? districtEffect(s.sido, s.sgg) : null;
-    if (de) { for (k in de.e) m[k] += de.e[k]; }
-    else { var rc = s.regionCat != null ? s.regionCat : regionCat(s.sido, s.sgg); for (k in REGION) m[k] += REGION[k][rc] || 0; }
-    var o = OCC[s.occ] || OCC[0]; m.M2 += o[0]; m.M3 += o[1]; m.M4 += o[2]; m.M8 += o[3];
-    var h = HOUSE[s.house] || HOUSE[0]; m.M8 += h[0]; m.M4 += h[1];
+    if (de) { for (k in de.e) add(k, de.e[k], 'district', { sido: s.sido, sgg: s.sgg, level: de.level, src: de.src, years: de.years }); }
+    else { var rc = s.regionCat != null ? s.regionCat : regionCat(s.sido, s.sgg); for (k in REGION) add(k, REGION[k][rc] || 0, 'regionType', { cat: rc, sido: s.sido, sgg: s.sgg }); }
+    var o = OCC[s.occ] || OCC[0]; add('M2', o[0], 'occ', s.occ); add('M3', o[1], 'occ', s.occ); add('M4', o[2], 'occ', s.occ); add('M8', o[3], 'occ', s.occ);
+    var h = HOUSE[s.house] || HOUSE[0]; add('M8', h[0], 'house', s.house); add('M4', h[1], 'house', s.house);
     var income = Math.max(0, +s.income || 0);            /* monthly, 만원 (or USD/100 for US) */
     var fx = s.fx || 10000;                                 /* 만원 → KRW */
     var baseIncome = s.country === 'US' ? 45 : 350;         /* neutral point */
-    if (income > 0) m.M4 += Math.max(-30, Math.min(25, 25 * Math.log2(income / baseIncome)));
-    m.M1 += HEALTH[s.health] || 0;
-    var ae = assetEffect(income, s.assets); m.M4 += ae.delta; var months = ae.months, risky = ae.risky;
-    var hs = HOUSING[s.housing] || HOUSING[0]; m.M5 += hs[0]; m.M4 += hs[1];
+    if (income > 0) add('M4', Math.max(-30, Math.min(25, 25 * Math.log2(income / baseIncome))), 'income', { income: income, ref: baseIncome });
+    add('M1', HEALTH[s.health] || 0, 'health', s.health);
+    var ae = assetEffect(income, s.assets); add('M4', ae.delta, 'assets', { months: Math.round(ae.months * 10) / 10, risky: Math.round(ae.risky * 100) });
+    var months = ae.months, risky = ae.risky;
+    var hs = HOUSING[s.housing] || HOUSING[0]; add('M5', hs[0], 'housing', s.housing); add('M4', hs[1], 'housing', s.housing);
     var A = Math.max(income * 12 * fx, s.country === 'US' ? 18000 : 18000000);
-    return finish(m, A, 45, { stage: 1, months: Math.round(months * 10) / 10, risky: Math.round(risky * 100), assetDelta: ae.delta, region: de ? de.level : 'type' });
+    return finish(m, A, 45, { stage: 1, months: Math.round(months * 10) / 10, risky: Math.round(risky * 100), assetDelta: ae.delta, region: de ? de.level : 'type', trace: tr });
   }
 
   /* stage 2 input: {credit(0-1000), annualIncome(만원), jobType(0 정규직·1 계약직·2 자영업·3 프리랜서·4 무직), tenure(years),
@@ -165,7 +170,7 @@
     if (s2.propertyOwned) m.M5 += 6;
     var A = Math.max(annual * fx, s1.country === 'US' ? 18000 : 18000000);
     var r = finish(m, A, 25, { stage: 2, dsr: Math.round(dsr * 100) });
-    r.stage1Total = r1.total;
+    r.stage1Total = r1.total; r.trace = r1.trace; r.m1 = r1.m;   /* stage-1 steps + the stage-1 module scores the stage-2 data adjusted */
     return r;
   }
 
@@ -181,5 +186,6 @@
       data_completeness: r.stage === 2 ? 0.85 : 0.45, source_mode: r.stage === 2 ? 'secure' : 'local', versions: { engine: VERSION } };
   }
 
-  return { VERSION: VERSION, BASE: BASE, W: W, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, stage1: stage1, stage2: stage2, burden: burden, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
+  var TABLES = { AGE: AGE, SEX: SEX, REGION: REGION, OCC: OCC, HOUSE: HOUSE, HEALTH: HEALTH, HOUSING: HOUSING };
+  return { VERSION: VERSION, BASE: BASE, W: W, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, stage1: stage1, stage2: stage2, burden: burden, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
 });

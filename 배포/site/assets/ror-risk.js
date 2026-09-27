@@ -1,0 +1,209 @@
+/* ROR Labs — 위험 영역 상세 (봉우리 라벨을 누르면 열림).
+   1) 봉우리 %가 어떻게 나왔는지  2) 이 영역의 1단계 점수  3) 그 점수를 만든 단계별 근거와 자료.
+   근거는 엔진이 stage1에서 기록한 trace(더한 값 그대로)와 엔진 표(TABLES), 지역 통계(RORRegion)에서 온다.
+   onboard의 모달·문구·상태를 window.RORLabs._ 로 빌려 쓴다. 공개 함수: RORLabs.openRisk('M1'…'M9'). */
+(function(){
+  'use strict';
+  var R=window.RORLabs;if(!R||!R._||!R.engine)return;
+  var _=R._,E=R.engine,T=_.T,el=_.el,esc=_.esc;
+  var KO=/^ko/i.test(document.documentElement.lang||'');
+  var KEYS=['M1','M2','M3','M4','M5','M6','M7','M8','M9'];
+  var Q=T.q||[];
+  function opt(i,x){var o=Q[i]&&Q[i].o;return o&&o[x]!=null?o[x]:'—';}
+  function sgn(v){v=Math.round(v*10)/10;return (v>0?'+':v<0?'−':'')+Math.abs(v);}
+  function pts(v){return sgn(v)+(KO?'점':'');}
+
+  var L=KO?{
+    eb:'봉우리 자세히',peak:'봉우리 높이',score:'1단계 점수',sampleScore:'샘플 점수',scoreS2:'점수',loss:'이 위험의 1년 예상 손해',
+    howT:'이 %는 이렇게 나왔어요',
+    how:function(n,w,s,p){return '9개 영역마다 "가중치 × 2^((500 − 점수) ÷ 100)"로 예상 손해 몫을 구하고, 전체에서 차지하는 비율을 봉우리 높이로 썼어요. '+n+'은 가중치 '+w+'%, 점수 '+s+'점이라 '+p+'%예요. 점수가 100점 내려가면 몫이 두 배가 돼요.';},
+    stepsT:function(n,s){return n+' '+s+'점은 이렇게 나왔어요';},
+    stepsS2:function(n,a,b){return '1단계 '+a+'점에 2단계 연결 자료를 더해 '+b+'점이 됐어요. 아래는 1단계 계산이에요.';},
+    base:'출발점',baseD:'모든 사람이 같은 점수에서 시작해요 (모델 기본값).',
+    age:function(x){return '나이 '+x+'세';},sex:function(x){return '성별 · '+(x==='f'?'여성':'남성');},
+    occ:function(x){return '하는 일 · '+opt(2,x);},house:function(x){return '함께 사는 사람 · '+opt(3,x);},
+    income:function(x){return '월 소득 '+x.income.toLocaleString('ko-KR')+'만 원';},health:function(x){return '요즘 건강 · '+opt(5,x);},
+    assets:function(x){return '모아 둔 돈 · 비상자금 '+x.months+'개월치'+(x.risky?' · 옵션·선물·코인 '+x.risky+'%':'');},
+    housing:function(x){return '사는 집 · '+opt(7,x);},
+    district:function(x){return '사는 곳 · '+x.sido+(x.level==='district'?' '+x.sgg:' (시·도 평균)');},
+    regionType:function(x){return '사는 곳 유형 · '+['서울','수도권 시·구','광역시·세종·특례시','도의 시','군'][x.cat];},
+    total:'합계',s2adj:'2단계 연결 자료로 조정',
+    ageD:function(tbl){return '나이별 표: '+tbl+'. 사이 나이는 비율로 이어요.';},
+    sexD:function(m,f){return '남성 '+pts(m)+', 여성 '+pts(f)+'.';},
+    occD:function(n,t){return '직업별 표 · '+n+': '+t+'.';},houseD:function(n,t){return '가구 형태별 표 · '+n+': '+t+'.';},
+    incomeD:function(ref){return ref+'만 원을 기준으로 두 배면 +25점, 절반이면 −25점 (최대 +25, 최소 −30).';},
+    healthD:function(tbl){return '건강 상태별 표: '+tbl+'.';},
+    assetsD:'비상자금 = (예·적금 + 주식×0.7) ÷ (월 소득×0.7). 0개월 −40 · 1개월 −15 · 3개월 +10 · 6개월 +25 · 12개월 +30. 옵션·선물·코인 비중만큼 최대 −50, 옵션·선물이 있으면 −5를 더해요.',
+    housingD:function(tbl){return '주거 형태별 표: '+tbl+'.';},
+    typeD:'이 지역은 시·군·구 통계가 없어 지역 유형별 값을 썼어요.',
+    grade:function(n,g,w){return n+' '+g+'등급 (1 좋음 ~ 5 나쁨, 3등급 기준 등급당 '+w+'점)';},
+    rate:function(n,v,u,ref){return n+' '+v+u+' (전국 중앙값 '+ref+u+')';},
+    gN:['교통안전','화재안전','범죄안전','생활안전','자살','감염병'],
+    tiN:'교통사고 부상',tdN:'교통사고 사망',frN:'화재',per100k:'명/10만 명',per10k:'건/1만 명',
+    srcT:'자료',model:function(v){return 'ROR Labs 위험 엔진 v'+v+' — 위 표와 식이 전부예요. 통계 모델이 내놓은 추정치이고, 지금은 검증 4단계 중 1단계예요.';},
+    none:'1단계 질문으로는 아직 움직이지 않는 영역이에요. 모든 사람이 같은 점수에서 출발하고, 반영할 자료를 준비하고 있어요.',
+    sampleT:'지금 보이는 건 샘플이에요',
+    sample:function(n,b){return '아직 내 답이 없어서 모든 사람의 출발점('+b+'점)으로 그린 봉우리예요. 질문 8개에 답하면 '+n+' 봉우리가 내 숫자로 다시 솟아요.';},
+    movesT:'이 봉우리를 움직이는 질문',
+    lockedT:'내 정보가 잠겨 있어요',locked:'잠금을 열면 내 점수와 근거로 보여드려요.',
+    fN:{age:'나이',sex:'성별',region:'사는 곳 (행정안전부·소방청 지역 통계)',occ:'하는 일',house:'함께 사는 사람',income:'월 소득',health:'요즘 건강',assets:'모아 둔 돈과 투자',housing:'사는 집'},
+    start:'질문 8개로 내 점수 보기',unlock:'내 정보 열기',s2:'2단계로 더 정확하게',all:'9개 영역 한눈에',close:'닫기',other:'다른 봉우리'
+  }:{
+    eb:'Peak details',peak:'Peak height',score:'Stage-1 score',sampleScore:'Sample score',scoreS2:'Score',loss:'Its yearly expected loss',
+    howT:'How this % is worked out',
+    how:function(n,w,s,p){return 'For each of the 9 areas we take "weight × 2^((500 − score) ÷ 100)" as its slice of expected loss, and the peak shows its share of the total. '+n+' has weight '+w+'% and score '+s+', so '+p+'%. Every 100 points lower doubles the slice.';},
+    stepsT:function(n,s){return 'How '+n+' got to '+s;},
+    stepsS2:function(n,a,b){return 'Stage 1 gave '+a+'; the data you connected in stage 2 moved it to '+b+'. Below is the stage-1 working.';},
+    base:'Starting point',baseD:'Everyone starts from the same score (model default).',
+    age:function(x){return 'Age '+x;},sex:function(x){return 'Sex · '+(x==='f'?'female':'male');},
+    occ:function(x){return 'Work · '+opt(2,x);},house:function(x){return 'Household · '+opt(3,x);},
+    income:function(x){return 'Monthly income '+x.income;},health:function(x){return 'Health · '+opt(5,x);},
+    assets:function(x){return 'Savings · '+x.months+' months of cover'+(x.risky?' · options/futures/crypto '+x.risky+'%':'');},
+    housing:function(x){return 'Home · '+opt(7,x);},
+    district:function(x){return 'Area · '+x.sido+(x.level==='district'?' '+x.sgg:' (region average)');},
+    regionType:function(x){return 'Area type · '+['Seoul','Capital-area city','Metro city','Provincial city','County'][x.cat];},
+    total:'Total',s2adj:'Adjusted by stage-2 data',
+    ageD:function(tbl){return 'Age table: '+tbl+'. Ages in between are interpolated.';},
+    sexD:function(m,f){return 'Male '+pts(m)+', female '+pts(f)+'.';},
+    occD:function(n,t){return 'Occupation table · '+n+': '+t+'.';},houseD:function(n,t){return 'Household table · '+n+': '+t+'.';},
+    incomeD:function(ref){return 'Against a reference of '+ref+': double it is +25, half is −25 (capped +25 / −30).';},
+    healthD:function(tbl){return 'Health table: '+tbl+'.';},
+    assetsD:'Cover = (savings + shares×0.7) ÷ (income×0.7). 0 months −40 · 1 −15 · 3 +10 · 6 +25 · 12 +30. Up to −50 for the options/futures/crypto share, −5 more if you hold options/futures.',
+    housingD:function(tbl){return 'Housing table: '+tbl+'.';},
+    typeD:'No district statistics here, so the area-type value is used.',
+    grade:function(n,g,w){return n+' grade '+g+' (1 best – 5 worst, '+w+' pts per grade from 3)';},
+    rate:function(n,v,u,ref){return n+' '+v+u+' (national median '+ref+u+')';},
+    gN:['Traffic safety','Fire safety','Crime safety','Everyday safety','Suicide','Infectious disease'],
+    tiN:'Road injuries',tdN:'Road deaths',frN:'Fires',per100k:' per 100k',per10k:' per 10k',
+    srcT:'Sources',model:function(v){return 'ROR Labs risk engine v'+v+' — the tables and formulas above are all of it. It is a statistical estimate, now at stage 1 of 4 in validation.';},
+    none:'Stage-1 questions do not move this area yet. Everyone starts from the same score while we prepare data for it.',
+    sampleT:'This is a sample',
+    sample:function(n,b){return 'You have not answered yet, so the peak uses everyone\'s starting point ('+b+'). Answer 8 questions and the '+n+' peak reshapes to your numbers.';},
+    movesT:'Questions that move this peak',
+    lockedT:'Your details are locked',locked:'Unlock to see your own score and its working.',
+    fN:{age:'Age',sex:'Sex',region:'Where you live (government area statistics)',occ:'Work',house:'Household',income:'Monthly income',health:'Health',assets:'Savings and investments',housing:'Home'},
+    start:'Get my score in 8 questions',unlock:'Unlock my details',s2:'Sharpen it in stage 2',all:'All 9 areas',close:'Close',other:'Other peaks'
+  };
+  /* which stage-1 answers can move each area */
+  var MOVES={M1:['age','sex','region','health'],M2:['age','sex','region','occ'],M3:['region','occ'],M4:['occ','house','income','assets','housing'],
+             M5:['housing'],M6:['sex','region'],M7:['region'],M8:['region','occ','house'],M9:[]};
+
+  var css=document.createElement('style');
+  css.textContent='.rk-top{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}.rk-top div{flex:1 1 120px;background:var(--surface-2,#F3F0FE);border-radius:14px;padding:10px 12px}'+
+    '.rk-top .k{font-size:12px;color:var(--muted,#4A4463)}.rk-top .v{font-size:22px;font-weight:800;letter-spacing:-.03em}'+
+    '.rk-h{font-size:15px;font-weight:800;margin:18px 0 6px}.rk-p{font-size:14px;color:var(--muted,#4A4463);line-height:1.55}'+
+    '.rk-steps{list-style:none;margin:6px 0 0;padding:0;border-top:1px solid var(--line,#E6E1F7)}'+
+    '.rk-steps li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line,#E6E1F7)}'+
+    '.rk-steps b{font-size:14px;font-weight:700}.rk-steps .v{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}'+
+    '.rk-steps .v.dn{color:var(--bad,#C63B3B)}.rk-steps .v.up{color:var(--good,#1C8E5A)}'+
+    '.rk-steps small{grid-column:1/-1;font-size:12px;color:var(--muted,#4A4463);line-height:1.5}'+
+    '.rk-steps li.sum{border-bottom:0}.rk-steps li.sum b,.rk-steps li.sum .v{font-size:15px}'+
+    '.rk-src{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--muted,#4A4463);display:grid;gap:4px}'+
+    '.rk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rk-chips button{border:1px solid var(--line,#E6E1F7);background:var(--surface,#fff);color:var(--ink,#120E26);border-radius:999px;padding:7px 11px;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}'+
+    '.rk-chips button.on{background:var(--navy,#8A76F7);border-color:var(--navy,#8A76F7);color:#fff}';
+  document.head.appendChild(css);
+
+  function tableText(pairs){return pairs.map(function(p){return p[0]+' '+sgn(p[1]);}).join(' · ');}
+  function detail(k,s){
+    var TB=E.TABLES||{},x=s.x;
+    switch(s.f){
+      case 'base':return L.baseD;
+      case 'age':return L.ageD(tableText((TB.AGE||[]).map(function(a){return [(KO?a[0]+'세':String(a[0])),a[1][k]||0];})));
+      case 'sex':return L.sexD((TB.SEX.m||{})[k]||0,(TB.SEX.f||{})[k]||0);
+      case 'occ':var oc=(TB.OCC||[])[x]||[];return L.occD(opt(2,x),tableText(['M2','M3','M4','M8'].map(function(q,i){return [T.mods[q],oc[i]||0];})));
+      case 'house':var ho=(TB.HOUSE||[])[x]||[];return L.houseD(opt(3,x),tableText(['M8','M4'].map(function(q,i){return [T.mods[q],ho[i]||0];})));
+      case 'income':return L.incomeD(x.ref);
+      case 'health':return L.healthD(tableText((TB.HEALTH||[]).map(function(v,i){return [opt(5,i),v];})));
+      case 'assets':return L.assetsD;
+      case 'housing':var col=k==='M5'?0:1;return L.housingD(tableText((TB.HOUSING||[]).map(function(v,i){return [opt(7,i),v[col]];})));
+      case 'regionType':return L.typeD;
+      case 'district':return districtText(k,x);
+    }
+    return '';
+  }
+  function districtText(k,x){
+    var o=x.src||{},g=o.g||[],RD=window.RORRegion||{meta:{}},ref=RD.meta.ref||{},out=[];
+    function gr(i,w){if(g[i]!=null)out.push(L.grade(L.gN[i],g[i],w));}
+    if(k==='M3'){gr(0,7);if(o.ti!=null)out.push(L.rate(L.tiN,o.ti,L.per100k,ref.ti));if(o.td!=null)out.push(L.rate(L.tdN,o.td,L.per100k,ref.td));}
+    else if(k==='M7'){gr(1,6);if(o.fr!=null)out.push(L.rate(L.frN,o.fr,L.per10k,ref.fr));}
+    else if(k==='M6'){gr(2,8);gr(3,3);}
+    else if(k==='M2')gr(3,5);
+    else if(k==='M8')gr(4,4);
+    else if(k==='M1')gr(5,3);
+    return out.join(' · ');
+  }
+  function sourcesFor(k,trace){
+    var RD=window.RORRegion||{meta:{}},src=RD.meta.sources||[],yrs=RD.meta.years||{},out=[];
+    var usesDistrict=(trace||[]).some(function(s){return s.f==='district';});
+    if(usesDistrict){
+      out.push(src[0]+' · '+yrs.grades);
+      if(k==='M3'&&src[1])out.push(src[1]+' · '+yrs.traffic);
+      if(k==='M7'&&src[2])out.push(src[2]+' · '+yrs.fire);
+    }
+    out.push(L.model(E.VERSION));
+    return out;
+  }
+
+  function build(k,m){
+    var r=_.cur(),st=_.state||{},name=(T.mods&&T.mods[k])||k;
+    var share=(r.shares&&r.shares[k])||0,pct=Math.round(share*100),score=r.m[k];
+    var body=el('div','ob-body');
+    body.appendChild(el('div','ob-eb',esc(L.eb)));
+    body.appendChild(el('h3','ob-q',esc(name)+' · '+pct+'%'));
+    var top=el('div','rk-top');
+    top.innerHTML='<div><div class="k">'+esc(r.stage===2?L.scoreS2:r.stage?L.score:L.sampleScore)+'</div><div class="v">'+score+'</div></div>'+
+      '<div><div class="k">'+esc(L.peak)+'</div><div class="v">'+pct+'%</div></div>'+
+      '<div><div class="k">'+esc(L.loss)+'</div><div class="v">'+esc(T.curr?T.curr(r.el*share):Math.round(r.el*share))+'</div></div>';
+    body.appendChild(top);
+
+    body.appendChild(el('div','rk-h',esc(L.howT)));
+    body.appendChild(el('p','rk-p',esc(L.how(name,Math.round(E.W[k]*100),score,pct))));
+
+    var trace=r.trace&&r.trace[k];
+    if(!r.stage){                                             /* sample, or details locked */
+      var locked=st.locked&&st.vault;
+      body.appendChild(el('div','rk-h',esc(locked?L.lockedT:L.sampleT)));
+      body.appendChild(el('p','rk-p',esc(locked?L.locked:L.sample(name,E.BASE[k]))));
+      body.appendChild(el('div','rk-h',esc(L.movesT)));
+      if(MOVES[k].length){var ul=el('ul','rk-src');MOVES[k].forEach(function(f){ul.appendChild(el('li','',esc(L.fN[f])));});body.appendChild(ul);}
+      else body.appendChild(el('p','rk-p',esc(L.none)));
+    } else {
+      var s1=r.stage===2&&r.m1?r.m1[k]:score;
+      body.appendChild(el('div','rk-h',esc(L.stepsT(name,s1))));
+      if(r.stage===2&&r.m1)body.appendChild(el('p','rk-p',esc(L.stepsS2(name,r.m1[k],score))));
+      var ol=el('ol','rk-steps');
+      (trace||[{f:'base',v:E.BASE[k]}]).forEach(function(s){
+        var label=s.f==='base'?L.base:(L[s.f]?L[s.f](s.x):s.f);
+        var v=s.f==='base'?String(s.v):pts(s.v),cls=s.f==='base'?'':(s.v<0?' dn':' up');
+        var d=detail(k,s);
+        ol.appendChild(el('li','','<b>'+esc(label)+'</b><span class="v'+cls+'">'+esc(v)+'</span>'+(d?'<small>'+esc(d)+'</small>':'')));
+      });
+      if(r.stage===2&&r.m1){var dv=score-r.m1[k];if(dv)ol.appendChild(el('li','','<b>'+esc(L.s2adj)+'</b><span class="v'+(dv<0?' dn':' up')+'">'+esc(pts(dv))+'</span>'));}
+      ol.appendChild(el('li','sum','<b>'+esc(L.total)+'</b><span class="v">'+score+'</span>'));
+      body.appendChild(ol);
+      if(!trace||trace.length<2)body.appendChild(el('p','rk-p',esc(L.none)));
+    }
+
+    body.appendChild(el('div','rk-h',esc(L.srcT)));
+    var src=el('ul','rk-src');sourcesFor(k,trace).forEach(function(t){src.appendChild(el('li','',esc(t)));});body.appendChild(src);
+
+    body.appendChild(el('div','rk-h',esc(L.other)));
+    var chips=el('div','rk-chips');
+    KEYS.forEach(function(q){var b=el('button',q===k?'on':'',esc((T.mods&&T.mods[q])||q)+' '+Math.round(((r.shares||{})[q]||0)*100)+'%');b.type='button';
+      b.onclick=function(){m.innerHTML='';m.appendChild(m._x);build(q,m);m.scrollTop=0;};chips.appendChild(b);});
+    body.appendChild(chips);
+
+    var ft=el('div','ob-ft');ft.style.justifyContent='center';ft.style.flexWrap='wrap';
+    function btn(txt,cls,fn){var b=el('button','ob-b '+cls,esc(txt));b.type='button';b.onclick=fn;ft.appendChild(b);}
+    if(!r.stage){if(st.locked&&st.vault)btn(L.unlock,'pri',R.openUnlock);else btn(L.start,'pri',R.openOnboard);}
+    else if(r.stage===1&&R.openStage2)btn(L.s2,'pri',R.openStage2);
+    if(R.openWhy)btn(L.all,'gh',R.openWhy);
+    btn(L.close,'gh',function(){_.close();});
+    body.appendChild(ft);m.appendChild(body);
+  }
+
+  R.openRisk=function(k){
+    if(KEYS.indexOf(k)<0)k='M1';
+    _.open(function(m){m._x=m.querySelector('.ob-x');build(k,m);});
+  };
+})();
