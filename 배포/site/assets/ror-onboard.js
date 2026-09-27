@@ -529,7 +529,7 @@
     var ring=document.querySelector('.hero .ringmini');if(ring)ring.style.background='conic-gradient(var(--navy) 0 '+(r.total/10)+'%,var(--gauge-track) '+(r.total/10)+'% 100%)';
     var row=document.querySelectorAll('#shareCard .row3 b');if(row.length>=2){row[0].textContent=T.mods[r.best];row[1].textContent=T.mods[r.top[0]];}
     applied=r;
-    try{document.dispatchEvent(new CustomEvent('ror:score',{detail:{total:r.total,lo:r.lo,hi:r.hi}}));}catch(e){}
+    try{document.dispatchEvent(new CustomEvent('ror:score',{detail:{total:r.total,lo:r.lo,hi:r.hi,shares:r.shares}}));}catch(e){}
   }
   if(state.r1||state.r2)applyToPage(cur());
 
