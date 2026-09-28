@@ -219,9 +219,12 @@
     var S = CAL.suicide, b = band(S[sex], age), s = S.s;
     return { v: r1(capped(pts(1 - s + s * b[1]))), from: b[0], rr: b[1], s: s, sex: sex, year: S.year, adultRate: S.adultRate };
   }
-  function tenureEffect(housing) {                                 /* M5: who carries deposit-guarantee losses */
-    if (!CAL) return null; var T = CAL.tenure, i = +housing || 0, rr = T.rr[i], raw = pts(1 - T.s + T.s * rr);
-    return { v: r1(capped(raw)), raw: r1(raw), rr: rr, s: T.s, i: i, share: T.share };
+  function tenureEffect(housing, protect) {                        /* M5: who carries unrecovered deposit losses */
+    if (!CAL) return null; var T = CAL.tenure, i = +housing || 0, rr0 = T.rr[i], k = 1, p = null;
+    /* 전세·반전세: how the deposit is protected changes what a default would actually cost (보증보험 · 1순위 · 선순위/깡통) */
+    if ((i === 1 || i === 2) && T.protect && given(protect) && T.protect.k[+protect] != null) { p = +protect; k = T.protect.k[p]; }
+    var rr = rr0 * k, raw = pts(1 - T.s + T.s * rr);
+    return { v: r1(capped(raw)), raw: r1(raw), rr: Math.round(rr * 1000) / 1000, rr0: rr0, k: k, p: p, s: T.s, i: i, share: T.share };
   }
   function disasterEffect(sido) {                                  /* M7: private natural-disaster damage per person by 시·도 */
     if (!CAL || !sido || CAL.disaster.sido[sido] == null) return null; var D = CAL.disaster, rr = D.sido[sido];
@@ -245,7 +248,7 @@
     return { v: r1(pts(1 + X / l4)), loss: Math.round(X), before: Math.round(l4), items: items };
   }
 
-  /* stage 1 input: {age, sex:'m'|'f', sido, sgg, occ, hours(0-4 weekly-hours band, workers only), house, income(만원/월), health, assets:{dep,stock,deriv,coin}(만원), housing, country:'KR'|'US', fx} */
+  /* stage 1 input: {age, sex:'m'|'f', sido, sgg, occ, hours(0-4 weekly-hours band, workers only), house, income(만원/월), health, assets:{dep,stock,deriv,coin}(만원), housing, deposit(0 보증보험·1 1순위·2 선순위/깡통, 전세·반전세만), country:'KR'|'US', fx} */
   function stage1(s) {
     /* every adjustment goes through add(), which also records it in trace[module] so the site can show
        "why is my transport score 565" step by step. The arithmetic is exactly the sum of the steps. */
@@ -278,7 +281,7 @@
     add('M1', HEALTH[s.health] || 0, 'health', s.health);
     var ae = assetEffect(income, s.assets); add('M4', ae.delta, 'assets', { months: Math.round(ae.months * 10) / 10, risky: Math.round(ae.risky * 100) });
     var months = ae.months, risky = ae.risky;
-    var hs = HOUSING[s.housing] || HOUSING[0], te = KR ? tenureEffect(s.housing) : null;
+    var hs = HOUSING[s.housing] || HOUSING[0], te = KR ? tenureEffect(s.housing, s.deposit) : null;
     if (te) add('M5', te.v, 'tenure', te); else add('M5', hs[0], 'housing', s.housing);
     add('M4', hs[1], 'housing', s.housing);
     var A = Math.max(income * 12 * fx, KR ? 18000000 : 18000);

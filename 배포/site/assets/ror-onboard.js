@@ -22,7 +22,7 @@
       {type:'income',t:'월 소득은?',hint:'세전 월 소득, 만 원 단위예요. 숫자를 쓰거나 구간을 고르세요.',ph:'예: 420',unit:'만 원',pick:'구간에서 고르기',brackets:[['100만 원 미만',80],['100~200만 원',150],['200~300만 원',250],['300~400만 원',350],['400~500만 원',450],['500~700만 원',600],['700~1,000만 원',850],['1,000만 원 이상',1200],['1,500만 원 이상',1800]]},
       {type:'opts',t:'요즘 건강은?',o:['아주 좋음','좋음','보통','좋지 않음','아주 좋지 않음']},
       {type:'assets',t:'모아 둔 돈과 투자는?',hint:'대략의 금액을 만 원 단위로 적어 주세요. 없으면 0.',unit:'만 원',fields:[['dep','예·적금'],['stock','주식'],['deriv','옵션·선물'],['coin','코인']]},
-      {type:'opts',t:'지금 사는 집은?',o:['자가','전세','부분전세(반전세)','월세']}
+      {type:'opts',t:'지금 사는 집은?',o:['자가','전세','부분전세(반전세)','월세'],deposit:{t:'보증금은 어떻게 지키고 있나요?',o:['전세보증보험에 가입했어요','1순위예요 (전입신고·확정일자, 선순위 대출 없음)','선순위 대출이 있거나 보증금이 집값의 80%를 넘어요'],hint:'등기부등본의 을구(근저당)와 확정일자를 보면 알 수 있어요. 모르면 고르지 않고 넘어가도 돼요. 그러면 전세 세입자 평균으로 계산해요.'}}
     ],
     resTitle:'1단계 · 내가 입력한 정보로 본 점수', resBand:'오차 범위', resEl:'1년에 예상되는 손해',
     resTop:'가장 큰 위험 3가지', resAct:'지금 가장 효과적인 행동',
@@ -381,17 +381,18 @@
     }else if(q.type==='opts'){
       var key=OPT_KEY[i]||('q'+i);
       var opts=el('div','ob-opts'+(q.o.length>8?' c3':''));
-      /* occupation: people who work also pick their weekly hours (optional) before moving on */
-      var hb=null,WORKING=10;
-      var showHours=function(scroll){if(!hb)return;hb.hidden=!(d.occ!=null&&d.occ<=WORKING);if(scroll&&!hb.hidden&&hb.scrollIntoView)hb.scrollIntoView({block:'nearest',behavior:'smooth'});};
+      /* follow-up on the same screen (optional): workers pick weekly hours; 전세·반전세 pick how the deposit is protected */
+      var FU=key==='occ'&&q.hours?{c:q.hours,k:'hours',on:function(j){return j!=null&&j<=10;}}:key==='housing'&&q.deposit?{c:q.deposit,k:'deposit',on:function(j){return j===1||j===2;}}:null;
+      var hb=null;
+      var showFU=function(scroll){if(!hb)return;hb.hidden=!FU.on(d[key]);if(scroll&&!hb.hidden&&hb.scrollIntoView)hb.scrollIntoView({block:'nearest',behavior:'smooth'});};
       q.o.forEach(function(o,j){var btn=el('button','ob-opt'+(d[key]===j?' on':''),o);btn.type='button';btn.onclick=function(){d[key]=j;[].forEach.call(opts.children,function(c){c.classList.remove('on')});btn.classList.add('on');refresh();
-        if(key==='occ'&&q.hours){if(j<=WORKING){showHours(true);return;}delete d.hours;}setTimeout(go,160);};opts.appendChild(btn);});
+        if(FU){if(FU.on(j)){showFU(true);return;}delete d[FU.k];}setTimeout(go,160);};opts.appendChild(btn);});
       wrap.appendChild(opts);
-      if(key==='occ'&&q.hours){
-        hb=el('div','ob-hrs');hb.appendChild(el('div','ob-lbl',q.hours.t));
-        var ho=el('div','ob-opts c3');
-        q.hours.o.forEach(function(o,j){var b=el('button','ob-opt'+(d.hours===j?' on':''),o);b.type='button';b.onclick=function(){d.hours=j;[].forEach.call(ho.children,function(c){c.classList.remove('on')});b.classList.add('on');setTimeout(go,160);};ho.appendChild(b);});
-        hb.appendChild(ho);hb.appendChild(el('p','ob-h',q.hours.hint));wrap.appendChild(hb);showHours(false);
+      if(FU){
+        hb=el('div','ob-hrs');hb.appendChild(el('div','ob-lbl',FU.c.t));
+        var ho=el('div','ob-opts'+(FU.c.o.length>3?' c3':''));
+        FU.c.o.forEach(function(o,j){var b=el('button','ob-opt'+(d[FU.k]===j?' on':''),o);b.type='button';b.onclick=function(){d[FU.k]=j;[].forEach.call(ho.children,function(c){c.classList.remove('on')});b.classList.add('on');setTimeout(go,160);};ho.appendChild(b);});
+        hb.appendChild(ho);hb.appendChild(el('p','ob-h',FU.c.hint));wrap.appendChild(hb);showFU(false);
       }
     }else if(q.type==='income'){
       var row3=el('div','ob-row');

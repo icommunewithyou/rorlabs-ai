@@ -26,8 +26,12 @@
     medAgeD:function(x){return '이 나이대 1인당 진료비는 성인 평균의 '+x.rr+'배예요 (건보공단 지역별의료이용통계). 건강 손해가 그만큼 커지거나 작아져요.';},
     suicide:function(x){return '나이·성별 · '+(x.from>=90?'90세 이상':x.from+'~'+(x.from+4)+'세')+' '+(x.sex==='f'?'여성':'남성');},
     suicideD:function(x){return '사망원인통계('+x.year+')에서 이 나이·성별의 자살률은 성인 평균(10만 명당 '+x.adultRate+'명)의 '+x.rr+'배예요. 마음 위험의 절반을 이 차이로 봐요.';},
-    tenure:function(x){return '사는 집 · '+opt(7,x.i)+' · 보증금 떼일 위험';},
-    tenureD:function(x){return '전세보증금 반환 사고(HUG)가 집 손해의 '+pct(x.s)+'를 차지해요. 보증금 크기대로 나누면 '+opt(7,x.i)+'는 평균의 '+x.rr+'배예요 (자가 0, 보증부 월세는 전세의 30%, 월세는 5%로 가정).'+(x.raw!==x.v?' 한 단계가 너무 커지지 않게 ±200점에서 잘랐어요.':'');},
+    tenure:function(x){return '사는 집 · '+opt(7,x.i)+(x.p!=null?' · '+L.depN[x.p]:(x.i===1||x.i===2?' · 보증금 보호 모름':''));},
+    depN:['보증보험 가입','1순위','선순위 대출·깡통 위험'],
+    tenureD:function(x){var t='끝내 못 돌려받은 전세보증금(HUG 미회수)이 집 손해의 '+pct(x.s)+'예요. 보증금 크기대로 나누면 '+opt(7,x.i)+'는 성인 평균의 '+x.rr0+'배예요 (자가 0, 보증부 월세는 전세의 30%, 월세는 5%로 가정).';
+      if(x.p!=null)t+=' '+['보증보험에 가입했으면','1순위면','선순위 대출이 있거나 깡통 위험이면'][x.p]+' 떼였을 때 실제로 잃는 몫이 전세 평균의 '+x.k+'배라서 ×'+x.rr+'예요.'+(x.p===1?' 1순위는 경매 배당에서 보증금을 먼저 받아요.':x.p===0?' 보증기관이 대신 돌려줘요.':'');
+      else if(x.i===1||x.i===2)t+=' 보증금 보호 상태를 알려주면 정확해져요. 1순위면 평균 수준, 보증보험이면 훨씬 안전하게 계산돼요.';
+      return t+(x.raw!==x.v?' 한 단계가 너무 커지지 않게 ±200점에서 잘랐어요.':'');},
     disaster:function(x){return '사는 곳 · 자연재난 피해 · '+(SHORT_SIDO[x.sido]||x.sido);},
     disasterD:function(x){return '최근 5년 자연재난 사유시설 피해가 1인당 전국의 '+x.rr+'배예요 (행정안전부). 재해 손해 중 자연재난 몫('+pct(x.s)+')만큼 반영해요.';},
     court:function(x){return '사는 곳 · 소송 건수 · '+(x.part?(x.part==='north'?'의정부지법 관할':'수원지법 관할'):(SHORT_SIDO[x.sido]||x.sido));},
@@ -121,8 +125,9 @@
     medAgeD:function(x){return 'Medical cost per person at this age is x'+x.rr+' the adult average (NHIS).';},
     suicide:function(x){return 'Age and sex · '+(x.from>=90?'90+':x.from+'-'+(x.from+4))+' '+(x.sex==='f'?'female':'male');},
     suicideD:function(x){return 'The suicide rate for this age and sex is x'+x.rr+' the adult average ('+x.adultRate+' per 100k, cause-of-death statistics '+x.year+'). Half of the mind area follows it.';},
-    tenure:function(x){return 'Home · '+opt(7,x.i)+' · deposit risk';},
-    tenureD:function(x){return 'Unreturned rental deposits (HUG) are '+pct(x.s)+' of home losses. Split by deposit size, this tenure is x'+x.rr+' the average.'+(x.raw!==x.v?' Capped at ±200 points.':'');},
+    tenure:function(x){return 'Home · '+opt(7,x.i)+(x.p!=null?' · '+L.depN[x.p]:'');},
+    depN:['deposit insured','first priority','junior to a mortgage'],
+    tenureD:function(x){return 'Rental deposits never recovered (HUG) are '+pct(x.s)+' of home losses. Split by deposit size, this tenure is x'+x.rr0+' the average'+(x.p!=null?'; with '+L.depN[x.p]+' the loss if the landlord defaults is x'+x.k+', so x'+x.rr:'')+'.'+(x.raw!==x.v?' Capped at ±200 points.':'');},
     disaster:function(x){return 'Area · natural-disaster damage';},
     disasterD:function(x){return 'Private natural-disaster damage per person over 5 years is x'+x.rr+' the national figure (MOIS). Only the disaster share ('+pct(x.s)+') of this area is scaled.';},
     court:function(x){return 'Area · lawsuits';},
@@ -285,7 +290,7 @@
     if((k==='M1'&&window.RORHealth)||used('medCost')){(RORHealth.meta.sources||[]).forEach(function(t){out.push(t+' · '+RORHealth.meta.year);});}
     var used2=function(f){return used(f)||(trace2||[]).some(function(s){return s.f===f;});};
     if(CAL&&used('suicide'))out.push('국가데이터처 사망원인통계 고의적 자해 성·연령별 사망률 (KOSIS 101/DT_1B34E01) · '+CAL.suicide.year);
-    if(CAL&&used('tenure'))out.push('국가데이터처 인구총조사 점유형태별 가구 (KOSIS 101/DT_1PE2002) · '+CAL.tenure.year+' — '+CAL.tenureNote);
+    if(CAL&&used('tenure')){out.push('국가데이터처 인구총조사 점유형태별 가구 (KOSIS 101/DT_1PE2002) · '+CAL.tenure.year+' — '+CAL.tenureNote);if(CAL.tenure.protect)out.push(CAL.tenure.protect.note);}
     if(CAL&&used('court'))out.push('법원행정처 2026 사법연감 표 4 지역별 인구 및 사건수 비교 (753쪽)');
     if(CAL&&(used2('invest')||used2('invest2')))CAL.invest.sources.forEach(function(t){out.push(t);});
     if(window.RORWork&&(used('occInj')||k==='M2')){(RORWork.meta.sources||[]).forEach(function(t){out.push(t);});}
