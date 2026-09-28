@@ -42,6 +42,9 @@
     rate:function(n,v,u,ref){return n+' '+v+u+' (전국 중앙값 '+ref+u+')';},
     gN:['교통안전','화재안전','범죄안전','생활안전','자살','감염병'],
     tiN:'교통사고 부상',tdN:'교통사고 사망',frN:'화재',per100k:'명/10만 명',per10k:'건/1만 명',
+    npT:function(r){return '아프면 내는 비급여 비용 · '+r;},npNat:'전국',npMine:'내 지역',npGj:'전남·광주',
+    npNote:'건강보험이 적용되지 않아 내가 모두 내는 금액이에요. 병원마다 다르니 중간값으로 보여드려요. 실손보험이 있으면 일부 돌려받을 수 있어요. 이 표는 점수에 반영하지 않는 참고 정보예요.',
+    npSrc:function(d){return '건강보험심사평가원 비급여진료비정보 (공공데이터포털) · 기준일 '+d;},
     srcT:'자료',model:function(v){return 'ROR Labs 위험 엔진 v'+v+' — 위 표와 식이 전부예요. 통계 모델이 내놓은 추정치이고, 지금은 검증 4단계 중 1단계예요.';},
     none:'1단계 질문으로는 아직 움직이지 않는 영역이에요. 모든 사람이 같은 점수에서 출발하고, 반영할 자료를 준비하고 있어요.',
     sampleT:'지금 보이는 건 샘플이에요',
@@ -79,6 +82,9 @@
     rate:function(n,v,u,ref){return n+' '+v+u+' (national median '+ref+u+')';},
     gN:['Traffic safety','Fire safety','Crime safety','Everyday safety','Suicide','Infectious disease'],
     tiN:'Road injuries',tdN:'Road deaths',frN:'Fires',per100k:' per 100k',per10k:' per 10k',
+    npT:function(r){return 'Non-covered costs if you get ill · '+r;},npNat:'Korea',npMine:'Your area',npGj:'Jeonnam·Gwangju',
+    npNote:'National health insurance does not cover these, so you pay all of it. Prices vary by hospital, so we show the median. Private medical insurance may pay part of it back. This table is for information and does not change your score.',
+    npSrc:function(d){return 'HIRA non-covered price data (data.go.kr) · as of '+d;},
     srcT:'Sources',model:function(v){return 'ROR Labs risk engine v'+v+' — the tables and formulas above are all of it. It is a statistical estimate, now at stage 1 of 4 in validation.';},
     none:'Stage-1 questions do not move this area yet. Everyone starts from the same score while we prepare data for it.',
     sampleT:'This is a sample',
@@ -103,6 +109,8 @@
     '.rk-steps small{grid-column:1/-1;font-size:12px;color:var(--muted,#4A4463);line-height:1.5}'+
     '.rk-steps li.sum{border-bottom:0}.rk-steps li.sum b,.rk-steps li.sum .v{font-size:15px}'+
     '.rk-src{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--muted,#4A4463);display:grid;gap:4px}'+
+    '.rk-np{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.rk-np th{font-size:12px;font-weight:600;color:var(--muted,#4A4463);text-align:right;padding:4px 0 6px}.rk-np th:first-child{text-align:left}'+
+    '.rk-np td{padding:7px 0;border-top:1px solid var(--line,#E6E1F7);text-align:right;font-variant-numeric:tabular-nums}.rk-np td:first-child{text-align:left}.rk-np td small{display:block;font-size:11px;color:var(--muted,#4A4463)}.rk-np td.me{font-weight:800}'+
     '.rk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rk-chips button{border:1px solid var(--line,#E6E1F7);background:var(--surface,#fff);color:var(--ink,#120E26);border-radius:999px;padding:7px 11px;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}'+
     '.rk-chips button.on{background:var(--navy,#8A76F7);border-color:var(--navy,#8A76F7);color:#fff}';
   document.head.appendChild(css);
@@ -146,10 +154,28 @@
       if(k==='M7'&&src[2])out.push(src[2]+' · '+yrs.fire);
     }
     if((trace||[]).some(function(s){return s.f==='fraud';})||(k==='M6'&&window.RORFraud)){var FM=(window.RORFraud||{}).meta||{};(FM.sources||[]).forEach(function(t){out.push(t+' · '+(t.indexOf('검찰청')>-1?FM.fYear:FM.year));});}
+    if(k==='M1'&&window.RORNpay){var d=String(window.RORNpay.meta.stdDate||'');out.push(L.npSrc(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)));}
     out.push(L.model(E.VERSION));
     return out;
   }
 
+  /* health only: what common non-covered care costs in the user's 시·도 (HIRA medians) — information, not scored */
+  var SHORT_SIDO={'서울특별시':'서울','부산광역시':'부산','대구광역시':'대구','인천광역시':'인천','광주광역시':'광주','대전광역시':'대전','울산광역시':'울산','세종특별자치시':'세종','경기도':'경기','강원특별자치도':'강원','충청북도':'충북','충청남도':'충남','전북특별자치도':'전북','전라남도':'전남','경상북도':'경북','경상남도':'경남','제주특별자치도':'제주'};
+  function npaySection(body,st){
+    var NP=window.RORNpay,sido=st&&st.s1&&!st.locked?st.s1.sido:null;
+    var area=sido?(sido==='광주광역시'&&NP.meta.mergedGwangju?L.npGj:(SHORT_SIDO[sido]||sido)):null;
+    body.appendChild(el('div','rk-h',esc(L.npT(area||L.npNat))));
+    var won=function(v){return v==null?'—':(T.curr?T.curr(v):v.toLocaleString());};
+    var tb=el('table','rk-np');
+    tb.innerHTML='<tr><th></th>'+(area?'<th>'+esc(L.npMine)+'</th>':'')+'<th>'+esc(L.npNat)+'</th></tr>';
+    NP.items.forEach(function(i){
+      var mine=sido?i.sido[sido]:null;
+      tb.appendChild(el('tr','','<td>'+esc(KO?i.ko:i.en)+'<small>'+esc(KO?i.unitKo:i.unitEn)+'</small></td>'+
+        (area?'<td class="me">'+esc(mine!=null?won(mine):L.npNat)+'</td>':'')+'<td'+(area?'':' class="me"')+'>'+esc(won(i.all.mid))+'</td>'));
+    });
+    body.appendChild(tb);
+    body.appendChild(el('p','rk-p',esc(L.npNote)));
+  }
   function build(k,m){
     var r=_.cur(),st=_.state||{},name=(T.mods&&T.mods[k])||k;
     var share=(r.shares&&r.shares[k])||0,pct=Math.round(share*100),score=r.m[k];
@@ -189,6 +215,8 @@
       body.appendChild(ol);
       if(!trace||trace.length<2)body.appendChild(el('p','rk-p',esc(L.none)));
     }
+
+    if(k==='M1'&&window.RORNpay)npaySection(body,st);
 
     body.appendChild(el('div','rk-h',esc(L.srcT)));
     var src=el('ul','rk-src');sourcesFor(k,trace).forEach(function(t){src.appendChild(el('li','',esc(t)));});body.appendChild(src);

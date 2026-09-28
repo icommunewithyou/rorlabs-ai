@@ -34,3 +34,6 @@ app/ios/capacitor-cordova-ios-plugins/
 app/ios/App/App.xcodeproj/xcuserdata/
 app/ios/App/App.xcodeproj/project.xcworkspace/xcuserdata/
 app/dist/
+
+# local API keys for build scripts (never commit)
+배포/tools/.env
