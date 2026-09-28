@@ -36,6 +36,8 @@
     roadPer:function(p){return '한 사람당 비용: 사망 '+eok(p.death)+' · 중상 '+man(p.serious)+' · 경상 '+man(p.slight)+' · 부상신고 '+man(p.reported)+'.';},
     floodT:function(a){return '풍수해 보험금 · 최근 5년 · '+a;},
     floodP:function(o,all){return '주택 피해로 보험금을 받은 건 '+o.houseN.toLocaleString('ko-KR')+'건, 1건 평균 '+man(o.houseN?o.houseWon/o.houseN:0)+'이에요 (전국 '+all.houseN.toLocaleString('ko-KR')+'건, 평균 '+man(all.houseWon/all.houseN)+'). 보험에 든 사람만 집계돼서 점수에는 넣지 않았어요.';},
+    rwT:'지금 근처 고속도로 날씨',rwNote:'고속도로 CCTV 영상을 분석한 기상청 값이에요. 시·군 이름이 붙은 가까운 CCTV만 보여드려요.',
+    rwWx:{'현상없음':'비·눈·안개 없음','비':'비','눈':'눈','안개':'안개','약':'약한','중':'','강':'강한','화면이상':'확인 불가','흔들림':'확인 불가'},
     courtT:'소송은 얼마나 흔할까',
     courtP:function(c){var y=c.civil.firstInstance,cl=c.civil.claim2025;return '2025년 1심 민사소송이 '+Math.round(y['2025']/1e4)+'만 건 접수됐어요. 인구 100명당 '+(c.civil.perPerson['2025']*100).toFixed(1)+'건이에요. 그중 '+Math.round(cl.upTo10m/cl.total*100)+'%는 다투는 금액이 1,000만 원 이하예요. 10년 전('+Math.round(y['2016']/1e4)+'만 건)보다는 줄었어요.';},
     insolT:'빚 때문에 법원을 찾는 사람',
@@ -89,6 +91,8 @@
     roadPer:function(p){return 'Per person: death '+eok(p.death)+' · serious '+man(p.serious)+' · slight '+man(p.slight)+' · minor '+man(p.reported)+'.';},
     floodT:function(a){return 'Storm and flood insurance · last 5 years · '+a;},
     floodP:function(o,all){return o.houseN.toLocaleString('en-US')+' home claims paid, '+man(o.houseN?o.houseWon/o.houseN:0)+' on average (Korea: '+all.houseN.toLocaleString('en-US')+', '+man(all.houseWon/all.houseN)+'). Only insured homes are counted, so this is not scored.';},
+    rwT:'Expressway weather near you now',rwNote:'KMA reading from expressway CCTV images. Only nearby cameras named after your town are shown.',
+    rwWx:{'현상없음':'no rain, snow or fog','비':'rain','눈':'snow','안개':'fog','약':'light','중':'','강':'heavy','화면이상':'no reading','흔들림':'no reading'},
     courtT:'How common are lawsuits?',
     courtP:function(c){var y=c.civil.firstInstance,cl=c.civil.claim2025;return Math.round(y['2025']/1e3)+'k first-instance civil cases were filed in 2025, '+(c.civil.perPerson['2025']*100).toFixed(1)+' per 100 people. '+Math.round(cl.upTo10m/cl.total*100)+'% were for 10 million won or less.';},
     insolT:'People going to court over debt',
@@ -189,6 +193,7 @@
     if(k==='M3'&&window.RORRoad){var RM=RORRoad.meta;out.push(RM.source+' · '+RM.year);}
     if((k==='M1'&&window.RORHealth)||used('medCost')){(RORHealth.meta.sources||[]).forEach(function(t){out.push(t+' · '+RORHealth.meta.year);});}
     if(k==='M7'&&window.RORFacts)out.push(RORFacts.flood.source);
+    if(k==='M3')out.push(KO?'기상청 CCTV 기반 도로날씨정보 조회서비스 (공공데이터포털) · 실시간':'KMA CCTV road weather service (data.go.kr) · live');
     if((k==='M9'||k==='M4')&&window.RORFacts)out.push(RORFacts.court.source);
     if(k==='M1'&&window.RORNpay){var d=String(window.RORNpay.meta.stdDate||'');out.push(L.npSrc(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)));}
     out.push(L.model(E.VERSION));
@@ -212,12 +217,30 @@
     body.appendChild(tb);
     body.appendChild(el('p','rk-p',esc(L.npNote)));
   }
+  /* 기상청 weatherNm like "비/약", "안개,비/강", "현상없음" → plain words */
+  function wxText(w){
+    return String(w||'').split(',').map(function(part){var a=part.split('/'),base=L.rwWx[a[0]]!=null?L.rwWx[a[0]]:a[0],lv=a[1]!=null?L.rwWx[a[1]]:'';
+      return (lv?lv+' ':'')+base;}).join(' · ');
+  }
+  function roadWeather(body,sido,sgg){
+    if(!sido||!sgg||!window.fetch)return;
+    var box=el('div','');body.appendChild(box);
+    fetch('/api/road-weather?sido='+encodeURIComponent(sido)+'&sgg='+encodeURIComponent(sgg)).then(function(r){return r.json();}).then(function(j){
+      if(!j||!j.ok||!j.items||!j.items.length)return;
+      box.appendChild(el('div','rk-h',esc(L.rwT)));
+      var tb=el('table','rk-np');
+      j.items.forEach(function(it){var t=String(it.time||'');
+        tb.appendChild(el('tr','','<td>'+esc(it.name)+'<small>'+esc(it.road||'')+'</small></td><td class="me">'+esc(wxText(it.weather))+'<small>'+esc(t.slice(0,2)+':'+t.slice(2,4))+'</small></td>'));});
+      box.appendChild(tb);box.appendChild(el('p','rk-p',esc(L.rwNote)));
+    }).catch(function(){});
+  }
   /* reference figures per area (information only) */
   function factSections(k,body,st){
     var sido=st&&st.s1&&!st.locked?st.s1.sido:null,area=sido?(SHORT_SIDO[sido]||sido):null;
     var add=function(h,p){body.appendChild(el('div','rk-h',esc(h)));body.appendChild(el('p','rk-p',esc(p)));};
     if(k==='M3'&&window.RORRoad){var R=RORRoad,mine=sido&&R.region[sido]?R.region[sido].perCap:null;
       add(L.roadT(area||L.npNat),L.roadP(R.meta,mine,R.meta.natPerCap,area));body.appendChild(el('p','rk-p',esc(L.roadPer(R.meta.perCasualty))));}
+    if(k==='M3'&&st&&st.s1&&!st.locked)roadWeather(body,st.s1.sido,st.s1.sgg);
     if(k==='M7'&&window.RORFacts){var F=RORFacts.flood,mineF=sido&&F.sido[sido];add(L.floodT(mineF?area:L.npNat),L.floodP(mineF||F.all,F.all));}
     if(k==='M9'&&window.RORFacts)add(L.courtT,L.courtP(RORFacts.court));
     if(k==='M4'&&window.RORFacts)add(L.insolT,L.insolP(RORFacts.court));

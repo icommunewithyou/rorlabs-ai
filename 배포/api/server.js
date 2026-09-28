@@ -29,6 +29,7 @@ const ADMIN_KEY = process.env.PUSH_ADMIN_KEY || '';
 const places = PLACES.init(DATA_DIR, push.cleanPlaces);
 /* 기상특보(경보) → push to people whose registered places are in the warned area; off without DATA_GO_KR_KEY */
 const wrn = require('./wrn.js').init(DATA_DIR, push, process.env.DATA_GO_KR_KEY || '');
+const roadwx = require('./roadwx.js').init(process.env.DATA_GO_KR_KEY || '');
 const mail = MAIL.init();
 const account = ACCOUNT.init(DATA_DIR, mail);
 function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
@@ -146,6 +147,12 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' });
       const r = await push.deliver(push.idOf(b.endpoint), { t: 'ROR Labs', b: b.lang === 'en' ? 'Alerts are on. This is a test.' : '알림이 켜졌어요. 테스트 알림입니다.', u: '/', tag: 'test' }, 600);
       return json(res, r === 'sent' ? 200 : 502, { result: r });
+    }
+    /* live road weather near a district (nearby expressway CCTVs); only district names come in */
+    if (req.method === 'GET' && url.pathname === '/api/road-weather') {
+      const sido = String(url.searchParams.get('sido') || '').slice(0, 12), sgg = String(url.searchParams.get('sgg') || '').slice(0, 12);
+      if (!/^[가-힣]+$/.test(sido) || !/^[가-힣]+$/.test(sgg)) return json(res, 400, { error: 'sido/sgg' });
+      return json(res, 200, await roadwx.near(sido, sgg));
     }
     if (url.pathname === '/api/push/wrn' || url.pathname === '/api/push/wrn-dry') {
       if (!isAdmin(req)) return json(res, 403, { error: ADMIN_KEY ? 'forbidden' : 'admin key not configured' });
