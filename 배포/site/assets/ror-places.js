@@ -31,7 +31,7 @@
     noS1:'1단계 답변이 없어 기준 인물(40세)로 비교해요. 질문 8개에 답하면 내 기준으로 바뀌어요.',
     alTitle:'알림', alLead:'앱을 열지 않아도 알림을 받으려면 켜 두세요. 서버에는 알림 주소와 동네 이름(시·군·구)만 저장돼요. 이름·좌표·입력값은 안 가요.',
     alOn:'위험 알림 켜기', alOff:'알림 끄기', alOnNow:'알림이 켜졌어요', alOffNow:'알림을 껐어요', alTest:'테스트 알림 보내기', alTestSent:'보냈어요. 잠시 뒤 알림이 와요.',
-    alRisk:'내 장소의 위험 변화 알림', alNews:'참여·혜택 소식도 받기 (선택)', alNA:'이 브라우저는 알림을 지원하지 않아요.', alIOS:'아이폰은 공유 → 홈 화면에 추가한 뒤 앱에서 켜야 알림이 와요.',
+    alRisk:'내 장소에 기상 경보가 나면 알림 (하루 최대 2번)', alNews:'참여·혜택 소식도 받기 (선택)', alNA:'이 브라우저는 알림을 지원하지 않아요.', alIOS:'아이폰은 공유 → 홈 화면에 추가한 뒤 앱에서 켜야 알림이 와요.',
     alDenied:'알림이 차단돼 있어요. 브라우저 설정에서 허용해 주세요.', alErr:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
     alStatusOn:'켜짐', alStatusOff:'꺼짐', save:'저장', saved:'저장했어요', localAlert:function(n){return '지금 있는 곳은 집보다 총점이 '+n+'점 낮아요.';}
   }:{
@@ -53,7 +53,7 @@
     noS1:'No stage-1 answers yet, so this compares a reference person (40). Answer the 8 questions to make it yours.',
     alTitle:'Alerts', alLead:'Turn this on to be notified without opening the app. The server keeps only the push address and district names. No name, coordinates or inputs.',
     alOn:'Turn on risk alerts', alOff:'Turn off', alOnNow:'Alerts are on', alOffNow:'Alerts are off', alTest:'Send a test alert', alTestSent:'Sent. It should arrive shortly.',
-    alRisk:'Risk changes for my places', alNews:'Also send participation and offers (optional)', alNA:'This browser does not support notifications.', alIOS:'On iPhone, add to Home Screen first (Share → Add to Home Screen), then turn alerts on from the app.',
+    alRisk:'Weather warnings for my places (up to 2 a day)', alNews:'Also send participation and offers (optional)', alNA:'This browser does not support notifications.', alIOS:'On iPhone, add to Home Screen first (Share → Add to Home Screen), then turn alerts on from the app.',
     alDenied:'Notifications are blocked. Allow them in the browser settings.', alErr:'Could not reach the server. Try again later.',
     alStatusOn:'on', alStatusOff:'off', save:'Save', saved:'Saved', localAlert:function(n){return 'Where you are now scores '+n+' points below home.';}
   };

@@ -50,3 +50,19 @@ curl -s https://rorlabs.ai/api/push/broadcast -H "Content-Type: application/json
 - 아이폰은 홈 화면에 추가한 뒤에만 푸시가 됩니다(iOS 16.4+). 안드로이드 크롬은 사이트 상태에서도 됩니다.
 - 지역 위험 변화의 자동 감지(기상특보·재난문자 API 연동)는 아직 없습니다. 지금은 위 `broadcast`를 운영자가 호출하거나, 나중에 크론 스크립트가 같은 엔드포인트를 부르면 됩니다.
 - 지역 위험은 현재 5단계 유형(서울 / 수도권 / 광역시·특례시 / 도의 시 / 군)으로만 다릅니다. 시·군·구별 통계표를 엔진에 넣으면 같은 화면이 그대로 더 정밀해집니다.
+
+## 기상특보 자동 알림 (api/wrn.js)
+
+- 10분마다 기상청 `WthrWrnInfoService/getPwnStatus`로 발효 중인 특보를 읽어 **경보만** 골라요(주의보·풍랑 등 바다 구역 제외).
+- 경보 구역이 이용자가 등록한 집·직장(시·도/시·군·구)과 겹치고, `risk` 주제를 켠 사람에게만 보내요.
+- 같은 경보는 한 사람에게 한 번만, **한 사람당 하루(KST) 최대 2건**. 기록은 `api_data/wrn-state.json`(구독 id → 날짜·건수·보낸 경보 키).
+- 키: VPS `.env`의 `DATA_GO_KR_KEY`(공공데이터포털 일반 인증키) → compose env. 없으면 꺼져 있어요.
+- 특보구역 → 시·군·구 매핑은 `wrn.js`의 `ZONES`(서울 4권역, 강원 산지·동해안, 경북 동해안, 제주, 서해5도 등). 표에 없는 권역 이름은 그 시·도 전체로 보고 알림에 "일부"를 붙여요.
+
+운영자 확인(헤더 `X-Admin-Key`):
+
+```bash
+curl -s -H "X-Admin-Key: $PUSH_ADMIN_KEY" http://localhost:3000/api/push/wrn          # 마지막 조회·발효 중 경보·보낸 수
+curl -s -H "X-Admin-Key: $PUSH_ADMIN_KEY" -H 'Content-Type: application/json' \
+  -d '{"text":"o 호우경보 : 서울, 경기도(가평, 양평)"}' http://localhost:3000/api/push/wrn-dry   # 발송 없이 누가 받을지만
+```

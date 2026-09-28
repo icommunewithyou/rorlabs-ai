@@ -139,7 +139,10 @@ function init(dataDir, opts) {
     return { subscriptions: Object.keys(subs).length, web, android, ios, native_configured: native.configured, risk, news, places_by_sido: bySido };
   }
 
-  return { publicKey: vapid.pub, subscribe, unsubscribe, deliver, broadcast, stats, idOf, cleanPlaces };
+  /* read-only view for server-side alerting (wrn.js): id, places, topics, language — no endpoints or keys */
+  function list() { return Object.keys(subs).map(id => ({ id: id, places: subs[id].places || [], topics: subs[id].topics || {}, lang: subs[id].lang })); }
+
+  return { publicKey: vapid.pub, subscribe, unsubscribe, deliver, broadcast, stats, idOf, cleanPlaces, list };
 }
 
 module.exports = { init };

@@ -5,6 +5,7 @@
    GET  /api/cohort   : k>=50 aggregate for a cohort key; below 50 returns n only.
    DELETE /api/scores/:token : erase a token's record.
    /api/push/*        : Web Push + native app push (FCM/APNs, push-native.js) subscriptions and operator broadcasts — see README-push.md.
+                        wrn.js polls 기상특보 every 10 min and alerts people in areas under a 경보 (max 2/day each).
    /api/places/*      : phone ↔ PC sync of home/work district names via a one-time 6-digit code (places.js).
    /api/account/*     : ID + recovery (account.js); mail via Resend when RESEND_API_KEY is set (mail.js). */
 'use strict';
@@ -26,6 +27,8 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 const push = PUSH.init(DATA_DIR, { subject: process.env.PUSH_SUBJECT || "https://rorlabs.ai", env: process.env });
 const ADMIN_KEY = process.env.PUSH_ADMIN_KEY || '';
 const places = PLACES.init(DATA_DIR, push.cleanPlaces);
+/* 기상특보(경보) → push to people whose registered places are in the warned area; off without DATA_GO_KR_KEY */
+const wrn = require('./wrn.js').init(DATA_DIR, push, process.env.DATA_GO_KR_KEY || '');
 const mail = MAIL.init();
 const account = ACCOUNT.init(DATA_DIR, mail);
 function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
@@ -143,6 +146,11 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' });
       const r = await push.deliver(push.idOf(b.endpoint), { t: 'ROR Labs', b: b.lang === 'en' ? 'Alerts are on. This is a test.' : '알림이 켜졌어요. 테스트 알림입니다.', u: '/', tag: 'test' }, 600);
       return json(res, r === 'sent' ? 200 : 502, { result: r });
+    }
+    if (url.pathname === '/api/push/wrn' || url.pathname === '/api/push/wrn-dry') {
+      if (!isAdmin(req)) return json(res, 403, { error: ADMIN_KEY ? 'forbidden' : 'admin key not configured' });
+      if (req.method === 'GET' && url.pathname === '/api/push/wrn') return json(res, 200, wrn.status());
+      if (req.method === 'POST' && url.pathname === '/api/push/wrn-dry') { const b = await readBody(req); if (!b || typeof b.text !== 'string') return json(res, 400, { error: 'text' }); return json(res, 200, await wrn.dryRun(b.text.slice(0, 4000))); }
     }
     if (url.pathname === '/api/push/broadcast' || url.pathname === '/api/push/stats') {
       if (!isAdmin(req)) return json(res, 403, { error: ADMIN_KEY ? 'forbidden' : 'admin key not configured' });
