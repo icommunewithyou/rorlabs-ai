@@ -17,7 +17,7 @@
     q:[
       {type:'agesex',t:'나이와 성별은?',hint:'만 나이 기준이에요. 숫자를 직접 쓰거나 목록에서 고르세요.',ph:'예: 47',pick:'목록에서 고르기',sex:['남성','여성']},
       {type:'region',t:'사는 곳은?',hint:'시·도를 고르면 시·군·구 목록이 나와요.',p1:'시·도 선택',p2:'시·군·구 선택'},
-      {type:'opts',t:'하는 일은?',o:['사무·관리','전문직(의료·법률·회계)','IT·개발','영업·서비스','교육·연구','의료·돌봄(간호·요양)','현장·생산·건설','운전·배달·운송','자영업·소상공인','공무원·공공기관','예술·프리랜서','학생','주부·가사','구직·무직','은퇴']},
+      {type:'opts',t:'하는 일은?',o:['사무·관리','전문직(의료·법률·회계)','IT·개발','영업·서비스','교육·연구','의료·돌봄(간호·요양)','현장·생산·건설','운전·배달·운송','자영업·소상공인','공무원·공공기관','예술·프리랜서','학생','주부·가사','구직·무직','은퇴'],hours:{t:'일주일에 보통 몇 시간 일해요?',o:['20시간 이하','21~34시간','35~40시간','41~47시간','48시간 이상'],hint:'초과근무를 포함해 주세요. 모르면 고르지 않고 다음으로 넘어가도 돼요.'}},
       {type:'opts',t:'함께 사는 사람은?',o:['혼자','배우자','배우자와 자녀','배우자와 자녀 2인 이상','부모님','배우자와 부모님','배우자와 부모님과 자녀','배우자와 부모님과 자녀 2인 이상']},
       {type:'income',t:'월 소득은?',hint:'세전 월 소득, 만 원 단위예요. 숫자를 쓰거나 구간을 고르세요.',ph:'예: 420',unit:'만 원',pick:'구간에서 고르기',brackets:[['100만 원 미만',80],['100~200만 원',150],['200~300만 원',250],['300~400만 원',350],['400~500만 원',450],['500~700만 원',600],['700~1,000만 원',850],['1,000만 원 이상',1200],['1,500만 원 이상',1800]]},
       {type:'opts',t:'요즘 건강은?',o:['아주 좋음','좋음','보통','좋지 않음','아주 좋지 않음']},
@@ -381,8 +381,18 @@
     }else if(q.type==='opts'){
       var key=OPT_KEY[i]||('q'+i);
       var opts=el('div','ob-opts'+(q.o.length>8?' c3':''));
-      q.o.forEach(function(o,j){var btn=el('button','ob-opt'+(d[key]===j?' on':''),o);btn.type='button';btn.onclick=function(){d[key]=j;[].forEach.call(opts.children,function(c){c.classList.remove('on')});btn.classList.add('on');refresh();setTimeout(go,160);};opts.appendChild(btn);});
+      /* occupation: people who work also pick their weekly hours (optional) before moving on */
+      var hb=null,WORKING=10;
+      var showHours=function(scroll){if(!hb)return;hb.hidden=!(d.occ!=null&&d.occ<=WORKING);if(scroll&&!hb.hidden&&hb.scrollIntoView)hb.scrollIntoView({block:'nearest',behavior:'smooth'});};
+      q.o.forEach(function(o,j){var btn=el('button','ob-opt'+(d[key]===j?' on':''),o);btn.type='button';btn.onclick=function(){d[key]=j;[].forEach.call(opts.children,function(c){c.classList.remove('on')});btn.classList.add('on');refresh();
+        if(key==='occ'&&q.hours){if(j<=WORKING){showHours(true);return;}delete d.hours;}setTimeout(go,160);};opts.appendChild(btn);});
       wrap.appendChild(opts);
+      if(key==='occ'&&q.hours){
+        hb=el('div','ob-hrs');hb.appendChild(el('div','ob-lbl',q.hours.t));
+        var ho=el('div','ob-opts c3');
+        q.hours.o.forEach(function(o,j){var b=el('button','ob-opt'+(d.hours===j?' on':''),o);b.type='button';b.onclick=function(){d.hours=j;[].forEach.call(ho.children,function(c){c.classList.remove('on')});b.classList.add('on');setTimeout(go,160);};ho.appendChild(b);});
+        hb.appendChild(ho);hb.appendChild(el('p','ob-h',q.hours.hint));wrap.appendChild(hb);showHours(false);
+      }
     }else if(q.type==='income'){
       var row3=el('div','ob-row');
       var bsel=mkSel(q.brackets.map(function(b){return [b[1],b[0]];}),null,function(v){if(v){d.income=+v;inc.value=v;}refresh();},q.pick);

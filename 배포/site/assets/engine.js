@@ -5,7 +5,7 @@
   else root.ROREngine = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var VERSION = '1.6.0';
+  var VERSION = '1.7.0';
   var BASE = { M1: 690, M2: 760, M3: 610, M4: 640, M5: 820, M6: 790, M7: 850, M8: 720, M9: 800 };
   var W = { M1: .16, M2: .14, M3: .10, M4: .16, M5: .10, M6: .10, M7: .08, M8: .08, M9: .08 };
 
@@ -117,6 +117,25 @@
     return { v: Math.round(-100 * Math.log(factor) / Math.LN2 * 10) / 10, from: band.from, to: band.to, rr: band.rr, s: s,
       perCap: RD.meta.natPerCap, mine: Math.round(RD.meta.natPerCap * band.rr), year: RD.meta.year };
   }
+  /* ---- work risk — work-data.js from tools/build-work-risk.js.
+     Accident (M2): my industry's injury rate against the average adult (only e of adults work), scaled by s, the share of
+     injuries that happen at work: −100·log2(1 − s + s·ratio). Non-workers have no work exposure (ratio 0).
+     Mind (M8): weekly hours change the work-related part of depression and anxiety (근로환경조사), s8 = 0.5, capped. */
+  function workEffect(occ) {
+    var WD = dataFile('RORWork', 'work-data.js'); if (!WD) return null;
+    var o = WD.occ[+occ || 0]; if (!o) return null;
+    var s = WD.meta.s, ratio = o.work ? o.ratio : 0, factor = 1 - s + s * ratio;
+    return { v: Math.round(-100 * Math.log(factor) / Math.LN2 * 10) / 10, occ: +occ || 0, work: o.work, rate: o.rate, death: o.death, ratio: ratio, s: s, e: WD.meta.e,
+      allRate: WD.meta.allRate, year: WD.meta.year, ind: o.ind, pay: o.pay };
+  }
+  function hoursEffect(hours, occ) {
+    var WD = dataFile('RORWork', 'work-data.js'); if (!WD || hours == null || hours === '') return null;
+    var o = WD.occ[+occ || 0], H = WD.hours, i = +hours; if (!o || !o.work || !(i >= 0 && i < H.bands.length)) return null;
+    var factor = 1 - H.s8 + H.s8 * H.ratio[i], v = -100 * Math.log(factor) / Math.LN2;
+    var used = Math.max(H.cap[0], Math.min(H.cap[1], v));
+    return { v: Math.round(used * 10) / 10, raw: Math.round(v * 10) / 10, band: H.bands[i], i: i, ratio: H.ratio[i], work: H.work[i], workAll: H.workAll,
+      s8: H.s8, year: H.year };
+  }
   /* ---- age-adjusted medical cost of the district — health-data.js from tools/build-health-cost.js (건보공단 지역별의료이용통계).
      Health loss × (1 − s + s × index), s = 0.5, index clipped to the build's range. */
   function healthEffect(sido, sgg) {
@@ -158,7 +177,7 @@
     return out;
   }
 
-  /* stage 1 input: {age, sex:'m'|'f', sido, sgg, occ, house, income(만원/월), health, assets:{dep,stock,deriv,coin}(만원), housing, country:'KR'|'US', fx} */
+  /* stage 1 input: {age, sex:'m'|'f', sido, sgg, occ, hours(0-4 weekly-hours band, workers only), house, income(만원/월), health, assets:{dep,stock,deriv,coin}(만원), housing, country:'KR'|'US', fx} */
   function stage1(s) {
     /* every adjustment goes through add(), which also records it in trace[module] so the site can show
        "why is my transport score 565" step by step. The arithmetic is exactly the sum of the steps. */
@@ -173,7 +192,11 @@
     var fe = fraudEffect(s.age, s.sido, s.sgg); if (fe) add('M6', fe.v, 'fraud', fe);
     var re = roadEffect(s.age); if (re) add('M3', re.v, 'roadAge', re);
     var he = healthEffect(s.sido, s.sgg); if (he) add('M1', he.v, 'medCost', he);
-    var o = OCC[s.occ] || OCC[0]; add('M2', o[0], 'occ', s.occ); add('M3', o[1], 'occ', s.occ); add('M4', o[2], 'occ', s.occ); add('M8', o[3], 'occ', s.occ);
+    var o = OCC[s.occ] || OCC[0];
+    var we = s.country === 'US' ? null : workEffect(s.occ);          /* Korean injury statistics replace the M2 column of OCC */
+    if (we) add('M2', we.v, 'occInj', we); else add('M2', o[0], 'occ', s.occ);
+    add('M3', o[1], 'occ', s.occ); add('M4', o[2], 'occ', s.occ); add('M8', o[3], 'occ', s.occ);
+    var hw = s.country === 'US' ? null : hoursEffect(s.hours, s.occ); if (hw) add('M8', hw.v, 'hours', hw);
     var h = HOUSE[s.house] || HOUSE[0]; add('M8', h[0], 'house', s.house); add('M4', h[1], 'house', s.house);
     var income = Math.max(0, +s.income || 0);            /* monthly, 만원 (or USD/100 for US) */
     var fx = s.fx || 10000;                                 /* 만원 → KRW */
@@ -239,5 +262,5 @@
   }
 
   var TABLES = { AGE: AGE, SEX: SEX, REGION: REGION, OCC: OCC, HOUSE: HOUSE, HEALTH: HEALTH, HOUSING: HOUSING };
-  return { VERSION: VERSION, BASE: BASE, W: W, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, stage1: stage1, stage2: stage2, burden: burden, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
+  return { VERSION: VERSION, BASE: BASE, W: W, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, burden: burden, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
 });

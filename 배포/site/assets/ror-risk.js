@@ -16,7 +16,7 @@
   var L=KO?{
     eb:'봉우리 자세히',peak:'봉우리 높이',score:'1단계 점수',sampleScore:'샘플 점수',scoreS2:'점수',loss:'이 위험의 1년 예상 손해',
     howT:'이 %는 이렇게 나왔어요',
-    how:function(n,w,s,p){return '9개 영역마다 "가중치 × 2^((500 − 점수) ÷ 100)"로 예상 손해 몫을 구하고, 전체에서 차지하는 비율을 봉우리 높이로 썼어요. '+n+'은 가중치 '+w+'%, 점수 '+s+'점이라 '+p+'%예요. 점수가 100점 내려가면 몫이 두 배가 돼요.';},
+    how:function(n,w,s,p){return '9개 영역마다 "가중치 × 2^((500 − 점수) ÷ 100)"로 예상 손해 몫을 구하고, 전체에서 차지하는 비율을 봉우리 높이로 썼어요. '+eun(n)+' 가중치 '+w+'%, 점수 '+s+'점이라 '+p+'%예요. 점수가 100점 내려가면 몫이 두 배가 돼요.';},
     stepsT:function(n,s){return n+' '+s+'점은 이렇게 나왔어요';},
     stepsS2:function(n,a,b){return '1단계 '+a+'점에 2단계 연결 자료를 더해 '+b+'점이 됐어요. 아래는 1단계 계산이에요.';},
     base:'출발점',baseD:'모든 사람이 같은 점수에서 시작해요 (모델 기본값).',
@@ -36,6 +36,16 @@
     roadPer:function(p){return '한 사람당 비용: 사망 '+eok(p.death)+' · 중상 '+man(p.serious)+' · 경상 '+man(p.slight)+' · 부상신고 '+man(p.reported)+'.';},
     floodT:function(a){return '풍수해 보험금 · 최근 5년 · '+a;},
     floodP:function(o,all){return '주택 피해로 보험금을 받은 건 '+o.houseN.toLocaleString('ko-KR')+'건, 1건 평균 '+man(o.houseN?o.houseWon/o.houseN:0)+'이에요 (전국 '+all.houseN.toLocaleString('ko-KR')+'건, 평균 '+man(all.houseWon/all.houseN)+'). 보험에 든 사람만 집계돼서 점수에는 넣지 않았어요.';},
+    occInj:function(x){return '하는 일 · '+opt(2,x.occ)+(x.work?' · 재해율 '+x.rate.toFixed(2)+'%':' · 일터 사고 없음');},
+    occInjD:function(x){return x.work?'산업재해 통계에서 '+x.ind.join('·')+' 재해율은 '+x.rate.toFixed(2)+'%예요 (전체 '+x.allRate+'%, 고용노동부 '+x.year+'). 15세 이상 중 일하는 사람은 '+Math.round(x.e*100)+'%라서 평균적인 사람과 비교하면 ×'+x.ratio.toFixed(2)+'예요. 다친 사람 중 일하다 다친 비율('+pct(x.s)+', 질병관리청)만큼만 반영해요.'+(L.occNote[x.occ]||'')
+      :'지금은 일터에서 다칠 일이 없어서, 사고 가운데 일하다 다치는 몫('+pct(x.s)+', 질병관리청)이 빠져요. 집이나 길에서 다치는 위험은 나이 줄에 들어 있어요.';},
+    occNote:{5:' 간호·요양만 따로 나온 통계가 없어 전문·보건·교육 서비스업 전체 값을 썼어요. 실제보다 낮게 나올 수 있어요.',7:' 운전 중 교통사고는 교통 점수에 따로 들어가서, 여기에는 창고·운수관련 서비스업(상하차 등) 재해율을 써요.',8:' 자영업자는 산재보험에 든 사람이 적어 도소매·음식·숙박업 근로자 값을 대신 써요.',9:' 공무원은 산재보험 대신 공무원 재해보상을 받아서 사무직이 많은 업종 값으로 대신해요.'},
+    hours:function(x){return '일하는 시간 · 주 '+x.band;},
+    hoursD:function(x){return '근로환경조사('+x.year+')에서 이 근무시간대는 일 때문에 우울하거나 불안하다는 사람이 '+x.work.toFixed(1)+'%예요 (일하는 사람 전체 '+x.workAll.toFixed(1)+'%). 일과 상관없는 몫은 같다고 보고 비교하면 ×'+x.ratio.toFixed(2)+'이고, 마음 위험의 절반을 우울·불안으로 보고 반영해요.'+(x.raw!==x.v?' 적게 일하는 쪽은 나이·건강 차이가 섞여 있어 +'+x.v+'점까지만 인정해요.':'');},
+    joblessD:' 정규직이던 청년이 실업을 겪으면 번아웃이 5점 척도로 0.10~0.18점 오른다는 연구가 있어요 (청년패널 2018→2020, 통계연구 2024).',
+    workT:function(n){return '일하다 다치면 · '+n;},
+    workP:function(x,m){return m.year+'년 산재로 인정된 사람은 '+m.allInjured.toLocaleString('ko-KR')+'명, 일하는 사람 100명당 '+m.allRate+'명이에요. '+x.ind.join('·')+'에서는 100명당 '+x.rate.toFixed(2)+'명이 다치고 1만 명당 '+x.death+'명이 숨졌어요. 산재보험 급여를 받은 사람은 한 해 1명당 평균 '+man(x.pay.perHead)+'을 받았어요 ('+x.pay.cats.map(payName).join('·')+', 근로복지공단 '+m.payYear+').';},
+    payN:{'기타의사업':'서비스업 등 기타의 사업','금융및보험업':'금융·보험업','운송창고및통신업':'운수·창고·통신업','제조업':'제조업','건설업':'건설업'},
     hsT:function(a){return '사고 잦은 교차로 · '+a;},
     hsP:function(o,m,st,sa){return m.span+'년에 사망사고 3건 이상 또는 크게 다친 사고 10건 이상이 난 교차로가 '+o.n+'곳 있어요 ('+sa+' 전체 '+st.n+'곳).'+(m.prevYear?' 한 해 전 기준으로는 '+o.prev+'곳이었어요.':'');},
     hsNone:function(a,m,st,sa){return m.span+'년 기준으로 '+a+'에는 국토교통부가 원인을 조사하는 사고 잦은 교차로가 없어요'+(st&&st.n?' ('+sa+' 전체 '+st.n+'곳).':'.');},
@@ -72,7 +82,7 @@
     sample:function(n,b){return '아직 내 답이 없어서 모든 사람의 출발점('+b+'점)으로 그린 봉우리예요. 질문 8개에 답하면 '+n+' 봉우리가 내 숫자로 다시 솟아요.';},
     movesT:'이 봉우리를 움직이는 질문',
     lockedT:'내 정보가 잠겨 있어요',locked:'잠금을 열면 내 점수와 근거로 보여드려요.',
-    fN:{age:'나이',sex:'성별',region:'사는 곳 (행정안전부·소방청 지역 통계)',occ:'하는 일',house:'함께 사는 사람',income:'월 소득',health:'요즘 건강',assets:'모아 둔 돈과 투자',housing:'사는 집'},
+    fN:{age:'나이',sex:'성별',region:'사는 곳 (행정안전부·소방청 지역 통계)',occ:'하는 일',hours:'일하는 시간',house:'함께 사는 사람',income:'월 소득',health:'요즘 건강',assets:'모아 둔 돈과 투자',housing:'사는 집'},
     start:'질문 8개로 내 점수 보기',unlock:'내 정보 열기',s2:'2단계로 더 정확하게',all:'9개 영역 한눈에',close:'닫기',other:'다른 봉우리'
   }:{
     eb:'Peak details',peak:'Peak height',score:'Stage-1 score',sampleScore:'Sample score',scoreS2:'Score',loss:'Its yearly expected loss',
@@ -97,6 +107,16 @@
     roadPer:function(p){return 'Per person: death '+eok(p.death)+' · serious '+man(p.serious)+' · slight '+man(p.slight)+' · minor '+man(p.reported)+'.';},
     floodT:function(a){return 'Storm and flood insurance · last 5 years · '+a;},
     floodP:function(o,all){return o.houseN.toLocaleString('en-US')+' home claims paid, '+man(o.houseN?o.houseWon/o.houseN:0)+' on average (Korea: '+all.houseN.toLocaleString('en-US')+', '+man(all.houseWon/all.houseN)+'). Only insured homes are counted, so this is not scored.';},
+    occInj:function(x){return 'Work · '+opt(2,x.occ)+(x.work?' · injury rate '+x.rate.toFixed(2)+'%':' · no workplace exposure');},
+    occInjD:function(x){return x.work?'Korean workplace-injury statistics put '+x.ind.join(' & ')+' at '+x.rate.toFixed(2)+'% (all industries '+x.allRate+'%, Ministry of Employment '+x.year+'). Only '+Math.round(x.e*100)+'% of people 15+ work, so against the average person that is x'+x.ratio.toFixed(2)+'. Only the share of injuries that happen at work ('+pct(x.s)+', KDCA) is scaled.'+(L.occNote[x.occ]||'')
+      :'You have no workplace exposure right now, so the at-work share of injuries ('+pct(x.s)+', KDCA) drops out. Injuries at home or outdoors are in the age line.';},
+    occNote:{5:' There is no separate figure for nursing and care, so the wider professional, health and education services value is used; it may be low.',7:' Road crashes while driving are in the transport area, so this uses the non-driving transport services rate (loading, warehousing).',8:' Few self-employed people carry workplace-injury insurance, so the retail, food and lodging employee rate stands in.',9:' Public servants have their own compensation scheme, so office-heavy industries stand in.'},
+    hours:function(x){return 'Weekly hours · '+x.band;},
+    hoursD:function(x){return 'In the Korean Working Conditions Survey ('+x.year+'), '+x.work.toFixed(1)+'% of people working these hours report work-related depression or anxiety (all workers '+x.workAll.toFixed(1)+'%). Holding the non-work part fixed that is x'+x.ratio.toFixed(2)+', and half of the mind area is read as depression and anxiety.'+(x.raw!==x.v?' Short hours mix in age and health differences, so the gain is capped at +'+x.v+'.':'');},
+    joblessD:' A panel study of young Koreans found that losing a regular job raises burnout by 0.10–0.18 on a 5-point scale (Journal of the Korean Official Statistics, 2024).',
+    workT:function(n){return 'If you get hurt at work · '+n;},
+    workP:function(x,m){return m.allInjured.toLocaleString('en-US')+' people had a work injury recognised in '+m.year+', '+m.allRate+' per 100 workers. In '+x.ind.join(' & ')+' it was '+x.rate.toFixed(2)+' per 100, with '+x.death+' deaths per 10,000. People receiving workplace-injury benefits got '+man(x.pay.perHead)+' each on average that year (KCOMWEL '+m.payYear+').';},
+    payN:{},
     hsT:function(a){return 'Accident-prone junctions · '+a;},
     hsP:function(o,m,st,sa){return 'In '+m.span.replace('~','–')+', '+o.n+' junction'+(o.n>1?'s':'')+' here had 3+ fatal or 10+ serious-injury crashes ('+st.n+' in '+sa+').'+(m.prevYear?' The year before it was '+o.prev+'.':'');},
     hsNone:function(a,m,st,sa){return 'No junction in '+a+' was on the transport ministry crash-investigation list for '+m.span.replace('~','–')+(st&&st.n?' ('+st.n+' in '+sa+').':'.');},
@@ -133,12 +153,12 @@
     sample:function(n,b){return 'You have not answered yet, so the peak uses everyone\'s starting point ('+b+'). Answer 8 questions and the '+n+' peak reshapes to your numbers.';},
     movesT:'Questions that move this peak',
     lockedT:'Your details are locked',locked:'Unlock to see your own score and its working.',
-    fN:{age:'Age',sex:'Sex',region:'Where you live (government area statistics)',occ:'Work',house:'Household',income:'Monthly income',health:'Health',assets:'Savings and investments',housing:'Home'},
+    fN:{age:'Age',sex:'Sex',region:'Where you live (government area statistics)',occ:'Work',hours:'Weekly hours',house:'Household',income:'Monthly income',health:'Health',assets:'Savings and investments',housing:'Home'},
     start:'Get my score in 8 questions',unlock:'Unlock my details',s2:'Sharpen it in stage 2',all:'All 9 areas',close:'Close',other:'Other peaks'
   };
   /* which stage-1 answers can move each area */
   var MOVES={M1:['age','sex','region','health'],M2:['age','sex','region','occ'],M3:['age','region','occ'],M4:['occ','house','income','assets','housing'],
-             M5:['housing'],M6:['sex','region','age'],M7:['region'],M8:['region','occ','house'],M9:[]};
+             M5:['housing'],M6:['sex','region','age'],M7:['region'],M8:['region','occ','hours','house'],M9:[]};
 
   var css=document.createElement('style');
   css.textContent='.rk-top{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}.rk-top div{flex:1 1 120px;background:var(--surface-2,#F3F0FE);border-radius:14px;padding:10px 12px}'+
@@ -160,6 +180,10 @@
   function won0(v){return T.curr?T.curr(v):Math.round(v).toLocaleString();}
   function eok(v){return KO?(v>=1e12?(v/1e12).toFixed(1)+'조 원':(v/1e8).toFixed(1).replace(/\.0$/,'')+'억 원'):(v>=1e12?(v/1e12).toFixed(1)+' trillion KRW':(v/1e6).toFixed(0)+'M KRW');}
   function man(v){return KO?Math.round(v/1e4).toLocaleString('ko-KR')+'만 원':(v/1e6).toFixed(1)+'M KRW';}
+  /* 은/는 by the last syllable's final consonant */
+  function eun(w){var c=String(w).charCodeAt(String(w).length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'은':'는');}
+  function pct(v){return Math.round(v*1000)/10+'%';}
+  function payName(c){return L.payN[c]||c;}
   function tableText(pairs){return pairs.map(function(p){return p[0]+' '+sgn(p[1]);}).join(' · ');}
   function detail(k,s){
     var TB=E.TABLES||{},x=s.x;
@@ -167,7 +191,10 @@
       case 'base':return L.baseD;
       case 'age':return L.ageD(tableText((TB.AGE||[]).map(function(a){return [(KO?a[0]+'세':String(a[0])),a[1][k]||0];})));
       case 'sex':return L.sexD((TB.SEX.m||{})[k]||0,(TB.SEX.f||{})[k]||0);
-      case 'occ':var oc=(TB.OCC||[])[x]||[];return L.occD(opt(2,x),tableText(['M2','M3','M4','M8'].map(function(q,i){return [T.mods[q],oc[i]||0];})));
+      case 'occ':var oc=(TB.OCC||[])[x]||[],skip=KO&&!!(E.workEffect&&E.workEffect(x));   /* KR stage 1 scores M2 from injury statistics instead */
+        return L.occD(opt(2,x),tableText(['M2','M3','M4','M8'].map(function(q,i){return [T.mods[q],oc[i]||0];}).filter(function(p,i){return !(skip&&i===0);})))+(k==='M8'&&x===13?L.joblessD:'');
+      case 'occInj':return L.occInjD(x);
+      case 'hours':return L.hoursD(x);
       case 'house':var ho=(TB.HOUSE||[])[x]||[];return L.houseD(opt(3,x),tableText(['M8','M4'].map(function(q,i){return [T.mods[q],ho[i]||0];})));
       case 'income':return L.incomeD(x.ref);
       case 'health':return L.healthD(tableText((TB.HEALTH||[]).map(function(v,i){return [opt(5,i),v];})));
@@ -204,6 +231,9 @@
     var used=function(f){return (trace||[]).some(function(s){return s.f===f;});};
     if(k==='M3'&&window.RORRoad){var RM=RORRoad.meta;out.push(RM.source+' · '+RM.year);}
     if((k==='M1'&&window.RORHealth)||used('medCost')){(RORHealth.meta.sources||[]).forEach(function(t){out.push(t+' · '+RORHealth.meta.year);});}
+    if(window.RORWork&&(used('occInj')||k==='M2')){(RORWork.meta.sources||[]).forEach(function(t){out.push(t);});}
+    if(window.RORWork&&used('hours')){out.push(RORWork.meta.hoursSource);out.push(KO?'김중회 (2025), Burnout from Overwork: Job Disutility under Industrial Labor Shortage, KDI국제정책대학원 석사논문':'Kim Joonghoe (2025), Burnout from Overwork: Job Disutility under Industrial Labor Shortage, KDI School MPP thesis');}
+    if(k==='M8'&&(trace||[]).some(function(s){return s.f==='occ'&&s.x===13;}))out.push(KO?'탁현삼·차준호 (2024), The Impact of Youth Unemployment on Burnout, 통계연구 29(2), 81–96':'Tak & Cha (2024), The Impact of Youth Unemployment on Burnout, Journal of the Korean Official Statistics 29(2), 81–96');
     if(k==='M7'&&window.RORFacts)out.push(RORFacts.flood.source);
     if(k==='M3'&&window.RORHotspot){var HM=RORHotspot.meta;out.push(HM.source+' ('+HM.span+')');if(HM.scale)out.push(HM.scaleSource+' · '+HM.scale.year);}
     if(k==='M3')out.push(KO?'기상청 CCTV 기반 도로날씨정보 조회서비스 (공공데이터포털) · 실시간':'KMA CCTV road weather service (data.go.kr) · live');
@@ -269,6 +299,7 @@
       add(L.roadT(area||L.npNat),L.roadP(R.meta,mine,R.meta.natPerCap,area));body.appendChild(el('p','rk-p',esc(L.roadPer(R.meta.perCasualty))));}
     if(k==='M3'&&st&&st.s1&&!st.locked)hotspotSection(body,st.s1.sido,st.s1.sgg);
     if(k==='M3'&&st&&st.s1&&!st.locked)roadWeather(body,st.s1.sido,st.s1.sgg);
+    if(k==='M2'&&st&&st.s1&&!st.locked&&E.workEffect&&st.s1.country!=='US'){var we=E.workEffect(st.s1.occ);if(we&&we.work)add(L.workT(opt(2,we.occ)),L.workP(we,RORWork.meta));}
     if(k==='M7'&&window.RORFacts){var F=RORFacts.flood,mineF=sido&&F.sido[sido];add(L.floodT(mineF?area:L.npNat),L.floodP(mineF||F.all,F.all));}
     if(k==='M9'&&window.RORFacts)add(L.courtT,L.courtP(RORFacts.court));
     if(k==='M4'&&window.RORFacts)add(L.insolT,L.insolP(RORFacts.court));
