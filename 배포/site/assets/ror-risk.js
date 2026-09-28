@@ -27,6 +27,8 @@
     housing:function(x){return '사는 집 · '+opt(7,x);},
     district:function(x){return '사는 곳 · '+x.sido+(x.level==='district'?' '+x.sgg:' (시·도 평균)');},
     regionType:function(x){return '사는 곳 유형 · '+['서울','수도권 시·구','광역시·세종·특례시','도의 시','군'][x.cat];},
+    fraud:function(x){return '보이스피싱 · '+x.band+(x.agency?' · '+x.agency+'경찰청 관할':'');},
+    fraudD:function(x){return '전국 1인당 연 '+x.perCap.toLocaleString('ko-KR')+'원 (경찰청 '+x.year+', 한 건 평균 '+Math.round(x.perCase/1e4).toLocaleString('ko-KR')+'만 원) × 내 나이대 ×'+x.rrAge+' × 사는 지역 ×'+x.rrRegion+' = 나는 연 약 '+x.mine.toLocaleString('ko-KR')+'원. 재산범죄 피해 중 보이스피싱 몫('+Math.round(x.f*1000)/10+'%, '+x.fYear+')만큼만 범죄·보안 손해에 반영해요.';},
     total:'합계',s2adj:'2단계 연결 자료로 조정',
     ageD:function(tbl){return '나이별 표: '+tbl+'. 사이 나이는 비율로 이어요.';},
     sexD:function(m,f){return '남성 '+pts(m)+', 여성 '+pts(f)+'.';},
@@ -62,6 +64,8 @@
     housing:function(x){return 'Home · '+opt(7,x);},
     district:function(x){return 'Area · '+x.sido+(x.level==='district'?' '+x.sgg:' (region average)');},
     regionType:function(x){return 'Area type · '+['Seoul','Capital-area city','Metro city','Provincial city','County'][x.cat];},
+    fraud:function(x){return 'Phone scams · '+x.band+(x.agency?' · '+x.agency:'');},
+    fraudD:function(x){return 'National loss per person '+x.perCap.toLocaleString('en-US')+' KRW/yr (Korean National Police '+x.year+', average case '+(x.perCase/1e6).toFixed(1)+'M KRW) × your age group ×'+x.rrAge+' × your area ×'+x.rrRegion+' = about '+x.mine.toLocaleString('en-US')+' KRW/yr for you. Only the voice-phishing share of property-crime damage ('+Math.round(x.f*1000)/10+'%, '+x.fYear+') feeds the crime area.';},
     total:'Total',s2adj:'Adjusted by stage-2 data',
     ageD:function(tbl){return 'Age table: '+tbl+'. Ages in between are interpolated.';},
     sexD:function(m,f){return 'Male '+pts(m)+', female '+pts(f)+'.';},
@@ -86,7 +90,7 @@
   };
   /* which stage-1 answers can move each area */
   var MOVES={M1:['age','sex','region','health'],M2:['age','sex','region','occ'],M3:['region','occ'],M4:['occ','house','income','assets','housing'],
-             M5:['housing'],M6:['sex','region'],M7:['region'],M8:['region','occ','house'],M9:[]};
+             M5:['housing'],M6:['sex','region','age'],M7:['region'],M8:['region','occ','house'],M9:[]};
 
   var css=document.createElement('style');
   css.textContent='.rk-top{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}.rk-top div{flex:1 1 120px;background:var(--surface-2,#F3F0FE);border-radius:14px;padding:10px 12px}'+
@@ -118,6 +122,7 @@
       case 'housing':var col=k==='M5'?0:1;return L.housingD(tableText((TB.HOUSING||[]).map(function(v,i){return [opt(7,i),v[col]];})));
       case 'regionType':return L.typeD;
       case 'district':return districtText(k,x);
+      case 'fraud':return L.fraudD(x);
     }
     return '';
   }
@@ -140,6 +145,7 @@
       if(k==='M3'&&src[1])out.push(src[1]+' · '+yrs.traffic);
       if(k==='M7'&&src[2])out.push(src[2]+' · '+yrs.fire);
     }
+    if((trace||[]).some(function(s){return s.f==='fraud';})||(k==='M6'&&window.RORFraud)){var FM=(window.RORFraud||{}).meta||{};(FM.sources||[]).forEach(function(t){out.push(t+' · '+(t.indexOf('검찰청')>-1?FM.fYear:FM.year));});}
     out.push(L.model(E.VERSION));
     return out;
   }

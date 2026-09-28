@@ -5,7 +5,7 @@
   else root.ROREngine = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var VERSION = '1.4.0';
+  var VERSION = '1.5.0';
   var BASE = { M1: 690, M2: 760, M3: 610, M4: 640, M5: 820, M6: 790, M7: 850, M8: 720, M9: 800 };
   var W = { M1: .16, M2: .14, M3: .10, M4: .16, M5: .10, M6: .10, M7: .08, M8: .08, M9: .08 };
 
@@ -79,6 +79,28 @@
     for (var k in e) e[k] = Math.round(e[k] * 10) / 10;
     return { e: e, level: level, grades: g, years: RD.meta.years, src: o };
   }
+  /* ---- voice phishing (전화금융사기) — fraud-data.js from tools/build-fraud-risk.js (경찰청 + KOSIS population).
+     The crime area's loss is scaled by (1 − f + f × ageRR × regionRR), f = voice phishing's share of property-crime
+     damage (검찰청), so the adjustment in points is −100·log2 of that factor. */
+  function fraudData() {
+    if (typeof self !== 'undefined' && self.RORFraud) return self.RORFraud;
+    if (typeof require === 'function') { try { return require('./fraud-data.js'); } catch (e) { return null; } }
+    return null;
+  }
+  function fraudEffect(age, sido, sgg) {
+    var FD = fraudData(); if (!FD) return null;
+    age = +age || 40; var band = FD.age[0];
+    for (var i = 0; i < FD.age.length; i++) if (age >= FD.age[i].from) band = FD.age[i];
+    var agency = null, name = null;
+    if (sido) for (var k in FD.agency) {
+      if (FD.agency[k].sido !== sido) continue;
+      if (sido === '경기도') { var north = FD.north.indexOf(sgg) > -1; if ((k === '경기북부') !== north) continue; }
+      agency = FD.agency[k]; name = k; break;
+    }
+    var rrR = agency ? agency.rr : 1, f = FD.meta.f, factor = 1 - f + f * band.rr * rrR;
+    return { v: Math.round(-100 * Math.log(factor) / Math.LN2 * 10) / 10, band: band.band, rrAge: band.rr, rrRegion: rrR, agency: name,
+      perCap: FD.meta.nat.perCap, perCase: FD.meta.nat.perCase, mine: Math.round(FD.meta.nat.perCap * band.rr * rrR), f: f, year: FD.meta.year, fYear: FD.meta.fYear };
+  }
   /* occupation: [M2 accidents, M3 transport, M4 money, M8 mind] */
   var OCC = [[0, 0, 0, 0], [-5, 0, 15, -10], [0, 5, 5, -5], [-5, -10, -5, -5], [0, 0, 0, 0], [-10, 0, 0, -15], [-40, -5, -5, -5], [-30, -35, -10, -10], [-5, -5, -25, -10], [0, 0, 10, 0], [0, 0, -20, -5], [0, 5, -20, 0], [-5, 5, -10, -5], [0, 5, -30, -15], [-5, 5, -10, -10]];
   /* household: [M8 mind, M4 money] */
@@ -121,6 +143,7 @@
     var de = s.regionCat == null ? districtEffect(s.sido, s.sgg) : null;
     if (de) { for (k in de.e) add(k, de.e[k], 'district', { sido: s.sido, sgg: s.sgg, level: de.level, src: de.src, years: de.years }); }
     else { var rc = s.regionCat != null ? s.regionCat : regionCat(s.sido, s.sgg); for (k in REGION) add(k, REGION[k][rc] || 0, 'regionType', { cat: rc, sido: s.sido, sgg: s.sgg }); }
+    var fe = fraudEffect(s.age, s.sido, s.sgg); if (fe) add('M6', fe.v, 'fraud', fe);
     var o = OCC[s.occ] || OCC[0]; add('M2', o[0], 'occ', s.occ); add('M3', o[1], 'occ', s.occ); add('M4', o[2], 'occ', s.occ); add('M8', o[3], 'occ', s.occ);
     var h = HOUSE[s.house] || HOUSE[0]; add('M8', h[0], 'house', s.house); add('M4', h[1], 'house', s.house);
     var income = Math.max(0, +s.income || 0);            /* monthly, 만원 (or USD/100 for US) */
@@ -187,5 +210,5 @@
   }
 
   var TABLES = { AGE: AGE, SEX: SEX, REGION: REGION, OCC: OCC, HOUSE: HOUSE, HEALTH: HEALTH, HOUSING: HOUSING };
-  return { VERSION: VERSION, BASE: BASE, W: W, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, stage1: stage1, stage2: stage2, burden: burden, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
+  return { VERSION: VERSION, BASE: BASE, W: W, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, stage1: stage1, stage2: stage2, burden: burden, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
 });
