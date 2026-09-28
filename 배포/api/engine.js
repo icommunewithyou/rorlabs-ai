@@ -5,7 +5,7 @@
   else root.ROREngine = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var VERSION = '1.5.0';
+  var VERSION = '1.6.0';
   var BASE = { M1: 690, M2: 760, M3: 610, M4: 640, M5: 820, M6: 790, M7: 850, M8: 720, M9: 800 };
   var W = { M1: .16, M2: .14, M3: .10, M4: .16, M5: .10, M6: .10, M7: .08, M8: .08, M9: .08 };
 
@@ -101,6 +101,33 @@
     return { v: Math.round(-100 * Math.log(factor) / Math.LN2 * 10) / 10, band: band.band, rrAge: band.rr, rrRegion: rrR, agency: name,
       perCap: FD.meta.nat.perCap, perCase: FD.meta.nat.perCase, mine: Math.round(FD.meta.nat.perCap * band.rr * rrR), f: f, year: FD.meta.year, fYear: FD.meta.fYear };
   }
+  /* ---- road-accident casualties by age — road-data.js from tools/build-road-cost.js (도로교통공단 사고비용 추계 + KOSIS).
+     Transport loss × (1 − s + s × ageRR); s = casualty share of total road-accident cost, ageRR = casualty cost per
+     person in the age band ÷ national. The regional difference already comes from the district statistics. */
+  function dataFile(g, file) {
+    if (typeof self !== 'undefined' && self[g]) return self[g];
+    if (typeof require === 'function') { try { return require('./' + file); } catch (e) { return null; } }
+    return null;
+  }
+  function roadEffect(age) {
+    var RD = dataFile('RORRoad', 'road-data.js'); if (!RD) return null;
+    age = +age || 40; var band = RD.age[0];
+    for (var i = 0; i < RD.age.length; i++) if (age >= RD.age[i].from) band = RD.age[i];
+    var s = RD.meta.s, factor = 1 - s + s * band.rr;
+    return { v: Math.round(-100 * Math.log(factor) / Math.LN2 * 10) / 10, from: band.from, to: band.to, rr: band.rr, s: s,
+      perCap: RD.meta.natPerCap, mine: Math.round(RD.meta.natPerCap * band.rr), year: RD.meta.year };
+  }
+  /* ---- age-adjusted medical cost of the district — health-data.js from tools/build-health-cost.js (건보공단 지역별의료이용통계).
+     Health loss × (1 − s + s × index), s = 0.5, index clipped to the build's range. */
+  function healthEffect(sido, sgg) {
+    var HD = dataFile('RORHealth', 'health-data.js'); if (!HD || !sido) return null;
+    var o = sgg ? HD.d[sido + '|' + sgg] : null, level = 'district';
+    if (!o) { o = HD.sido[sido]; level = 'sido'; }
+    if (!o) return null;
+    var c = HD.meta.clip, idx = Math.max(c[0], Math.min(c[1], o.i)), s = HD.meta.s, factor = 1 - s + s * idx;
+    return { v: Math.round(-100 * Math.log(factor) / Math.LN2 * 10) / 10, i: o.i, used: idx, s: s, level: level, sido: sido, sgg: sgg,
+      perCap: o.pc || null, natPerCap: HD.meta.natPerCap, year: HD.meta.year };
+  }
   /* occupation: [M2 accidents, M3 transport, M4 money, M8 mind] */
   var OCC = [[0, 0, 0, 0], [-5, 0, 15, -10], [0, 5, 5, -5], [-5, -10, -5, -5], [0, 0, 0, 0], [-10, 0, 0, -15], [-40, -5, -5, -5], [-30, -35, -10, -10], [-5, -5, -25, -10], [0, 0, 10, 0], [0, 0, -20, -5], [0, 5, -20, 0], [-5, 5, -10, -5], [0, 5, -30, -15], [-5, 5, -10, -10]];
   /* household: [M8 mind, M4 money] */
@@ -144,6 +171,8 @@
     if (de) { for (k in de.e) add(k, de.e[k], 'district', { sido: s.sido, sgg: s.sgg, level: de.level, src: de.src, years: de.years }); }
     else { var rc = s.regionCat != null ? s.regionCat : regionCat(s.sido, s.sgg); for (k in REGION) add(k, REGION[k][rc] || 0, 'regionType', { cat: rc, sido: s.sido, sgg: s.sgg }); }
     var fe = fraudEffect(s.age, s.sido, s.sgg); if (fe) add('M6', fe.v, 'fraud', fe);
+    var re = roadEffect(s.age); if (re) add('M3', re.v, 'roadAge', re);
+    var he = healthEffect(s.sido, s.sgg); if (he) add('M1', he.v, 'medCost', he);
     var o = OCC[s.occ] || OCC[0]; add('M2', o[0], 'occ', s.occ); add('M3', o[1], 'occ', s.occ); add('M4', o[2], 'occ', s.occ); add('M8', o[3], 'occ', s.occ);
     var h = HOUSE[s.house] || HOUSE[0]; add('M8', h[0], 'house', s.house); add('M4', h[1], 'house', s.house);
     var income = Math.max(0, +s.income || 0);            /* monthly, 만원 (or USD/100 for US) */
@@ -210,5 +239,5 @@
   }
 
   var TABLES = { AGE: AGE, SEX: SEX, REGION: REGION, OCC: OCC, HOUSE: HOUSE, HEALTH: HEALTH, HOUSING: HOUSING };
-  return { VERSION: VERSION, BASE: BASE, W: W, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, stage1: stage1, stage2: stage2, burden: burden, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
+  return { VERSION: VERSION, BASE: BASE, W: W, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, stage1: stage1, stage2: stage2, burden: burden, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
 });

@@ -27,6 +27,19 @@
     housing:function(x){return '사는 집 · '+opt(7,x);},
     district:function(x){return '사는 곳 · '+x.sido+(x.level==='district'?' '+x.sgg:' (시·도 평균)');},
     regionType:function(x){return '사는 곳 유형 · '+['서울','수도권 시·구','광역시·세종·특례시','도의 시','군'][x.cat];},
+    roadAge:function(x){return '교통사고 피해 · '+(x.to?x.from+'~'+x.to+'세':x.from+'세 이상');},
+    roadAgeD:function(x){return '교통사고로 다치거나 숨지는 비용이 전국 1인당 연 '+won0(x.perCap)+' (도로교통공단 '+x.year+')이고, 내 나이대는 ×'+x.rr+'예요. 사상자 비용은 전체 교통사고 비용의 '+Math.round(x.s*100)+'%라서 그 몫만 반영해요. 지역 차이는 위의 사는 곳 줄에 이미 들어 있어요.';},
+    medCost:function(x){return '지역 의료비 수준 · '+(x.level==='district'?x.sgg:'시·도 평균');},
+    medCostD:function(x){return '나이 구성을 감안하면 이 지역 사람들의 진료비가 전국의 '+x.i+'배예요 ('+x.year+'). 의료비 차이의 절반만 건강 위험으로 봐요. 나머지는 병원이 가까워서 더 다니는 차이일 수 있어요.'+(x.used!==x.i?' 극단값이라 '+x.used+'배로 잘랐어요.':'');},
+    roadT:function(a){return '교통사고 비용 · '+a;},
+    roadP:function(m,mine,natCas,a){return '교통사고로 우리나라가 1년에 치르는 비용은 '+eok(m.totalWon)+' (1인당 '+won0(m.totalPerCap)+')이에요. 다치거나 숨진 사람의 비용만 보면 전국 1인당 연 '+won0(natCas)+'이에요.'+(mine?' '+a+'에서는 '+won0(mine)+'이에요.':'');},
+    roadPer:function(p){return '한 사람당 비용: 사망 '+eok(p.death)+' · 중상 '+man(p.serious)+' · 경상 '+man(p.slight)+' · 부상신고 '+man(p.reported)+'.';},
+    floodT:function(a){return '풍수해 보험금 · 최근 5년 · '+a;},
+    floodP:function(o,all){return '주택 피해로 보험금을 받은 건 '+o.houseN.toLocaleString('ko-KR')+'건, 1건 평균 '+man(o.houseN?o.houseWon/o.houseN:0)+'이에요 (전국 '+all.houseN.toLocaleString('ko-KR')+'건, 평균 '+man(all.houseWon/all.houseN)+'). 보험에 든 사람만 집계돼서 점수에는 넣지 않았어요.';},
+    courtT:'소송은 얼마나 흔할까',
+    courtP:function(c){var y=c.civil.firstInstance,cl=c.civil.claim2025;return '2025년 1심 민사소송이 '+Math.round(y['2025']/1e4)+'만 건 접수됐어요. 인구 100명당 '+(c.civil.perPerson['2025']*100).toFixed(1)+'건이에요. 그중 '+Math.round(cl.upTo10m/cl.total*100)+'%는 다투는 금액이 1,000만 원 이하예요. 10년 전('+Math.round(y['2016']/1e4)+'만 건)보다는 줄었어요.';},
+    insolT:'빚 때문에 법원을 찾는 사람',
+    insolP:function(c){var r=c.insolvency.personalRehab,b=c.insolvency.personalBankruptcy;return '2025년 개인회생 신청이 '+(r['2025']/1e4).toFixed(1)+'만 건으로 2021년('+(r['2021']/1e4).toFixed(1)+'만 건)의 '+(r['2025']/r['2021']).toFixed(1)+'배가 됐어요. 개인파산은 '+(b['2025']/1e4).toFixed(1)+'만 건이에요. 1단계 질문으로는 개인별 차이를 아직 계산하지 않고, 참고로 보여드려요.';},
     fraud:function(x){return '보이스피싱 · '+x.band+(x.agency?' · '+x.agency+'경찰청 관할':'');},
     fraudD:function(x){return '전국 1인당 연 '+x.perCap.toLocaleString('ko-KR')+'원 (경찰청 '+x.year+', 한 건 평균 '+Math.round(x.perCase/1e4).toLocaleString('ko-KR')+'만 원) × 내 나이대 ×'+x.rrAge+' × 사는 지역 ×'+x.rrRegion+' = 나는 연 약 '+x.mine.toLocaleString('ko-KR')+'원. 재산범죄 피해 중 보이스피싱 몫('+Math.round(x.f*1000)/10+'%, '+x.fYear+')만큼만 범죄·보안 손해에 반영해요.';},
     total:'합계',s2adj:'2단계 연결 자료로 조정',
@@ -67,6 +80,19 @@
     housing:function(x){return 'Home · '+opt(7,x);},
     district:function(x){return 'Area · '+x.sido+(x.level==='district'?' '+x.sgg:' (region average)');},
     regionType:function(x){return 'Area type · '+['Seoul','Capital-area city','Metro city','Provincial city','County'][x.cat];},
+    roadAge:function(x){return 'Road injuries · age '+(x.to?x.from+'-'+x.to:x.from+'+');},
+    roadAgeD:function(x){return 'Road casualties cost '+won0(x.perCap)+' per person a year nationally (KoROAD '+x.year+'); your age group is x'+x.rr+'. Casualties are '+Math.round(x.s*100)+'% of all road-accident cost, so only that share is scaled. The regional difference is already in the area line above.';},
+    medCost:function(x){return 'Local medical spending · '+(x.level==='district'?x.sgg:'region average');},
+    medCostD:function(x){return 'After allowing for age, people here spend '+x.i+'x the national amount on care ('+x.year+'). We read half of that gap as health risk; the rest may just be easier access to hospitals.'+(x.used!==x.i?' Capped at '+x.used+'x.':'');},
+    roadT:function(a){return 'Cost of road accidents · '+a;},
+    roadP:function(m,mine,natCas,a){return 'Road accidents cost Korea '+eok(m.totalWon)+' a year ('+won0(m.totalPerCap)+' per person). Counting only people hurt or killed, that is '+won0(natCas)+' per person'+(mine?'; in '+a+' it is '+won0(mine)+'.':'.');},
+    roadPer:function(p){return 'Per person: death '+eok(p.death)+' · serious '+man(p.serious)+' · slight '+man(p.slight)+' · minor '+man(p.reported)+'.';},
+    floodT:function(a){return 'Storm and flood insurance · last 5 years · '+a;},
+    floodP:function(o,all){return o.houseN.toLocaleString('en-US')+' home claims paid, '+man(o.houseN?o.houseWon/o.houseN:0)+' on average (Korea: '+all.houseN.toLocaleString('en-US')+', '+man(all.houseWon/all.houseN)+'). Only insured homes are counted, so this is not scored.';},
+    courtT:'How common are lawsuits?',
+    courtP:function(c){var y=c.civil.firstInstance,cl=c.civil.claim2025;return Math.round(y['2025']/1e3)+'k first-instance civil cases were filed in 2025, '+(c.civil.perPerson['2025']*100).toFixed(1)+' per 100 people. '+Math.round(cl.upTo10m/cl.total*100)+'% were for 10 million won or less.';},
+    insolT:'People going to court over debt',
+    insolP:function(c){var r=c.insolvency.personalRehab,b=c.insolvency.personalBankruptcy;return 'Personal rehabilitation filings reached '+Math.round(r['2025']/1e3)+'k in 2025, '+(r['2025']/r['2021']).toFixed(1)+'x 2021. Personal bankruptcy: '+Math.round(b['2025']/1e3)+'k. Shown for context; not yet personalised.';},
     fraud:function(x){return 'Phone scams · '+x.band+(x.agency?' · '+x.agency:'');},
     fraudD:function(x){return 'National loss per person '+x.perCap.toLocaleString('en-US')+' KRW/yr (Korean National Police '+x.year+', average case '+(x.perCase/1e6).toFixed(1)+'M KRW) × your age group ×'+x.rrAge+' × your area ×'+x.rrRegion+' = about '+x.mine.toLocaleString('en-US')+' KRW/yr for you. Only the voice-phishing share of property-crime damage ('+Math.round(x.f*1000)/10+'%, '+x.fYear+') feeds the crime area.';},
     total:'Total',s2adj:'Adjusted by stage-2 data',
@@ -95,7 +121,7 @@
     start:'Get my score in 8 questions',unlock:'Unlock my details',s2:'Sharpen it in stage 2',all:'All 9 areas',close:'Close',other:'Other peaks'
   };
   /* which stage-1 answers can move each area */
-  var MOVES={M1:['age','sex','region','health'],M2:['age','sex','region','occ'],M3:['region','occ'],M4:['occ','house','income','assets','housing'],
+  var MOVES={M1:['age','sex','region','health'],M2:['age','sex','region','occ'],M3:['age','region','occ'],M4:['occ','house','income','assets','housing'],
              M5:['housing'],M6:['sex','region','age'],M7:['region'],M8:['region','occ','house'],M9:[]};
 
   var css=document.createElement('style');
@@ -115,6 +141,9 @@
     '.rk-chips button.on{background:var(--navy,#8A76F7);border-color:var(--navy,#8A76F7);color:#fff}';
   document.head.appendChild(css);
 
+  function won0(v){return T.curr?T.curr(v):Math.round(v).toLocaleString();}
+  function eok(v){return KO?(v>=1e12?(v/1e12).toFixed(1)+'조 원':(v/1e8).toFixed(1).replace(/\.0$/,'')+'억 원'):(v>=1e12?(v/1e12).toFixed(1)+' trillion KRW':(v/1e6).toFixed(0)+'M KRW');}
+  function man(v){return KO?Math.round(v/1e4).toLocaleString('ko-KR')+'만 원':(v/1e6).toFixed(1)+'M KRW';}
   function tableText(pairs){return pairs.map(function(p){return p[0]+' '+sgn(p[1]);}).join(' · ');}
   function detail(k,s){
     var TB=E.TABLES||{},x=s.x;
@@ -131,6 +160,8 @@
       case 'regionType':return L.typeD;
       case 'district':return districtText(k,x);
       case 'fraud':return L.fraudD(x);
+      case 'roadAge':return L.roadAgeD(x);
+      case 'medCost':return L.medCostD(x);
     }
     return '';
   }
@@ -154,6 +185,11 @@
       if(k==='M7'&&src[2])out.push(src[2]+' · '+yrs.fire);
     }
     if((trace||[]).some(function(s){return s.f==='fraud';})||(k==='M6'&&window.RORFraud)){var FM=(window.RORFraud||{}).meta||{};(FM.sources||[]).forEach(function(t){out.push(t+' · '+(t.indexOf('검찰청')>-1?FM.fYear:FM.year));});}
+    var used=function(f){return (trace||[]).some(function(s){return s.f===f;});};
+    if(k==='M3'&&window.RORRoad){var RM=RORRoad.meta;out.push(RM.source+' · '+RM.year);}
+    if((k==='M1'&&window.RORHealth)||used('medCost')){(RORHealth.meta.sources||[]).forEach(function(t){out.push(t+' · '+RORHealth.meta.year);});}
+    if(k==='M7'&&window.RORFacts)out.push(RORFacts.flood.source);
+    if((k==='M9'||k==='M4')&&window.RORFacts)out.push(RORFacts.court.source);
     if(k==='M1'&&window.RORNpay){var d=String(window.RORNpay.meta.stdDate||'');out.push(L.npSrc(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)));}
     out.push(L.model(E.VERSION));
     return out;
@@ -175,6 +211,16 @@
     });
     body.appendChild(tb);
     body.appendChild(el('p','rk-p',esc(L.npNote)));
+  }
+  /* reference figures per area (information only) */
+  function factSections(k,body,st){
+    var sido=st&&st.s1&&!st.locked?st.s1.sido:null,area=sido?(SHORT_SIDO[sido]||sido):null;
+    var add=function(h,p){body.appendChild(el('div','rk-h',esc(h)));body.appendChild(el('p','rk-p',esc(p)));};
+    if(k==='M3'&&window.RORRoad){var R=RORRoad,mine=sido&&R.region[sido]?R.region[sido].perCap:null;
+      add(L.roadT(area||L.npNat),L.roadP(R.meta,mine,R.meta.natPerCap,area));body.appendChild(el('p','rk-p',esc(L.roadPer(R.meta.perCasualty))));}
+    if(k==='M7'&&window.RORFacts){var F=RORFacts.flood,mineF=sido&&F.sido[sido];add(L.floodT(mineF?area:L.npNat),L.floodP(mineF||F.all,F.all));}
+    if(k==='M9'&&window.RORFacts)add(L.courtT,L.courtP(RORFacts.court));
+    if(k==='M4'&&window.RORFacts)add(L.insolT,L.insolP(RORFacts.court));
   }
   function build(k,m){
     var r=_.cur(),st=_.state||{},name=(T.mods&&T.mods[k])||k;
@@ -217,6 +263,7 @@
     }
 
     if(k==='M1'&&window.RORNpay)npaySection(body,st);
+    factSections(k,body,st);
 
     body.appendChild(el('div','rk-h',esc(L.srcT)));
     var src=el('ul','rk-src');sourcesFor(k,trace).forEach(function(t){src.appendChild(el('li','',esc(t)));});body.appendChild(src);
