@@ -36,6 +36,12 @@
     roadPer:function(p){return '한 사람당 비용: 사망 '+eok(p.death)+' · 중상 '+man(p.serious)+' · 경상 '+man(p.slight)+' · 부상신고 '+man(p.reported)+'.';},
     floodT:function(a){return '풍수해 보험금 · 최근 5년 · '+a;},
     floodP:function(o,all){return '주택 피해로 보험금을 받은 건 '+o.houseN.toLocaleString('ko-KR')+'건, 1건 평균 '+man(o.houseN?o.houseWon/o.houseN:0)+'이에요 (전국 '+all.houseN.toLocaleString('ko-KR')+'건, 평균 '+man(all.houseWon/all.houseN)+'). 보험에 든 사람만 집계돼서 점수에는 넣지 않았어요.';},
+    hsT:function(a){return '사고 잦은 교차로 · '+a;},
+    hsP:function(o,m,st,sa){return m.span+'년에 사망사고 3건 이상 또는 크게 다친 사고 10건 이상이 난 교차로가 '+o.n+'곳 있어요 ('+sa+' 전체 '+st.n+'곳).'+(m.prevYear?' 한 해 전 기준으로는 '+o.prev+'곳이었어요.':'');},
+    hsNone:function(a,m,st,sa){return m.span+'년 기준으로 '+a+'에는 국토교통부가 원인을 조사하는 사고 잦은 교차로가 없어요'+(st&&st.n?' ('+sa+' 전체 '+st.n+'곳).':'.');},
+    hsN:function(n,d){return '사고 '+n+'건'+(d?' · 사망 '+d+'건':'');},
+    hsNote:'여기서 난 사고는 위의 사는 곳 줄(인구 10만 명당 사상자)에 이미 들어 있어서 점수에 따로 더하지 않아요. 이름을 누르면 지도에서 위치를 볼 수 있어요.',
+    hsScale:function(y){return '대형·중대 사고가 되풀이된 곳 ('+y+')';},
     rwT:'지금 근처 고속도로 날씨',rwNote:'고속도로 CCTV 영상을 분석한 기상청 값이에요. 시·군 이름이 붙은 가까운 CCTV만 보여드려요.',
     rwWx:{'현상없음':'비·눈·안개 없음','비':'비','눈':'눈','안개':'안개','약':'약한','중':'','강':'강한','화면이상':'확인 불가','흔들림':'확인 불가'},
     courtT:'소송은 얼마나 흔할까',
@@ -91,6 +97,12 @@
     roadPer:function(p){return 'Per person: death '+eok(p.death)+' · serious '+man(p.serious)+' · slight '+man(p.slight)+' · minor '+man(p.reported)+'.';},
     floodT:function(a){return 'Storm and flood insurance · last 5 years · '+a;},
     floodP:function(o,all){return o.houseN.toLocaleString('en-US')+' home claims paid, '+man(o.houseN?o.houseWon/o.houseN:0)+' on average (Korea: '+all.houseN.toLocaleString('en-US')+', '+man(all.houseWon/all.houseN)+'). Only insured homes are counted, so this is not scored.';},
+    hsT:function(a){return 'Accident-prone junctions · '+a;},
+    hsP:function(o,m,st,sa){return 'In '+m.span.replace('~','–')+', '+o.n+' junction'+(o.n>1?'s':'')+' here had 3+ fatal or 10+ serious-injury crashes ('+st.n+' in '+sa+').'+(m.prevYear?' The year before it was '+o.prev+'.':'');},
+    hsNone:function(a,m,st,sa){return 'No junction in '+a+' was on the transport ministry crash-investigation list for '+m.span.replace('~','–')+(st&&st.n?' ('+st.n+' in '+sa+').':'.');},
+    hsN:function(n,d){return n+' crashes'+(d?' · '+d+' fatal':'');},
+    hsNote:'These crashes are already in the area line above (casualties per 100k people), so they are not added again. Tap a name to see it on a map.',
+    hsScale:function(y){return 'Repeated major crashes ('+y+')';},
     rwT:'Expressway weather near you now',rwNote:'KMA reading from expressway CCTV images. Only nearby cameras named after your town are shown.',
     rwWx:{'현상없음':'no rain, snow or fog','비':'rain','눈':'snow','안개':'fog','약':'light','중':'','강':'heavy','화면이상':'no reading','흔들림':'no reading'},
     courtT:'How common are lawsuits?',
@@ -140,7 +152,7 @@
     '.rk-steps li.sum{border-bottom:0}.rk-steps li.sum b,.rk-steps li.sum .v{font-size:15px}'+
     '.rk-src{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--muted,#4A4463);display:grid;gap:4px}'+
     '.rk-np{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.rk-np th{font-size:12px;font-weight:600;color:var(--muted,#4A4463);text-align:right;padding:4px 0 6px}.rk-np th:first-child{text-align:left}'+
-    '.rk-np td{padding:7px 0;border-top:1px solid var(--line,#E6E1F7);text-align:right;font-variant-numeric:tabular-nums}.rk-np td:first-child{text-align:left}.rk-np td small{display:block;font-size:11px;color:var(--muted,#4A4463)}.rk-np td.me{font-weight:800}'+
+    '.rk-np td{padding:7px 0;border-top:1px solid var(--line,#E6E1F7);text-align:right;font-variant-numeric:tabular-nums}.rk-np td:first-child{text-align:left}.rk-np td small{display:block;font-size:11px;color:var(--muted,#4A4463)}.rk-np td.me{font-weight:800}.rk-np td a{color:inherit;text-decoration:underline;text-decoration-color:var(--line,#C9C1EE);text-underline-offset:3px}'+
     '.rk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rk-chips button{border:1px solid var(--line,#E6E1F7);background:var(--surface,#fff);color:var(--ink,#120E26);border-radius:999px;padding:7px 11px;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}'+
     '.rk-chips button.on{background:var(--navy,#8A76F7);border-color:var(--navy,#8A76F7);color:#fff}';
   document.head.appendChild(css);
@@ -193,6 +205,7 @@
     if(k==='M3'&&window.RORRoad){var RM=RORRoad.meta;out.push(RM.source+' · '+RM.year);}
     if((k==='M1'&&window.RORHealth)||used('medCost')){(RORHealth.meta.sources||[]).forEach(function(t){out.push(t+' · '+RORHealth.meta.year);});}
     if(k==='M7'&&window.RORFacts)out.push(RORFacts.flood.source);
+    if(k==='M3'&&window.RORHotspot){var HM=RORHotspot.meta;out.push(HM.source+' ('+HM.span+')');if(HM.scale)out.push(HM.scaleSource+' · '+HM.scale.year);}
     if(k==='M3')out.push(KO?'기상청 CCTV 기반 도로날씨정보 조회서비스 (공공데이터포털) · 실시간':'KMA CCTV road weather service (data.go.kr) · live');
     if((k==='M9'||k==='M4')&&window.RORFacts)out.push(RORFacts.court.source);
     if(k==='M1'&&window.RORNpay){var d=String(window.RORNpay.meta.stdDate||'');out.push(L.npSrc(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)));}
@@ -234,12 +247,27 @@
       box.appendChild(tb);box.appendChild(el('p','rk-p',esc(L.rwNote)));
     }).catch(function(){});
   }
+  /* 국토교통부 사고누적지점 in the user's district (information only; the casualty rate is already scored) */
+  function hotspotSection(body,sido,sgg){
+    var H=window.RORHotspot;if(!H||!sido)return;
+    var key=sido+'|'+(sido==='세종특별자치시'?'':(sgg||''));if(!sgg&&sido!=='세종특별자치시')return;
+    var o=H.d[key],sa=SHORT_SIDO[sido]||sido,a=sgg||sa,stt=H.sido[sido];
+    body.appendChild(el('div','rk-h',esc(L.hsT(a))));
+    var map=function(p){return KO?'https://map.kakao.com/link/map/'+encodeURIComponent(p[0])+','+p[4]+','+p[5]:'https://www.openstreetmap.org/?mlat='+p[4]+'&mlon='+p[5]+'#map=18/'+p[4]+'/'+p[5];};
+    var rows=function(list,tag){var tb=el('table','rk-np');list.forEach(function(p){
+      tb.appendChild(el('tr','','<td><a href="'+esc(map(p))+'" target="_blank" rel="noopener">'+esc(p[0])+'</a>'+(tag&&p[3]?'<small>'+esc(p[3])+'</small>':'')+'</td><td class="me">'+esc(L.hsN(p[1],p[2]))+'</td>'));});return tb;};
+    if(!o||!o.n){body.appendChild(el('p','rk-p',esc(L.hsNone(a,H.meta,stt,sa))));}
+    else{body.appendChild(el('p','rk-p',esc(L.hsP(o,H.meta,stt,sa))));body.appendChild(rows(o.top));}
+    if(o&&o.scale&&o.scale.length){body.appendChild(el('div','rk-h',esc(L.hsScale(H.meta.scale.year))));body.appendChild(rows(o.scale,true));}
+    if(o&&o.n)body.appendChild(el('p','rk-p',esc(L.hsNote)));
+  }
   /* reference figures per area (information only) */
   function factSections(k,body,st){
     var sido=st&&st.s1&&!st.locked?st.s1.sido:null,area=sido?(SHORT_SIDO[sido]||sido):null;
     var add=function(h,p){body.appendChild(el('div','rk-h',esc(h)));body.appendChild(el('p','rk-p',esc(p)));};
     if(k==='M3'&&window.RORRoad){var R=RORRoad,mine=sido&&R.region[sido]?R.region[sido].perCap:null;
       add(L.roadT(area||L.npNat),L.roadP(R.meta,mine,R.meta.natPerCap,area));body.appendChild(el('p','rk-p',esc(L.roadPer(R.meta.perCasualty))));}
+    if(k==='M3'&&st&&st.s1&&!st.locked)hotspotSection(body,st.s1.sido,st.s1.sgg);
     if(k==='M3'&&st&&st.s1&&!st.locked)roadWeather(body,st.s1.sido,st.s1.sgg);
     if(k==='M7'&&window.RORFacts){var F=RORFacts.flood,mineF=sido&&F.sido[sido];add(L.floodT(mineF?area:L.npNat),L.floodP(mineF||F.all,F.all));}
     if(k==='M9'&&window.RORFacts)add(L.courtT,L.courtP(RORFacts.court));
