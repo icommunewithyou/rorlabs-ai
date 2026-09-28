@@ -54,7 +54,7 @@
     mods:{M1:'건강',M2:'사고',M3:'교통',M4:'돈',M5:'집',M6:'범죄·보안',M7:'재해·환경',M8:'마음·관계',M9:'법·제도'},
     acts:{M3:['운전 시간 20% 줄이기','+18 ~ +31'],M4:['비상자금 3개월치 만들기','+12 ~ +20'],M1:['올해 건강검진 예약','+6 ~ +11'],M2:['낙상·작업 안전 점검','+8 ~ +14'],M8:['주 1회 관계에 시간 쓰기','+5 ~ +9'],M6:['계정 2단계 인증·문단속','+4 ~ +8'],M5:['화재경보기·누수 점검','+3 ~ +6'],M7:['재해 대비 키트·보험 확인','+3 ~ +6'],M9:['계약서·약관 다시 읽기','+2 ~ +5']},
     whyTitle:'점수는 이렇게 나왔어요', whyHead:['영역','점수','비중','손해 몫'],
-    whyRule:'기준 500점은 "내 몫만큼만 위험을 지고 있다"는 뜻이고, 손해가 두 배가 될 때마다 100점이 내려갑니다. 종합점수는 영역 점수의 평균이 아니라 영역별 예상 손해를 전부 더해서 다시 점수로 바꾼 값입니다.',
+    whyRule:'500점은 우리나라 성인 평균이에요. 예상 손해가 평균의 두 배가 될 때마다 100점이 내려가요. 영역별 예상 손해는 각 위험의 전국 1인당 손해를 내 연 소득에 맞춰 계산해요. 그래서 같은 위험이라도 소득이 크면 손해 금액도 커요. 종합점수는 영역 점수의 평균이 아니라, 영역별 예상 손해를 모두 더해서 다시 점수로 바꾼 값이에요.',
     whyEx:'아직 질문에 답하지 않아 예시 프로필의 값입니다.', whyMine:'내가 입력한 정보로 계산한 값입니다.', whyBtn:'질문 8개로 내 점수 내기',
     stTitle:'이번 주 요약',
     stories:[
@@ -72,7 +72,7 @@
       {re:/(돈|재무|대출|비상자금|저축)/,a:function(r){return '돈 영역은 '+r.m.M4+'점이에요. 3개월치 예·적금이 4% 대출 상환보다 꼬리 위험을 더 줄여요. 예상 효과 +12~+20점.';}},
       {re:/(건강|검진|병원)/,a:function(r){return '건강은 '+r.m.M1+'점. 올해 건강검진을 예약하면 조기 발견으로 손해 심도가 낮아져 +6~+11점이 예상돼요.';}},
       {re:/(마음|관계|외로|스트레스)/,a:function(r){return '마음·관계는 '+r.m.M8+'점이에요. 주 1회 관계에 시간을 쓰면 +5~+9점이에요.';}},
-      {re:/(계산|어떻게|수식|왜 .*점)/,a:function(r){return '기준 500점은 "내 몫만큼만 위험"이고 손해가 두 배가 될 때마다 100점이 내려가요. 지금 종합 '+r.total+'점은 영역별 예상 손해를 모두 더한 값에서 나왔어요.';}},
+      {re:/(계산|어떻게|수식|왜 .*점)/,a:function(r){return '500점이 우리나라 성인 평균이고, 예상 손해가 두 배가 될 때마다 100점이 내려가요. 지금 종합 '+r.total+'점은 영역별 예상 손해를 모두 더한 값에서 나왔어요.';}},
       {re:/(정보|데이터|서버|저장|개인)/,a:function(){return '입력값은 이 브라우저에만 있어요. 서버에는 점수·오차 범위·위험 구간·가명 토큰만 가요. 피드 맨 아래 "영수증"에서 확인할 수 있어요.';}},
       {re:/(이사|집|주거)/,a:function(r){return '집 영역은 '+r.m.M5+'점이에요. 이사 시뮬레이션은 준비 중인 기능이라 아직 답할 수 없어요.';}}
     ],
@@ -133,7 +133,7 @@
     mods:{M1:'Health',M2:'Accidents',M3:'Transport',M4:'Money',M5:'Home',M6:'Crime',M7:'Disaster',M8:'Mind',M9:'Legal'},
     acts:{M3:['Cut driving hours by 20%','+18 to +31'],M4:['Build a 3-month cash buffer','+12 to +20'],M1:['Book the annual screening','+6 to +11'],M2:['Fall and worksite safety check','+8 to +14'],M8:['One relationship hour a week','+5 to +9'],M6:['2-factor logins, lock up','+4 to +8'],M5:['Smoke alarm and leak check','+3 to +6'],M7:['Disaster kit, check cover','+3 to +6'],M9:['Re-read contracts and policies','+2 to +5']},
     whyTitle:'How the score was built', whyHead:['Domain','Score','Weight','Loss share'],
-    whyRule:'500 means "carrying exactly my share of risk"; every doubling of expected loss costs 100 points. The total is the sum of expected loss across domains, converted back to points.',
+    whyRule:'500 is the average adult in Korea; every doubling of expected loss costs 100 points. Each area\'s expected loss is the national loss per person scaled to your yearly income, so the same risk costs more in money when you earn more. The total is the sum of expected loss across areas, converted back to points.',
     whyEx:'You have not answered yet, so these are the example profile’s numbers.', whyMine:'Computed from what you entered.', whyBtn:'Get my score with 8 questions',
     stTitle:'Your week',
     stories:[
@@ -151,7 +151,7 @@
       {re:/(money|finance|loan|buffer|saving|cash)/i,a:function(r){return 'Money is '+r.m.M4+'. A 3-month buffer cuts tail risk more than repaying a 4% loan: +12 to +20.';}},
       {re:/(health|screen|doctor)/i,a:function(r){return 'Health is '+r.m.M1+'. Booking the annual screening: +6 to +11.';}},
       {re:/(mind|relation|lonel|stress)/i,a:function(r){return 'Mind & relationships is '+r.m.M8+'. One relationship hour a week: +5 to +9.';}},
-      {re:/(comput|how|formula|why)/i,a:function(r){return '500 means carrying exactly your share; each doubling of loss costs 100. Your '+r.total+' comes from summing expected loss across domains.';}},
+      {re:/(comput|how|formula|why)/i,a:function(r){return '500 is the national average; each doubling of loss costs 100. Your '+r.total+' comes from summing expected loss across areas.';}},
       {re:/(data|server|store|privacy|info)/i,a:function(){return 'Your inputs stay in this browser. The server gets score, range, risk buckets and a pseudonymous token. See the receipt at the bottom of the feed.';}},
       {re:/(move|home|house)/i,a:function(r){return 'Home is '+r.m.M5+'. Move simulation is a planned feature.';}}
     ],
@@ -205,7 +205,7 @@
   function reopenWith(render){open(function(mm){mm.appendChild(el('div','ob-body'));render(mm);});}
   function gate(fn){return function(){if(state.locked)openUnlock(fn);else fn();};}
 
-  function example(){var m={},k;for(k in E.BASE)m[k]=E.BASE[k];var b=E.burden(m),sh={};for(k in m)sh[k]=0.05*E.W[k]*Math.pow(2,(500-m[k])/100)/b;var s=Object.keys(m).sort(function(a,c){return m[a]-m[c];});return {m:m,total:742,lo:707,hi:777,el:KO?3420000:2560,top:s.slice(0,3),best:s[s.length-1],shares:sh,stage:0};}
+  function example(){var m={},k;for(k in E.BASE)m[k]=E.BASE[k];var sh=E.shares?E.shares(m):{};var s=Object.keys(m).sort(function(a,c){return m[a]-m[c];});return {m:m,total:542,lo:507,hi:577,el:KO?2800000:2100,top:s.slice(0,3),best:s[s.length-1],shares:sh,stage:0};}
   function cur(){return state.r2||state.r1||example();}
 
   /* ------------------------------------------------------------------ styles */
@@ -534,7 +534,7 @@
     if(!r||!r.stage)return;
     var from=applied||example();var map={};
     map[String(from.total)]=String(r.total);map[String(from.lo)]=String(r.lo);map[String(from.hi)]=String(r.hi);
-    map[T.curr(from.el)]=T.curr(r.el);map[KO?'₩3,420,000':'$2,560']=T.curr(r.el);
+    map[T.curr(from.el)]=T.curr(r.el);map[KO?'₩2,800,000':'$2,100']=T.curr(r.el);
     ['.hero .scoreline','.t-score .big','.t-score .band','#shareCard'].forEach(function(sel){swapText(document.querySelector(sel),map);});
     var ring=document.querySelector('.hero .ringmini');if(ring)ring.style.background='conic-gradient(var(--navy) 0 '+(r.total/10)+'%,var(--gauge-track) '+(r.total/10)+'% 100%)';
     var row=document.querySelectorAll('#shareCard .row3 b');if(row.length>=2){row[0].textContent=T.mods[r.best];row[1].textContent=T.mods[r.top[0]];}
@@ -553,7 +553,7 @@
       body.appendChild(el('p','ob-h',r.stage?T.whyMine:T.whyEx));
       var tb=el('table','ob-tbl');tb.innerHTML='<tr><th>'+T.whyHead[0]+'</th><th></th><th style="text-align:right">'+T.whyHead[1]+'</th><th style="text-align:right">'+T.whyHead[2]+'</th><th style="text-align:right">'+T.whyHead[3]+'</th></tr>';
       Object.keys(r.m).sort(function(a,c){return r.m[a]-r.m[c];}).forEach(function(k){
-        var share=0.05*E.W[k]*Math.pow(2,(500-r.m[k])/100)/b*100;
+        var share=(E.shares?E.shares(r.m)[k]:0)*100;
         tb.appendChild(el('tr','','<td>'+T.mods[k]+'</td><td><div class="ob-bar"><i class="'+(r.m[k]<650?'low':'')+'" style="width:'+(r.m[k]/10)+'%"></i></div></td><td class="r">'+r.m[k]+'</td><td class="r" style="font-weight:500;color:var(--muted)">'+(E.W[k]*100).toFixed(0)+'%</td><td class="r">'+share.toFixed(0)+'%</td>'));
       });
       body.appendChild(tb);body.appendChild(el('div','ob-note',T.whyRule+' · '+T.resEl+' '+T.curr(r.el)));

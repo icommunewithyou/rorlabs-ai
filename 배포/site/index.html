@@ -338,10 +338,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 }
 @media (prefers-reduced-motion:no-preference){
   .gauge-arc{stroke-dasharray:420;stroke-dashoffset:420;animation:sweep 1.2s ease-out forwards}
-  @keyframes sweep{to{stroke-dashoffset:calc(420 - 420 * .742)}}
+  @keyframes sweep{to{stroke-dashoffset:calc(420 - 420 * .542)}}
 }
 </style>
-<link rel="stylesheet" href="/assets/ror-3d.css?v=20260928g">
+<link rel="stylesheet" href="/assets/ror-3d.css?v=20260928h">
 </head>
 <body>
 <div id="ror3d" aria-hidden="true"></div><div id="ror3d-labels"></div>
@@ -440,15 +440,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
     <div class="bento">
       <div class="tile t-score">
         <div class="eyebrow" style="color:#C9B8FF">Safety Score · higher is safer</div>
-        <div class="big num">742</div>
-        <div class="band">Range <span class="num">707 – 777</span> · costs you about <span class="num">$2,560</span> a year · concentration <span class="num">41</span></div>
-        <svg class="spark" viewBox="0 0 300 70" width="100%" height="70" aria-label="12-month score trend from 698 to 742">
+        <div class="big num">542</div>
+        <div class="band">Range <span class="num">507 – 577</span> · costs you about <span class="num">$2,100</span> a year · concentration <span class="num">41</span></div>
+        <svg class="spark" viewBox="0 0 300 70" width="100%" height="70" aria-label="12-month score trend from 498 to 542">
           <polyline fill="none" stroke="#C9B8FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="0,54 27,50 54,52 81,44 108,46 135,40 162,42 189,34 216,36 243,28 270,26 297,18"/>
           <circle cx="297" cy="18" r="5" fill="#fff"/>
-          <text x="0" y="68" font-size="10" fill="#C9B8FF" font-family="Roboto Mono,monospace">Oct 2025 · 698</text>
-          <text x="297" y="68" font-size="10" fill="#fff" text-anchor="end" font-family="Roboto Mono,monospace">Sep 2026 · 742</text>
+          <text x="0" y="68" font-size="10" fill="#C9B8FF" font-family="Roboto Mono,monospace">Oct 2025 · 498</text>
+          <text x="297" y="68" font-size="10" fill="#fff" text-anchor="end" font-family="Roboto Mono,monospace">Sep 2026 · 542</text>
         </svg>
-        <div class="foot">Wondering why it’s 742? Tap the number →</div>
+        <div class="foot">Wondering why it’s 542? Tap the number →</div>
       </div>
       <div class="tile t-story">
         <span class="tag">Weekly recap · stories</span>
@@ -566,9 +566,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
         <div class="orb"></div>
         <div class="top"><span>Safety Score · Sep 2026</span><span>ROR Labs</span></div>
         <div>
-          <div class="num-big">742</div>
-          <div class="sub">Range <b>707 – 777</b> · higher is safer</div>
-          <div class="sub" id="shareAmt" hidden>About <b>$2,560</b> a year</div>
+          <div class="num-big">542</div>
+          <div class="sub">Range <b>507 – 577</b> · higher is safer</div>
+          <div class="sub" id="shareAmt" hidden>About <b>$2,100</b> a year</div>
         </div>
         <div class="row3"><div>Safest<b>Disaster</b></div><div>Working on<b>Driving</b></div><div>This month<b>+6</b></div></div>
         <div class="bottom"><span>Worked out on my phone</span>
@@ -643,7 +643,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
             <div class="u">why is driving my worst area</div>
             <div class="a">You drive a lot. <b>11 hours a week</b>, 30% of it at night on main roads. That alone is 38% of what driving costs you.</div>
             <div class="u">what if I took the train twice a week</div>
-            <div class="a">Transport <b>610 → 628~641</b>, total <b>742 → 760~773</b>. That’s about <b>$310 a year</b> less. Want me to add it to your list?</div>
+            <div class="a">Transport <b>505 → 523~536</b>, total <b>542 → 560~573</b>. That’s about <b>$310 a year</b> less. Want me to add it to your list?</div>
             <div class="u">yes</div>
             <div class="a">Added. I’ll check back on Oct 1 when it recalculates.</div>
           </div>
@@ -756,7 +756,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   document.getElementById('amtToggle').addEventListener('change',function(){document.getElementById('shareAmt').hidden=!this.checked;});
   // future me
   var yrs=document.getElementById('yrs'),lever=document.getElementById('leverToggle');
-  var base={0:[742,707,777,2560],5:[734,695,772,2740],10:[725,690,760,2910],15:[712,672,752,3180],20:[696,650,742,3520]};
+  var base={0:[542,507,577,2100],5:[534,495,572,2220],10:[525,490,560,2360],15:[512,472,552,2590],20:[496,450,542,2890]};
   function fmt(n){return '$'+n.toLocaleString('en-US');}
   function upd(){
     var y=+yrs.value,d=base[y].slice(),lift=lever.checked?[24,18,30,-310]:[0,0,0,0];
@@ -771,20 +771,21 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 })();
 </script>
 <nav class="chap" aria-label="Sections"><a href="#today">Score</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#privacy">My data</a></nav>
-<script src="/assets/region-data.js?v=20260928g" defer></script>
-<script src="/assets/fraud-data.js?v=20260928g" defer></script>
-<script src="/assets/road-data.js?v=20260928g" defer></script>
-<script src="/assets/hotspot-data.js?v=20260928g" defer></script>
-<script src="/assets/health-data.js?v=20260928g" defer></script>
-<script src="/assets/work-data.js?v=20260928g" defer></script>
-<script src="/assets/engine.js?v=20260928g" defer></script>
-<script src="/assets/ror-onboard.js?v=20260928g" defer></script>
-<script src="/assets/ror-files.js?v=20260928g" defer></script>
-<script src="/assets/ror-places.js?v=20260928g" defer></script>
-<script src="/assets/ror-account.js?v=20260928g" defer></script>
-<script src="/assets/npay-data.js?v=20260928g" defer></script>
-<script src="/assets/facts-data.js?v=20260928g" defer></script>
-<script src="/assets/ror-risk.js?v=20260928g" defer></script>
-<script src="/assets/ror-3d.js?v=20260928g" defer></script>
+<script src="/assets/region-data.js?v=20260928h" defer></script>
+<script src="/assets/fraud-data.js?v=20260928h" defer></script>
+<script src="/assets/road-data.js?v=20260928h" defer></script>
+<script src="/assets/hotspot-data.js?v=20260928h" defer></script>
+<script src="/assets/health-data.js?v=20260928h" defer></script>
+<script src="/assets/work-data.js?v=20260928h" defer></script>
+<script src="/assets/calib-data.js?v=20260928h" defer></script>
+<script src="/assets/engine.js?v=20260928h" defer></script>
+<script src="/assets/ror-onboard.js?v=20260928h" defer></script>
+<script src="/assets/ror-files.js?v=20260928h" defer></script>
+<script src="/assets/ror-places.js?v=20260928h" defer></script>
+<script src="/assets/ror-account.js?v=20260928h" defer></script>
+<script src="/assets/npay-data.js?v=20260928h" defer></script>
+<script src="/assets/facts-data.js?v=20260928h" defer></script>
+<script src="/assets/ror-risk.js?v=20260928h" defer></script>
+<script src="/assets/ror-3d.js?v=20260928h" defer></script>
 </body>
 </html>

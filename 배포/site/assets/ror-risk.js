@@ -16,10 +16,34 @@
   var L=KO?{
     eb:'봉우리 자세히',peak:'봉우리 높이',score:'1단계 점수',sampleScore:'샘플 점수',scoreS2:'점수',loss:'이 위험의 1년 예상 손해',
     howT:'이 %는 이렇게 나왔어요',
-    how:function(n,w,s,p){return '9개 영역마다 "가중치 × 2^((500 − 점수) ÷ 100)"로 예상 손해 몫을 구하고, 전체에서 차지하는 비율을 봉우리 높이로 썼어요. '+eun(n)+' 가중치 '+w+'%, 점수 '+s+'점이라 '+p+'%예요. 점수가 100점 내려가면 몫이 두 배가 돼요.';},
+    how:function(n,w,s,p){return '9개 영역마다 "전국 1인당 연 손해 × 2^((500 − 점수) ÷ 100)"를 내 연 소득에 맞춰 1년 예상 손해로 바꾸고, 전체에서 차지하는 비율을 봉우리 높이로 썼어요. '+eun(n)+' 전국 손해 비중 '+w+'%, 점수 '+s+'점이라 '+p+'%예요. 점수가 100점 내려가면 손해가 두 배가 돼요.';},
     stepsT:function(n,s){return n+' '+s+'점은 이렇게 나왔어요';},
     stepsS2:function(n,a,b){return '1단계 '+a+'점에 2단계 연결 자료를 더해 '+b+'점이 됐어요. 아래는 1단계 계산이에요.';},
-    base:'출발점',baseD:'모든 사람이 같은 점수에서 시작해요 (모델 기본값).',
+    base:'출발점 · 전국 평균',
+    baseD:function(c){return c?'우리나라 성인 1명이 이 위험으로 1년에 잃는 돈은 평균 '+won0(c.perAdult)+'이에요 ('+L.qN[c.quality]+'). 이 평균을 500점으로 두고, 내 연 소득에 맞춰 손해 금액을 계산해요.':'모든 사람이 같은 점수에서 시작해요 (모델 기본값).';},
+    qN:{official:'공식 통계',survey:'가계 조사',news:'공공기관 발표 인용',proxy:'가장 가까운 통계로 대신 계산',narrow:'진료비만 셈, 실제보다 작게 잡힘',assumption:'가정이 들어간 추정'},
+    medAge:function(x){return '나이 · 의료비 '+(x.from>=80?'80세 이상':x.from===10?'10대':x.from+'대');},
+    medAgeD:function(x){return '이 나이대 1인당 진료비는 성인 평균의 '+x.rr+'배예요 (건보공단 지역별의료이용통계). 건강 손해가 그만큼 커지거나 작아져요.';},
+    suicide:function(x){return '나이·성별 · '+(x.from>=90?'90세 이상':x.from+'~'+(x.from+4)+'세')+' '+(x.sex==='f'?'여성':'남성');},
+    suicideD:function(x){return '사망원인통계('+x.year+')에서 이 나이·성별의 자살률은 성인 평균(10만 명당 '+x.adultRate+'명)의 '+x.rr+'배예요. 마음 위험의 절반을 이 차이로 봐요.';},
+    tenure:function(x){return '사는 집 · '+opt(7,x.i)+' · 보증금 떼일 위험';},
+    tenureD:function(x){return '전세보증금 반환 사고(HUG)가 집 손해의 '+pct(x.s)+'를 차지해요. 보증금 크기대로 나누면 '+opt(7,x.i)+'는 평균의 '+x.rr+'배예요 (자가 0, 보증부 월세는 전세의 30%, 월세는 5%로 가정).'+(x.raw!==x.v?' 한 단계가 너무 커지지 않게 ±200점에서 잘랐어요.':'');},
+    disaster:function(x){return '사는 곳 · 자연재난 피해 · '+(SHORT_SIDO[x.sido]||x.sido);},
+    disasterD:function(x){return '최근 5년 자연재난 사유시설 피해가 1인당 전국의 '+x.rr+'배예요 (행정안전부). 재해 손해 중 자연재난 몫('+pct(x.s)+')만큼 반영해요.';},
+    court:function(x){return '사는 곳 · 소송 건수 · '+(x.part?(x.part==='north'?'의정부지법 관할':'수원지법 관할'):(SHORT_SIDO[x.sido]||x.sido));},
+    courtD:function(x){return '관할 법원의 인구 대비 1심 본안사건이 전국의 '+x.rr+'배예요 (2026 사법연감, 2025년). 법 위험의 절반을 지역 차이로 봐요.'+(x.sido==='서울특별시'?' 서울은 서울행정·회생법원 사건이 함께 잡혀 높게 나와요.':'');},
+    invest:function(x){return '투자 · 1년 예상 손실 '+won0(x.loss);},
+    investD:function(x){var I=(E.CAL||{}).invest||{};return x.items.map(function(i){return L.invN[i.k]+' '+man(i.won)+' × '+pct(i.rate)+' = '+man(i.loss);}).join(' · ')+'. 합계를 내 돈 위험(투자 전 연 '+won0(x.before)+')에 더했어요. 손실률은 떨어진 해의 손실을 해마다 평균 낸 값이에요: 주식은 코스피 '+(I.stock?I.stock.years:'')+', 코인은 비트코인 '+(I.coin?I.coin.years:'')+', 옵션·선물은 증거금 10%(10배)로 계산했어요. 예·적금은 예금자보호로 0이에요.';},
+    invN:{dep:'예·적금',stock:'주식',deriv:'옵션·선물',coin:'코인'},
+    s2T:'2단계 연결 자료로 바뀐 점',
+    assets2:function(x){return '연결한 잔액 · 비상자금 '+x.months+'개월치';},invest2:function(x){return '연결한 투자 잔액 · 1년 예상 손실 '+won0(x.loss||0);},
+    credit:function(x){return '신용점수 '+x.score;},dsr:function(x){return '소득 대비 원리금 '+x.dsr+'%';},debt:function(x){return '대출이 연 소득의 '+x.ratio+'배';},
+    jobType:function(x){return '고용 형태 · '+['정규직','계약직','자영업','프리랜서','무직'][x.jt];},jobYears:function(x){return '근속 '+x.years+'년';},
+    visits:function(x){return '병원 방문 연 '+x.n+'회';},chronic:function(x){return '만성질환 · '+['없음','1개','2개 이상'][x.c];},
+    healthIns:function(){return '실손·건강보험 가입';},carIns:function(){return '자동차·운전자보험 가입';},pension:function(x){return '연금 월 '+x.monthly+'만 원';},
+    empIns:function(){return '고용보험 가입';},driving:function(x){return '운전점수 '+x.score;},accidents:function(x){return '최근 3년 사고 '+x.n+'건';},
+    steps:function(x){return '하루 '+x.n.toLocaleString('ko-KR')+'걸음';},screen:function(x){return '스마트폰 하루 '+x.h+'시간';},owned:function(){return '사는 집 소유(등기)';},
+    jobTypeD:function(x){return '1단계 직업 표의 돈 칸('+sgn(x.replaced)+')을 대신해요.';},chronicD:function(x){return '1단계에서 스스로 답한 건강('+sgn(x.replaced)+')을 대신해요.';},
     age:function(x){return '나이 '+x+'세';},sex:function(x){return '성별 · '+(x==='f'?'여성':'남성');},
     occ:function(x){return '하는 일 · '+opt(2,x);},house:function(x){return '함께 사는 사람 · '+opt(3,x);},
     income:function(x){return '월 소득 '+x.income.toLocaleString('ko-KR')+'만 원';},health:function(x){return '요즘 건강 · '+opt(5,x);},
@@ -66,7 +90,7 @@
     occD:function(n,t){return '직업별 표 · '+n+': '+t+'.';},houseD:function(n,t){return '가구 형태별 표 · '+n+': '+t+'.';},
     incomeD:function(ref){return ref+'만 원을 기준으로 두 배면 +25점, 절반이면 −25점 (최대 +25, 최소 −30).';},
     healthD:function(tbl){return '건강 상태별 표: '+tbl+'.';},
-    assetsD:'비상자금 = (예·적금 + 주식×0.7) ÷ (월 소득×0.7). 0개월 −40 · 1개월 −15 · 3개월 +10 · 6개월 +25 · 12개월 +30. 옵션·선물·코인 비중만큼 최대 −50, 옵션·선물이 있으면 −5를 더해요.',
+    assetsD:'비상자금 = (예·적금 + 주식×0.7) ÷ (월 소득×0.7). 0개월 −40 · 1개월 −15 · 3개월 +10 · 6개월 +25 · 12개월 +30. 투자해서 잃을 수 있는 돈은 아래 투자 줄에서 따로 계산해요.',
     housingD:function(tbl){return '주거 형태별 표: '+tbl+'.';},
     typeD:'이 지역은 시·군·구 통계가 없어 지역 유형별 값을 썼어요.',
     grade:function(n,g,w){return n+' '+g+'등급 (1 좋음 ~ 5 나쁨, 3등급 기준 등급당 '+w+'점)';},
@@ -87,10 +111,34 @@
   }:{
     eb:'Peak details',peak:'Peak height',score:'Stage-1 score',sampleScore:'Sample score',scoreS2:'Score',loss:'Its yearly expected loss',
     howT:'How this % is worked out',
-    how:function(n,w,s,p){return 'For each of the 9 areas we take "weight × 2^((500 − score) ÷ 100)" as its slice of expected loss, and the peak shows its share of the total. '+n+' has weight '+w+'% and score '+s+', so '+p+'%. Every 100 points lower doubles the slice.';},
+    how:function(n,w,s,p){return 'For each of the 9 areas, "national loss per person × 2^((500 − score) ÷ 100)" is scaled to your yearly income as expected loss, and the peak shows its share of the total. '+n+' is '+w+'% of national losses and scores '+s+', so '+p+'%. Every 100 points lower doubles the loss.';},
     stepsT:function(n,s){return 'How '+n+' got to '+s;},
     stepsS2:function(n,a,b){return 'Stage 1 gave '+a+'; the data you connected in stage 2 moved it to '+b+'. Below is the stage-1 working.';},
-    base:'Starting point',baseD:'Everyone starts from the same score (model default).',
+    base:'Starting point · national average',
+    baseD:function(c){return c?'An adult in Korea loses '+Math.round(c.perAdult).toLocaleString('en-US')+' KRW a year to this risk on average ('+L.qN[c.quality]+'). That average is 500; your money amount is scaled to your income.':'Everyone starts from the same score (model default).';},
+    qN:{official:'official statistics',survey:'household survey',news:'public-agency figures via press',proxy:'nearest available statistic',narrow:'care costs only, an undercount',assumption:'estimate with assumptions'},
+    medAge:function(x){return 'Age · medical costs '+(x.from>=80?'80+':x.from+'s');},
+    medAgeD:function(x){return 'Medical cost per person at this age is x'+x.rr+' the adult average (NHIS).';},
+    suicide:function(x){return 'Age and sex · '+(x.from>=90?'90+':x.from+'-'+(x.from+4))+' '+(x.sex==='f'?'female':'male');},
+    suicideD:function(x){return 'The suicide rate for this age and sex is x'+x.rr+' the adult average ('+x.adultRate+' per 100k, cause-of-death statistics '+x.year+'). Half of the mind area follows it.';},
+    tenure:function(x){return 'Home · '+opt(7,x.i)+' · deposit risk';},
+    tenureD:function(x){return 'Unreturned rental deposits (HUG) are '+pct(x.s)+' of home losses. Split by deposit size, this tenure is x'+x.rr+' the average.'+(x.raw!==x.v?' Capped at ±200 points.':'');},
+    disaster:function(x){return 'Area · natural-disaster damage';},
+    disasterD:function(x){return 'Private natural-disaster damage per person over 5 years is x'+x.rr+' the national figure (MOIS). Only the disaster share ('+pct(x.s)+') of this area is scaled.';},
+    court:function(x){return 'Area · lawsuits';},
+    courtD:function(x){return 'First-instance cases per person in your court district are x'+x.rr+' the national rate (Judicial Yearbook 2026). Half of the legal area follows it.';},
+    invest:function(x){return 'Investments · expected loss '+won0(x.loss)+' a year';},
+    investD:function(x){return x.items.map(function(i){return L.invN[i.k]+' '+won0(i.won)+' × '+pct(i.rate)+' = '+won0(i.loss);}).join(' · ')+'. Added to your money risk (before investments '+won0(x.before)+' a year). Rates are the average yearly loss in down years: KOSPI for shares, Bitcoin for crypto, options and futures at 10x leverage; deposits are insured.';},
+    invN:{dep:'Deposits',stock:'Shares',deriv:'Options/futures',coin:'Crypto'},
+    s2T:'What your connected data changed',
+    assets2:function(x){return 'Connected balances · '+x.months+' months of cover';},invest2:function(x){return 'Connected investments · expected loss '+won0(x.loss||0);},
+    credit:function(x){return 'Credit score '+x.score;},dsr:function(x){return 'Debt service '+x.dsr+'% of income';},debt:function(x){return 'Loans '+x.ratio+'x yearly income';},
+    jobType:function(x){return 'Employment · '+['permanent','contract','self-employed','freelance','not working'][x.jt];},jobYears:function(x){return x.years+' years in the job';},
+    visits:function(x){return x.n+' clinic visits a year';},chronic:function(x){return 'Chronic conditions · '+['none','one','two or more'][x.c];},
+    healthIns:function(){return 'Health insurance';},carIns:function(){return 'Car insurance';},pension:function(x){return 'Pension '+x.monthly+' a month';},
+    empIns:function(){return 'Employment insurance';},driving:function(x){return 'Driving score '+x.score;},accidents:function(x){return x.n+' accidents in 3 years';},
+    steps:function(x){return x.n+' steps a day';},screen:function(x){return x.h+' h screen time a day';},owned:function(){return 'Own your home';},
+    jobTypeD:function(x){return 'Replaces the money column of the stage-1 job table ('+sgn(x.replaced)+').';},chronicD:function(x){return 'Replaces your stage-1 self-rated health ('+sgn(x.replaced)+').';},
     age:function(x){return 'Age '+x;},sex:function(x){return 'Sex · '+(x==='f'?'female':'male');},
     occ:function(x){return 'Work · '+opt(2,x);},house:function(x){return 'Household · '+opt(3,x);},
     income:function(x){return 'Monthly income '+x.income;},health:function(x){return 'Health · '+opt(5,x);},
@@ -137,7 +185,7 @@
     occD:function(n,t){return 'Occupation table · '+n+': '+t+'.';},houseD:function(n,t){return 'Household table · '+n+': '+t+'.';},
     incomeD:function(ref){return 'Against a reference of '+ref+': double it is +25, half is −25 (capped +25 / −30).';},
     healthD:function(tbl){return 'Health table: '+tbl+'.';},
-    assetsD:'Cover = (savings + shares×0.7) ÷ (income×0.7). 0 months −40 · 1 −15 · 3 +10 · 6 +25 · 12 +30. Up to −50 for the options/futures/crypto share, −5 more if you hold options/futures.',
+    assetsD:'Cover = (savings + shares×0.7) ÷ (income×0.7). 0 months −40 · 1 −15 · 3 +10 · 6 +25 · 12 +30. What your investments could lose is worked out in the investments line.',
     housingD:function(tbl){return 'Housing table: '+tbl+'.';},
     typeD:'No district statistics here, so the area-type value is used.',
     grade:function(n,g,w){return n+' grade '+g+' (1 best – 5 worst, '+w+' pts per grade from 3)';},
@@ -158,7 +206,7 @@
   };
   /* which stage-1 answers can move each area */
   var MOVES={M1:['age','sex','region','health'],M2:['age','sex','region','occ'],M3:['age','region','occ'],M4:['occ','house','income','assets','housing'],
-             M5:['housing'],M6:['sex','region','age'],M7:['region'],M8:['region','occ','hours','house'],M9:[]};
+             M5:['housing'],M6:['sex','region','age'],M7:['region'],M8:['age','sex','region','occ','hours','house'],M9:['region']};
 
   var css=document.createElement('style');
   css.textContent='.rk-top{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}.rk-top div{flex:1 1 120px;background:var(--surface-2,#F3F0FE);border-radius:14px;padding:10px 12px}'+
@@ -188,12 +236,15 @@
   function detail(k,s){
     var TB=E.TABLES||{},x=s.x;
     switch(s.f){
-      case 'base':return L.baseD;
+      case 'base':return L.baseD(E.CAL&&E.CAL.L[k]);
       case 'age':return L.ageD(tableText((TB.AGE||[]).map(function(a){return [(KO?a[0]+'세':String(a[0])),a[1][k]||0];})));
       case 'sex':return L.sexD((TB.SEX.m||{})[k]||0,(TB.SEX.f||{})[k]||0);
       case 'occ':var oc=(TB.OCC||[])[x]||[],skip=KO&&!!(E.workEffect&&E.workEffect(x));   /* KR stage 1 scores M2 from injury statistics instead */
         return L.occD(opt(2,x),tableText(['M2','M3','M4','M8'].map(function(q,i){return [T.mods[q],oc[i]||0];}).filter(function(p,i){return !(skip&&i===0);})))+(k==='M8'&&x===13?L.joblessD:'');
       case 'occInj':return L.occInjD(x);
+      case 'medAge':return L.medAgeD(x);case 'suicide':return L.suicideD(x);case 'tenure':return L.tenureD(x);
+      case 'disaster':return L.disasterD(x);case 'court':return L.courtD(x);case 'invest':case 'invest2':return x&&x.items?L.investD(x):'';
+      case 'jobType':return L.jobTypeD(x);case 'chronic':return L.chronicD(x);
       case 'hours':return L.hoursD(x);
       case 'house':var ho=(TB.HOUSE||[])[x]||[];return L.houseD(opt(3,x),tableText(['M8','M4'].map(function(q,i){return [T.mods[q],ho[i]||0];})));
       case 'income':return L.incomeD(x.ref);
@@ -219,8 +270,9 @@
     else if(k==='M1')gr(5,3);
     return out.join(' · ');
   }
-  function sourcesFor(k,trace){
-    var RD=window.RORRegion||{meta:{}},src=RD.meta.sources||[],yrs=RD.meta.years||{},out=[];
+  function sourcesFor(k,trace,trace2){
+    var RD=window.RORRegion||{meta:{}},src=RD.meta.sources||[],yrs=RD.meta.years||{},out=[],CAL=E.CAL;
+    if(CAL&&CAL.L[k])out.push((KO?'전국 1인당 손해: ':'National loss per person: ')+CAL.L[k].source);
     var usesDistrict=(trace||[]).some(function(s){return s.f==='district';});
     if(usesDistrict){
       out.push(src[0]+' · '+yrs.grades);
@@ -231,6 +283,11 @@
     var used=function(f){return (trace||[]).some(function(s){return s.f===f;});};
     if(k==='M3'&&window.RORRoad){var RM=RORRoad.meta;out.push(RM.source+' · '+RM.year);}
     if((k==='M1'&&window.RORHealth)||used('medCost')){(RORHealth.meta.sources||[]).forEach(function(t){out.push(t+' · '+RORHealth.meta.year);});}
+    var used2=function(f){return used(f)||(trace2||[]).some(function(s){return s.f===f;});};
+    if(CAL&&used('suicide'))out.push('국가데이터처 사망원인통계 고의적 자해 성·연령별 사망률 (KOSIS 101/DT_1B34E01) · '+CAL.suicide.year);
+    if(CAL&&used('tenure'))out.push('국가데이터처 인구총조사 점유형태별 가구 (KOSIS 101/DT_1PE2002) · '+CAL.tenure.year+' — '+CAL.tenureNote);
+    if(CAL&&used('court'))out.push('법원행정처 2026 사법연감 표 4 지역별 인구 및 사건수 비교 (753쪽)');
+    if(CAL&&(used2('invest')||used2('invest2')))CAL.invest.sources.forEach(function(t){out.push(t);});
     if(window.RORWork&&(used('occInj')||k==='M2')){(RORWork.meta.sources||[]).forEach(function(t){out.push(t);});}
     if(window.RORWork&&used('hours')){out.push(RORWork.meta.hoursSource);out.push(KO?'김중회 (2025), Burnout from Overwork: Job Disutility under Industrial Labor Shortage, KDI국제정책대학원 석사논문':'Kim Joonghoe (2025), Burnout from Overwork: Job Disutility under Industrial Labor Shortage, KDI School MPP thesis');}
     if(k==='M8'&&(trace||[]).some(function(s){return s.f==='occ'&&s.x===13;}))out.push(KO?'탁현삼·차준호 (2024), The Impact of Youth Unemployment on Burnout, 통계연구 29(2), 81–96':'Tak & Cha (2024), The Impact of Youth Unemployment on Burnout, Journal of the Korean Official Statistics 29(2), 81–96');
@@ -338,7 +395,10 @@
         var d=detail(k,s);
         ol.appendChild(el('li','','<b>'+esc(label)+'</b><span class="v'+cls+'">'+esc(v)+'</span>'+(d?'<small>'+esc(d)+'</small>':'')));
       });
-      if(r.stage===2&&r.m1){var dv=score-r.m1[k];if(dv)ol.appendChild(el('li','','<b>'+esc(L.s2adj)+'</b><span class="v'+(dv<0?' dn':' up')+'">'+esc(pts(dv))+'</span>'));}
+      var t2=r.stage===2&&r.trace2&&r.trace2[k];
+      if(t2&&t2.length){ol.appendChild(el('li','sum','<b>'+esc(L.s2T)+'</b><span class="v"></span>'));
+        t2.forEach(function(s){var lb=L[s.f]?L[s.f](s.x||{}):s.f,d2=detail(k,s);ol.appendChild(el('li','','<b>'+esc(lb)+'</b><span class="v'+(s.v<0?' dn':' up')+'">'+esc(pts(s.v))+'</span>'+(d2?'<small>'+esc(d2)+'</small>':'')));});}
+      else if(r.stage===2&&r.m1){var dv=score-r.m1[k];if(dv)ol.appendChild(el('li','','<b>'+esc(L.s2adj)+'</b><span class="v'+(dv<0?' dn':' up')+'">'+esc(pts(dv))+'</span>'));}
       ol.appendChild(el('li','sum','<b>'+esc(L.total)+'</b><span class="v">'+score+'</span>'));
       body.appendChild(ol);
       if(!trace||trace.length<2)body.appendChild(el('p','rk-p',esc(L.none)));
@@ -348,7 +408,7 @@
     factSections(k,body,st);
 
     body.appendChild(el('div','rk-h',esc(L.srcT)));
-    var src=el('ul','rk-src');sourcesFor(k,trace).forEach(function(t){src.appendChild(el('li','',esc(t)));});body.appendChild(src);
+    var src=el('ul','rk-src');sourcesFor(k,trace,r.trace2&&r.trace2[k]).forEach(function(t){src.appendChild(el('li','',esc(t)));});body.appendChild(src);
 
     body.appendChild(el('div','rk-h',esc(L.other)));
     var chips=el('div','rk-chips');

@@ -1,13 +1,24 @@
 /* ROR Labs risk engine — shared by the browser (stage 1, local) and the API (stage 2, no-store compute).
-   Score scale: 500 = carrying exactly your share of loss; every doubling of expected loss costs 100 points. */
+   Score scale: 500 = the national average adult; every doubling of expected loss costs 100 points.
+   Expected yearly loss = your yearly income × the average loss rate of each area (calib-data.js), so the same risk
+   is a bigger won amount for a bigger income. */
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) module.exports = factory();
   else root.ROREngine = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var VERSION = '1.7.0';
-  var BASE = { M1: 690, M2: 760, M3: 610, M4: 640, M5: 820, M6: 790, M7: 850, M8: 720, M9: 800 };
-  var W = { M1: .16, M2: .14, M3: .10, M4: .16, M5: .10, M6: .10, M7: .08, M8: .08, M9: .08 };
+  var VERSION = '2.0.0';
+  /* calibration (tools/build-calibration.js): national loss per adult for each area → weights W and the average loss
+     rate C. Without it the engine falls back to the old hand-set starting points. */
+  var CAL = (function () {
+    if (typeof self !== 'undefined' && self.RORCalib) return self.RORCalib;
+    if (typeof require === 'function') { try { return require('./calib-data.js'); } catch (e) { return null; } }
+    return null;
+  })();
+  var BASE = CAL ? { M1: 500, M2: 500, M3: 500, M4: 500, M5: 500, M6: 500, M7: 500, M8: 500, M9: 500 }
+    : { M1: 690, M2: 760, M3: 610, M4: 640, M5: 820, M6: 790, M7: 850, M8: 720, M9: 800 };
+  var W = CAL ? CAL.W : { M1: .16, M2: .14, M3: .10, M4: .16, M5: .10, M6: .10, M7: .08, M8: .08, M9: .08 };
+  var C = CAL ? CAL.meta.F : 0.05;
 
   /* ---- Korea regions: 시·도 → 시·군·구 (특례시 marked with *) ---- */
   var KR_REGIONS = {
@@ -161,91 +172,160 @@
     var spend = Math.max(1, (+income || 0) * 0.7); var months = (dep + 0.7 * stock) / spend;
     var delta = lerp([[0, -40], [1, -15], [3, 10], [6, 25], [12, 30]], months);
     var total = dep + stock + deriv + coin; var risky = total > 0 ? (deriv + coin) / total : 0;
-    delta -= 50 * risky + (deriv > 0 ? 5 : 0);
+    if (!CAL) delta -= 50 * risky + (deriv > 0 ? 5 : 0);          /* with calibration, investments are a direct-loss step */
     return { delta: delta, months: months, risky: risky };
   }
   function lerp(pts, x) { for (var i = 0; i < pts.length - 1; i++) { if (x <= pts[i + 1][0] || i === pts.length - 2) { var t = Math.max(0, Math.min(1, (x - pts[i][0]) / (pts[i + 1][0] - pts[i][0]))); return pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t; } } return pts[0][1]; }
   function clip(v) { return Math.max(0, Math.min(1000, Math.round(v))); }
-  function burden(m) { var b = 0, k; for (k in m) b += 0.05 * W[k] * Math.pow(2, (500 - m[k]) / 100); return b; }
-  function finish(m, A, band, meta) {
+  function pts(factor) { return -100 * Math.log(factor) / Math.LN2; }        /* loss × factor → points */
+  function r1(v) { return Math.round(v * 10) / 10; }
+  /* burden = expected yearly loss as a share of income. Every area at 500 → the national average adult (C). */
+  function burden(m) { var b = 0, k; for (k in m) b += C * W[k] * Math.pow(2, (500 - m[k]) / 100); return b; }
+  function shares(m) { var b = burden(m), o = {}, k; for (k in m) o[k] = C * W[k] * Math.pow(2, (500 - m[k]) / 100) / b; return o; }
+
+  /* ---- uncertainty: every step carries a relative error (data-driven steps less, hand-set tables more), every area
+     carries the error of its national calibration; the band is 1.96 × the share-weighted combination. */
+  var REL = { district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3 };
+  function bandOf(tr, sh, tr2) {
+    var se2 = 0, k;
+    for (k in sh) {
+      var base = CAL ? pts(1 / (1 + CAL.L[k].rel)) : 15, v2 = base * base;
+      (tr[k] || []).forEach(function (s) { if (s.f === 'base') return; var e = (REL[s.f] || .5) * Math.abs(s.v); v2 += e * e; });
+      ((tr2 && tr2[k]) || []).forEach(function (s) { var e = .2 * Math.abs(s.v); v2 += e * e; });
+      se2 += sh[k] * sh[k] * v2;
+    }
+    return Math.max(10, Math.round(1.96 * Math.sqrt(se2)));
+  }
+  function finish(m, A, meta, tr, tr2) {
     var k; for (k in m) m[k] = clip(m[k]);
-    var b = burden(m), total = clip(500 + 100 * Math.log2(0.05 / b));
+    var b = burden(m), total = clip(500 + 100 * Math.log2(C / b));
     var sorted = Object.keys(m).sort(function (a, c) { return m[a] - m[c]; });
-    var shares = {}; for (k in m) shares[k] = 0.05 * W[k] * Math.pow(2, (500 - m[k]) / 100) / b;
-    var out = { m: m, total: total, lo: clip(total - band), hi: clip(total + band), el: b * A, A: A, top: sorted.slice(0, 3), best: sorted[sorted.length - 1], shares: shares, version: VERSION };
+    var sh = shares(m), band = bandOf(tr, sh, tr2);
+    var out = { m: m, total: total, lo: clip(total - band), hi: clip(total + band), band: band, el: b * A, A: A, top: sorted.slice(0, 3), best: sorted[sorted.length - 1], shares: sh, version: VERSION };
     for (k in meta) out[k] = meta[k];
     return out;
+  }
+
+  /* ---- calibrated, data-driven steps (calib-data.js from tools/build-calibration.js) ---- */
+  var CAP = 200;                                                   /* no single data step moves an area more than this */
+  function capped(v) { return Math.max(-CAP, Math.min(CAP, v)); }
+  function band(list, age) { var b = list[0]; for (var i = 0; i < list.length; i++) if (age >= list[i][0]) b = list[i]; return b; }
+  function medAgeEffect(age) {                                     /* M1: medical cost per person by age ÷ national */
+    if (!CAL) return null; age = +age || 40; var b = band(CAL.medAge, age);
+    return { v: r1(capped(pts(b[1]))), from: b[0], rr: b[1] };
+  }
+  function suicideEffect(age, sex) {                               /* M8: suicide rate by age × sex ÷ adult rate, s = 0.5 */
+    if (!CAL || (sex !== 'm' && sex !== 'f')) return null; age = +age || 40;
+    var S = CAL.suicide, b = band(S[sex], age), s = S.s;
+    return { v: r1(capped(pts(1 - s + s * b[1]))), from: b[0], rr: b[1], s: s, sex: sex, year: S.year, adultRate: S.adultRate };
+  }
+  function tenureEffect(housing) {                                 /* M5: who carries deposit-guarantee losses */
+    if (!CAL) return null; var T = CAL.tenure, i = +housing || 0, rr = T.rr[i], raw = pts(1 - T.s + T.s * rr);
+    return { v: r1(capped(raw)), raw: r1(raw), rr: rr, s: T.s, i: i, share: T.share };
+  }
+  function disasterEffect(sido) {                                  /* M7: private natural-disaster damage per person by 시·도 */
+    if (!CAL || !sido || CAL.disaster.sido[sido] == null) return null; var D = CAL.disaster, rr = D.sido[sido];
+    return { v: r1(capped(pts(1 - D.s + D.s * rr))), rr: rr, s: D.s, sido: sido };
+  }
+  function courtEffect(sido, sgg) {                                /* M9: first-instance cases per person by court district */
+    if (!CAL || !sido) return null; var K = CAL.court, rr, part = null;
+    if (sido === '경기도') { part = K.north.indexOf(sgg) > -1 ? 'north' : 'south'; rr = K.gyeonggi[part]; } else rr = K.sido[sido];
+    if (rr == null) return null;
+    return { v: r1(capped(pts(1 - K.s + K.s * rr))), rr: rr, s: K.s, sido: sido, part: part };
+  }
+  /* investments are direct: expected yearly loss in won (amount × downside rate of the asset class) added to the
+     money area's own expected loss. loss_M4 = A × f_M4 × 2^((500 − m)/100). */
+  function investEffect(a, fx, A, m4) {
+    if (!CAL || !a) return null; var I = CAL.invest;
+    var items = [['dep', +a.dep || 0], ['stock', +a.stock || 0], ['deriv', +a.deriv || 0], ['coin', +a.coin || 0]].filter(function (x) { return x[1] > 0; });
+    if (!items.length) return null;
+    var X = 0; items = items.map(function (x) { var won = x[1] * fx, loss = won * I[x[0]].rate; X += loss; return { k: x[0], won: won, rate: I[x[0]].rate, loss: Math.round(loss) }; });
+    if (X <= 0) return null;
+    var l4 = CAL.L.M4.f * A * Math.pow(2, (500 - m4) / 100);
+    return { v: r1(pts(1 + X / l4)), loss: Math.round(X), before: Math.round(l4), items: items };
   }
 
   /* stage 1 input: {age, sex:'m'|'f', sido, sgg, occ, hours(0-4 weekly-hours band, workers only), house, income(만원/월), health, assets:{dep,stock,deriv,coin}(만원), housing, country:'KR'|'US', fx} */
   function stage1(s) {
     /* every adjustment goes through add(), which also records it in trace[module] so the site can show
        "why is my transport score 565" step by step. The arithmetic is exactly the sum of the steps. */
-    var m = {}, tr = {}, k;
+    var m = {}, tr = {}, k, KR = s.country !== 'US';
     for (k in BASE) { m[k] = BASE[k]; tr[k] = [{ f: 'base', v: BASE[k] }]; }
-    function add(mod, v, f, x) { if (!v) return; m[mod] += v; tr[mod].push({ f: f, v: Math.round(v * 10) / 10, x: x }); }
-    var e = ageEffect(s.age); for (k in e) add(k, e[k], 'age', +s.age || 40);
+    function add(mod, v, f, x) { if (!v) return; m[mod] += v; tr[mod].push({ f: f, v: r1(v), x: x }); }
+    var e = ageEffect(s.age), ma = KR ? medAgeEffect(s.age) : null;
+    for (k in e) if (!(k === 'M1' && ma)) add(k, e[k], 'age', +s.age || 40);
+    if (ma) add('M1', ma.v, 'medAge', ma);
     if (SEX[s.sex]) for (k in SEX[s.sex]) add(k, SEX[s.sex][k], 'sex', s.sex);
+    var su = KR ? suicideEffect(s.age, s.sex) : null; if (su) add('M8', su.v, 'suicide', su);
     var de = s.regionCat == null ? districtEffect(s.sido, s.sgg) : null;
     if (de) { for (k in de.e) add(k, de.e[k], 'district', { sido: s.sido, sgg: s.sgg, level: de.level, src: de.src, years: de.years }); }
     else { var rc = s.regionCat != null ? s.regionCat : regionCat(s.sido, s.sgg); for (k in REGION) add(k, REGION[k][rc] || 0, 'regionType', { cat: rc, sido: s.sido, sgg: s.sgg }); }
+    var di = KR ? disasterEffect(s.sido) : null; if (di) add('M7', di.v, 'disaster', di);
+    var co = KR ? courtEffect(s.sido, s.sgg) : null; if (co) add('M9', co.v, 'court', co);
     var fe = fraudEffect(s.age, s.sido, s.sgg); if (fe) add('M6', fe.v, 'fraud', fe);
     var re = roadEffect(s.age); if (re) add('M3', re.v, 'roadAge', re);
     var he = healthEffect(s.sido, s.sgg); if (he) add('M1', he.v, 'medCost', he);
     var o = OCC[s.occ] || OCC[0];
-    var we = s.country === 'US' ? null : workEffect(s.occ);          /* Korean injury statistics replace the M2 column of OCC */
+    var we = KR ? workEffect(s.occ) : null;                         /* Korean injury statistics replace the M2 column of OCC */
     if (we) add('M2', we.v, 'occInj', we); else add('M2', o[0], 'occ', s.occ);
     add('M3', o[1], 'occ', s.occ); add('M4', o[2], 'occ', s.occ); add('M8', o[3], 'occ', s.occ);
-    var hw = s.country === 'US' ? null : hoursEffect(s.hours, s.occ); if (hw) add('M8', hw.v, 'hours', hw);
+    var hw = KR ? hoursEffect(s.hours, s.occ) : null; if (hw) add('M8', hw.v, 'hours', hw);
     var h = HOUSE[s.house] || HOUSE[0]; add('M8', h[0], 'house', s.house); add('M4', h[1], 'house', s.house);
-    var income = Math.max(0, +s.income || 0);            /* monthly, 만원 (or USD/100 for US) */
+    var income = Math.max(0, +s.income || 0);            /* monthly: 만원 (KR) or USD (US) */
     var fx = s.fx || 10000;                                 /* 만원 → KRW */
-    var baseIncome = s.country === 'US' ? 45 : 350;         /* neutral point */
+    var baseIncome = !KR ? 4500 : CAL ? Math.round(CAL.meta.Yref / 12 / 10000) : 350;   /* neutral point: average wage */
     if (income > 0) add('M4', Math.max(-30, Math.min(25, 25 * Math.log2(income / baseIncome))), 'income', { income: income, ref: baseIncome });
     add('M1', HEALTH[s.health] || 0, 'health', s.health);
     var ae = assetEffect(income, s.assets); add('M4', ae.delta, 'assets', { months: Math.round(ae.months * 10) / 10, risky: Math.round(ae.risky * 100) });
     var months = ae.months, risky = ae.risky;
-    var hs = HOUSING[s.housing] || HOUSING[0]; add('M5', hs[0], 'housing', s.housing); add('M4', hs[1], 'housing', s.housing);
-    var A = Math.max(income * 12 * fx, s.country === 'US' ? 18000 : 18000000);
-    return finish(m, A, 45, { stage: 1, months: Math.round(months * 10) / 10, risky: Math.round(risky * 100), assetDelta: ae.delta, region: de ? de.level : 'type', trace: tr });
+    var hs = HOUSING[s.housing] || HOUSING[0], te = KR ? tenureEffect(s.housing) : null;
+    if (te) add('M5', te.v, 'tenure', te); else add('M5', hs[0], 'housing', s.housing);
+    add('M4', hs[1], 'housing', s.housing);
+    var A = Math.max(income * 12 * fx, KR ? 18000000 : 18000);
+    var iv = investEffect(s.assets, fx, A, m.M4); if (iv) add('M4', iv.v, 'invest', iv);
+    return finish(m, A, { stage: 1, months: Math.round(months * 10) / 10, risky: Math.round(risky * 100), assetDelta: ae.delta, investV: iv ? iv.v : 0,
+      region: de ? de.level : 'type', trace: tr }, tr);
   }
 
   /* stage 2 input: {credit(0-1000), annualIncome(만원), jobType(0 정규직·1 계약직·2 자영업·3 프리랜서·4 무직), tenure(years),
-     loanBalance(만원), monthlyRepay(만원), visits(/yr), chronic(0|1|2), healthIns(bool), carIns(bool)} */
+     loanBalance(만원), monthlyRepay(만원), visits(/yr), chronic(0|1|2), healthIns(bool), carIns(bool), deposits, invest, derivCoin (만원) …}
+     Stage-2 answers replace the stage-1 guesses they overlap with (고용형태 → 직업의 돈 칸, 만성질환 → 스스로 본 건강,
+     연결한 잔액 → 1단계 저축·투자), and every change is recorded in trace2 like stage 1. */
+  var JOB = [10, -10, -15, -15, -35], CHRONIC = [10, -20, -45];
+  function given(v) { return v != null && v !== ''; }
   function stage2(s1, s2) {
-    var r1 = stage1(s1); var m = {}, k; for (k in r1.m) m[k] = r1.m[k];
-    var fx = s1.fx || 10000;
+    var r1s = stage1(s1); var m = {}, k, tr2 = {}; for (k in r1s.m) m[k] = r1s.m[k];
+    function add(mod, v, f, x) { if (!v) return; m[mod] += v; (tr2[mod] = tr2[mod] || []).push({ f: f, v: r1(v), x: x }); }
+    var fx = s1.fx || 10000, KR = s1.country !== 'US';
     var annual = +s2.annualIncome > 0 ? +s2.annualIncome : (+s1.income || 0) * 12;   /* 만원 */
     var monthly = annual / 12;
+    var A = Math.max(annual * fx, KR ? 18000000 : 18000);
     /* connected balances replace the self-reported savings/investments of stage 1 */
-    if (s2.deposits != null || s2.invest != null || s2.derivCoin != null) {
-      var ae2 = assetEffect(monthly, { dep: +s2.deposits || 0, stock: +s2.invest || 0, deriv: +s2.derivCoin || 0, coin: 0 });
-      m.M4 += ae2.delta - (r1.assetDelta || 0);
+    if (given(s2.deposits) || given(s2.invest) || given(s2.derivCoin)) {
+      var dc = +s2.derivCoin || 0, a2 = { dep: +s2.deposits || 0, stock: +s2.invest || 0, deriv: dc / 2, coin: dc / 2 };
+      var ae2 = assetEffect(monthly, a2); add('M4', ae2.delta - (r1s.assetDelta || 0), 'assets2', { months: Math.round(ae2.months * 10) / 10 });
+      var iv2 = investEffect(a2, fx, A, m.M4 - (r1s.investV || 0));
+      add('M4', (iv2 ? iv2.v : 0) - (r1s.investV || 0), 'invest2', iv2 || { loss: 0 });
     }
-    if (s2.credit != null && s2.credit !== '') m.M4 += Math.max(-40, Math.min(25, (+s2.credit - 700) / 5));
+    if (given(s2.credit)) add('M4', Math.max(-40, Math.min(25, (+s2.credit - 700) / 5)), 'credit', { score: +s2.credit });
     var dsr = monthly > 0 ? (+s2.monthlyRepay || 0) / monthly : 0;
-    m.M4 += lerp([[0, 5], [0.2, -10], [0.3, -25], [0.4, -40], [0.6, -60]], dsr);
-    if (annual > 0 && (+s2.loanBalance || 0) / annual > 3) m.M4 -= 15;
-    m.M4 += [10, -10, -15, -15, -35][s2.jobType] || 0;
-    m.M4 += Math.min(10, +s2.tenure || 0) * 2;
-    var v = +s2.visits || 0; m.M1 += v <= 2 ? 5 : v <= 6 ? 0 : v <= 12 ? -10 : -25;
-    m.M1 += [0, -20, -40][s2.chronic] || 0;
-    if (s2.healthIns) m.M1 += 15;
-    if (s2.carIns) m.M3 += 12;
-    /* pension, employment insurance → money resilience */
-    if (+s2.pensionMonthly > 0) m.M4 += Math.min(12, (+s2.pensionMonthly) / (Math.max(1, monthly)) * 40);
-    if (s2.employmentInsured) m.M4 += 8;
-    /* driving score (0-100, e.g. TMAP) and accident history → transport */
-    if (+s2.drivingScore > 0) m.M3 += Math.max(-30, Math.min(25, ((+s2.drivingScore) - 70) * 1.2));
-    if (+s2.accidents > 0) m.M3 -= Math.min(45, (+s2.accidents) * 15);
-    /* daily steps and screen time → health, mind */
-    if (+s2.steps > 0) m.M1 += Math.max(-10, Math.min(15, ((+s2.steps) - 6000) / 400));
-    if (+s2.screenHours > 0) m.M8 -= Math.max(0, Math.min(20, ((+s2.screenHours) - 4) * 4));
-    /* owning the home you live in lowers housing volatility a little */
-    if (s2.propertyOwned) m.M5 += 6;
-    var A = Math.max(annual * fx, s1.country === 'US' ? 18000 : 18000000);
-    var r = finish(m, A, 25, { stage: 2, dsr: Math.round(dsr * 100) });
-    r.stage1Total = r1.total; r.trace = r1.trace; r.m1 = r1.m;   /* stage-1 steps + the stage-1 module scores the stage-2 data adjusted */
+    if (given(s2.monthlyRepay)) add('M4', lerp([[0, 5], [0.2, -10], [0.3, -25], [0.4, -40], [0.6, -60]], dsr), 'dsr', { dsr: Math.round(dsr * 100) });
+    if (annual > 0 && (+s2.loanBalance || 0) / annual > 3) add('M4', -15, 'debt', { ratio: Math.round((+s2.loanBalance || 0) / annual * 10) / 10 });
+    if (given(s2.jobType) && JOB[s2.jobType] != null) { var occM4 = (OCC[s1.occ] || OCC[0])[2]; add('M4', JOB[s2.jobType] - occM4, 'jobType', { jt: +s2.jobType, replaced: occM4 }); }
+    if (given(s2.tenure)) add('M4', Math.min(10, +s2.tenure || 0) * 2, 'jobYears', { years: +s2.tenure });
+    if (given(s2.visits)) { var v = +s2.visits || 0; add('M1', v <= 2 ? 5 : v <= 6 ? 0 : v <= 12 ? -10 : -25, 'visits', { n: v }); }
+    if (given(s2.chronic) && CHRONIC[s2.chronic] != null) { var hOld = HEALTH[s1.health] || 0; add('M1', CHRONIC[s2.chronic] - hOld, 'chronic', { c: +s2.chronic, replaced: hOld }); }
+    if (s2.healthIns) add('M1', 15, 'healthIns', true);
+    if (s2.carIns) add('M3', 12, 'carIns', true);
+    if (+s2.pensionMonthly > 0) add('M4', Math.min(12, (+s2.pensionMonthly) / (Math.max(1, monthly)) * 40), 'pension', { monthly: +s2.pensionMonthly });
+    if (s2.employmentInsured) add('M4', 8, 'empIns', true);
+    if (+s2.drivingScore > 0) add('M3', Math.max(-30, Math.min(25, ((+s2.drivingScore) - 70) * 1.2)), 'driving', { score: +s2.drivingScore });
+    if (+s2.accidents > 0) add('M3', -Math.min(45, (+s2.accidents) * 15), 'accidents', { n: +s2.accidents });
+    if (+s2.steps > 0) add('M1', Math.max(-10, Math.min(15, ((+s2.steps) - 6000) / 400)), 'steps', { n: +s2.steps });
+    if (+s2.screenHours > 0) add('M8', -Math.max(0, Math.min(20, ((+s2.screenHours) - 4) * 4)), 'screen', { h: +s2.screenHours });
+    if (s2.propertyOwned) add('M5', 6, 'owned', true);
+    var r = finish(m, A, { stage: 2, dsr: Math.round(dsr * 100) }, r1s.trace, tr2);
+    r.stage1Total = r1s.total; r.trace = r1s.trace; r.trace2 = tr2; r.m1 = r1s.m;   /* stage-1 steps, stage-2 changes, and the stage-1 module scores */
     return r;
   }
 
@@ -262,5 +342,5 @@
   }
 
   var TABLES = { AGE: AGE, SEX: SEX, REGION: REGION, OCC: OCC, HOUSE: HOUSE, HEALTH: HEALTH, HOUSING: HOUSING };
-  return { VERSION: VERSION, BASE: BASE, W: W, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, burden: burden, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
+  return { VERSION: VERSION, BASE: BASE, W: W, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, burden: burden, shares: shares, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, courtEffect: courtEffect, investEffect: investEffect, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
 });
