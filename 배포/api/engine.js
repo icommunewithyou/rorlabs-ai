@@ -7,7 +7,7 @@
   else root.ROREngine = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var VERSION = '2.0.0';
+  var VERSION = '2.1.0';
   /* calibration (tools/build-calibration.js): national loss per adult for each area → weights W and the average loss
      rate C. Without it the engine falls back to the old hand-set starting points. */
   var CAL = (function () {
@@ -185,7 +185,7 @@
 
   /* ---- uncertainty: every step carries a relative error (data-driven steps less, hand-set tables more), every area
      carries the error of its national calibration; the band is 1.96 × the share-weighted combination. */
-  var REL = { district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3 };
+  var REL = { hazard: .35, district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3 };
   function bandOf(tr, sh, tr2) {
     var se2 = 0, k;
     for (k in sh) {
@@ -230,6 +230,16 @@
     if (!CAL || !sido || CAL.disaster.sido[sido] == null) return null; var D = CAL.disaster, rr = D.sido[sido];
     return { v: r1(capped(pts(1 - D.s + D.s * rr))), rr: rr, s: D.s, sido: sido };
   }
+  /* M7: fire damage per person in the district (소방청 지역별 화재피해, fire-data.js) and private natural-disaster damage
+     by 시·도, mixed by their shares of the national disaster loss. Replaces the fire grade/count part of the district step. */
+  function hazardEffect(sido, sgg) {
+    if (!CAL || !sido) return null; var D = CAL.disaster, FD = dataFile('RORFire', 'fire-data.js'), f = null, level = null;
+    if (FD) { f = sgg ? FD.d[sido + '|' + sgg] : null; level = 'district'; if (!f) { f = FD.sido[sido] || null; level = f ? 'sido' : null; } }
+    var rrD = D.sido[sido] != null ? D.sido[sido] : 1, sD = D.s;
+    var rrF = f ? Math.max(FD.meta.clip[0], Math.min(FD.meta.clip[1], f.rr)) : 1, factor = sD * rrD + (1 - sD) * rrF;
+    return { v: r1(capped(pts(factor))), factor: Math.round(factor * 1000) / 1000, rrD: rrD, sD: sD, rrF: rrF, rrFraw: f ? f.rr : null, level: level,
+      fire: f ? { n: f.n, dead: f.dead, inj: f.inj, perCap: f.perCap } : null, natFire: FD ? FD.meta.perCap : null, years: FD ? FD.meta.years : null, sido: sido, sgg: sgg };
+  }
   function courtEffect(sido, sgg) {                                /* M9: first-instance cases per person by court district */
     if (!CAL || !sido) return null; var K = CAL.court, rr, part = null;
     if (sido === '경기도') { part = K.north.indexOf(sgg) > -1 ? 'north' : 'south'; rr = K.gyeonggi[part]; } else rr = K.sido[sido];
@@ -260,10 +270,10 @@
     if (ma) add('M1', ma.v, 'medAge', ma);
     if (SEX[s.sex]) for (k in SEX[s.sex]) add(k, SEX[s.sex][k], 'sex', s.sex);
     var su = KR ? suicideEffect(s.age, s.sex) : null; if (su) add('M8', su.v, 'suicide', su);
-    var de = s.regionCat == null ? districtEffect(s.sido, s.sgg) : null;
-    if (de) { for (k in de.e) add(k, de.e[k], 'district', { sido: s.sido, sgg: s.sgg, level: de.level, src: de.src, years: de.years }); }
+    var de = s.regionCat == null ? districtEffect(s.sido, s.sgg) : null, hz = KR ? hazardEffect(s.sido, s.sgg) : null;
+    if (de) { for (k in de.e) if (!(k === 'M7' && hz && hz.fire)) add(k, de.e[k], 'district', { sido: s.sido, sgg: s.sgg, level: de.level, src: de.src, years: de.years }); }
     else { var rc = s.regionCat != null ? s.regionCat : regionCat(s.sido, s.sgg); for (k in REGION) add(k, REGION[k][rc] || 0, 'regionType', { cat: rc, sido: s.sido, sgg: s.sgg }); }
-    var di = KR ? disasterEffect(s.sido) : null; if (di) add('M7', di.v, 'disaster', di);
+    if (hz) add('M7', hz.v, 'hazard', hz);
     var co = KR ? courtEffect(s.sido, s.sgg) : null; if (co) add('M9', co.v, 'court', co);
     var fe = fraudEffect(s.age, s.sido, s.sgg); if (fe) add('M6', fe.v, 'fraud', fe);
     var re = roadEffect(s.age); if (re) add('M3', re.v, 'roadAge', re);
@@ -345,5 +355,5 @@
   }
 
   var TABLES = { AGE: AGE, SEX: SEX, REGION: REGION, OCC: OCC, HOUSE: HOUSE, HEALTH: HEALTH, HOUSING: HOUSING };
-  return { VERSION: VERSION, BASE: BASE, W: W, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, burden: burden, shares: shares, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, courtEffect: courtEffect, investEffect: investEffect, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
+  return { VERSION: VERSION, BASE: BASE, W: W, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, burden: burden, shares: shares, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
 });

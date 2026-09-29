@@ -32,6 +32,11 @@
       if(x.p!=null)t+=' '+['보증보험에 가입했으면','1순위면','선순위 대출이 있거나 깡통 위험이면'][x.p]+' 떼였을 때 실제로 잃는 몫이 전세 평균의 '+x.k+'배라서 ×'+x.rr+'예요.'+(x.p===1?' 1순위는 경매 배당에서 보증금을 먼저 받아요.':x.p===0?' 보증기관이 대신 돌려줘요.':'');
       else if(x.i===1||x.i===2)t+=' 보증금 보호 상태를 알려주면 정확해져요. 1순위면 평균 수준, 보증보험이면 훨씬 안전하게 계산돼요.';
       return t+(x.raw!==x.v?' 한 단계가 너무 커지지 않게 ±200점에서 잘랐어요.':'');},
+    hazard:function(x){return '사는 곳 · 화재·자연재난 피해 · '+(x.level==='district'&&x.sgg?x.sgg:(SHORT_SIDO[x.sido]||x.sido));},
+    hazardD:function(x){var t='';
+      if(x.fire)t+=x.years+'년 이 지역 화재 재산피해는 1인당 연 '+won0(x.fire.perCap)+'로 전국('+won0(x.natFire)+')의 '+x.rrFraw+'배예요'+(x.rrF!==x.rrFraw?' (한쪽으로 치우친 값이라 '+x.rrF+'배로 잘랐어요)':'')+'. 5년 동안 화재 '+x.fire.n.toLocaleString('ko-KR')+'건, 사망 '+x.fire.dead+'명, 부상 '+x.fire.inj+'명이 있었어요 (소방청). ';
+      t+='자연재난 사유시설 피해는 '+(SHORT_SIDO[x.sido]||x.sido)+' 기준 전국의 '+x.rrD+'배예요 (행정안전부). 재해 손해는 화재가 '+pct(1-x.sD)+', 자연재난이 '+pct(x.sD)+'라서 둘을 그 비율로 섞으면 ×'+x.factor+'예요.';
+      return t;},
     disaster:function(x){return '사는 곳 · 자연재난 피해 · '+(SHORT_SIDO[x.sido]||x.sido);},
     disasterD:function(x){return '최근 5년 자연재난 사유시설 피해가 1인당 전국의 '+x.rr+'배예요 (행정안전부). 재해 손해 중 자연재난 몫('+pct(x.s)+')만큼 반영해요.';},
     court:function(x){return '사는 곳 · 소송 건수 · '+(x.part?(x.part==='north'?'의정부지법 관할':'수원지법 관할'):(SHORT_SIDO[x.sido]||x.sido));},
@@ -128,6 +133,8 @@
     tenure:function(x){return 'Home · '+opt(7,x.i)+(x.p!=null?' · '+L.depN[x.p]:'');},
     depN:['deposit insured','first priority','junior to a mortgage'],
     tenureD:function(x){return 'Rental deposits never recovered (HUG) are '+pct(x.s)+' of home losses. Split by deposit size, this tenure is x'+x.rr0+' the average'+(x.p!=null?'; with '+L.depN[x.p]+' the loss if the landlord defaults is x'+x.k+', so x'+x.rr:'')+'.'+(x.raw!==x.v?' Capped at ±200 points.':'');},
+    hazard:function(x){return 'Area · fire and natural-disaster damage';},
+    hazardD:function(x){return (x.fire?'Fire damage here was '+won0(x.fire.perCap)+' per person a year in '+x.years+', x'+x.rrFraw+' the national figure'+(x.rrF!==x.rrFraw?' (capped at x'+x.rrF+')':'')+'; '+x.fire.n+' fires, '+x.fire.dead+' deaths, '+x.fire.inj+' injuries (NFA). ':'')+'Private natural-disaster damage in this region is x'+x.rrD+' the national rate (MOIS). Fire is '+pct(1-x.sD)+' of disaster losses and natural disasters '+pct(x.sD)+', so together x'+x.factor+'.';},
     disaster:function(x){return 'Area · natural-disaster damage';},
     disasterD:function(x){return 'Private natural-disaster damage per person over 5 years is x'+x.rr+' the national figure (MOIS). Only the disaster share ('+pct(x.s)+') of this area is scaled.';},
     court:function(x){return 'Area · lawsuits';},
@@ -248,7 +255,7 @@
         return L.occD(opt(2,x),tableText(['M2','M3','M4','M8'].map(function(q,i){return [T.mods[q],oc[i]||0];}).filter(function(p,i){return !(skip&&i===0);})))+(k==='M8'&&x===13?L.joblessD:'');
       case 'occInj':return L.occInjD(x);
       case 'medAge':return L.medAgeD(x);case 'suicide':return L.suicideD(x);case 'tenure':return L.tenureD(x);
-      case 'disaster':return L.disasterD(x);case 'court':return L.courtD(x);case 'invest':case 'invest2':return x&&x.items?L.investD(x):'';
+      case 'disaster':return L.disasterD(x);case 'hazard':return L.hazardD(x);case 'court':return L.courtD(x);case 'invest':case 'invest2':return x&&x.items?L.investD(x):'';
       case 'jobType':return L.jobTypeD(x);case 'chronic':return L.chronicD(x);
       case 'hours':return L.hoursD(x);
       case 'house':var ho=(TB.HOUSE||[])[x]||[];return L.houseD(opt(3,x),tableText(['M8','M4'].map(function(q,i){return [T.mods[q],ho[i]||0];})));
@@ -291,6 +298,7 @@
     var used2=function(f){return used(f)||(trace2||[]).some(function(s){return s.f===f;});};
     if(CAL&&used('suicide'))out.push('국가데이터처 사망원인통계 고의적 자해 성·연령별 사망률 (KOSIS 101/DT_1B34E01) · '+CAL.suicide.year);
     if(CAL&&used('tenure')){out.push('국가데이터처 인구총조사 점유형태별 가구 (KOSIS 101/DT_1PE2002) · '+CAL.tenure.year+' — '+CAL.tenureNote);if(CAL.tenure.protect)out.push(CAL.tenure.protect.note);}
+    if(window.RORFire&&used('hazard'))out.push(RORFire.meta.source);
     if(CAL&&used('court'))out.push('법원행정처 2026 사법연감 표 4 지역별 인구 및 사건수 비교 (753쪽)');
     if(CAL&&(used2('invest')||used2('invest2')))CAL.invest.sources.forEach(function(t){out.push(t);});
     if(window.RORWork&&(used('occInj')||k==='M2')){(RORWork.meta.sources||[]).forEach(function(t){out.push(t);});}
