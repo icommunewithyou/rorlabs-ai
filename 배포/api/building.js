@@ -23,7 +23,13 @@ function init(jusoKey, goKey) {
     return remember(k, { ok: true, items: items });
   }
 
+  /* the register sometimes answers NORMAL SERVICE with no items for a lot that has buildings: ask once more, and never
+     cache an empty answer */
   async function info(adm, bun, ji, mt) {
+    const r = await infoOnce(adm, bun, ji, mt);
+    return r.ok && !r.items.length ? infoOnce(adm, bun, ji, mt) : r;
+  }
+  async function infoOnce(adm, bun, ji, mt) {
     if (!goKey) return { ok: false, reason: 'off' };
     const k = 'i|' + [adm, bun, ji, mt].join('|'), hit = recall(k); if (hit) return hit;
     const q = { serviceKey: goKey, sigunguCd: adm.slice(0, 5), bjdongCd: adm.slice(5, 10), platGbCd: mt ? '1' : '0',
@@ -41,7 +47,8 @@ function init(jusoKey, goKey) {
       structure: r.strctCdNm || r.etcStrct || '', floors: +r.grndFlrCnt || 0, basement: +r.ugrndFlrCnt || 0, approved: ymd(r.useAprDay),
       quake: r.rserthqkDsgnApplyYn === '1' || r.rserthqkDsgnApplyYn === 'Y' ? 1 : r.rserthqkDsgnApplyYn === '0' || r.rserthqkDsgnApplyYn === 'N' ? 0 : null,
       area: Math.round(+r.totArea || 0), height: +r.heit || 0, kind: r.regstrGbCdNm || '', address: String(r.newPlatPlc || r.platPlc || '').trim() }));
-    return remember(k, { ok: true, items: items });
+    const res = { ok: true, items: items };
+    return items.length ? remember(k, res) : res;
   }
   return { search: search, info: info };
 }
