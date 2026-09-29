@@ -66,6 +66,10 @@
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>현재 위치의 동네를 확인해 내 장소와 위험을 비교합니다. 좌표는 기기에서만 쓰이고 서버로 보내지 않습니다. / Used to find the district you are in and compare its risk with your places. Coordinates stay on this device.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>스프링클러가 없거나 대형화재 취약대상인 숙박시설 근처에 가면 앱이 닫혀 있어도 알려드려요. 위치는 기기에서만 쓰이고 서버로 보내지 않습니다. / Alerts you near a lodging with no sprinklers or a designated large-fire risk, even when the app is closed. Your location stays on this device.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>숙박시설 안전 알림에 쓰여요. 위치는 기기에서만 쓰입니다. / Used for lodging safety alerts. Your location stays on this device.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

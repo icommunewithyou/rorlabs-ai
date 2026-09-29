@@ -192,7 +192,16 @@
   }
   if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
 
-  window.RORNative = { platform: platform, push: push, go: go, version: null };
+  /* ---------------------------------------------------------------- lodging-safety geofences (RorGeofencePlugin, native) */
+  var G = P.RorGeofence || (typeof C.registerPlugin === 'function' ? C.registerPlugin('RorGeofence') : null);
+  var geofence = G ? {
+    /* list = [{id, lat, lon, title, body}]; asks for "always" location + notifications; resolves {permission, count} */
+    enable: function (list, radius) { return G.enable({ candidates: list, radius: radius || 60 }); },
+    disable: function () { return G.disable(); },
+    status: function () { return G.status(); }
+  } : null;
+
+  window.RORNative = { platform: platform, push: push, geofence: geofence, go: go, version: null };
   fetch('/native/version.json').then(function (r) { return r.json(); }).then(function (v) { window.RORNative.version = v; }).catch(noop);
   log('bridge ready on ' + platform);
 })();

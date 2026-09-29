@@ -237,6 +237,7 @@
       hb.onclick=function(){hb.disabled=true;hb.textContent=T.hereBusy;locate().then(function(d){hn.textContent=label(d);hc.innerHTML='';var c=compare(p.home,d);hc.appendChild(cmpBlock(c));if(c&&c.total<0&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('ROR Labs',{body:T.localAlert(-c.total),icon:'/icons/icon-192.png'});}catch(e){}}})
         .catch(function(e){hn.textContent='—';hc.innerHTML='';hc.appendChild(el('div','ob-note warn',e==='denied'?T.hereDenied:T.hereFail));}).then(function(){hb.disabled=false;hb.textContent=T.hereBtn;});};
       here.appendChild(hb);here.appendChild(el('p','ob-h',T.hereNote)).style.margin='8px 0 0';body.appendChild(here);
+      if(window.RORBuildingUI)here.appendChild(window.RORBuildingUI.button());   /* 이 건물 확인 (ror-building.js) */
       /* alerts */
       body.appendChild(el('div','ob-lbl','🔔 '+T.alTitle));body.appendChild(el('p','ob-h',T.alLead));
       var al=el('div','pl-al');var pushRec=ls('ror-push')||{};var topics={risk:true,news:!!(pushRec.topics&&pushRec.topics.news)};

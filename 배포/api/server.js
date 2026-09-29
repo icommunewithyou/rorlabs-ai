@@ -30,6 +30,7 @@ const places = PLACES.init(DATA_DIR, push.cleanPlaces);
 /* 기상특보(경보) → push to people whose registered places are in the warned area; off without DATA_GO_KR_KEY */
 const wrn = require('./wrn.js').init(DATA_DIR, push, process.env.DATA_GO_KR_KEY || '');
 const roadwx = require('./roadwx.js').init(process.env.DATA_GO_KR_KEY || '');
+const building = require('./building.js').init(process.env.JUSO_KEY || '', process.env.DATA_GO_KR_KEY || '');
 const mail = MAIL.init();
 const account = ACCOUNT.init(DATA_DIR, mail);
 function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
@@ -153,6 +154,17 @@ const server = http.createServer(async (req, res) => {
       const sido = String(url.searchParams.get('sido') || '').slice(0, 12), sgg = String(url.searchParams.get('sgg') || '').slice(0, 12);
       if (!/^[가-힣]+$/.test(sido) || !/^[가-힣]+$/.test(sgg)) return json(res, 400, { error: 'sido/sgg' });
       return json(res, 200, await roadwx.near(sido, sgg));
+    }
+    /* building check: an address or lot number comes in, never the user's position; nothing is stored */
+    if (req.method === 'GET' && url.pathname === '/api/building/search') {
+      const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
+      if (q.length < 2 || /[<>%=;'"]/.test(q)) return json(res, 400, { error: 'q' });
+      return json(res, 200, await building.search(q));
+    }
+    if (req.method === 'GET' && url.pathname === '/api/building/info') {
+      const adm = String(url.searchParams.get('adm') || ''), bun = String(url.searchParams.get('bun') || ''), ji = String(url.searchParams.get('ji') || '0'), mt = url.searchParams.get('mt') === '1' ? 1 : 0;
+      if (!/^\d{10}$/.test(adm) || !/^\d{1,4}$/.test(bun) || !/^\d{1,4}$/.test(ji)) return json(res, 400, { error: 'adm/bun/ji' });
+      return json(res, 200, await building.info(adm, bun, ji, mt));
     }
     if (url.pathname === '/api/push/wrn' || url.pathname === '/api/push/wrn-dry') {
       if (!isAdmin(req)) return json(res, 403, { error: ADMIN_KEY ? 'forbidden' : 'admin key not configured' });

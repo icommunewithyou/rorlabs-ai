@@ -57,3 +57,17 @@ npm run cap:sync     # 배포/site → www → android/ios 로 복사
 - 앱이 꺼진 상태의 위치 학습은 하지 않음(웹과 동일하게 앱이 열려 있을 때만 샘플링). 백그라운드 위치는 스토어 심사 부담이 커서 일부러 넣지 않음.
 - iOS는 실기기·TestFlight 테스트를 Mac 또는 위 서명 시크릿으로만 할 수 있음. 이 저장소만으로는 컴파일 확인까지.
 - Android 앱은 Android 7.0(API 24)+, iOS는 15+.
+
+## 숙박시설 안전 알림 (native geofences, 2026-09-29)
+
+- 웹 `배포/site/assets/ror-building.js`가 알림을 켜면 `window.RORNative.geofence.enable(list, 60)`을 부른다.
+  list = `/assets/lodging/alerts.json`(스프링클러 없음·대형화재 취약대상 숙박시설, 좌표 있는 곳만)에서 만든 `{id, lat, lon, title, body}`.
+- **Android** `app/android/app/src/main/java/ai/rorlabs/app/`: `RorGeofencePlugin`(권한: 위치 → 백그라운드 위치 → 알림),
+  `GeofenceStore`(가까운 90곳 + 2 km 갱신 영역, 후보는 `files/ror-geofence.json`), `GeofenceReceiver`(진입 알림, 건물당 하루 1회·하루 3회,
+  갱신 영역 이탈 시 다시 고름), `GeofenceBootReceiver`(재부팅·업데이트 후 재등록). 의존성 `play-services-location:21.3.0`.
+- **iOS** `app/ios/App/App/RorGeofence.swift`: `RorGeofenceManager`(가까운 19곳 + 갱신 영역, 앱이 꺼져 있어도 지역 이벤트로 깨어남 —
+  `AppDelegate`에서 시작 시 생성), `RorGeofencePlugin`, `MainViewController`(플러그인 등록, `SceneDelegate`가 사용).
+  Info.plist에 "항상 허용" 위치 권한 문구 추가.
+- 위치와 방문 기록은 기기 밖으로 나가지 않는다. 스토어 심사에서 백그라운드 위치 사용 사유(숙박시설 화재 안전 알림)를 적어야 한다.
+- 로컬 Android 빌드: 한글 경로·구글 드라이브 폴더에서는 Capacitor/Gradle이 폴더를 못 지워 실패할 수 있다.
+  `D:\Claude\.tools\appbuild\`로 복사 → `attrib -R /S /D` → `npx cap sync android` → `gradlew assembleDebug`로 빌드함.
