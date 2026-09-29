@@ -192,7 +192,7 @@
   }
   if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
 
-  /* ---------------------------------------------------------------- lodging-safety geofences (RorGeofencePlugin, native) */
+  /* ---------------------------------------------------------------- geofences (RorGeofencePlugin, native) — built, currently unused (see README) */
   var G = P.RorGeofence || (typeof C.registerPlugin === 'function' ? C.registerPlugin('RorGeofence') : null);
   var geofence = G ? {
     /* list = [{id, lat, lon, title, body}]; asks for "always" location + notifications; resolves {permission, count} */

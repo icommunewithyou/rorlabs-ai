@@ -71,3 +71,6 @@ npm run cap:sync     # 배포/site → www → android/ios 로 복사
 - 위치와 방문 기록은 기기 밖으로 나가지 않는다. 스토어 심사에서 백그라운드 위치 사용 사유(숙박시설 화재 안전 알림)를 적어야 한다.
 - 로컬 Android 빌드: 한글 경로·구글 드라이브 폴더에서는 Capacitor/Gradle이 폴더를 못 지워 실패할 수 있다.
   `D:\Claude\.tools\appbuild\`로 복사 → `attrib -R /S /D` → `npx cap sync android` → `gradlew assembleDebug`로 빌드함.
+- **2026-09-29 꺼 둠**: 사용자 요청으로 숙박시설 자료와 알림을 뺐다. 네이티브 코드(플러그인·Store·Receiver·Swift)와 `RORNative.geofence` 브리지는 남겨 두었지만
+  AndroidManifest의 receiver 등록·`ACCESS_BACKGROUND_LOCATION`·`RECEIVE_BOOT_COMPLETED`와 iOS Info.plist의 "항상 허용" 문구는 지웠다(심사 대비).
+  다시 쓰려면 이 세 가지를 되살리고 웹에서 후보 목록을 넘기면 된다.
