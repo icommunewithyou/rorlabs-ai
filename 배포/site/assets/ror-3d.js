@@ -1,9 +1,10 @@
-/* ROR Labs — 위험 지형도 (3D), 사이트 기본 화면.
-   봉우리 9개 = 계산 엔진의 위험 영역 M1~M9, 높이 = 1년 예상 손해에서 그 영역이 차지하는 비중.
-   빛나는 점 + Orbit 링 = 나. 스크롤을 따라 카메라가 히어로 → 챕터 인트로 5개를 옮겨 다닌다.
-   - 캔버스는 클릭을 받지 않는다. 글자·버튼은 전부 HTML(3D 위 유리 카드).
-   - 3D를 끄는 건 WebGL이 없을 때뿐. 움직임 줄이기 설정이면 저절로 움직이는 효과만 멈춘다.
-   - 중고폰: 움직일 때만 그리고, 멈춰 있으면 거의 쉬고, 느리면 한 단계씩 가볍게.
+/* ROR Labs — 내 위험 태양계 (3D), 사이트 기본 화면.
+   가운데 해 = 나(안전점수). 둘레를 도는 행성 9개 = 계산 엔진의 위험 영역 M1~M9.
+   행성 크기 = 1년 예상 손해에서 그 영역이 차지하는 비중. 비중이 큰 위험일수록 해 가까이 돈다.
+   먼 별 = 다른 사람들, 해 곁의 별 = 나와 비슷한 사람들. 스크롤을 따라 카메라가 히어로 → 챕터 인트로 5개를 옮겨 다닌다.
+   - 캔버스는 클릭을 받지 않는다. 글자·버튼은 전부 HTML(3D 위 유리 카드). 행성 이름표에 손을 올리면 공전이 잠시 멈춘다.
+   - 3D를 끄는 건 WebGL이 없을 때뿐. 움직임 줄이기 설정이면 공전·흔들림이 멈춘 채로 그린다.
+   - 중고폰: 카메라가 움직일 때만 제 속도로 그리고, 멈춰 있으면 낮은 속도로 공전만, 느리면 한 단계씩 가볍게.
    밖으로 노출하는 건 window.ROR3D 하나. 점수·비중은 document의 'ror:score' 이벤트로 받는다. */
 (function(){
   'use strict';
@@ -15,6 +16,7 @@
   var SHORT=KO?{M6:'범죄',M7:'재해',M8:'마음',M9:'법'}:{};
   var T=KO?{me:'나 · 안전점수',card:'안전점수 · 높을수록 안전'}:{me:'You · safety score',card:'Safety score · higher is safer'};
   var SAMPLE={M1:.2,M2:.08,M3:.18,M4:.16,M5:.07,M6:.06,M7:.08,M8:.11,M9:.06};   /* sample profile until the user has a score */
+  var COL=['#8A76F7','#F08A7E','#4FA8E8','#E8B53F','#33C49A','#B07CF0','#5DBB7E','#EC86BE','#8E99BF'];   /* planet colours M1..M9 */
   var IDS=['today','feed','share','future','privacy'];
   var THREE_URL='https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 
@@ -50,11 +52,11 @@
   if(document.readyState==='complete')idle(boot);else addEventListener('load',function(){idle(boot);});
 
   function init(THREE){
-    /* level: 0 high · 1 mid · 2 lite · 3 lite at 0.75 resolution. Moving fps / idle (ambient) fps. */
-    var LV=[{dpr:2,fps:60,idle:30},{dpr:1.25,fps:60,idle:20},{dpr:1,fps:30,idle:10},{dpr:.75,fps:30,idle:6}];
+    /* level: 0 high · 1 mid · 2 lite · 3 lite at 0.75 resolution. Moving fps / idle (orbiting) fps. */
+    var LV=[{dpr:2,fps:60,idle:30},{dpr:1.25,fps:60,idle:24},{dpr:1,fps:30,idle:15},{dpr:.75,fps:30,idle:10}];
     var level={high:0,mid:1,lite:2}[tier];
     var raf=0,last=0,dead=false,modalOpen=false,started=false,moving=true,slow=0,fast=0;   /* render-loop state (see loop below) */
-    var G0={high:{seg:130,pts:3000,co:160,aa:true},mid:{seg:90,pts:1200,co:100,aa:false},lite:{seg:64,pts:500,co:60,aa:false}}[tier];
+    var G0={high:{seg:32,stars:2600,co:160,aa:true},mid:{seg:24,stars:1200,co:100,aa:false},lite:{seg:16,stars:500,co:60,aa:false}}[tier];
     var renderer;
     try{renderer=new THREE.WebGLRenderer({antialias:G0.aa,alpha:true,powerPreference:'low-power'});}
     catch(e){root.classList.remove('r3d','r3d-lowfx');root.classList.add('no3d');return;}
@@ -64,73 +66,67 @@
     renderer.domElement.addEventListener('webglcontextlost',function(e){e.preventDefault();kill();});
 
     var scene=new THREE.Scene();
-    scene.fog=new THREE.Fog(0xffffff,50,120);
-    var cam=new THREE.PerspectiveCamera(40,1,.5,400);
-    var hemi=new THREE.HemisphereLight(0xffffff,0xffffff,1.15);scene.add(hemi);
-    var sun=new THREE.DirectionalLight(0xffffff,1.25);sun.position.set(-40,60,30);scene.add(sun);
+    scene.fog=new THREE.Fog(0xffffff,60,170);
+    var cam=new THREE.PerspectiveCamera(40,1,.5,500);
+    var hemi=new THREE.HemisphereLight(0xffffff,0xffffff,.7);scene.add(hemi);
+    var sunLight=new THREE.PointLight(0xffffff,2,0,0);scene.add(sunLight);   /* the sun lights the near side of every planet */
+    var M=new THREE.Vector3(0,0,0);                                            /* the sun sits at the origin; camera keyframes are offsets from it */
 
-    /* ---------------- terrain: gentle noise + basin where "me" stands + nine risk peaks */
-    function hash(i,j){var s=Math.sin(i*127.1+j*311.7)*43758.5453;return s-Math.floor(s);}
-    function noise(x,z){var i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);
-      var a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
-    function fbm(x,z){var s=0,a=1,f=1;for(var k=0;k<4;k++){s+=a*noise(x*f,z*f);a*=.5;f*=2.03;}return s/1.875;}
-    var ME={x:0,z:6};
-    /* fan behind me; the gap at x≈0 is the "valley" the better future path runs through */
-    var PK={M1:[-5,-4],M3:[5.5,-5],M4:[-12,0],M2:[12.5,1],M8:[-9.5,-12],M5:[10,-13],M6:[-18,-6],M7:[18,-7],M9:[-3,-22]};
-    var lblW={};
-    var PR=4.2,shares={},heights={},fromH={},toH={},grow=1,dirty=true;
-    function hOf(s){return 2.5+42*Math.min(.4,s||0);}
+    /* ---------------- orbits: rank by loss share (biggest closest), size by share */
+    var SUN_R=2.2,SPEED=1.4;
+    function sizeOf(s){return .5+2.35*Math.sqrt(Math.min(.5,s||0));}
+    function orbitOf(i){return 6.8+i*2.6;}
     var R0=null;try{R0=window.RORLabs&&RORLabs._&&RORLabs._.cur&&RORLabs._.cur();}catch(e){}
     var S0=(R0&&R0.shares)||SAMPLE;
-    KEYS.forEach(function(k){shares[k]=+S0[k]||0;heights[k]=toH[k]=hOf(shares[k]);});
-    function base(x,z){var mx=x-ME.x,mz=z-ME.z;return (fbm(x*.05+3.1,z*.05+7.7)-.5)*5-2.5*Math.exp(-(mx*mx+mz*mz)/70);}
-    function peaks(x,z){var y=0;for(var i=0;i<9;i++){var k=KEYS[i],p=PK[k],dx=x-p[0],dz=z-p[1];y+=heights[k]*Math.exp(-(dx*dx+dz*dz)/(PR*PR));}return y;}
-    function H(x,z){return base(x,z)+peaks(x,z);}
+    var shares={},rank={},orbR={},fromR={},toR={},size={},fromS={},toS={},ang={},grow=1,dirty=true,hold=false;
+    function ranks(){KEYS.slice().sort(function(a,b){return shares[b]-shares[a];}).forEach(function(k,i){rank[k]=i;});}
+    KEYS.forEach(function(k){shares[k]=+S0[k]||0;});ranks();
+    KEYS.forEach(function(k){orbR[k]=toR[k]=orbitOf(rank[k]);size[k]=toS[k]=sizeOf(shares[k]);ang[k]=rank[k]*2.4+.5;});   /* golden-angle spread keeps labels apart */
 
-    var g=new THREE.PlaneGeometry(150,150,G0.seg,G0.seg);   /* fog hides the edge; smaller plane = finer peaks */g.rotateX(-Math.PI/2);
-    var gp=g.attributes.position,gx=[],gz=[],gb=new Float32Array(gp.count);
-    for(var i=0;i<gp.count;i++){gx[i]=gp.getX(i);gz[i]=gp.getZ(i);gb[i]=base(gx[i],gz[i]);}
-    var gIdx=g.index.array;
-    var tg=g.toNonIndexed();                                    /* non-indexed → flat low-poly faces */
-    tg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(tg.attributes.position.count*3),3));
-    var terrain=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true}));scene.add(terrain);
-    var gy=new Float32Array(gp.count);
-    function shapeTerrain(){
-      for(var i=0;i<gp.count;i++)gy[i]=gb[i]+peaks(gx[i],gz[i]);
-      var tp=tg.attributes.position;for(var j=0;j<tp.count;j++)tp.setY(j,gy[gIdx[j]]);
-      tp.needsUpdate=true;tg.computeVertexNormals();paintTerrain();
+    var tiltG=new THREE.Group();tiltG.rotation.set(.12,0,-.3);scene.add(tiltG);   /* the whole system leans diagonally, like an orrery */
+    var sys=new THREE.Group();tiltG.add(sys);
+    var circle=(function(){var p=[];for(var i=0;i<=128;i++){var a=i/128*Math.PI*2;p.push(new THREE.Vector3(Math.cos(a),0,Math.sin(a)));}return new THREE.BufferGeometry().setFromPoints(p);})();
+    var ringM=new THREE.LineBasicMaterial({transparent:true,opacity:.14,depthWrite:false});
+    var ball=new THREE.SphereGeometry(1,G0.seg,Math.round(G0.seg*.7));
+    var P={};
+    KEYS.forEach(function(k,i){
+      var plane=new THREE.Group(),tl=((i*37)%7-3)*.014;plane.rotation.x=tl;plane.rotation.z=-tl*.7;sys.add(plane);   /* slight tilt per orbit for depth */
+      var ring=new THREE.Line(circle,ringM);plane.add(ring);
+      var mat=new THREE.MeshLambertMaterial({color:COL[i]}),mesh=new THREE.Mesh(ball,mat);plane.add(mesh);
+      P[k]={ring:ring,mesh:mesh,mat:mat,c:new THREE.Color(COL[i])};
+    });
+    function placePlanets(){
+      KEYS.forEach(function(k){var p=P[k],r=orbR[k];p.ring.scale.setScalar(r);p.mesh.scale.setScalar(size[k]);p.mesh.position.set(Math.cos(ang[k])*r,0,Math.sin(ang[k])*r);});
+      tiltG.updateMatrixWorld(true);
     }
 
-    /* ---------------- people */
+    /* ---------------- people as stars: everyone far away, people like me close to the sun */
     var seed=42;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
     function gauss(){return Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(2*Math.PI*rnd());}
     function dotTex(){var c=document.createElement('canvas');c.width=c.height=32;var x=c.getContext('2d'),gr=x.createRadialGradient(16,16,0,16,16,16);
       gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.5,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,32,32);return new THREE.CanvasTexture(c);}
+    function glowTex(){var c=document.createElement('canvas');c.width=c.height=128;var x=c.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);
+      gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.22,'rgba(255,255,255,.65)');gr.addColorStop(.5,'rgba(255,255,255,.18)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);}
     var DOT=dotTex();
-    function cloud(n,fn){var a=new Float32Array(n*3);for(var i=0;i<n;i++){var q=fn();a[i*3]=q[0];a[i*3+2]=q[1];}
+    function cloud(n,fn){var a=new Float32Array(n*3);for(var i=0;i<n;i++){var q=fn();a[i*3]=q[0];a[i*3+1]=q[1];a[i*3+2]=q[2];}
       var b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.BufferAttribute(a,3));return b;}
-    function dropOnGround(geo){var a=geo.attributes.position;for(var i=0;i<a.count;i++)a.setY(i,H(a.getX(i),a.getZ(i))+.5);a.needsUpdate=true;}
-    var crowdM=new THREE.PointsMaterial({size:.7,map:DOT,transparent:true,depthWrite:false,opacity:.75});
-    var crowdG=cloud(G0.pts,function(){var x,z;do{x=(rnd()-.5)*140;z=(rnd()-.5)*140;}while((x-ME.x)*(x-ME.x)+(z-ME.z)*(z-ME.z)<30);return[x,z];});
-    scene.add(new THREE.Points(crowdG,crowdM));
-    var cohortM=new THREE.PointsMaterial({size:.9,map:DOT,transparent:true,depthWrite:false,opacity:0});
-    var cohortG=cloud(G0.co,function(){var r=3+Math.abs(gauss())*5,a=rnd()*Math.PI*2;return[ME.x+Math.cos(a)*r,ME.z+Math.sin(a)*r];});
-    scene.add(new THREE.Points(cohortG,cohortM));
+    var crowdM=new THREE.PointsMaterial({size:1.5,map:DOT,transparent:true,depthWrite:false,opacity:.75,fog:false});
+    scene.add(new THREE.Points(cloud(G0.stars,function(){var u=rnd()*2-1,a=rnd()*Math.PI*2,r=75+rnd()*65,s=Math.sqrt(1-u*u);return[Math.cos(a)*s*r,u*r*.7,Math.sin(a)*s*r];}),crowdM));
+    var cohortM=new THREE.PointsMaterial({size:.55,map:DOT,transparent:true,depthWrite:false,opacity:0});
+    scene.add(new THREE.Points(cloud(G0.co,function(){var r=2.8+Math.abs(gauss())*3.6,a=rnd()*Math.PI*2;return[Math.cos(a)*r,gauss()*1.2,Math.sin(a)*r];}),cohortM));
 
-    /* ---------------- me: core + Orbit ring (74% arc, like the logo) + satellite; lock shell for "my data" */
-    var meY=H(ME.x,ME.z)+1.6,M=new THREE.Vector3(ME.x,meY,ME.z);
+    /* ---------------- me = the sun: core + glow + Orbit ring (74% arc, like the logo); lock shell for "my data" */
     var me=new THREE.Group();me.position.copy(M);scene.add(me);
-    var coreM=new THREE.MeshBasicMaterial();me.add(new THREE.Mesh(new THREE.SphereGeometry(.85,24,16),coreM));
+    var coreM=new THREE.MeshBasicMaterial();me.add(new THREE.Mesh(new THREE.SphereGeometry(SUN_R,32,24),coreM));
+    var glowM=new THREE.SpriteMaterial({map:glowTex(),transparent:true,depthWrite:false}),glow=new THREE.Sprite(glowM);glow.scale.setScalar(SUN_R*6.5);me.add(glow);
     var orbit=new THREE.Group();orbit.rotation.x=-Math.PI/2+.42;me.add(orbit);
     var spin=new THREE.Group();orbit.add(spin);
-    var arcM=new THREE.MeshBasicMaterial({transparent:true});spin.add(new THREE.Mesh(new THREE.TorusGeometry(2.6,.2,8,96,Math.PI*2*.74),arcM));
-    var fullM=new THREE.MeshBasicMaterial({transparent:true,opacity:0}),full=new THREE.Mesh(new THREE.TorusGeometry(2.6,.2,8,96),fullM);spin.add(full);
-    var satM=new THREE.MeshBasicMaterial(),sat=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),satM);
-    var sa=Math.PI*2*.87;sat.position.set(Math.cos(sa)*2.6,Math.sin(sa)*2.6,0);spin.add(sat);
-    var shellM=new THREE.MeshBasicMaterial({wireframe:true,transparent:true,opacity:0}),shell=new THREE.Mesh(new THREE.IcosahedronGeometry(3.7,1),shellM);me.add(shell);
-    var veilM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),veil=new THREE.Mesh(new THREE.SphereGeometry(3.6,24,16),veilM);me.add(veil);
+    var arcM=new THREE.MeshBasicMaterial({transparent:true});spin.add(new THREE.Mesh(new THREE.TorusGeometry(3.2,.14,8,96,Math.PI*2*.74),arcM));
+    var fullM=new THREE.MeshBasicMaterial({transparent:true,opacity:0}),full=new THREE.Mesh(new THREE.TorusGeometry(3.2,.14,8,96),fullM);spin.add(full);
+    var shellM=new THREE.MeshBasicMaterial({wireframe:true,transparent:true,opacity:0}),shell=new THREE.Mesh(new THREE.IcosahedronGeometry(4.2,1),shellM);me.add(shell);
+    var veilM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),veil=new THREE.Mesh(new THREE.SphereGeometry(4.1,24,16),veilM);me.add(veil);
 
-    /* ---------------- share card rising out of the ground */
+    /* ---------------- share card rising next to the sun */
     var score=(R0&&R0.total)||parseInt(((document.querySelector('.t-score .big')||{}).textContent||'742').replace(/\D/g,''),10)||742;
     var skin=(document.querySelector('.skins button.on')||{dataset:{}}).dataset.skin||'aurora';
     var SKINS={aurora:['#5B48C7','#8A76F7','#3DDCA5','#ffffff'],ink:['#1B1734','#2A2356','#352C6B','#ffffff'],paper:['#F3F0FE','#E4DBFF','#D2C4FF','#241C4F']};
@@ -138,7 +134,7 @@
     var cardTex=new THREE.CanvasTexture(cardCv);cardTex.colorSpace=THREE.SRGBColorSpace;
     var cardM=new THREE.MeshBasicMaterial({map:cardTex,transparent:true,side:THREE.DoubleSide,fog:false,opacity:0});
     var card=new THREE.Mesh(new THREE.PlaneGeometry(4.8,6),cardM);card.visible=false;scene.add(card);
-    var CARD_X=ME.x+6.5,CARD_Z=ME.z+1;
+    var CARD_X=9,CARD_Z=2.5;
     function drawCard(){
       var x=cardCv.getContext('2d'),w=480,h=600,s=SKINS[skin]||SKINS.aurora;
       x.clearRect(0,0,w,h);x.beginPath();
@@ -151,19 +147,12 @@
       cardTex.needsUpdate=true;dirty=true;
     }
 
-    /* ---------------- future: as-is climbs Health → Mind; with-a-change stays in the valley */
+    /* ---------------- future: as-is runs flat through every orbit; with-a-change lifts clear of the orbits */
     var TSEG=120,TRAD=6;
-    var BASE_C=[[0,6],[-2.5,1],[-5,-4],[-8,-9],[-10,-18]],BETTER_C=[[0,6],[.5,0],[.5,-6],[1.5,-14],[4,-22],[5,-30]];
-    function groundCurve(ctrl){
-      var flat=new THREE.CatmullRomCurve3(ctrl.map(function(q){return new THREE.Vector3(q[0],0,q[1]);}));
-      return new THREE.CatmullRomCurve3(flat.getPoints(80).map(function(v){v.y=H(v.x,v.z)+.75;return v;}));
-    }
+    var BASE_C=[[0,0,0],[-3,0,5],[-7,0,10],[-12,0,15],[-18,0,19],[-25,0,22]],BETTER_C=[[0,0,0],[-2,2.6,4.5],[-5,5.5,9],[-9.5,7.5,13.5],[-15,8.5,17.5],[-21,9,21]];
     var baseM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),betterM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});
-    var baseTube=new THREE.Mesh(new THREE.BufferGeometry(),baseM),betterTube=new THREE.Mesh(new THREE.BufferGeometry(),betterM);
-    scene.add(baseTube);scene.add(betterTube);
-    function buildPaths(){
-      [[baseTube,BASE_C],[betterTube,BETTER_C]].forEach(function(t){t[0].geometry.dispose();t[0].geometry=new THREE.TubeGeometry(groundCurve(t[1]),TSEG,.32,TRAD,false);});
-    }
+    function tube(ctrl,m){return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ctrl.map(function(q){return new THREE.Vector3(q[0],q[1],q[2]);})),TSEG,.26,TRAD,false),m);}
+    var baseTube=tube(BASE_C,baseM),betterTube=tube(BETTER_C,betterM);tiltG.add(baseTube);tiltG.add(betterTube);   /* paths run in the tilted orbital plane */
     var yrs=document.getElementById('yrs'),lev=document.getElementById('leverToggle'),futGoal=.6,futLever=0,fut=.6;
     function readFuture(){futGoal=.15+.85*((yrs?+yrs.value:10)/20);futLever=lev&&lev.checked?1:0;dirty=true;wake();}
     if(yrs)yrs.addEventListener('input',readFuture);if(lev)lev.addEventListener('change',readFuture);
@@ -172,53 +161,54 @@
     /* ---------------- HTML labels projected from 3D points (hero + score intro only) */
     function mk(tag,cls,html){var d=document.createElement(tag);d.className='r3-lbl '+cls;d.innerHTML=html;labelsEl.appendChild(d);return d;}
     var meLbl=mk('div','me','<b>'+score+'</b><small>'+T.me+'</small>');meLbl.setAttribute('aria-hidden','true');
-    var modLbl=KEYS.map(function(k){var el=mk('button','mod','<span class="full">'+NAMES[k]+'</span><span class="short">'+(SHORT[k]||NAMES[k])+'</span> <em></em>');
+    var lblW={};
+    var modLbl=KEYS.map(function(k,i){var el=mk('button','mod','<i style="background:'+COL[i]+'"></i><span class="full">'+NAMES[k]+'</span><span class="short">'+(SHORT[k]||NAMES[k])+'</span> <em></em>');
       el.type='button';el.tabIndex=-1;
       el.addEventListener('click',function(){if(window.RORLabs&&RORLabs.openRisk)RORLabs.openRisk(k);});
       return{k:k,el:el,pct:el.querySelector('em'),v:new THREE.Vector3()};});
-    function refreshLabels(){var ch=false;modLbl.forEach(function(m){var p=PK[m.k],t=Math.round(shares[m.k]*100)+'%';m.v.set(p[0],base(p[0],p[1])+heights[m.k]+1.4,p[1]);if(m.pct.textContent!==t){m.pct.textContent=t;ch=true;}m.el.setAttribute('aria-label',NAMES[m.k]+' '+t+(KO?' · 자세히 보기':' · details'));});if(ch)measureLabels();}
+    function refreshLabels(){var ch=false;modLbl.forEach(function(m){var t=Math.round(shares[m.k]*100)+'%';if(m.pct.textContent!==t){m.pct.textContent=t;ch=true;}m.el.setAttribute('aria-label',NAMES[m.k]+' '+t+(KO?' · 자세히 보기':' · details'));});if(ch)measureLabels();}
+    /* a label under the pointer or keyboard focus stops the orbits so it can be tapped */
+    labelsEl.addEventListener('pointerover',function(e){hold=!!(e.target.closest&&e.target.closest('.mod'));});
+    labelsEl.addEventListener('pointerleave',function(){hold=false;});
+    labelsEl.addEventListener('focusin',function(){hold=true;});labelsEl.addEventListener('focusout',function(){hold=false;});
 
     function setScore(n){n=Math.round(+n);if(!n)return;score=n;meLbl.firstChild.textContent=String(n);drawCard();wake();}
     function setShares(s){
       if(!s)return;var sum=0;KEYS.forEach(function(k){sum+=+s[k]||0;});if(!(sum>0))return;
-      KEYS.forEach(function(k){shares[k]=(+s[k]||0)/sum;fromH[k]=heights[k];toH[k]=hOf(shares[k]);});
+      KEYS.forEach(function(k){shares[k]=(+s[k]||0)/sum;});ranks();
+      KEYS.forEach(function(k){fromR[k]=orbR[k];toR[k]=orbitOf(rank[k]);fromS[k]=size[k];toS[k]=sizeOf(shares[k]);});
       grow=0;refreshLabels();wake();
     }
     document.addEventListener('ror:score',function(e){if(!e.detail)return;setScore(e.detail.total);setShares(e.detail.shares);});
 
     /* ---------------- theme colours come from the page tokens */
-    var C={},low=new THREE.Color(),high=new THREE.Color(),tmp=new THREE.Color();
+    var C={};
     function tok(n,f){var v=getComputedStyle(root).getPropertyValue(n).trim();return new THREE.Color(v||f);}
-    function paintTerrain(){
-      var p=tg.attributes.position,c=tg.attributes.color;
-      for(var f=0;f<p.count;f+=3){var y=(p.getY(f)+p.getY(f+1)+p.getY(f+2))/3,t=Math.pow(Math.min(1,Math.max(0,(y+2)/14)),1.3);
-        tmp.copy(low).lerp(high,t);for(var k=0;k<3;k++)c.setXYZ(f+k,tmp.r,tmp.g,tmp.b);}
-      c.needsUpdate=true;
-    }
     function applyTheme(){
       C.ground=tok('--ground','#FBFAFF');C.navy=tok('--navy','#8A76F7');C.accent=tok('--accent','#D2C4FF');
       C.soft=tok('--navy-soft','#EDE8FF');C.muted=tok('--muted','#4A4463');C.good=tok('--good','#1C8E5A');
       var hsl={};C.ground.getHSL(hsl);var dark=hsl.l<.3;
-      low.copy(C.ground).lerp(C.soft,dark?.85:.7);high.copy(C.navy);if(!dark)high.lerp(new THREE.Color('#5B48C7'),.3);
-      paintTerrain();
       scene.fog.color.copy(C.ground);
-      hemi.color.set(dark?0xa99df0:0xffffff);hemi.groundColor.copy(C.soft);hemi.intensity=dark?.85:1.15;sun.intensity=dark?.8:1.25;
-      crowdM.color.copy(C.navy);cohortM.color.copy(dark?C.accent:new THREE.Color('#5B48C7'));
-      coreM.color.copy(C.navy);arcM.color.copy(C.navy);fullM.color.copy(C.navy);
-      satM.color.copy(dark?C.accent:new THREE.Color('#B7A6FF'));shellM.color.copy(C.navy);veilM.color.copy(C.accent);
+      hemi.color.set(dark?0x8f86c8:0xffffff);hemi.groundColor.copy(C.soft);hemi.intensity=dark?.35:.8;
+      sunLight.color.set(dark?'#FFF1D6':'#FFFFFF');sunLight.intensity=dark?2.6:1.6;
+      crowdM.color.copy(dark?new THREE.Color('#EAE5FF'):C.navy);cohortM.color.copy(dark?C.accent:new THREE.Color('#5B48C7'));
+      coreM.color.set(dark?'#FFD27A':'#FFC24D');glowM.color.set(dark?'#FFB347':'#FFC86B');
+      glowM.blending=dark?THREE.AdditiveBlending:THREE.NormalBlending;glowM.opacity=dark?.9:.75;glowM.needsUpdate=true;
+      arcM.color.copy(C.navy);fullM.color.copy(C.navy);shellM.color.copy(C.navy);veilM.color.copy(C.accent);ringM.color.copy(C.navy).lerp(C.ground,.3);
+      KEYS.forEach(function(k){var p=P[k];p.mat.color.copy(p.c);if(dark)p.mat.color.lerp(new THREE.Color('#ffffff'),.12);});
       baseM.color.copy(C.muted);betterM.color.copy(C.good);
       dirty=true;wake();
     }
 
-    /* ---------------- camera keyframes (offsets from "me"): hero, then one per chapter intro.
-       "me" is framed at the centre of that stop's empty .spot (hero: .hero-stage). */
+    /* ---------------- camera keyframes (offsets from the sun): hero, then one per chapter intro.
+       The sun is framed at the centre of that stop's empty .spot (hero: .hero-stage). */
     var KF=[
-      {p:[-12,25,42],t:[0,2,-8],mods:1,me:1},
-      {p:[-4,30,44],t:[0,1,-8],mods:1,me:1},
-      {p:[0,26,22],t:[0,0,0],co:1},
-      {p:[12,7,17],t:[4,3,1],card:1},
-      {p:[2,11,22],t:[0,2,-10],path:1},
-      {p:[8,8,19],t:[0,.5,0],lock:1}
+      {p:[-7,34,45],t:[0,0,-2],mods:1,me:1},
+      {p:[0,44,33],t:[0,0,-1],mods:1,me:1},
+      {p:[0,17,25],t:[0,0,0],co:1},
+      {p:[13,5,17],t:[6,2,2],card:1},
+      {p:[6,26,30],t:[-8,2,8],path:1},
+      {p:[8,6,16],t:[0,.3,0],lock:1}
     ];
     var WK=['mods','me','co','card','path','lock'];
     var stops=[document.querySelector('.hero-stage')].concat(IDS.map(function(id){return document.querySelector('.chap-intro[data-for="'+id+'"] .spot');}));
@@ -232,7 +222,7 @@
     function resize(){
       W=layer.clientWidth||innerWidth;Hh=layer.clientHeight||innerHeight;
       renderer.setSize(W,Hh,false);cam.aspect=W/Hh;
-      var portrait=W/Hh<.8;cam.fov=portrait?52:40;far=portrait?.9:1;farY=portrait?1.35:1;   /* portrait: steeper, more top-down so the fan spreads vertically */
+      var portrait=W/Hh<.8;cam.fov=portrait?52:40;far=portrait?.9:1;farY=portrait?1.35:1;   /* portrait: steeper, more top-down so the orbits spread vertically */
       var n=W<600;if(n!==narrow){narrow=n;labelsEl.classList.toggle('narrow',n);measureLabels();}
       measure();wake();
     }
@@ -255,7 +245,7 @@
     }
 
     /* ---------------- frame */
-    var S=null,lastShape=0,t0=performance.now(),v3=new THREE.Vector3(),look=new THREE.Vector3(),tmpV=new THREE.Vector3(),lastOp=-1;
+    var S=null,t0=performance.now(),v3=new THREE.Vector3(),look=new THREE.Vector3(),tmpV=new THREE.Vector3(),lastOp=-1;
     var SK=['op','vis','fx','fy'].concat(WK);
     function place(el,world,w){
       if(w<.02){if(el._o!==0){el.style.opacity='0';el._o=0;}return;}
@@ -264,7 +254,7 @@
       el.style.transform='translate3d('+((v3.x*.5+.5)*W).toFixed(1)+'px,'+((-v3.y*.5+.5)*Hh).toFixed(1)+'px,0) translate(-50%,-100%)';
       var o=Math.min(1,w).toFixed(2);if(el._o!==o){el.style.opacity=o;el._o=o;}
     }
-    /* peak labels: project, keep inside the screen, then push overlapping ones upward */
+    /* planet labels: project, keep inside the screen, then push overlapping ones upward */
     function measureLabels(){modLbl.forEach(function(m){lblW[m.k]=[m.el.offsetWidth||60,m.el.offsetHeight||20];});}
     var nav=document.querySelector('.nav'),chapBar=document.querySelector('.chap');
     var avoidEls=[].slice.call(document.querySelectorAll('.hero .wrap>div:not(.hero-stage),.chap-intro .txt'));
@@ -305,7 +295,7 @@
       });
     }
     function easeOutBack(x){var c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);}
-    /* returns true while something is still moving (camera settling, growth, intro) */
+    /* returns true while something besides the orbits is still moving (camera settling, growth, intro) */
     function frame(now,dt){
       var G=goal(),k=(S&&!still)?1-Math.exp(-dt*5):1,move=0;
       if(!S)S=JSON.parse(JSON.stringify(G));
@@ -316,9 +306,10 @@
 
       var tt=(now-t0)/1000,intro=still?1:Math.min(1,tt/1.4);
       if(grow<1){grow=still?1:Math.min(1,grow+dt/1.2);var e=1-Math.pow(1-grow,3);
-        KEYS.forEach(function(q){heights[q]=fromH[q]+(toH[q]-fromH[q])*e;});
-        if(grow>=1||now-lastShape>55){lastShape=now;shapeTerrain();dropOnGround(crowdG);dropOnGround(cohortG);refreshLabels();}   /* reshaping is the costly bit: ~18×/s is plenty */
-        if(grow>=1)buildPaths();move+=1;}
+        KEYS.forEach(function(q){orbR[q]=fromR[q]+(toR[q]-fromR[q])*e;size[q]=fromS[q]+(toS[q]-fromS[q])*e;});move+=1;}
+      if(!still&&!hold)KEYS.forEach(function(q){ang[q]+=dt*SPEED/Math.pow(orbR[q],1.5);});   /* inner orbits go round faster */
+      sys.scale.setScalar(.55+.45*(1-Math.pow(1-intro,3)));
+      placePlanets();
 
       cam.position.set(M.x+S.p[0],M.y+S.p[1],M.z+S.p[2]);
       look.set(M.x+S.t[0],M.y+S.t[1],M.z+S.t[2]);cam.lookAt(look);
@@ -326,12 +317,13 @@
 
       var op=(S.op*Math.min(1,still?1:tt/.8)).toFixed(3);if(op!==lastOp){layer.style.opacity=op;lastOp=op;}
       me.scale.setScalar(Math.max(.001,easeOutBack(intro)*(.6+.4*S.vis)));
-      me.position.y=meY+(still?0:Math.sin(tt*1.2)*.18);
+      glow.scale.setScalar(SUN_R*6.5*(still?1:1+Math.sin(tt*1.6)*.04));
       spin.rotation.z=still?-.6:-tt*.35-(1-intro)*Math.PI;
+      ringM.opacity=.08+.14*S.mods;
 
-      cohortM.opacity=.95*S.co;cohortM.size=.9+.5*S.co;crowdM.opacity=.75-.35*S.co;
+      cohortM.opacity=.95*S.co;cohortM.size=.55+.35*S.co;crowdM.opacity=.75-.35*S.co;
       card.visible=S.card>.01;
-      if(card.visible){card.position.set(CARD_X,H(CARD_X,CARD_Z)-6+S.card*10+(still?0:Math.sin(tt*1.4)*.15),CARD_Z);card.lookAt(cam.position);cardM.opacity=Math.min(1,S.card*1.3);}
+      if(card.visible){card.position.set(CARD_X,-7+S.card*8.5+(still?0:Math.sin(tt*1.4)*.15),CARD_Z);card.lookAt(cam.position);cardM.opacity=Math.min(1,S.card*1.3);}
       var pathOn=S.path>.01;baseTube.visible=betterTube.visible=pathOn;
       if(pathOn){var segs=Math.round(fut*TSEG)*TRAD*6;baseTube.geometry.setDrawRange(0,segs);betterTube.geometry.setDrawRange(0,segs);
         baseM.opacity=S.path*(futLever?.25:.65);betterM.opacity=S.path*(futLever?1:.4);}
@@ -339,12 +331,13 @@
       full.visible=shell.visible=veil.visible=S.lock>.01;
 
       var lw=intro*Math.max(0,S.vis*1.4-.4);
-      place(meLbl,tmpV.copy(me.position).add(v3.set(0,3.3,0)),S.me*lw);
+      place(meLbl,tmpV.copy(me.position).add(v3.set(0,SUN_R*me.scale.x+2.2,0)),S.me*lw);
+      modLbl.forEach(function(m){var ms=P[m.k].mesh;ms.getWorldPosition(m.v);m.v.y+=size[m.k]*sys.scale.x+.5;});
       layoutMods(S.mods*lw);
       return move>.01||tt<1.5||grow<1;
     }
 
-    /* ---------------- loop: full rate while moving, a slow ambient rate when settled, asleep when
+    /* ---------------- loop: full rate while the camera moves, a slower orbiting rate when settled, asleep when
        settled with reduced motion, hidden, or behind a modal. Steps quality down when frames run slow. */
     function running(){return !dead&&!document.hidden&&!modalOpen;}
     function wake(){if(running()&&!raf){last=performance.now();raf=requestAnimationFrame(tick);}}
@@ -368,7 +361,7 @@
       layer.innerHTML='';labelsEl.innerHTML='';root.classList.remove('r3d-on','r3d','r3d-lowfx');root.classList.add('no3d');
     }
 
-    shapeTerrain();dropOnGround(crowdG);dropOnGround(cohortG);buildPaths();refreshLabels();applyTheme();drawCard();
+    placePlanets();refreshLabels();applyTheme();drawCard();
     if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){drawCard();measureLabels();wake();});
     new MutationObserver(function(){requestAnimationFrame(applyTheme);}).observe(root,{attributes:true,attributeFilter:['data-theme']});
     try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);}catch(e){}

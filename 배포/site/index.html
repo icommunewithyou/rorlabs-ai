@@ -341,7 +341,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   @keyframes sweep{to{stroke-dashoffset:calc(420 - 420 * .542)}}
 }
 </style>
-<link rel="stylesheet" href="/assets/ror-3d.css?v=20260929c">
+<link rel="stylesheet" href="/assets/ror-3d.css?v=20261013b">
 </head>
 <body>
 <div id="ror3d" aria-hidden="true"></div><div id="ror3d-labels"></div>
@@ -390,19 +390,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 
     <div class="hero-stage">
       <svg class="poster" viewBox="0 0 480 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <g fill="none" stroke="var(--navy)" stroke-linejoin="round">
-          <path d="M0 300 L60 262 L110 280 L170 200 L220 250 L262 236 L310 150 L360 214 L420 196 L480 240" stroke-opacity=".55" stroke-width="2"/>
-          <path d="M0 330 L70 300 L130 316 L190 268 L250 292 L300 272 L350 238 L410 262 L480 250" stroke-opacity=".35" stroke-width="1.5"/>
-          <path d="M0 362 L80 342 L150 352 L220 322 L290 338 L350 310 L420 324 L480 304" stroke-opacity=".22" stroke-width="1.2"/>
-        </g>
-        <g fill="var(--navy)" fill-opacity=".35"><circle cx="70" cy="318" r="3"/><circle cx="120" cy="300" r="2.5"/><circle cx="330" cy="300" r="3"/><circle cx="380" cy="286" r="2.5"/><circle cx="160" cy="336" r="2.5"/><circle cx="420" cy="312" r="3"/><circle cx="300" cy="326" r="2.5"/></g>
-        <g transform="translate(240 262)">
-          <ellipse rx="46" ry="16" fill="none" stroke="var(--navy)" stroke-width="5" stroke-linecap="round" stroke-dasharray="160 56" transform="rotate(-8)"/>
-          <circle r="11" fill="var(--navy)"/>
-          <circle cx="40" cy="-15" r="6" fill="var(--accent)"/>
+        <defs><radialGradient id="sunGlow"><stop offset="0" stop-color="#FFC86B" stop-opacity=".9"/><stop offset="1" stop-color="#FFC86B" stop-opacity="0"/></radialGradient></defs>
+        <g transform="rotate(-16 240 214)">
+        <g fill="none" stroke="var(--navy)" stroke-opacity=".16" stroke-width=".8"><ellipse cx="240" cy="214" rx="56" ry="19"/><ellipse cx="240" cy="214" rx="76.5" ry="26"/><ellipse cx="240" cy="214" rx="97" ry="33"/><ellipse cx="240" cy="214" rx="117.5" ry="40"/><ellipse cx="240" cy="214" rx="138" ry="46.9"/><ellipse cx="240" cy="214" rx="158.5" ry="53.9"/><ellipse cx="240" cy="214" rx="179" ry="60.9"/><ellipse cx="240" cy="214" rx="199.5" ry="67.8"/><ellipse cx="240" cy="214" rx="220" ry="74.8"/></g>
+        <circle cx="240" cy="214" r="52" fill="url(#sunGlow)"/><circle cx="240" cy="214" r="17" fill="#FFC24D"/>
+        <ellipse cx="240" cy="214" rx="30" ry="11" fill="none" stroke="var(--navy)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="108 38" transform="rotate(8 240 214)"/>
+        <g><circle cx="289.1" cy="223.1" r="16.6" fill="#8A76F7"/><circle cx="165.7" cy="220.2" r="16" fill="#4FA8E8"/><circle cx="293.8" cy="186.6" r="15.3" fill="#E8B53F"/><circle cx="258" cy="253.5" r="13.5" fill="#EC86BE"/><circle cx="132.3" cy="184.7" r="12.1" fill="#F08A7E"/><circle cx="398.2" cy="210.4" r="12.1" fill="#5DBB7E"/><circle cx="116.3" cy="258" r="11.6" fill="#33C49A"/><circle cx="244.2" cy="146.2" r="11.1" fill="#B07CF0"/><circle cx="385.1" cy="270.2" r="11.1" fill="#8E99BF"/></g>
         </g>
       </svg>
-      <p class="stage-cap"><i></i>Nine peaks, nine risks. The taller the peak, the more it could cost you. The glowing dot is you.</p>
+      <p class="stage-cap"><i></i>The sun in the middle is you. Nine planets, nine risks. The bigger the planet, the more it could cost you.</p>
     </div>
   </div>
 </header>
@@ -426,7 +422,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 
 <div class="chap-intro" data-for="today">
   <div class="wrap">
-    <div class="txt"><div class="eyebrow">01 · Score</div><h2>The higher the peak, the bigger the risk</h2><p>From health to legal trouble, nine risks on one map. Each peak shows its share of what you could lose in a year. Get your score and they reshape to your own numbers.</p></div>
+    <div class="txt"><div class="eyebrow">01 · Score</div><h2>The bigger the planet, the bigger the risk</h2><p>From health to legal trouble, nine risks circle around you. A planet's size is its share of what you could lose in a year, and the biggest risks orbit closest. Get your score and they redraw to your own numbers.</p></div>
     <div class="spot" aria-hidden="true"></div>
   </div>
 </div>
@@ -495,7 +491,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 
 <div class="chap-intro" data-for="feed">
   <div class="wrap">
-    <div class="txt"><div class="eyebrow">02 · Stories</div><h2>People like you, right next to you</h2><p>The dots around you are people of a similar age, area and job. The feed shows what they changed.</p></div>
+    <div class="txt"><div class="eyebrow">02 · Stories</div><h2>People like you, right next to you</h2><p>The stars glowing around you are people of a similar age, area and job. The feed shows what they changed.</p></div>
     <div class="spot" aria-hidden="true"></div>
   </div>
 </div>
@@ -594,7 +590,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 
 <div class="chap-intro" data-for="future">
   <div class="wrap">
-    <div class="txt"><div class="eyebrow">04 · Future</div><h2>Where does this path lead?</h2><p>Change one habit and the path bends toward the valley. Try it below.</p></div>
+    <div class="txt"><div class="eyebrow">04 · Future</div><h2>Where does this path lead?</h2><p>Change one habit and the path lifts clear of the risks' orbits. Try it below.</p></div>
     <div class="spot" aria-hidden="true"></div>
   </div>
 </div>
@@ -771,24 +767,24 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 })();
 </script>
 <nav class="chap" aria-label="Sections"><a href="#today">Score</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#privacy">My data</a></nav>
-<script src="/assets/region-data.js?v=20260929c" defer></script>
-<script src="/assets/fraud-data.js?v=20260929c" defer></script>
-<script src="/assets/road-data.js?v=20260929c" defer></script>
-<script src="/assets/hotspot-data.js?v=20260929c" defer></script>
-<script src="/assets/health-data.js?v=20260929c" defer></script>
-<script src="/assets/work-data.js?v=20260929c" defer></script>
-<script src="/assets/calib-data.js?v=20260929c" defer></script>
-<script src="/assets/fire-data.js?v=20260929c" defer></script>
-<script src="/assets/engine.js?v=20260929c" defer></script>
-<script src="/assets/ror-onboard.js?v=20260929c" defer></script>
-<script src="/assets/ror-files.js?v=20260929c" defer></script>
-<script src="/assets/ror-places.js?v=20260929c" defer></script>
-<script src="/assets/ror-account.js?v=20260929c" defer></script>
-<script src="/assets/npay-data.js?v=20260929c" defer></script>
-<script src="/assets/facts-data.js?v=20260929c" defer></script>
-<script src="/assets/building-data.js?v=20260929c" defer></script>
-<script src="/assets/ror-building.js?v=20260929c" defer></script>
-<script src="/assets/ror-risk.js?v=20260929c" defer></script>
-<script src="/assets/ror-3d.js?v=20260929c" defer></script>
+<script src="/assets/region-data.js?v=20261013b" defer></script>
+<script src="/assets/fraud-data.js?v=20261013b" defer></script>
+<script src="/assets/road-data.js?v=20261013b" defer></script>
+<script src="/assets/hotspot-data.js?v=20261013b" defer></script>
+<script src="/assets/health-data.js?v=20261013b" defer></script>
+<script src="/assets/work-data.js?v=20261013b" defer></script>
+<script src="/assets/calib-data.js?v=20261013b" defer></script>
+<script src="/assets/fire-data.js?v=20261013b" defer></script>
+<script src="/assets/engine.js?v=20261013b" defer></script>
+<script src="/assets/ror-onboard.js?v=20261013b" defer></script>
+<script src="/assets/ror-files.js?v=20261013b" defer></script>
+<script src="/assets/ror-places.js?v=20261013b" defer></script>
+<script src="/assets/ror-account.js?v=20261013b" defer></script>
+<script src="/assets/npay-data.js?v=20261013b" defer></script>
+<script src="/assets/facts-data.js?v=20261013b" defer></script>
+<script src="/assets/building-data.js?v=20261013b" defer></script>
+<script src="/assets/ror-building.js?v=20261013b" defer></script>
+<script src="/assets/ror-risk.js?v=20261013b" defer></script>
+<script src="/assets/ror-3d.js?v=20261013b" defer></script>
 </body>
 </html>

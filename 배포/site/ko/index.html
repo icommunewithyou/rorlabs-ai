@@ -378,7 +378,7 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
 
 .lang{font-size:13px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:8px 12px;white-space:nowrap}
 </style>
-<link rel="stylesheet" href="/assets/ror-3d.css?v=20260929c">
+<link rel="stylesheet" href="/assets/ror-3d.css?v=20261013b">
 </head>
 <body>
 <div id="ror3d" aria-hidden="true"></div><div id="ror3d-labels"></div>
@@ -427,19 +427,15 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
 
     <div class="hero-stage">
       <svg class="poster" viewBox="0 0 480 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <g fill="none" stroke="var(--navy)" stroke-linejoin="round">
-          <path d="M0 300 L60 262 L110 280 L170 200 L220 250 L262 236 L310 150 L360 214 L420 196 L480 240" stroke-opacity=".55" stroke-width="2"/>
-          <path d="M0 330 L70 300 L130 316 L190 268 L250 292 L300 272 L350 238 L410 262 L480 250" stroke-opacity=".35" stroke-width="1.5"/>
-          <path d="M0 362 L80 342 L150 352 L220 322 L290 338 L350 310 L420 324 L480 304" stroke-opacity=".22" stroke-width="1.2"/>
-        </g>
-        <g fill="var(--navy)" fill-opacity=".35"><circle cx="70" cy="318" r="3"/><circle cx="120" cy="300" r="2.5"/><circle cx="330" cy="300" r="3"/><circle cx="380" cy="286" r="2.5"/><circle cx="160" cy="336" r="2.5"/><circle cx="420" cy="312" r="3"/><circle cx="300" cy="326" r="2.5"/></g>
-        <g transform="translate(240 262)">
-          <ellipse rx="46" ry="16" fill="none" stroke="var(--navy)" stroke-width="5" stroke-linecap="round" stroke-dasharray="160 56" transform="rotate(-8)"/>
-          <circle r="11" fill="var(--navy)"/>
-          <circle cx="40" cy="-15" r="6" fill="var(--accent)"/>
+        <defs><radialGradient id="sunGlow"><stop offset="0" stop-color="#FFC86B" stop-opacity=".9"/><stop offset="1" stop-color="#FFC86B" stop-opacity="0"/></radialGradient></defs>
+        <g transform="rotate(-16 240 214)">
+        <g fill="none" stroke="var(--navy)" stroke-opacity=".16" stroke-width=".8"><ellipse cx="240" cy="214" rx="56" ry="19"/><ellipse cx="240" cy="214" rx="76.5" ry="26"/><ellipse cx="240" cy="214" rx="97" ry="33"/><ellipse cx="240" cy="214" rx="117.5" ry="40"/><ellipse cx="240" cy="214" rx="138" ry="46.9"/><ellipse cx="240" cy="214" rx="158.5" ry="53.9"/><ellipse cx="240" cy="214" rx="179" ry="60.9"/><ellipse cx="240" cy="214" rx="199.5" ry="67.8"/><ellipse cx="240" cy="214" rx="220" ry="74.8"/></g>
+        <circle cx="240" cy="214" r="52" fill="url(#sunGlow)"/><circle cx="240" cy="214" r="17" fill="#FFC24D"/>
+        <ellipse cx="240" cy="214" rx="30" ry="11" fill="none" stroke="var(--navy)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="108 38" transform="rotate(8 240 214)"/>
+        <g><circle cx="289.1" cy="223.1" r="16.6" fill="#8A76F7"/><circle cx="165.7" cy="220.2" r="16" fill="#4FA8E8"/><circle cx="293.8" cy="186.6" r="15.3" fill="#E8B53F"/><circle cx="258" cy="253.5" r="13.5" fill="#EC86BE"/><circle cx="132.3" cy="184.7" r="12.1" fill="#F08A7E"/><circle cx="398.2" cy="210.4" r="12.1" fill="#5DBB7E"/><circle cx="116.3" cy="258" r="11.6" fill="#33C49A"/><circle cx="244.2" cy="146.2" r="11.1" fill="#B07CF0"/><circle cx="385.1" cy="270.2" r="11.1" fill="#8E99BF"/></g>
         </g>
       </svg>
-      <p class="stage-cap"><i></i>봉우리 9개가 내 위험이에요. 높을수록 잃을 돈이 커요. 빛나는 점이 나예요.</p>
+      <p class="stage-cap"><i></i>가운데 해가 나예요. 둘레를 도는 행성 9개가 내 위험이고, 클수록 잃을 돈이 커요.</p>
     </div>
   </div>
 </header>
@@ -463,7 +459,7 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
 
 <div class="chap-intro" data-for="today">
   <div class="wrap">
-    <div class="txt"><div class="eyebrow">01 · 점수</div><h2>봉우리가 높을수록 위험이 커요</h2><p>건강부터 법·제도까지 아홉 가지 위험을 지도 한 장에 올렸어요. 봉우리 높이는 1년 예상 손해에서 그 위험이 차지하는 몫이에요. 점수를 계산하면 내 숫자로 다시 솟아요.</p></div>
+    <div class="txt"><div class="eyebrow">01 · 점수</div><h2>행성이 클수록 위험이 커요</h2><p>건강부터 법·제도까지 아홉 가지 위험이 나를 중심으로 돌고 있어요. 행성 크기는 1년 예상 손해에서 그 위험이 차지하는 몫이고, 큰 위험일수록 나와 가까이 돌아요. 점수를 계산하면 내 숫자로 다시 그려져요.</p></div>
     <div class="spot" aria-hidden="true"></div>
   </div>
 </div>
@@ -532,7 +528,7 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
 
 <div class="chap-intro" data-for="feed">
   <div class="wrap">
-    <div class="txt"><div class="eyebrow">02 · 이야기</div><h2>나와 비슷한 사람들이 곁에 있어요</h2><p>내 주변에 모인 점들은 나이·지역·직업이 비슷한 사람들이에요. 이 사람들이 무엇을 바꿨는지 피드에서 보여드려요.</p></div>
+    <div class="txt"><div class="eyebrow">02 · 이야기</div><h2>나와 비슷한 사람들이 곁에 있어요</h2><p>내 곁에서 반짝이는 별들은 나이·지역·직업이 비슷한 사람들이에요. 이 사람들이 무엇을 바꿨는지 피드에서 보여드려요.</p></div>
     <div class="spot" aria-hidden="true"></div>
   </div>
 </div>
@@ -631,7 +627,7 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
 
 <div class="chap-intro" data-for="future">
   <div class="wrap">
-    <div class="txt"><div class="eyebrow">04 · 미래</div><h2>지금처럼 가면 어디에 닿을까요</h2><p>습관 하나를 바꾸면 길이 골짜기 쪽으로 휘어요. 아래에서 직접 밀어 보세요.</p></div>
+    <div class="txt"><div class="eyebrow">04 · 미래</div><h2>지금처럼 가면 어디에 닿을까요</h2><p>습관 하나를 바꾸면 길이 위험의 궤도 위로 비켜 가요. 아래에서 직접 밀어 보세요.</p></div>
     <div class="spot" aria-hidden="true"></div>
   </div>
 </div>
@@ -803,24 +799,24 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
 })();
 </script>
 <nav class="chap" aria-label="섹션 이동"><a href="#today">점수</a><a href="#feed">이야기</a><a href="#share">공유</a><a href="#future">미래</a><a href="#privacy">내 정보</a></nav>
-<script src="/assets/region-data.js?v=20260929c" defer></script>
-<script src="/assets/fraud-data.js?v=20260929c" defer></script>
-<script src="/assets/road-data.js?v=20260929c" defer></script>
-<script src="/assets/hotspot-data.js?v=20260929c" defer></script>
-<script src="/assets/health-data.js?v=20260929c" defer></script>
-<script src="/assets/work-data.js?v=20260929c" defer></script>
-<script src="/assets/calib-data.js?v=20260929c" defer></script>
-<script src="/assets/fire-data.js?v=20260929c" defer></script>
-<script src="/assets/engine.js?v=20260929c" defer></script>
-<script src="/assets/ror-onboard.js?v=20260929c" defer></script>
-<script src="/assets/ror-files.js?v=20260929c" defer></script>
-<script src="/assets/ror-places.js?v=20260929c" defer></script>
-<script src="/assets/ror-account.js?v=20260929c" defer></script>
-<script src="/assets/npay-data.js?v=20260929c" defer></script>
-<script src="/assets/facts-data.js?v=20260929c" defer></script>
-<script src="/assets/building-data.js?v=20260929c" defer></script>
-<script src="/assets/ror-building.js?v=20260929c" defer></script>
-<script src="/assets/ror-risk.js?v=20260929c" defer></script>
-<script src="/assets/ror-3d.js?v=20260929c" defer></script>
+<script src="/assets/region-data.js?v=20261013b" defer></script>
+<script src="/assets/fraud-data.js?v=20261013b" defer></script>
+<script src="/assets/road-data.js?v=20261013b" defer></script>
+<script src="/assets/hotspot-data.js?v=20261013b" defer></script>
+<script src="/assets/health-data.js?v=20261013b" defer></script>
+<script src="/assets/work-data.js?v=20261013b" defer></script>
+<script src="/assets/calib-data.js?v=20261013b" defer></script>
+<script src="/assets/fire-data.js?v=20261013b" defer></script>
+<script src="/assets/engine.js?v=20261013b" defer></script>
+<script src="/assets/ror-onboard.js?v=20261013b" defer></script>
+<script src="/assets/ror-files.js?v=20261013b" defer></script>
+<script src="/assets/ror-places.js?v=20261013b" defer></script>
+<script src="/assets/ror-account.js?v=20261013b" defer></script>
+<script src="/assets/npay-data.js?v=20261013b" defer></script>
+<script src="/assets/facts-data.js?v=20261013b" defer></script>
+<script src="/assets/building-data.js?v=20261013b" defer></script>
+<script src="/assets/ror-building.js?v=20261013b" defer></script>
+<script src="/assets/ror-risk.js?v=20261013b" defer></script>
+<script src="/assets/ror-3d.js?v=20261013b" defer></script>
 </body>
 </html>
