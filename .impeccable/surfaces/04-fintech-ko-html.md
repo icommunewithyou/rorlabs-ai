@@ -31,10 +31,14 @@ STORY: The visitor understands that nine everyday risks become one score in won.
 
 FIRST VIEWPORT: At 1440×900 the left five of twelve columns hold the logo nav, a 64px two-line H1 with 「점수 하나로」 set in violet weight (no gradient), an 18px lead at 46ch, a 56px violet primary button and a quiet text link for 「나의 모든 정보로 찐위험 보기」. The right seven columns hold the 3D sun with the 542 label and nine tagged planets, with the caption pill beneath. A sample-labelled proof line closes the column. On a 390px phone the scene takes the top 44svh and the headline and button sit directly below, with the button inside the first 844px.
 
-FORM: canon, the category-standard fintech landing played straight at Awwwards Site-of-the-Day craft (the standing exit, not on the ordered list). seed: a9e9a6f44dc1773d. Signature interaction: scrolling flies the camera through five chapters. Motion grammar: one exponential ease-out reveal per chapter from an already-visible state, plus a future slider that bends the path.
+FORM: canon, the category-standard fintech landing played straight at Awwwards Site-of-the-Day craft (the standing exit, not on the ordered list). seed:a9e9a6f44dc1773d. Signature interaction: scrolling flies the camera through five chapters. Motion grammar: one exponential ease-out reveal per chapter from an already-visible state, plus a future slider that bends the path.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
-## Unresolved
+## Resolved
 
-- Whether the quick score on the web should say 「계산은 내 폰 안에서 끝납니다」 while the privacy section says the web computes on the server. The copy is kept verbatim per the brief and the conflict is reported to the owner.
+- Where the score is computed: the code computes both steps in the browser (`ror-onboard.js` → `ROREngine.stage1/stage2`), so 「계산은 내 폰 안에서 끝납니다」 stands. The stale privacy line (웹은 지금도 서버에서 계산합니다) is dropped from the study and reported to the owner.
+
+## Adaptations
+
+- The hero H1 sets as three lines (흩어져 있던 / 내 위험, / 점수 하나로 봅니다.) rather than two. At 58px the Korean phrase 「흩어져 있던 내 위험,」 is wider than the 5/12 copy column, and the scene needs the 7/12 track because `ror-3d.js` scales the planet row to the stage width.

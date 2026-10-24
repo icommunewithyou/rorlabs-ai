@@ -22,7 +22,7 @@ Success means the visitor understands their score and its cost, trusts that thei
 
 ## Positioning
 
-Income, assets, health answers and addresses are never stored on the server. In the app, and for the precise step-two score, the calculation runs on the visitor's own phone. The web currently computes the quick score on the server through `/api/compute`, which stores nothing (the site's own privacy section says so). The server keeps only a pseudonymous token, scores, error ranges and rough risk bands. Personal data stored on the device is encrypted with a passphrase key (PBKDF2 → AES-256-GCM).
+Income, assets, health answers and addresses are never stored on the server. The calculation runs on the visitor's own device: `ror-onboard.js` computes both the eight-question score (`ROREngine.stage1`) and the precise score (`stage2`) in the browser. A no-store server compute endpoint (`/api/compute`) exists but the site never switches it on. The server receives only scores through `/api/scores`. The live site's privacy line saying the web computes on the server is out of date. The server keeps only a pseudonymous token, scores, error ranges and rough risk bands. Personal data stored on the device is encrypted with a passphrase key (PBKDF2 → AES-256-GCM).
 
 The score is anchored to money. 500 means carrying your fair share of risk. Each doubling of expected loss costs 100 points, and the score caps at 1,000.
 
