@@ -139,6 +139,7 @@ button.chip{border:0;cursor:pointer}button.chip:hover{color:var(--action-hover);
 .trio{display:flex;gap:28px;margin-top:14px}
 .trio div{font-size:13px;color:var(--quiet)}.trio b{display:block;font-size:24px;font-weight:750;color:var(--ink);letter-spacing:-.03em;white-space:nowrap}
 .out dd,.row .fig b,.post .stats b,.facts b{white-space:nowrap}
+.out .why dd{white-space:normal}
 
 /* feed */
 .feed{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px}
@@ -259,7 +260,7 @@ html.js .rv.wait{opacity:0;transform:translateY(24px)}
 /* responsive */
 @media (max-width:1100px){
   .today,.share,.app{gap:48px}
-  .future{grid-template-columns:1fr}
+  .future{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:960px){
   .wrap{padding:0 20px}
