@@ -131,7 +131,7 @@ button.chip{border:0;cursor:pointer}button.chip:hover{color:var(--ink);backgroun
 .facts b{font-size:19px;font-weight:700;color:var(--ink);letter-spacing:-.02em}
 .scorecard .why{margin-top:20px;font-size:15px}
 .rows{border-top:1px solid var(--ink)}
-.rows-note{font-size:13px;color:var(--quiet);padding:12px 0 0}
+.rows-note{font-size:13px;color:var(--quiet);padding:14px 0 0}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 32px;padding:28px 0;border-bottom:1px solid var(--line)}
 .row .meta{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:12px;font-size:13px;font-weight:600;color:var(--quiet)}
 .row h3{font-size:24px;letter-spacing:-.03em}
@@ -266,7 +266,7 @@ body>section.receipt-band{background:var(--surface);border-block:1px solid var(-
 footer{border-top:1px solid var(--line);padding:32px 0 40px;font-size:13px;color:var(--quiet)}
 footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 footer b{color:var(--ink);font-weight:700}
-html.r3d footer .wrap{background:none;border:0;box-shadow:none;padding:0 32px}
+html.r3d body>footer .wrap{background:none;border:0;box-shadow:none;padding:0 32px;-webkit-backdrop-filter:none;backdrop-filter:none}
 nav.chap a.on{background:var(--ink)}
 
 /* one reveal per chapter, from an already-visible default */
@@ -284,6 +284,7 @@ html.js .rv.wait{opacity:0;transform:translateY(24px)}
   .nav ul{display:none}
   .nav .wrap{gap:16px;height:64px}
   .hero h1{font-size:clamp(30px,8.4vw,40px)}
+  .hero h1 br.wide{display:none}
   .hero .lead{font-size:16px;margin-top:16px}
   .hero .cta{margin-top:20px;gap:14px 20px}
   .hero .cta .btn{flex:1 1 100%}
@@ -367,7 +368,7 @@ html.js .rv.wait{opacity:0;transform:translateY(24px)}
 <header class="hero">
   <div class="wrap">
     <div>
-      <h1>흩어져 있던<br>내 위험,<br><em>점수 하나로</em> 봅니다.</h1>
+      <h1>흩어져 있던<br class="wide"> 내 위험,<br><em>점수 하나로</em> 봅니다.</h1>
       <p class="lead">건강, 돈, 운전, 집, 마음까지 한 번에 계산해서 1,000점 만점 점수로 보여드려요. 그 점수가 1년에 얼마짜리 위험인지, 왜 그렇게 나왔는지도 함께요. 계산은 내 폰 안에서 끝납니다.</p>
       <div class="cta">
         <a class="btn btn-accent" href="#today">질문 8개로 시작하기
@@ -442,7 +443,6 @@ html.js .rv.wait{opacity:0;transform:translateY(24px)}
       </div>
 
       <div class="rows rv">
-        <p class="rows-note">아래 숫자는 모두 예시예요.</p>
         <article class="row">
           <div><h3>이번 주엔 교통만 12점 내려갔어요.</h3><div class="meta">이번 주 요약</div>
             <p>8초짜리 카드 다섯 장을 넘기면서 봅니다. 출퇴근 시간이 늘었고, 밤 운전이 많아졌고, 호우 알림이 한 번 있었어요. 마음·관계는 그대로입니다.</p>
@@ -465,6 +465,7 @@ html.js .rv.wait{opacity:0;transform:translateY(24px)}
             <p>외로움, 직장에서 받는 압박, 돌봄 부담도 돈 문제와 똑같은 방식으로 계산합니다. 좋은 말 몇 줄이 아니라 실제로 점수가 매겨지는 영역이에요.</p></div>
           <div class="fig"><b class="num">720</b><span>8주째 안정</span></div>
         </article>
+        <p class="rows-note">위 숫자는 모두 예시예요.</p>
       </div>
     </div>
   </div>
