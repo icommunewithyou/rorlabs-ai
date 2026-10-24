@@ -1,0 +1,595 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-24T13:11:44+00:00",
+  "title": "Design System: ROR Labs",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Violet-Tinted Ground",
+        "canonical": "#FAF9FE",
+        "tonalRamp": [
+          "#0B0B0E",
+          "#252428",
+          "#424145",
+          "#616065",
+          "#828286",
+          "#A5A4A9",
+          "#C9C8CD",
+          "#EFEEF3"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Pale Lavender",
+        "canonical": "#F3F1FC",
+        "tonalRamp": [
+          "#0B0A11",
+          "#25242C",
+          "#424149",
+          "#616069",
+          "#83818B",
+          "#A5A3AE",
+          "#C9C7D2",
+          "#EFEDF8"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#E7E3F5",
+        "tonalRamp": [
+          "#0C0914",
+          "#262330",
+          "#433F4E",
+          "#625F6E",
+          "#838090",
+          "#A6A2B3",
+          "#CAC6D8",
+          "#F0EBFE"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "#D6D0EE",
+        "tonalRamp": [
+          "#0D071B",
+          "#262137",
+          "#433E56",
+          "#625D77",
+          "#847E99",
+          "#A6A0BD",
+          "#CAC4E2",
+          "#EFEBFF"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Violet Ink",
+        "canonical": "#120E26",
+        "tonalRamp": [
+          "#0B071E",
+          "#24213B",
+          "#413E5A",
+          "#605D7B",
+          "#817E9E",
+          "#A3A1C2",
+          "#C7C5E7",
+          "#EDECFF"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#4A4463",
+        "tonalRamp": [
+          "#0D061F",
+          "#26203C",
+          "#433D5B",
+          "#625C7C",
+          "#837D9F",
+          "#A6A0C3",
+          "#CAC4E9",
+          "#EFECFF"
+        ]
+      },
+      "quiet": {
+        "role": "neutral",
+        "displayName": "Quiet Ink",
+        "canonical": "#5B5577",
+        "tonalRamp": [
+          "#0D0520",
+          "#261F3D",
+          "#433C5D",
+          "#625C7E",
+          "#837DA1",
+          "#A59FC5",
+          "#C9C3EB",
+          "#EEECFF"
+        ]
+      },
+      "action": {
+        "role": "primary",
+        "displayName": "Action Violet",
+        "canonical": "#6B55E8",
+        "tonalRamp": [
+          "#0B002E",
+          "#24006B",
+          "#400FAB",
+          "#5B3FD2",
+          "#7966FA",
+          "#9B96FE",
+          "#C2C2FF",
+          "#ECEDFE"
+        ]
+      },
+      "action-hover": {
+        "role": "primary",
+        "displayName": "Action Violet Deep",
+        "canonical": "#5F48DE",
+        "tonalRamp": [
+          "#0A012D",
+          "#23046A",
+          "#3E0BAE",
+          "#583FD5",
+          "#7665FD",
+          "#9998FC",
+          "#C1C3FE",
+          "#ECEDFF"
+        ]
+      },
+      "brand": {
+        "role": "primary",
+        "displayName": "Orbit Violet",
+        "canonical": "#8A76F7",
+        "tonalRamp": [
+          "#0C002C",
+          "#270168",
+          "#431E9C",
+          "#6045C2",
+          "#7F6AE9",
+          "#A094FE",
+          "#C5C1FF",
+          "#EDECFE"
+        ]
+      },
+      "brand-soft": {
+        "role": "primary",
+        "displayName": "Soft Violet",
+        "canonical": "#EEEAFE",
+        "tonalRamp": [
+          "#0C0915",
+          "#262231",
+          "#433F4F",
+          "#625E6F",
+          "#837F91",
+          "#A6A2B5",
+          "#CAC6D9",
+          "#EFEBFE"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Lilac Moon",
+        "canonical": "#D2C4FF",
+        "tonalRamp": [
+          "#100029",
+          "#291A48",
+          "#463869",
+          "#65578B",
+          "#8678AF",
+          "#A99BD4",
+          "#CDBFFA",
+          "#EFEBFE"
+        ]
+      },
+      "up": {
+        "role": "secondary",
+        "displayName": "Gain Green",
+        "canonical": "#13774A",
+        "tonalRamp": [
+          "#001006",
+          "#012E19",
+          "#044F2F",
+          "#0C7447",
+          "#3D9667",
+          "#62BA89",
+          "#87E0AC",
+          "#C5FEDB"
+        ]
+      },
+      "down": {
+        "role": "secondary",
+        "displayName": "Loss Red",
+        "canonical": "#C63B3B",
+        "tonalRamp": [
+          "#1E0001",
+          "#4C0107",
+          "#7F0312",
+          "#AF2328",
+          "#D74C49",
+          "#FC756E",
+          "#FFB3AC",
+          "#FEE9E6"
+        ]
+      },
+      "soon-bg": {
+        "role": "secondary",
+        "displayName": "Soon Amber Wash",
+        "canonical": "#FBF1DE",
+        "tonalRamp": [
+          "#110A01",
+          "#2B2415",
+          "#494132",
+          "#696050",
+          "#8A8170",
+          "#ADA492",
+          "#D2C8B6",
+          "#F7EDDA"
+        ]
+      },
+      "soon-ink": {
+        "role": "secondary",
+        "displayName": "Soon Amber Ink",
+        "canonical": "#7A4E0B",
+        "tonalRamp": [
+          "#140800",
+          "#361F00",
+          "#5D3900",
+          "#835618",
+          "#A7783D",
+          "#CB9B60",
+          "#F1BF84",
+          "#FFEBD5"
+        ]
+      },
+      "night": {
+        "role": "neutral",
+        "displayName": "Night Panel",
+        "canonical": "#1B1734",
+        "tonalRamp": [
+          "#0B0620",
+          "#24203E",
+          "#403D5E",
+          "#5F5D7F",
+          "#807EA2",
+          "#A2A0C6",
+          "#C6C4EC",
+          "#EDECFE"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#F4F1FF",
+        "tonalRamp": [
+          "#0C0A12",
+          "#26232D",
+          "#43404B",
+          "#625F6B",
+          "#83808D",
+          "#A6A3B0",
+          "#CAC7D4",
+          "#EFECFA"
+        ]
+      },
+      "night-muted": {
+        "role": "neutral",
+        "displayName": "Night Muted",
+        "canonical": "#B8AEEA",
+        "tonalRamp": [
+          "#0F002B",
+          "#271A4A",
+          "#43386B",
+          "#62588E",
+          "#8379B1",
+          "#A69CD6",
+          "#CAC0FD",
+          "#EEECFE"
+        ]
+      },
+      "glass": {
+        "role": "neutral",
+        "displayName": "Scene Glass",
+        "canonical": "rgba(255,255,255,.80)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "glass-line": {
+        "role": "neutral",
+        "displayName": "Scene Glass Line",
+        "canonical": "rgba(138,118,247,.22)",
+        "tonalRamp": [
+          "#0C002C",
+          "#270168",
+          "#431E9C",
+          "#6045C2",
+          "#7F6AE9",
+          "#A094FE",
+          "#C5C1FF",
+          "#EDECFE"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "첫 화면 큰 제목 하나. 데스크톱 세 줄, 960px 이하 두 줄(clamp(30px, 8.4vw, 40px)). 강조 구절은 action 색만."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "주인공 숫자(점수 화면 104px, 공유 카드 120px, 점수 줄 44px, 영수증 64px). 항상 tabular figures."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "구역 제목. 챕터 소개 유리 상자는 clamp(28px, 3.2vw, 42px)."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "목록 오른쪽 변화량, 미래의 나 결과값(40px), 피드 통계(28px)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "목록 한 줄의 제목, 작은 패널 제목."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "첫 화면 소개 문장, 최대 30em, 휴대폰 16px."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "기본 본문. word-break: keep-all, 480px 이하 16px."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "칩, 목록 분류, 눈금, 메모. 대문자/넓은 자간 없음."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-1",
+        "value": "0 1px 2px rgba(18,14,38,.06),0 4px 12px rgba(18,14,38,.06)",
+        "purpose": "패널(점수 화면, 피드 글, 미래의 나, 개인정보)."
+      },
+      {
+        "name": "shadow-2",
+        "value": "0 2px 6px rgba(18,14,38,.06),0 18px 40px rgba(18,14,38,.10)",
+        "purpose": "3D 장면 위 유리 상자와 챕터 메뉴(--shadow 별칭)."
+      },
+      {
+        "name": "button-rest",
+        "value": "0 1px 2px rgba(18,14,38,.16),0 8px 20px rgba(18,14,38,.14)",
+        "purpose": "주 버튼 기본."
+      },
+      {
+        "name": "button-hover",
+        "value": "0 2px 4px rgba(18,14,38,.16),0 14px 28px rgba(18,14,38,.18)",
+        "purpose": "주 버튼 hover, translateY(-1px)과 함께."
+      },
+      {
+        "name": "share-card",
+        "value": "0 30px 60px -20px rgba(18,14,38,.45),0 10px 20px rgba(18,14,38,.14)",
+        "purpose": "공유 카드 한 곳."
+      },
+      {
+        "name": "me-marker",
+        "value": "0 2px 6px rgba(18,14,38,.3)",
+        "purpose": "점수 막대 위 \"나\" 동그라미."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "모든 상태 전환과 등장의 지수형 ease-out."
+      },
+      {
+        "name": "reveal",
+        "value": "opacity .9s, transform .9s from translateY(24px)",
+        "purpose": "챕터마다 한 번, 이미 보이는 기본 상태에서 등장. prefers-reduced-motion이면 정지."
+      },
+      {
+        "name": "button",
+        "value": "background .2s, transform .3s, box-shadow .3s",
+        "purpose": "버튼 hover."
+      },
+      {
+        "name": "switch",
+        "value": "transform .35s",
+        "purpose": "스위치 손잡이."
+      },
+      {
+        "name": "poll-fill",
+        "value": "width .7s",
+        "purpose": "투표 결과 막대 채움."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1100px"
+      },
+      {
+        "name": "stack",
+        "value": "960px"
+      },
+      {
+        "name": "phone",
+        "value": "480px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "주 행동(「질문 8개로 시작하기」). 화면당 하나의 주인공.",
+      "html": "<a class=\"ds-btn\" href=\"#\">질문 8개로 시작하기<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></a>",
+      "css": ":host{--ground:#FAF9FE;--surface:#FFFFFF;--surface-2:#F3F1FC;--line:#E7E3F5;--line-strong:#D6D0EE;--ink:#120E26;--muted:#4A4463;--quiet:#5B5577;--brand:#8A76F7;--action:#6B55E8;--action-hover:#5F48DE;--brand-soft:#EEEAFE;--up:#13774A;--down:#C63B3B;--night-ink:#F4F1FF;--night-muted:#B8AEEA;--shadow-1:0 1px 2px rgba(18,14,38,.06),0 4px 12px rgba(18,14,38,.06);--ease:cubic-bezier(.16,1,.3,1);font-family:\"Pretendard Variable\",Pretendard,system-ui,sans-serif;color:var(--ink)} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 28px;border-radius:999px;border:0;background:var(--action);color:#fff;font-weight:700;font-size:17px;letter-spacing:-.01em;text-decoration:none;cursor:pointer;white-space:nowrap;box-shadow:0 1px 2px rgba(18,14,38,.16),0 8px 20px rgba(18,14,38,.14);transition:background .2s,transform .3s var(--ease),box-shadow .3s var(--ease)} .ds-btn:hover{background:var(--action-hover);transform:translateY(-1px);box-shadow:0 2px 4px rgba(18,14,38,.16),0 14px 28px rgba(18,14,38,.18)} .ds-btn:active{transform:translateY(0)} .ds-btn:focus-visible{outline:3px solid var(--action);outline-offset:3px}"
+    },
+    {
+      "name": "Small Button",
+      "kind": "button",
+      "refersTo": "button-small",
+      "description": "상단 메뉴의 작은 주 버튼. 그림자 없음.",
+      "html": "<a class=\"ds-btn-sm\" href=\"#\">내 안전점수 보기</a>",
+      "css": ":host{--ground:#FAF9FE;--surface:#FFFFFF;--surface-2:#F3F1FC;--line:#E7E3F5;--line-strong:#D6D0EE;--ink:#120E26;--muted:#4A4463;--quiet:#5B5577;--brand:#8A76F7;--action:#6B55E8;--action-hover:#5F48DE;--brand-soft:#EEEAFE;--up:#13774A;--down:#C63B3B;--night-ink:#F4F1FF;--night-muted:#B8AEEA;--shadow-1:0 1px 2px rgba(18,14,38,.06),0 4px 12px rgba(18,14,38,.06);--ease:cubic-bezier(.16,1,.3,1);font-family:\"Pretendard Variable\",Pretendard,system-ui,sans-serif;color:var(--ink)} .ds-btn-sm{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--action);color:#fff;font-weight:700;font-size:15px;letter-spacing:-.01em;text-decoration:none;transition:background .2s} .ds-btn-sm:hover{background:var(--action-hover)} .ds-btn-sm:focus-visible{outline:3px solid var(--action);outline-offset:3px}"
+    },
+    {
+      "name": "Text Link",
+      "kind": "button",
+      "description": "두 번째 행동. 버튼 대신 밑줄 글자.",
+      "html": "<a class=\"ds-link\" href=\"#\">이번 주 요약 보기<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></a>",
+      "css": ":host{--ground:#FAF9FE;--surface:#FFFFFF;--surface-2:#F3F1FC;--line:#E7E3F5;--line-strong:#D6D0EE;--ink:#120E26;--muted:#4A4463;--quiet:#5B5577;--brand:#8A76F7;--action:#6B55E8;--action-hover:#5F48DE;--brand-soft:#EEEAFE;--up:#13774A;--down:#C63B3B;--night-ink:#F4F1FF;--night-muted:#B8AEEA;--shadow-1:0 1px 2px rgba(18,14,38,.06),0 4px 12px rgba(18,14,38,.06);--ease:cubic-bezier(.16,1,.3,1);font-family:\"Pretendard Variable\",Pretendard,system-ui,sans-serif;color:var(--ink)} .ds-link{display:inline-flex;align-items:center;gap:6px;font-weight:650;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:5px;text-decoration-thickness:1.5px} .ds-link svg{transition:transform .3s var(--ease)} .ds-link:hover{text-decoration-color:var(--ink)} .ds-link:hover svg{transform:translateX(3px)} .ds-link:focus-visible{outline:3px solid var(--action);outline-offset:3px;border-radius:12px}"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "예시 표시, 상태, 작은 행동. 「준비 중」은 호박색.",
+      "html": "<span class=\"ds-chip\">예시</span> <span class=\"ds-chip ds-live\">샘플 화면</span> <span class=\"ds-chip ds-soon\">준비 중</span> <button class=\"ds-chip\" type=\"button\">투표</button>",
+      "css": ":host{--ground:#FAF9FE;--surface:#FFFFFF;--surface-2:#F3F1FC;--line:#E7E3F5;--line-strong:#D6D0EE;--ink:#120E26;--muted:#4A4463;--quiet:#5B5577;--brand:#8A76F7;--action:#6B55E8;--action-hover:#5F48DE;--brand-soft:#EEEAFE;--up:#13774A;--down:#C63B3B;--night-ink:#F4F1FF;--night-muted:#B8AEEA;--shadow-1:0 1px 2px rgba(18,14,38,.06),0 4px 12px rgba(18,14,38,.06);--ease:cubic-bezier(.16,1,.3,1);font-family:\"Pretendard Variable\",Pretendard,system-ui,sans-serif;color:var(--ink)} .ds-chip{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:650;color:var(--quiet);background:var(--surface-2);border:0;border-radius:999px;padding:5px 12px;white-space:nowrap} button.ds-chip{cursor:pointer} button.ds-chip:hover{color:var(--ink);background:var(--line)} button.ds-chip:focus-visible{outline:3px solid var(--action);outline-offset:3px} .ds-live::before{content:\"\";width:7px;height:7px;border-radius:50%;background:#22C48B;box-shadow:0 0 0 3px rgba(34,196,139,.18)} .ds-soon{background:#FBF1DE;color:#7A4E0B}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "내용을 담는 흰 패널. 20px, 1px 선, 옅은 그림자.",
+      "html": "<article class=\"ds-panel\"><h3>셋 중에 뭐부터 해볼까요?</h3><p>표는 숫자로만 세고, 누가 눌렀는지는 저장하지 않아요.</p></article>",
+      "css": ":host{--ground:#FAF9FE;--surface:#FFFFFF;--surface-2:#F3F1FC;--line:#E7E3F5;--line-strong:#D6D0EE;--ink:#120E26;--muted:#4A4463;--quiet:#5B5577;--brand:#8A76F7;--action:#6B55E8;--action-hover:#5F48DE;--brand-soft:#EEEAFE;--up:#13774A;--down:#C63B3B;--night-ink:#F4F1FF;--night-muted:#B8AEEA;--shadow-1:0 1px 2px rgba(18,14,38,.06),0 4px 12px rgba(18,14,38,.06);--ease:cubic-bezier(.16,1,.3,1);font-family:\"Pretendard Variable\",Pretendard,system-ui,sans-serif;color:var(--ink)} .ds-panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-1);padding:28px;max-width:420px} .ds-panel h3{margin:0;font-size:19px;font-weight:700;letter-spacing:-.02em} .ds-panel p{margin:12px 0 0;font-size:13px;color:var(--quiet);word-break:keep-all}"
+    },
+    {
+      "name": "Poll Option",
+      "kind": "input",
+      "refersTo": "poll-option",
+      "description": "투표 선택지. 결과 비율만큼 왼쪽에서 차오름.",
+      "html": "<button class=\"ds-opt\" type=\"button\" style=\"--p:54%\"><span>비상자금 3개월치 모으기</span><span class=\"ds-pct\">54%</span></button>",
+      "css": ":host{--ground:#FAF9FE;--surface:#FFFFFF;--surface-2:#F3F1FC;--line:#E7E3F5;--line-strong:#D6D0EE;--ink:#120E26;--muted:#4A4463;--quiet:#5B5577;--brand:#8A76F7;--action:#6B55E8;--action-hover:#5F48DE;--brand-soft:#EEEAFE;--up:#13774A;--down:#C63B3B;--night-ink:#F4F1FF;--night-muted:#B8AEEA;--shadow-1:0 1px 2px rgba(18,14,38,.06),0 4px 12px rgba(18,14,38,.06);--ease:cubic-bezier(.16,1,.3,1);font-family:\"Pretendard Variable\",Pretendard,system-ui,sans-serif;color:var(--ink)} .ds-opt{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;max-width:420px;min-height:52px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--surface);cursor:pointer;overflow:hidden;font:inherit;font-size:15px;font-weight:600;color:var(--ink);transition:border-color .2s} .ds-opt::before{content:\"\";position:absolute;inset:0 auto 0 0;width:var(--p,0%);background:var(--surface-2);transition:width .7s var(--ease)} .ds-opt>*{position:relative} .ds-opt:hover{border-color:var(--line-strong)} .ds-opt:focus-visible{outline:3px solid var(--action);outline-offset:3px} .ds-pct{font-weight:750;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Switch",
+      "kind": "input",
+      "description": "켜고 끄는 스위치. 켜지면 action.",
+      "html": "<label class=\"ds-switch\"><input type=\"checkbox\" checked> 예상 손해 금액도 카드에 넣기</label>",
+      "css": ":host{--ground:#FAF9FE;--surface:#FFFFFF;--surface-2:#F3F1FC;--line:#E7E3F5;--line-strong:#D6D0EE;--ink:#120E26;--muted:#4A4463;--quiet:#5B5577;--brand:#8A76F7;--action:#6B55E8;--action-hover:#5F48DE;--brand-soft:#EEEAFE;--up:#13774A;--down:#C63B3B;--night-ink:#F4F1FF;--night-muted:#B8AEEA;--shadow-1:0 1px 2px rgba(18,14,38,.06),0 4px 12px rgba(18,14,38,.06);--ease:cubic-bezier(.16,1,.3,1);font-family:\"Pretendard Variable\",Pretendard,system-ui,sans-serif;color:var(--ink)} .ds-switch{display:flex;align-items:center;gap:14px;font-weight:650;cursor:pointer} .ds-switch input{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:999px;background:var(--line-strong);position:relative;cursor:pointer;flex:none;margin:0;transition:background .25s} .ds-switch input::after{content:\"\";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .35s var(--ease)} .ds-switch input:checked{background:var(--action)} .ds-switch input:checked::after{transform:translateX(20px)} .ds-switch input:focus-visible{outline:3px solid var(--action);outline-offset:3px}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "상단 고정 메뉴. 반투명 바탕, 궤도 로고, 작은 주 버튼.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-logo\" href=\"#\"><svg viewBox=\"0 0 32 32\" width=\"30\" height=\"30\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"16\" r=\"12\" stroke=\"#8A76F7\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-dasharray=\"56 20\" transform=\"rotate(135 16 16)\"/><circle cx=\"16\" cy=\"16\" r=\"3.5\" fill=\"#8A76F7\"/><circle cx=\"25.5\" cy=\"6.5\" r=\"2.5\" fill=\"#D2C4FF\"/></svg>ROR<small>LABS</small></a><ul><li><a href=\"#\">오늘</a></li><li><a href=\"#\">피드</a></li><li><a href=\"#\">공유</a></li><li><a href=\"#\">미래의 나</a></li></ul><span class=\"ds-sp\"></span><a class=\"ds-lang\" href=\"#\">EN</a><a class=\"ds-navbtn\" href=\"#\">내 안전점수 보기</a></nav>",
+      "css": ":host{--ground:#FAF9FE;--surface:#FFFFFF;--surface-2:#F3F1FC;--line:#E7E3F5;--line-strong:#D6D0EE;--ink:#120E26;--muted:#4A4463;--quiet:#5B5577;--brand:#8A76F7;--action:#6B55E8;--action-hover:#5F48DE;--brand-soft:#EEEAFE;--up:#13774A;--down:#C63B3B;--night-ink:#F4F1FF;--night-muted:#B8AEEA;--shadow-1:0 1px 2px rgba(18,14,38,.06),0 4px 12px rgba(18,14,38,.06);--ease:cubic-bezier(.16,1,.3,1);font-family:\"Pretendard Variable\",Pretendard,system-ui,sans-serif;color:var(--ink)} .ds-nav{display:flex;align-items:center;gap:36px;height:72px;padding:0 32px;background:rgba(250,249,254,.86);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)} .ds-logo{display:flex;align-items:center;gap:10px;font-weight:850;font-size:19px;letter-spacing:.04em;color:var(--ink);text-decoration:none} .ds-logo small{font-weight:550;font-size:11px;letter-spacing:.16em;color:var(--quiet);margin-left:-2px} .ds-nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0;font-weight:550;font-size:15px} .ds-nav ul a{color:var(--muted);text-decoration:none;padding:8px 0;transition:color .2s} .ds-nav ul a:hover{color:var(--ink)} .ds-nav a:focus-visible{outline:3px solid var(--action);outline-offset:3px;border-radius:12px} .ds-sp{flex:1} .ds-lang{font-size:14px;font-weight:650;color:var(--quiet);text-decoration:none} .ds-navbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--action);color:#fff;font-weight:700;font-size:15px;text-decoration:none} .ds-navbtn:hover{background:var(--action-hover)}"
+    },
+    {
+      "name": "Score Card",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "앱 화면 같은 점수 패널: 큰 점수, 오차 범위 막대, \"나\" 표시, 사실 세 줄.",
+      "html": "<div class=\"ds-score\"><div class=\"ds-top\"><span>안전점수 · 높을수록 안전</span><span class=\"ds-c\">예시</span></div><div class=\"ds-big\"><b>542</b><small>/ 1,000</small></div><div class=\"ds-bar\"><span class=\"ds-band\"></span><span class=\"ds-me\"></span></div><div class=\"ds-facts\"><div><span>오차 범위</span><b>507 ~ 577</b></div><div><span>1년에 예상되는 손해</span><b>₩2,800,000</b></div></div></div>",
+      "css": ":host{--ground:#FAF9FE;--surface:#FFFFFF;--surface-2:#F3F1FC;--line:#E7E3F5;--line-strong:#D6D0EE;--ink:#120E26;--muted:#4A4463;--quiet:#5B5577;--brand:#8A76F7;--action:#6B55E8;--action-hover:#5F48DE;--brand-soft:#EEEAFE;--up:#13774A;--down:#C63B3B;--night-ink:#F4F1FF;--night-muted:#B8AEEA;--shadow-1:0 1px 2px rgba(18,14,38,.06),0 4px 12px rgba(18,14,38,.06);--ease:cubic-bezier(.16,1,.3,1);font-family:\"Pretendard Variable\",Pretendard,system-ui,sans-serif;color:var(--ink)} .ds-score{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-1);padding:32px 32px 28px;max-width:420px;font-variant-numeric:tabular-nums} .ds-top{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;color:var(--quiet)} .ds-c{font-size:13px;font-weight:650;background:var(--surface-2);border-radius:999px;padding:5px 12px} .ds-big{display:flex;align-items:baseline;gap:8px;margin-top:22px} .ds-big b{font-size:104px;line-height:1;font-weight:800;letter-spacing:-.04em} .ds-big small{font-size:22px;font-weight:650;color:var(--quiet)} .ds-bar{position:relative;height:10px;margin-top:26px;border-radius:999px;background:linear-gradient(90deg,#F6D9D9,#F3EFD9 50%,#D8F0E3)} .ds-band{position:absolute;top:-4px;bottom:-4px;left:50.7%;width:7%;border-radius:999px;border:2px solid var(--ink);background:rgba(255,255,255,.55)} .ds-me{position:absolute;top:50%;left:54.2%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--action);border:3px solid #fff;box-shadow:0 2px 6px rgba(18,14,38,.3)} .ds-facts{margin-top:28px;border-top:1px solid var(--line)} .ds-facts div{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px;color:var(--muted)} .ds-facts b{font-size:19px;font-weight:700;color:var(--ink);letter-spacing:-.02em}"
+    },
+    {
+      "name": "Share Card",
+      "kind": "custom",
+      "refersTo": "share-card",
+      "description": "4:5 어두운 공유 카드. 페이지 유일의 밤 패널.",
+      "html": "<div class=\"ds-share\"><div class=\"ds-hd\"><span>안전점수 · 예시</span><span>ROR Labs</span></div><div class=\"ds-s\">542</div><div class=\"ds-b\">오차 범위 <b>507 ~ 577</b> · 높을수록 안전</div></div>",
+      "css": ":host{--ground:#FAF9FE;--surface:#FFFFFF;--surface-2:#F3F1FC;--line:#E7E3F5;--line-strong:#D6D0EE;--ink:#120E26;--muted:#4A4463;--quiet:#5B5577;--brand:#8A76F7;--action:#6B55E8;--action-hover:#5F48DE;--brand-soft:#EEEAFE;--up:#13774A;--down:#C63B3B;--night-ink:#F4F1FF;--night-muted:#B8AEEA;--shadow-1:0 1px 2px rgba(18,14,38,.06),0 4px 12px rgba(18,14,38,.06);--ease:cubic-bezier(.16,1,.3,1);font-family:\"Pretendard Variable\",Pretendard,system-ui,sans-serif;color:var(--ink)} .ds-share{aspect-ratio:4/5;width:300px;border-radius:24px;padding:32px;color:var(--night-ink);background:linear-gradient(160deg,#1B1734,#2A2356 55%,#352C6B);display:flex;flex-direction:column;box-shadow:0 30px 60px -20px rgba(18,14,38,.45),0 10px 20px rgba(18,14,38,.14);font-variant-numeric:tabular-nums} .ds-hd{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--night-muted)} .ds-s{margin-top:auto;font-size:96px;font-weight:800;letter-spacing:-.04em;line-height:1} .ds-b{margin-top:8px;font-size:15px;color:var(--night-muted)} .ds-b b{color:var(--night-ink);font-weight:700}"
+    }
+  ],
+  "narrative": {
+    "northStar": "숫자가 먼저 오는 장부",
+    "overview": "이 디자인은 흔히 보는 핀테크 홈페이지 형식을 정직하게, 다만 완성도 높게 만든 것입니다. 첫 화면에서 주장보다 먼저 숫자가 보입니다. 점수(542), 오차 범위(507 ~ 577), 1년 예상 손해(₩2,800,000)가 제목 바로 아래에 놓이고, 증거는 움직이는 3D 위험 태양계와 실제 앱처럼 생긴 점수 화면이 맡습니다. 모든 숫자에는 「예시」 표시가 붙습니다.\n\n바탕은 로고의 보라색이 아주 살짝 섞인 거의 흰색이고, 글자는 보랏빛이 도는 짙은 남색 잉크입니다. 색은 아껴 씁니다. 누를 수 있는 것과 \"나\" 표시만 진한 보라색을 쓰고, 행성의 알록달록한 색은 3D 장면 안에만 있습니다. 1px 가는 선으로 정보를 나누고, 패널은 20px로 둥글게, 버튼은 완전히 둥글게 만듭니다. 그림자는 부드럽고 옅습니다. 반투명 유리 효과는 글이 움직이는 장면 위에 떠 있는 곳에서만 씁니다.\n\n글자는 Pretendard Variable 한 가지로 통일하고, 숫자는 굵고 촘촘하게(자간을 줄여) 크게 씁니다. 큰 그라디언트 배너와 같은 크기의 아이콘 카드 줄은 쓰지 않습니다.",
+    "keyCharacteristics": [
+      "숫자가 먼저, 그다음 이유, 마지막에 할 일 하나.",
+      "거의 흰 보랏빛 바탕 위의 짙은 잉크, 그리고 행동에만 쓰는 진한 보라 하나.",
+      "모든 숫자는 고정폭 숫자(tabular figures)로 정렬.",
+      "1px 가는 선, 20px 둥근 패널, 완전히 둥근 버튼, 부드러운 그림자.",
+      "유리 효과는 3D 장면 위에서만."
+    ],
+    "rules": [
+      {
+        "name": "The Two-Violet Rule",
+        "body": "보라는 두 단계뿐입니다. 로고 보라(`brand`)는 \"누구인지\"를, 행동 보라(`action`)는 \"무엇을 누를지\"를 말합니다. 버튼, \"나\" 표시, 초점 테두리는 언제나 `action`입니다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Planets Stay Home Rule",
+        "body": "행성 아홉 개의 색(파랑, 살구, 분홍, 초록 등)은 3D 장면과 그 대체 그림 안에만 있습니다. 페이지의 글자, 칩, 패널로 새어 나오지 않습니다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Direction-Only Rule",
+        "body": "초록과 빨강은 숫자가 오르고 내린 방향, 그리고 \"한다/안 한다\"의 구분에만 씁니다. 꾸밈이나 분위기용으로 쓰지 않습니다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "화면에 나오는 모든 숫자에는 고정폭 숫자(`font-variant-numeric: tabular-nums`, `\"tnum\"`)를 씁니다. 점수, 금액, 퍼센트, 표 수 모두 예외가 없습니다.",
+        "section": "typography"
+      },
+      {
+        "name": "The Heavy Number Rule",
+        "body": "숫자는 문장보다 무겁습니다(780~800 대 750). 숫자에는 언제나 자간 -0.04em을 줍니다.",
+        "section": "typography"
+      },
+      {
+        "name": "The Solid Ground Rule",
+        "body": "3D 장면은 챕터 소개 띠에서만 보입니다. 본문 구역은 언제나 단단한 `ground` 바탕 위에 위쪽 1px 선을 두고 놓이므로, 글자가 궤도를 가로지르는 일이 없습니다.",
+        "section": "layout"
+      },
+      {
+        "name": "The Ink Shadow Rule",
+        "body": "그림자는 언제나 잉크색으로, 두 겹으로, 부드럽게. 검은 그림자나 테두리처럼 딱 떨어지는 그림자는 쓰지 않습니다.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Round-to-Press Rule",
+        "body": "완전히 둥근 모양은 누를 수 있거나 값을 보여주는 작은 요소의 것입니다. 내용을 담는 상자는 20px(또는 24px)이고, 알약 모양이 되지 않습니다.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** 버튼, \"나\" 표시, 켜진 스위치, 초점 테두리에는 `action`을, 로고와 3D 이름표에는 `brand`를 쓰세요.",
+      "**Do** 모든 숫자에 고정폭 숫자를 쓰고, 780~800 굵기와 -0.04em 자간을 주세요.",
+      "**Do** 샘플 숫자 옆에는 항상 「예시」 칩이나 「예시」 문구를 붙이세요.",
+      "**Do** 목록과 표는 1px 잉크 선으로 시작하고 안쪽은 1px `line`으로 나누세요.",
+      "**Do** 본문 구역은 `ground` 위에 두고, 유리 효과는 3D 장면 위에 뜨는 요소에만 쓰세요.",
+      "**Do** 두 번째 행동은 버튼이 아니라 밑줄 글자 링크로 두세요."
+    ],
+    "donts": [
+      "**Don't** 제목 글자나 첫 화면 바탕에 그라디언트를 쓰지 마세요. 그라디언트는 공유 카드의 밤 패널과 점수 막대 두 곳에만 있습니다.",
+      "**Don't** 같은 크기의 아이콘 카드를 한 줄로 늘어놓지 마세요. 아이콘은 목록 줄 앞의 작은 타일로만 씁니다.",
+      "**Don't** 제목 위에 작은 머리말(eyebrow)이나 구역 번호를 달지 마세요.",
+      "**Don't** 행성 색을 3D 장면 밖의 글자, 칩, 패널에 쓰지 마세요.",
+      "**Don't** `brand` 위에 흰 글자를 얹어 버튼을 만들지 마세요. 글자가 흐려집니다.",
+      "**Don't** 딱딱한 오프셋 그림자나 검은 그림자를 쓰지 마세요."
+    ]
+  }
+}

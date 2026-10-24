@@ -42,3 +42,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 ## Adaptations
 
 - The hero H1 sets as three lines (흩어져 있던 / 내 위험, / 점수 하나로 봅니다.) rather than two. At 58px the Korean phrase 「흩어져 있던 내 위험,」 is wider than the 5/12 copy column, and the scene needs the 7/12 track because `ror-3d.js` scales the planet row to the stage width.
+- The primary button and the "me" marker use `--action` #6B55E8, not the logo's #8A76F7: white on #8A76F7 is 3.49:1 and fails WCAG AA, while white on #6B55E8 is 5.13:1. #8A76F7 stays on the logo and as the scene's `--navy`.
+- The display size is capped at 58px rather than 64px so the Korean H1 holds within the 5/12 column. The lead is 19px at 30em on desktop and 16px on mobile.
+- At ≤960px the sample score line sits after the CTA and before the lead (CSS `order`), so it stays in the first viewport.
+- The sticky nav is translucent everywhere, not only over the scene.
