@@ -22,7 +22,7 @@ Success means the visitor understands their score and its cost, trusts that thei
 
 ## Positioning
 
-The calculation runs on the visitor's own phone. Income, assets, health answers and addresses never reach the server. The server keeps only a pseudonymous token, scores, error ranges and rough risk bands. Personal data stored on the device is encrypted with a passphrase key (PBKDF2 → AES-256-GCM).
+Income, assets, health answers and addresses are never stored on the server. In the app, and for the precise step-two score, the calculation runs on the visitor's own phone. The web currently computes the quick score on the server through `/api/compute`, which stores nothing (the site's own privacy section says so). The server keeps only a pseudonymous token, scores, error ranges and rough risk bands. Personal data stored on the device is encrypted with a passphrase key (PBKDF2 → AES-256-GCM).
 
 The score is anchored to money. 500 means carrying your fair share of risk. Each doubling of expected loss costs 100 points, and the score caps at 1,000.
 
@@ -46,7 +46,8 @@ The score is anchored to money. 500 means carrying your fair share of risk. Each
 - The live site has a 3D "risk map" scene: you as a sun and nine risk planets sized by potential loss, with cohort stars around you. The scene never takes clicks, never hijacks scroll, and falls back to a still image on weak devices (`docs/superpowers/specs/2026-09-27-rorlabs-3d-design.md`).
 - No horizontal overflow at 375px width. The primary button must be visible and usable before any 3D loads.
 - Any change under `배포/site/` triggers app builds in CI. New design studies go in `사이트_시안/` and do not touch the live site.
-- Undecided: pricing. Ask is coming soon, and Future me is in the works.
+- The score is a statistical estimate, currently at stage 1 of 4 in validation.
+- Undecided: pricing ("이용자가 어느 정도 모인 뒤에 정하겠습니다"). Ask is coming soon, and Future me is in the works.
 
 ## Brand Commitments
 
