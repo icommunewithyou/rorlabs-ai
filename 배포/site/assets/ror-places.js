@@ -79,7 +79,7 @@
     if(!home||!home.sido||!there||!there.sido)return null;
     var a=scoreAt(home.sido,home.sgg),b=scoreAt(there.sido,there.sgg),rows=[];
     Object.keys(a.m).forEach(function(k){var d=Math.round(b.m[k]-a.m[k]);if(d)rows.push({k:k,d:d});});
-    var lvl=(E.districtEffect&&E.districtEffect(there.sido,there.sgg)||{}).level||'type';
+    var lvl=E.districtLevel?E.districtLevel(there.sido,there.sgg):'type';
     return {total:Math.round(b.total-a.total),rows:rows,level:lvl};
   }
   function cmpBlock(c){
@@ -87,7 +87,7 @@
     if(!c||(!c.total&&!c.rows.length)){box.appendChild(el('div','','<span>'+T.same+'</span>'));return box;}
     c.rows.forEach(function(r){box.appendChild(el('div','','<span>'+(I.T.mods[r.k]||r.k)+'</span><b class="'+(r.d<0?'dn':'up')+'">'+(r.d>0?'+':'')+r.d+'</b>'));});
     box.appendChild(el('div','','<span><strong>'+T.total+'</strong> · '+(c.total<0?T.worse:T.better)+'</span><b class="'+(c.total<0?'dn':'up')+'">'+(c.total>0?'+':'')+c.total+'</b>'));
-    var RD=window.RORRegion;var note=el('p','ob-h pl-src',c.level==='type'||!RD?T.srcType:T.srcNote(RD.meta.years));note.style.margin='6px 0 0';note.style.fontSize='12px';box.appendChild(note);
+    var yrs=E.regionYears&&E.regionYears();var note=el('p','ob-h pl-src',c.level==='type'||!yrs?T.srcType:T.srcNote(yrs));note.style.margin='6px 0 0';note.style.fontSize='12px';box.appendChild(note);
     return box;
   }
 

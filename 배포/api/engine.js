@@ -1,20 +1,19 @@
-/* ROR Labs risk engine — shared by the browser (stage 1, local) and the API (stage 2, no-store compute).
+/* ROR Labs risk engine — runs on the device (browser and app) and in the API (no-store compute).
    Score scale: 500 = the national average adult; every doubling of expected loss costs 100 points.
    Expected yearly loss = your yearly income × the average loss rate of each area (calib-data.js), so the same risk
-   is a bigger won amount for a bigger income. */
+   is a bigger won amount for a bigger income.
+   Data comes through one door, get(globalName, fileName): the server reads the files next to this one; the browser
+   build (web-src/ror-core.js) hands in the model it decrypted, kept in a closure — no tables on window. */
 (function (root, factory) {
-  if (typeof module !== 'undefined' && module.exports) module.exports = factory();
-  else root.ROREngine = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module !== 'undefined' && module.exports) module.exports = factory(function (g, file) { try { return require('./' + file); } catch (e) { return null; } });
+  else if (root.__rorCore) root.__rorFactory = factory;   /* inside the browser core bundle: hand the factory over, publish nothing */
+  else root.ROREngine = factory(function (g) { return root[g] || null; });
+})(typeof self !== 'undefined' ? self : this, function (get) {
   'use strict';
   var VERSION = '2.1.0';
   /* calibration (tools/build-calibration.js): national loss per adult for each area → weights W and the average loss
      rate C. Without it the engine falls back to the old hand-set starting points. */
-  var CAL = (function () {
-    if (typeof self !== 'undefined' && self.RORCalib) return self.RORCalib;
-    if (typeof require === 'function') { try { return require('./calib-data.js'); } catch (e) { return null; } }
-    return null;
-  })();
+  var CAL = get('RORCalib', 'calib-data.js');
   var BASE = CAL ? { M1: 500, M2: 500, M3: 500, M4: 500, M5: 500, M6: 500, M7: 500, M8: 500, M9: 500 }
     : { M1: 690, M2: 760, M3: 610, M4: 640, M5: 820, M6: 790, M7: 850, M8: 720, M9: 800 };
   var W = CAL ? CAL.W : { M1: .16, M2: .14, M3: .10, M4: .16, M5: .10, M6: .10, M7: .08, M8: .08, M9: .08 };
@@ -67,11 +66,7 @@
   /* ---- district table (KOSIS: 행정안전부 지역안전지수 등급, 한국도시통계 교통사고, 소방청 화재) ----
      Loaded from region-data.js (window.RORRegion in the browser, require() on the server). When the district is in the
      table its own statistics replace the 5-type REGION effect above; otherwise the type effect is the fallback. */
-  function regionData() {
-    if (typeof self !== 'undefined' && self.RORRegion) return self.RORRegion;
-    if (typeof require === 'function') { try { return require('./region-data.js'); } catch (e) { return null; } }
-    return null;
-  }
+  function regionData() { return get('RORRegion', 'region-data.js'); }
   function districtEffect(sido, sgg) {
     var RD = regionData(); if (!RD || !sido) return null;
     var o = sgg ? RD.d[sido + '|' + sgg] : null, level = 'district';
@@ -93,11 +88,7 @@
   /* ---- voice phishing (전화금융사기) — fraud-data.js from tools/build-fraud-risk.js (경찰청 + KOSIS population).
      The crime area's loss is scaled by (1 − f + f × ageRR × regionRR), f = voice phishing's share of property-crime
      damage (검찰청), so the adjustment in points is −100·log2 of that factor. */
-  function fraudData() {
-    if (typeof self !== 'undefined' && self.RORFraud) return self.RORFraud;
-    if (typeof require === 'function') { try { return require('./fraud-data.js'); } catch (e) { return null; } }
-    return null;
-  }
+  function fraudData() { return get('RORFraud', 'fraud-data.js'); }
   function fraudEffect(age, sido, sgg) {
     var FD = fraudData(); if (!FD) return null;
     age = +age || 40; var band = FD.age[0];
@@ -115,11 +106,7 @@
   /* ---- road-accident casualties by age — road-data.js from tools/build-road-cost.js (도로교통공단 사고비용 추계 + KOSIS).
      Transport loss × (1 − s + s × ageRR); s = casualty share of total road-accident cost, ageRR = casualty cost per
      person in the age band ÷ national. The regional difference already comes from the district statistics. */
-  function dataFile(g, file) {
-    if (typeof self !== 'undefined' && self[g]) return self[g];
-    if (typeof require === 'function') { try { return require('./' + file); } catch (e) { return null; } }
-    return null;
-  }
+  function dataFile(g, file) { return get(g, file); }
   function roadEffect(age) {
     var RD = dataFile('RORRoad', 'road-data.js'); if (!RD) return null;
     age = +age || 40; var band = RD.age[0];

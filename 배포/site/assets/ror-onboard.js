@@ -1,4 +1,4 @@
-/* ROR Labs — landing page behaviours. Requires engine.js (window.ROREngine) loaded first.
+/* ROR Labs — landing page behaviours. Started by the device core (ror-core.js), which hands over window.ROREngine while the page scripts load.
    Stage 1: 8 self-reported questions, scored on the device.
    Stage 2: connected data (credit, tax income & job, loans, health-insurance visits, cover) → sharper score,
             computed by a no-store server endpoint when reachable, otherwise on the device.
