@@ -1,4 +1,4 @@
-const CACHE = 'rorlabs-v37';
+const CACHE = 'rorlabs-v39';
 const SHELL = ['/', '/ko/', '/manifest.json'];
 
 self.addEventListener('install', (e) => {
@@ -15,6 +15,9 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  /* API answers (scores, the engine model, places…) go straight to the network and are never cached here */
+  const u = new URL(e.request.url);
+  if (u.origin !== self.location.origin || u.pathname.startsWith('/api/')) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

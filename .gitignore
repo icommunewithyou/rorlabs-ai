@@ -37,3 +37,5 @@ app/dist/
 
 # local API keys for build scripts (never commit)
 배포/tools/.env
+# build tools
+배포/tools/node_modules/

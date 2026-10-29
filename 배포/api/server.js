@@ -3,6 +3,8 @@
                         nothing is written to disk or logs (Secure Processing, business plan §4.4).
    POST /api/scores   : Risk Store. Accepts ONLY the whitelisted score payload (§4.5). Any raw field is rejected with 400.
    GET  /api/cohort   : k>=50 aggregate for a cohort key; below 50 returns n only.
+   GET  /api/model    : the engine's calibration tables for on-device scoring, encrypted per response (model.js).
+                        Nothing personal is sent to get it; the tables are no longer published as static files.
    DELETE /api/scores/:token : erase a token's record.
    /api/push/*        : Web Push + native app push (FCM/APNs, push-native.js) subscriptions and operator broadcasts — see README-push.md.
                         wrn.js polls 기상특보 every 10 min and alerts people in areas under a 경보 (max 2/day each).
@@ -17,6 +19,7 @@ const PUSH = require('./push.js');
 const PLACES = require('./places.js');
 const MAIL = require('./mail.js');
 const ACCOUNT = require('./account.js');
+const MODEL = require('./model.js');
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || '/data';
@@ -98,7 +101,14 @@ const server = http.createServer(async (req, res) => {
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   if (limited(ip)) return json(res, 429, { error: 'rate' });
   try {
-    if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, engine: E.VERSION, records: Object.keys(store).length });
+    if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, engine: E.VERSION, model: MODEL.version(), records: Object.keys(store).length });
+
+    if (req.method === 'GET' && url.pathname === '/api/model') {
+      if (!MODEL.allowed(req)) return json(res, 403, { error: 'origin' });
+      if (MODEL.limited(ip)) return json(res, 429, { error: 'rate' });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow' });
+      return res.end(JSON.stringify(MODEL.payload()));
+    }
 
     if (req.method === 'POST' && url.pathname === '/api/compute') {
       const b = await readBody(req);

@@ -341,7 +341,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   @keyframes sweep{to{stroke-dashoffset:calc(420 - 420 * .542)}}
 }
 </style>
-<link rel="stylesheet" href="/assets/ror-3d.css?v=20261017g">
+<link rel="stylesheet" href="/assets/ror-3d.css?v=20261030b">
 </head>
 <body>
 <div id="ror3d" aria-hidden="true"></div><div id="ror3d-labels"></div>
@@ -699,6 +699,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
           <li><b>The server holds your scores, your risk factors and an anonymous ID. Not your name.</b></li>
           <li><b>Feed posts are totals from groups of at least 50 people.</b></li>
           <li><b>The share card is built on your phone, from the score alone.</b></li>
+          <li><b>Your score is worked out on your device, on the web and in the app. We only fetch the reference values the calculation uses, and nothing about you is sent to get them.</b></li>
           <li><b>This score is a statistical estimate and we’re still checking it — stage 1 of 4.</b></li>
         </ul>
       </div>
@@ -708,7 +709,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
           <li>"We cannot know who you are."</li>
           <li>"Fully anonymous." / "Not personal data."</li>
           <li>"Ask is private" before the on-phone model has even shipped.</li>
-          <li>"The web works it out on your device too." (not true yet — the web version still runs on our servers)</li>
           <li>"Your objective personal risk."</li>
         </ul>
       </div>
@@ -766,24 +766,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 })();
 </script>
 <nav class="chap" aria-label="Sections"><a href="#today">Score</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#privacy">My data</a></nav>
-<script src="/assets/region-data.js?v=20261017g" defer></script>
-<script src="/assets/fraud-data.js?v=20261017g" defer></script>
-<script src="/assets/road-data.js?v=20261017g" defer></script>
-<script src="/assets/hotspot-data.js?v=20261017g" defer></script>
-<script src="/assets/health-data.js?v=20261017g" defer></script>
-<script src="/assets/work-data.js?v=20261017g" defer></script>
-<script src="/assets/calib-data.js?v=20261017g" defer></script>
-<script src="/assets/fire-data.js?v=20261017g" defer></script>
-<script src="/assets/engine.js?v=20261017g" defer></script>
-<script src="/assets/ror-onboard.js?v=20261017g" defer></script>
-<script src="/assets/ror-files.js?v=20261017g" defer></script>
-<script src="/assets/ror-places.js?v=20261017g" defer></script>
-<script src="/assets/ror-account.js?v=20261017g" defer></script>
-<script src="/assets/npay-data.js?v=20261017g" defer></script>
-<script src="/assets/facts-data.js?v=20261017g" defer></script>
-<script src="/assets/building-data.js?v=20261017g" defer></script>
-<script src="/assets/ror-building.js?v=20261017g" defer></script>
-<script src="/assets/ror-risk.js?v=20261017g" defer></script>
-<script src="/assets/ror-3d.js?v=20261017g" defer></script>
+<script src="/assets/hotspot-data.js?v=20261030b" defer></script>
+<script src="/assets/npay-data.js?v=20261030b" defer></script>
+<script src="/assets/facts-data.js?v=20261030b" defer></script>
+<script src="/assets/building-data.js?v=20261030b" defer></script>
+<!-- the engine's calibration comes from the server (/api/model, nothing personal is sent); the loader then starts the engine and the app scripts in this order -->
+<script src="/assets/ror-model.js?v=20261030b" defer data-load="/assets/engine.js?v=20261030b|/assets/ror-onboard.js?v=20261030b|/assets/ror-files.js?v=20261030b|/assets/ror-places.js?v=20261030b|/assets/ror-account.js?v=20261030b|/assets/ror-building.js?v=20261030b|/assets/ror-risk.js?v=20261030b|/assets/ror-3d.js?v=20261030b"></script>
 </body>
 </html>

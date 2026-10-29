@@ -1,0 +1,7 @@
+{
+  "name": "rorlabs-tools",
+  "private": true,
+  "description": "Data build scripts and the public build (minified engine + model loader).",
+  "scripts": { "build:public": "node build-public.js" },
+  "devDependencies": { "terser": "^5.36.0" }
+}

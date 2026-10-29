@@ -282,33 +282,37 @@
     else if(k==='M1')gr(5,3);
     return out.join(' · ');
   }
+  /* 자료: agency names only, each once (the values themselves come from the server without table ids or figures) */
+  var AGENCY=[['국가데이터처','Statistics Korea'],['통계청','Statistics Korea','국가데이터처'],['근로복지공단','Korea Workers’ Compensation & Welfare Service'],
+    ['질병관리청','Korea Disease Control and Prevention Agency'],['도로교통공단','Korea Road Traffic Authority'],['주택도시보증공사','Korea Housing & Urban Guarantee Corporation'],
+    ['소방청','National Fire Agency'],['검찰청','Supreme Prosecutors’ Office'],['행정안전부','Ministry of the Interior and Safety'],['국민건강보험공단','National Health Insurance Service'],
+    ['법원행정처','National Court Administration'],['한국거래소','Korea Exchange'],['업비트','Upbit'],['금융감독원','Financial Supervisory Service'],['경찰청','Korean National Police Agency'],
+    ['고용노동부','Ministry of Employment and Labor'],['한국산업안전보건공단','Korea Occupational Safety and Health Agency'],['국토교통부','Ministry of Land, Infrastructure and Transport'],
+    ['건강보험심사평가원','Health Insurance Review and Assessment Service'],['기상청','Korea Meteorological Administration'],['KDI국제정책대학원','KDI School of Public Policy and Management'],
+    ['통계개발원','Statistics Research Institute']];
   function sourcesFor(k,trace,trace2){
-    var RD=window.RORRegion||{meta:{}},src=RD.meta.sources||[],yrs=RD.meta.years||{},out=[],CAL=E.CAL;
-    if(CAL&&CAL.L[k])out.push((KO?'전국 1인당 손해: ':'National loss per person: ')+CAL.L[k].source);
-    var usesDistrict=(trace||[]).some(function(s){return s.f==='district';});
-    if(usesDistrict){
-      out.push(src[0]+' · '+yrs.grades);
-      if(k==='M3'&&src[1])out.push(src[1]+' · '+yrs.traffic);
-      if(k==='M7'&&src[2])out.push(src[2]+' · '+yrs.fire);
-    }
-    if((trace||[]).some(function(s){return s.f==='fraud';})||(k==='M6'&&window.RORFraud)){var FM=(window.RORFraud||{}).meta||{};(FM.sources||[]).forEach(function(t){out.push(t+' · '+(t.indexOf('검찰청')>-1?FM.fYear:FM.year));});}
+    var RD=window.RORRegion||{meta:{}},src=RD.meta.sources||[],CAL=E.CAL,seen={},out=[];
+    function add(t){t=String(t||'');AGENCY.map(function(a){return[t.indexOf(a[0]),a];}).filter(function(x){return x[0]>-1;}).sort(function(a,b){return a[0]-b[0];})
+      .forEach(function(x){var ko=x[1][2]||x[1][0],n=KO?ko:(AGENCY.filter(function(a){return a[0]===ko;})[0]||x[1])[1];if(!seen[n]){seen[n]=1;out.push(n);}});}
     var used=function(f){return (trace||[]).some(function(s){return s.f===f;});};
-    if(k==='M3'&&window.RORRoad){var RM=RORRoad.meta;out.push(RM.source+' · '+RM.year);}
-    if((k==='M1'&&window.RORHealth)||used('medCost')){(RORHealth.meta.sources||[]).forEach(function(t){out.push(t+' · '+RORHealth.meta.year);});}
     var used2=function(f){return used(f)||(trace2||[]).some(function(s){return s.f===f;});};
-    if(CAL&&used('suicide'))out.push('국가데이터처 사망원인통계 고의적 자해 성·연령별 사망률 (KOSIS 101/DT_1B34E01) · '+CAL.suicide.year);
-    if(CAL&&used('tenure')){out.push('국가데이터처 인구총조사 점유형태별 가구 (KOSIS 101/DT_1PE2002) · '+CAL.tenure.year+' — '+CAL.tenureNote);if(CAL.tenure.protect)out.push(CAL.tenure.protect.note);}
-    if(window.RORFire&&used('hazard'))out.push(RORFire.meta.source);
-    if(CAL&&used('court'))out.push('법원행정처 2026 사법연감 표 4 지역별 인구 및 사건수 비교 (753쪽)');
-    if(CAL&&(used2('invest')||used2('invest2')))CAL.invest.sources.forEach(function(t){out.push(t);});
-    if(window.RORWork&&(used('occInj')||k==='M2')){(RORWork.meta.sources||[]).forEach(function(t){out.push(t);});}
-    if(window.RORWork&&used('hours')){out.push(RORWork.meta.hoursSource);out.push(KO?'김중회 (2025), Burnout from Overwork: Job Disutility under Industrial Labor Shortage, KDI국제정책대학원 석사논문':'Kim Joonghoe (2025), Burnout from Overwork: Job Disutility under Industrial Labor Shortage, KDI School MPP thesis');}
-    if(k==='M8'&&(trace||[]).some(function(s){return s.f==='occ'&&s.x===13;}))out.push(KO?'탁현삼·차준호 (2024), The Impact of Youth Unemployment on Burnout, 통계연구 29(2), 81–96':'Tak & Cha (2024), The Impact of Youth Unemployment on Burnout, Journal of the Korean Official Statistics 29(2), 81–96');
-    if(k==='M7'&&window.RORFacts)out.push(RORFacts.flood.source);
-    if(k==='M3'&&window.RORHotspot){var HM=RORHotspot.meta;out.push(HM.source+' ('+HM.span+')');if(HM.scale)out.push(HM.scaleSource+' · '+HM.scale.year);}
-    if(k==='M3')out.push(KO?'기상청 CCTV 기반 도로날씨정보 조회서비스 (공공데이터포털) · 실시간':'KMA CCTV road weather service (data.go.kr) · live');
-    if((k==='M9'||k==='M4')&&window.RORFacts)out.push(RORFacts.court.source);
-    if(k==='M1'&&window.RORNpay){var d=String(window.RORNpay.meta.stdDate||'');out.push(L.npSrc(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)));}
+    if(CAL&&CAL.L[k])add(CAL.L[k].source);
+    if(used('district')){add(src[0]);if(k==='M3')add(src[1]);if(k==='M7')add(src[2]);}
+    if(used('fraud')||(k==='M6'&&window.RORFraud))((window.RORFraud||{}).meta||{}).sources&&RORFraud.meta.sources.forEach(add);
+    if(k==='M3'&&window.RORRoad)add(RORRoad.meta.source);
+    if((k==='M1'&&window.RORHealth)||used('medCost'))(RORHealth.meta.sources||[]).forEach(add);
+    if(CAL&&(used('suicide')||used('tenure')))add('국가데이터처');
+    if(window.RORFire&&used('hazard'))add(RORFire.meta.source);
+    if(CAL&&used('court'))add('법원행정처');
+    if(CAL&&(used2('invest')||used2('invest2')))(CAL.invest.sources||[]).forEach(add);
+    if(window.RORWork&&(used('occInj')||k==='M2'))(RORWork.meta.sources||[]).forEach(add);
+    if(window.RORWork&&used('hours')){add(RORWork.meta.hoursSource);add('KDI국제정책대학원');}
+    if(k==='M8'&&(trace||[]).some(function(s){return s.f==='occ'&&s.x===13;}))add('통계개발원');
+    if(k==='M7'&&window.RORFacts)add(RORFacts.flood.source);
+    if(k==='M3'&&window.RORHotspot)add(RORHotspot.meta.source);
+    if(k==='M3')add('기상청');
+    if((k==='M9'||k==='M4')&&window.RORFacts)add(RORFacts.court.source);
+    if(k==='M1'&&window.RORNpay)add('건강보험심사평가원');
     out.push(L.model(E.VERSION));
     return out;
   }
