@@ -7,6 +7,10 @@ const H = require('../site/assets/ror-hero.js');
 assert.deepEqual(H.heroFit(1440, 900), { mob: false, R: 1512, D: 91, pp: 333, cw: 512, ch: 1024, vy: '50%' });
 assert.deepEqual(H.heroFit(375, 812), { mob: true, R: 488, D: 29, pp: 107, cw: 165, ch: 330, vy: '43%' });
 assert.equal(H.heroFit(2560, 1440).R, 2016); // width capped at 1920
+// phone held sideways: sized from the height (1.8 x 375 = 675), not the 812 width, so the cards fit the short screen
+assert.deepEqual(H.heroFit(812, 375), { mob: false, R: 709, D: 43, pp: 156, cw: 240, ch: 480, vy: '56%' }); // vanishing point a little lower, clear of the headline
+assert.equal(H.heroFit(1920, 1080).R, 2016); // 16:9 monitors are not shrunk
+assert.equal(H.heroFit(667, 375).vy, '56%'); // narrow phone held sideways: short-screen rule wins over the portrait one
 
 // cardAngle(i, n, step, spin) -> degrees in [-n*step/2, n*step/2)
 assert.equal(H.cardAngle(4, 9, 20, 0), 0);

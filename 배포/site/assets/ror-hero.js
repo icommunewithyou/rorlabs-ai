@@ -12,9 +12,10 @@
 
   /* sizes for a viewport: radius R, camera offset D, perspective pp, card width/height, vanishing-point height */
   function heroFit(width,height){
-    var w=Math.min(width,1920),mob=w<720,R=Math.round(w*(mob?1.3:1.05));
+    /* size from the width, but never wider than 1.8x the height (16:9 monitors keep their full size): a phone held sideways is wide and very short */
+    var w=Math.min(width,1920,height*1.8),mob=width<720,R=Math.round(w*(mob?1.3:1.05));
     var cw=Math.round(R*STEP*Math.PI/180*0.97);
-    return {mob:mob,R:R,D:Math.round(R*0.06),pp:Math.round(R*0.22),cw:cw,ch:cw*2,vy:mob?'43%':'50%'};
+    return {mob:mob,R:R,D:Math.round(R*0.06),pp:Math.round(R*0.22),cw:cw,ch:cw*2,vy:height<500?'56%':mob?'43%':'50%'};
   }
   /* card i of n, spun by `spin` degrees, folded into [-n*step/2, n*step/2) */
   function cardAngle(i,n,step,spin){

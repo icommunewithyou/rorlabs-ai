@@ -487,3 +487,21 @@ html:not(.nav-solid) .chap{opacity:0;pointer-events:none;transform:translate(-50
   :root:not([data-theme="light"]) .btn-navy,:root:not([data-theme="light"]) .vote button.on,:root:not([data-theme="light"]) .chat .u,:root:not([data-theme="light"]) .ob-b.nv,:root:not([data-theme="light"]) .ob-u,:root:not([data-theme="light"]) .rk-chips button.on,:root:not([data-theme="light"]) .post .who .av.me{color:#141414}
 }
 :root[data-theme="dark"] .btn-navy,:root[data-theme="dark"] .vote button.on,:root[data-theme="dark"] .chat .u,:root[data-theme="dark"] .ob-b.nv,:root[data-theme="dark"] .ob-u,:root[data-theme="dark"] .rk-chips button.on,:root[data-theme="dark"] .post .who .av.me{color:#141414}
+/* short screens (a phone held sideways): no 640px floor, tighter stack so the start button stays on the first screen */
+@media (max-height:500px){
+  .hero{height:calc(100dvh - 24px);min-height:300px}
+  .hero-head{padding-top:58px}
+  .hero-head .chips{display:none}
+  .hero h1{font-size:clamp(22px,7vh,32px)}
+  .hero-foot{padding-bottom:12px}
+  .hero-foot .lead{font-size:13px;line-height:1.45;margin:0 auto 8px;max-width:640px;width:fit-content;padding:4px 12px;border-radius:var(--radius-card);background:rgba(255,255,255,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  :root[data-theme="dark"] .hero-foot .lead{background:rgba(32,30,30,.8)}
+  .hero .cta .btn .t{height:38px;padding:0 16px;font-size:13px}
+  .hero .cta .btn .a{width:38px;height:38px;font-size:15px}
+  .tunnel .orb{width:84px;height:84px;box-shadow:0 0 0 6px rgba(255,255,255,.85),0 10px 24px rgba(63,57,252,.25)}
+  .tunnel .orb .num{font-size:28px}
+  .tunnel .orb .cap{font-size:9px}
+}
+@media (max-height:500px) and (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .hero-foot .lead{background:rgba(32,30,30,.8)}
+}
