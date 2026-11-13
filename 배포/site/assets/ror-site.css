@@ -440,3 +440,40 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
   .hero .cta .btn .t{height:44px;padding:0 18px;font-size:14px}
   .hero .cta .btn .a{width:44px;height:44px}
 }
+
+/* ── sections (2026-11 redesign) ── */
+.chap-intro{padding:96px 0 8px;text-align:center}
+.chap-intro .wrap{max-width:760px}
+.chap-intro h2{font-family:var(--kr);font-size:clamp(28px,3.4vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.15}
+.chap-intro p{color:var(--muted);margin:14px auto 0;max-width:56ch;font-size:16px;line-height:1.6}
+.sec-label{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border-radius:var(--radius-pill);background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.tile{border-color:var(--line);box-shadow:none;transition:transform .2s ease,box-shadow .2s ease}
+.tile:hover{box-shadow:var(--shadow)}
+/* today: 7 tiles fill a 6-column grid exactly (score 2x2, two rows of three 2-wide tiles, last row 3+3) */
+.t-share,.t-future{grid-column:span 3}
+.t-pulse,.t-mind{background:linear-gradient(160deg,var(--mist),var(--surface) 70%)}
+.t-ask{background:var(--night);color:#F2F2F2;border-color:transparent}
+.t-ask p,.t-ask .foot{color:#C8C8D4}
+/* future: the page's one dark panel */
+#future{--ink:#F2F2F2;--muted:#B5B5BF;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.08);--ground:rgba(255,255,255,.04);--line:rgba(255,255,255,.12);--gauge-track:rgba(255,255,255,.18);--blue:#8C9BFF;--navy:#8C9BFF;--accent:#3A3A5C;--accent-ink:#F2F2F2;
+  margin:72px 12px 0;padding:24px 0 72px;border-radius:var(--radius-panel);color:var(--ink);
+  background:radial-gradient(55% 80% at 85% 0%,rgba(63,57,252,.55) 0%,transparent 60%),radial-gradient(40% 60% at 0% 100%,rgba(9,185,251,.22) 0%,transparent 60%),var(--night)}
+#future .future{background:var(--surface);border-color:var(--line)}
+/* footer: big wordmark */
+footer{margin:72px 12px 12px;padding:40px 0 0;border-radius:var(--radius-panel);background:var(--surface-2);overflow:hidden}
+footer .wordmark{font-family:Sora,var(--kr);font-weight:800;font-size:clamp(80px,19vw,280px);letter-spacing:-.06em;line-height:.78;text-align:center;white-space:nowrap;margin-top:40px;
+  color:transparent;background:linear-gradient(180deg,#3F39FC 0%,#1D99FD 45%,#DAE0FE 100%);-webkit-background-clip:text;background-clip:text;user-select:none}
+/* chapter bar (floating pill; ror-hero.js marks the current section) */
+.chap{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:15;display:flex;gap:2px;padding:4px;border-radius:var(--radius-pill);background:var(--glass);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:var(--shadow);max-width:calc(100vw - 24px)}
+.chap a{min-height:44px;display:flex;align-items:center;padding:0 14px;border-radius:var(--radius-pill);font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+.chap a:hover{color:var(--ink)}
+.chap a.on{background:var(--ink);color:var(--surface)}
+.chap a:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+@media (max-width:900px){
+  .t-share,.t-future{grid-column:span 2}
+  .chap-intro{padding-top:64px}
+}
+@media (max-width:480px){
+  .chap a{padding:0 10px;font-size:12px}
+  #future{margin-top:48px}
+}

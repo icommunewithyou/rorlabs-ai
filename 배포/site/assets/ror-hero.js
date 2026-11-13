@@ -40,6 +40,27 @@
   }
   navState();
 
+  /* ------------------------------------------------ chapter bar: the section crossing 45% of the screen is current */
+  function chapters(){
+    var IDS=['today','feed','share','future','privacy'];
+    var links=[].slice.call(document.querySelectorAll('.chap a'));
+    if(!links.length||!('IntersectionObserver' in root))return;
+    function mark(cur){links.forEach(function(a,i){var on=i===cur;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});}
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){if(e.isIntersecting)mark(+e.target.getAttribute('data-chap'));});
+    },{rootMargin:'-45% 0px -55% 0px'});
+    IDS.forEach(function(id,i){
+      [document.querySelector('.chap-intro[data-for="'+id+'"]'),document.getElementById(id)].forEach(function(el){
+        if(el){el.setAttribute('data-chap',i);io.observe(el);}
+      });
+    });
+    var hero=document.querySelector('.hero');   /* back on the first screen: nothing is current */
+    if(hero){hero.setAttribute('data-chap',-1);io.observe(hero);}
+    var foot=document.querySelector('footer');   /* at the very bottom the last section may never reach the 45% line */
+    if(foot)new IntersectionObserver(function(es){if(es[0].isIntersecting)mark(IDS.length-1);},{threshold:.5}).observe(foot);
+  }
+  chapters();
+
   /* ------------------------------------------------ tunnel */
   var KO=/^ko/i.test(html.lang||'');
   var KEYS=['M1','M2','M3','M4','M5','M6','M7','M8','M9'];

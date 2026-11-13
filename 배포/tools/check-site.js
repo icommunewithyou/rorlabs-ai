@@ -43,7 +43,7 @@ for (const [lang, f] of Object.entries(PAGES)) {
   if (lang === 'en' && /planet/i.test(vis)) fail('PLANET', name + ' mentions planet');
   /* LABELS */
   const labels = hits(html, /class="sec-label"/).length; if (labels > 2) fail('LABELS', name + ' has ' + labels + ' .sec-label');
-  if (/\b0[1-9]\s*·/.test(vis)) fail('LABELS', name + ' has a numbered label (0N ·)');
+  if (/>\s*0[1-9]\s*·/.test(html)) fail('LABELS', name + ' has a numbered label (0N ·)');   /* label at the start of an element, not a date like 2026.09 · 542 */
   /* VERSION */
   const vs = [...new Set(hits(html, /\?v=([0-9a-z]+)/).map(s => s.slice(3)))];
   if (vs.length !== 1 || vs[0] !== VERSION) fail('VERSION', name + ' ?v= values: ' + (vs.join(', ') || 'none'));
