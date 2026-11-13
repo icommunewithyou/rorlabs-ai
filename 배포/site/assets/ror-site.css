@@ -352,3 +352,30 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
 .scoreline .v small,.feedmini .tx,.chat .u,.chat .a{letter-spacing:-.1px}
 
 .lang{font-size:13px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius-pill);padding:8px 12px;white-space:nowrap}
+
+/* ── nav (2026-11 redesign) ─────────────────────────────────────────────
+   On the first screen the nav floats on the hero frame and the logo cuts a notch into its top edge.
+   Past the hero, ror-hero.js sets html.nav-solid and the nav becomes a frosted 64px bar. */
+.nav{position:sticky;top:0;z-index:20;background:transparent;border-bottom:1px solid transparent;backdrop-filter:none;-webkit-backdrop-filter:none;transition:background .2s ease,border-color .2s ease}
+.nav .wrap{position:relative;max-width:none;padding:0 32px;height:64px}
+.nav .logo{position:absolute;left:50%;top:0;transform:translateX(-50%);height:54px;padding:0 34px;background:var(--ground);border-radius:0 0 22px 22px;white-space:nowrap;transition:background .2s ease}
+.nav .logo::before,.nav .logo::after{content:"";position:absolute;top:0;width:22px;height:22px;background:radial-gradient(circle at 0 100%,transparent 21px,var(--ground) 22px);transition:opacity .2s ease}
+.nav .logo::before{left:-22px;transform:scaleX(-1)}
+.nav .logo::after{right:-22px}
+.nav .logo small{color:var(--blue);font-weight:800}
+.nav .lang,.nav .theme,.nav .ob-lockbtn,.nav .ob-listbtn,.nav .ob-placebtn{background:rgba(255,255,255,.72)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-color:rgba(255,255,255,.8)!important}
+.nav .btn-accent{background:var(--ink);color:var(--surface)}
+.nav-solid .nav{background:rgba(255,255,255,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom-color:var(--line)}
+.nav-solid .nav .logo{background:transparent}
+.nav-solid .nav .logo::before,.nav-solid .nav .logo::after{opacity:0}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .nav .lang,:root:not([data-theme="light"]) .nav .theme,:root:not([data-theme="light"]) .nav .ob-lockbtn,:root:not([data-theme="light"]) .nav .ob-listbtn,:root:not([data-theme="light"]) .nav .ob-placebtn{background:rgba(32,30,30,.6)!important;border-color:rgba(255,255,255,.12)!important}
+  :root:not([data-theme="light"]).nav-solid .nav{background:rgba(32,30,30,.72)}
+}
+:root[data-theme="dark"] .nav .lang,:root[data-theme="dark"] .nav .theme,:root[data-theme="dark"] .nav .ob-lockbtn,:root[data-theme="dark"] .nav .ob-listbtn,:root[data-theme="dark"] .nav .ob-placebtn{background:rgba(32,30,30,.6)!important;border-color:rgba(255,255,255,.12)!important}
+:root[data-theme="dark"].nav-solid .nav{background:rgba(32,30,30,.72)}
+@media (max-width:900px){
+  .nav .wrap{padding:0 16px}
+  .nav .logo{position:static;transform:none;height:auto;padding:0;background:transparent}
+  .nav .logo::before,.nav .logo::after{display:none}
+}

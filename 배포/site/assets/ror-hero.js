@@ -30,4 +30,13 @@
   if(typeof module==='object'&&module.exports){module.exports=api;}
   if(typeof document==='undefined')return;
   root.RORHero=api;
+  var html=document.documentElement;
+
+  /* ------------------------------------------------ nav: notch on the hero, frosted bar after it */
+  function navState(){
+    var hero=document.querySelector('.hero');
+    if(!hero||!('IntersectionObserver' in root)){html.classList.add('nav-solid');return;}
+    new IntersectionObserver(function(es){html.classList.toggle('nav-solid',!es[0].isIntersecting);},{rootMargin:'-64px 0px 0px 0px'}).observe(hero);
+  }
+  navState();
 })(typeof self!=='undefined'?self:this);
