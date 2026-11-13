@@ -3,7 +3,9 @@
   "private": true,
   "description": "Data build scripts and the public build (minified engine + model loader).",
   "scripts": {
-    "build:public": "node build-public.js"
+    "build:public": "node build-public.js",
+    "check:site": "node check-site.js",
+    "test:hero": "node test-hero.js"
   },
   "devDependencies": {
     "acorn": "^8.19.0",

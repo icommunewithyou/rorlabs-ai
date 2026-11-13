@@ -1,0 +1,74 @@
+/* Static checks for the 2026-11 homepage redesign (spec: docs/superpowers/specs/2026-11-13-homepage-redesign-design.md).
+   Prints every failed rule and exits 1. No dependencies. Run: npm run check:site */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..', '..');
+const SITE = path.join(ROOT, '배포', 'site');
+const PAGES = { ko: path.join(SITE, 'ko', 'index.html'), en: path.join(SITE, 'index.html') };
+const VERSION = '20261113a';
+const CACHE = 'rorlabs-v41';
+
+const read = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
+const rel = f => path.relative(ROOT, f).split(path.sep).join('/');
+const list = (dir, re) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter(n => re.test(n)).map(n => path.join(dir, n)) : []);
+const visible = html => html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ')
+  .replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ');
+const scripts = list(path.join(SITE, 'assets'), /^ror-.*\.js$/).filter(f => !/ror-core\.js$/.test(f));
+
+const fails = [];
+function fail(rule, msg) { fails.push(rule + ': ' + msg); }
+function hits(text, re) { const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'); return text.match(g) || []; }
+
+/* LAVENDER: the retired palette, anywhere on screen or in the brand assets */
+const LAV = /#(8A76F7|D2C4FF|352C6B|EDE8FF|F3F0FE|E6E1F7|FBFAFF|241C4F|ECE7FC|A996FF|1B1734|D9D2F2|120E26|4A4463)\b|rgba?\(\s*(138,\s*118,\s*247|74,\s*58,\s*140)/i;
+[PAGES.ko, PAGES.en, path.join(SITE, 'manifest.json'),
+  ...list(path.join(SITE, 'assets'), /\.css$/), ...scripts, ...list(path.join(SITE, 'assets'), /\.svg$/),
+  path.join(ROOT, 'app', 'scripts', 'make-assets.mjs'), path.join(ROOT, 'app', 'capacitor.config.json'),
+  path.join(ROOT, 'app', 'package.json'), ...list(path.join(ROOT, 'app', 'native'), /\.css$/),
+  path.join(ROOT, '배포', 'api', 'push-native.js')]
+  .forEach(f => { const h = hits(read(f), LAV); if (h.length) fail('LAVENDER', rel(f) + ' ' + h.length + 'x (' + [...new Set(h)].slice(0, 4).join(', ') + ')'); });
+
+for (const [lang, f] of Object.entries(PAGES)) {
+  const html = read(f), vis = visible(html), name = rel(f);
+  /* DASH: no em/en dashes in visible text */
+  const d = hits(vis, /[—–]/); if (d.length) fail('DASH', name + ' ' + d.length + 'x');
+  /* EMOJI */
+  const e = hits(vis, /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u); if (e.length) fail('EMOJI', name + ' ' + [...new Set(e)].join(''));
+  /* NO_3D */
+  ['ror-3d', 'three@', 'id="ror3d'].forEach(s => { if (html.includes(s)) fail('NO_3D', name + ' contains ' + s); });
+  /* PLANET */
+  if (/행성|태양/.test(vis)) fail('PLANET', name + ' mentions 행성/태양');
+  if (lang === 'en' && /planet/i.test(vis)) fail('PLANET', name + ' mentions planet');
+  /* LABELS */
+  const labels = hits(html, /class="sec-label"/).length; if (labels > 2) fail('LABELS', name + ' has ' + labels + ' .sec-label');
+  if (/\b0[1-9]\s*·/.test(vis)) fail('LABELS', name + ' has a numbered label (0N ·)');
+  /* VERSION */
+  const vs = [...new Set(hits(html, /\?v=([0-9a-z]+)/).map(s => s.slice(3)))];
+  if (vs.length !== 1 || vs[0] !== VERSION) fail('VERSION', name + ' ?v= values: ' + (vs.join(', ') || 'none'));
+  /* WIRING */
+  const need = ['/assets/ror-site.css?v=' + VERSION, '@phosphor-icons/web@2.1.1', '<meta name="theme-color" content="#3F39FC">',
+    'data-stage2', 'class="chap"', 'class="hero"'];
+  need.forEach(s => { if (!html.includes(s)) fail('WIRING', name + ' missing ' + s); });
+  const load = (html.match(/data-load="([^"]*)"/) || [])[1] || '';
+  if (!load.includes('/assets/ror-hero.js?v=' + VERSION)) fail('WIRING', name + ' data-load lacks ror-hero.js');
+  'today feed share future app pricing privacy shareCard amtToggle yrs leverToggle poll voteBtn themeBtn'.split(' ')
+    .forEach(id => { if (!html.includes('id="' + id + '"')) fail('WIRING', name + ' missing #' + id); });
+}
+
+/* EMOJI in page scripts (any string a script can put on screen) */
+scripts.forEach(f => { const e = hits(read(f), /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u); if (e.length) fail('EMOJI', rel(f) + ' ' + [...new Set(e)].join('')); });
+
+/* PLANET in the detail screen */
+const risk = read(path.join(SITE, 'assets', 'ror-risk.js'));
+if (/행성|태양/.test(risk) || /planet/i.test(risk)) fail('PLANET', '배포/site/assets/ror-risk.js mentions planets');
+
+/* NO_3D files and service worker */
+['ror-3d.js', 'ror-3d.css'].forEach(n => { if (fs.existsSync(path.join(SITE, 'assets', n))) fail('NO_3D', 'assets/' + n + ' still exists'); });
+const sw = read(path.join(SITE, 'sw.js'));
+if (/ror-3d|three@/.test(sw)) fail('NO_3D', 'sw.js references ror-3d/three');
+if (!sw.includes(CACHE)) fail('VERSION', 'sw.js cache is not ' + CACHE);
+
+if (fails.length) { console.log(fails.join('\n')); console.log('\ncheck-site: ' + fails.length + ' failed'); process.exit(1); }
+console.log('check-site: ok');
