@@ -22,7 +22,7 @@ function fail(rule, msg) { fails.push(rule + ': ' + msg); }
 function hits(text, re) { const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'); return text.match(g) || []; }
 
 /* LAVENDER: the retired palette, anywhere on screen or in the brand assets */
-const LAV = /#(8A76F7|D2C4FF|352C6B|EDE8FF|F3F0FE|E6E1F7|FBFAFF|241C4F|ECE7FC|A996FF|1B1734|D9D2F2|120E26|4A4463)\b|rgba?\(\s*(138,\s*118,\s*247|74,\s*58,\s*140)/i;
+const LAV = /#(8A76F7|D2C4FF|352C6B|EDE8FF|F3F0FE|E6E1F7|FBFAFF|241C4F|ECE7FC|A996FF|1B1734|D9D2F2|120E26|4A4463|C9A8FF|5B48C7|DDD6F5|B3A2FF|C9B8FF|3DDCA5|251F4A|2C2554|252045|352E5C|110E22)\b|rgba?\(\s*(138,\s*118,\s*247|74,\s*58,\s*140)/i;
 [PAGES.ko, PAGES.en, path.join(SITE, 'manifest.json'),
   ...list(path.join(SITE, 'assets'), /\.css$/), ...scripts, ...list(path.join(SITE, 'assets'), /\.svg$/),
   path.join(ROOT, 'app', 'scripts', 'make-assets.mjs'), path.join(ROOT, 'app', 'capacitor.config.json'),

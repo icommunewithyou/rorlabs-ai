@@ -213,7 +213,7 @@
   function importOne(file,done){
     var ext=file.name.split('.').pop().toLowerCase();
     open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','📁 '+T.title));
+      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-folder" aria-hidden="true"></i> '+T.title));
       body.appendChild(el('h3','ob-q',I.esc(file.name)));
       var status=el('p','ob-h',T.reading);body.appendChild(status);m.appendChild(body);
       file.arrayBuffer().then(function(buf){
@@ -232,7 +232,7 @@
   }
   function renderConfirm(m,file,u8,res,src,vals,done){
     var body=m.querySelector('.ob-body');body.innerHTML='';
-    body.appendChild(el('div','ob-eb','📁 '+T.title));body.appendChild(el('h3','ob-q',I.esc(file.name)));
+    body.appendChild(el('div','ob-eb','<i class="ph ph-folder" aria-hidden="true"></i> '+T.title));body.appendChild(el('h3','ob-q',I.esc(file.name)));
     body.appendChild(el('div','ob-lbl',T.src));
     var opts=CAT.sources.map(function(s){return [s.id,s.name+' · '+s.doc];});
     var sel=I.mkSel(opts,src?src.id:'',function(v){src=CAT.sources.filter(function(s){return s.id===v;})[0]||null;vals=extract(res.text,res.rows,src);drawFields();},T.pick);
@@ -276,12 +276,12 @@
   }
   function renderVault(dir,persisted){
     open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','📁 '+T.title));body.appendChild(el('p','ob-h',T.lead));
+      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-folder" aria-hidden="true"></i> '+T.title));body.appendChild(el('p','ob-h',T.lead));
       var stt=el('div','fv-st');
       stt.appendChild(el('div','','<span>'+T.opfs+'</span><b class="'+(dir?'ok':'warn')+'">'+(dir?(KO?'사용 중 (기본)':'in use (default)'):T.opfsOff)+'</b>'));
       var pr=el('div','','<span>'+T.persist+'</span><b class="'+(persisted?'ok':'warn')+'">'+(persisted?T.persistOn:T.persistOff)+'</b>');stt.appendChild(pr);
       if(!persisted&&navigator.storage&&navigator.storage.persist){var pb=el('button','ob-b gh sm',KO?'영구 보관 켜기':'Turn on');pb.type='button';pb.onclick=function(){navigator.storage.persist().then(function(ok){if(ok){pr.querySelector('b').textContent=T.persistOn;pr.querySelector('b').className='ok';pb.remove();}});};pr.appendChild(pb);}
-      var fo=el('div','','<span>'+T.folder+'</span><b class="'+(folderState==='granted'?'ok':'warn')+'">'+(HAS_FSA?(folderState==='granted'?(folderHandle.name||'✓'):folderState==='prompt'?(KO?'권한 필요':'needs permission'):T.folderNone):T.folderNA)+'</b>');stt.appendChild(fo);
+      var fo=el('div','','<span>'+T.folder+'</span><b class="'+(folderState==='granted'?'ok':'warn')+'">'+(HAS_FSA?(folderState==='granted'?(folderHandle.name||'<i class="ph ph-check" aria-hidden="true"></i>'):folderState==='prompt'?(KO?'권한 필요':'needs permission'):T.folderNone):T.folderNA)+'</b>');stt.appendChild(fo);
       if(HAS_FSA){var fb=el('div','');fb.style.justifyContent='flex-end';fb.style.gap='6px';
         var lb=el('button','ob-b gh sm',folderState==='granted'?(KO?'다른 폴더':'Change'):folderState==='prompt'?T.folderRelink:T.folderLink);lb.type='button';lb.onclick=function(){(folderState==='prompt'?folderRelink():folderLink()).then(function(){openVault();}).catch(function(){});};fb.appendChild(lb);
         if(folderState==='granted'){var sb=el('button','ob-b gh sm',T.folderScan);sb.type='button';sb.onclick=function(){folderScan().then(function(fs){if(!fs.length){toast(T.scanNone);return;}toast(T.scanFound(fs.length));importFiles(fs);});};fb.appendChild(sb);}
@@ -321,7 +321,7 @@
   function scanNow(){folderScan().then(function(fs){if(!fs.length){toast(T.scanNone);return;}toast(T.scanFound(fs.length));importFiles(fs);});}
   function openCert(){
     needKey(function(){loadManifest().then(function(){open(function(m){
-      var body=el('div','ob-body fv-guide');body.appendChild(el('div','ob-eb','🔐 '+T.cert));body.appendChild(el('p','ob-h',T.certLead));
+      var body=el('div','ob-body fv-guide');body.appendChild(el('div','ob-eb','<i class="ph ph-lock-key" aria-hidden="true"></i> '+T.cert));body.appendChild(el('p','ob-h',T.certLead));
       var after=el('div','ob-note ok',T.certAfter);after.hidden=!certOpened;
       CAT.groups.forEach(function(g){body.appendChild(el('h4','',g[1]));CAT.sources.filter(function(s){return s.g===g[0];}).forEach(function(s){
         var row=el('div','fv-src fv-cert');row.appendChild(el('div','','<b>'+s.name+' · '+s.doc+'</b><div class="how">'+s.how+'</div>'));
@@ -351,7 +351,7 @@
   }
   function openGuide(){
     open(function(m){
-      var body=el('div','ob-body fv-guide');body.appendChild(el('div','ob-eb','📁 '+T.guide));
+      var body=el('div','ob-body fv-guide');body.appendChild(el('div','ob-eb','<i class="ph ph-folder" aria-hidden="true"></i> '+T.guide));
       CAT.groups.forEach(function(g){body.appendChild(el('h4','',g[1]));CAT.sources.filter(function(s){return s.g===g[0];}).forEach(function(s){body.appendChild(el('div','fv-src','<b>'+s.name+' · '+s.doc+'</b><div class="how">'+s.how+'</div><div class="meta">'+T.typesLbl+': '+s.types.join(', ').toUpperCase()+(s.feeds.length?' · '+T.feedsLbl+': '+s.feeds.map(function(k){return (CAT.fields[k]||k).replace(/\s*\(.*\)$/,'');}).join(', '):'')+'</div>'));});});
       var ft=el('div','ob-ft');ft.style.justifyContent='center';var bk=el('button','ob-b gh',KO?'보관함으로':'Back to vault');bk.type='button';bk.onclick=openVault;ft.appendChild(bk);body.appendChild(ft);m.appendChild(body);
     });

@@ -13,7 +13,7 @@
   var API=(window.ROR_API_BASE||'')+'/api';
   var IS_MOBILE=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches&&innerWidth<900);
   var T=KO?{
-    nav:'📍 내 장소·알림', title:'내 장소와 이동 알림',
+    nav:'내 장소·알림', title:'내 장소와 이동 알림',
     leadM:'폰이 자주 있는 동네를 익혀 집과 직장을 알아서 채워요. 위치와 동네 이름은 이 기기에서만 다뤄요.',
     leadP:'휴대폰에서 익힌 집·직장을 먼저 가져오고, 없으면 직접 골라요.',
     home:'집', work:'직장', sido:'시·도', sgg:'시·군·구', none:'아직 안 정함',
@@ -35,7 +35,7 @@
     alDenied:'알림이 차단돼 있어요. 브라우저 설정에서 허용해 주세요.', alErr:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
     alStatusOn:'켜짐', alStatusOff:'꺼짐', save:'저장', saved:'저장했어요', localAlert:function(n){return '지금 있는 곳은 집보다 총점이 '+n+'점 낮아요.';}
   }:{
-    nav:'📍 Places & alerts', title:'My places and travel alerts',
+    nav:'Places & alerts', title:'My places and travel alerts',
     leadM:'The phone learns the districts you are in most and fills home and work for you. Location and district names stay on this device.',
     leadP:'Home and work come from your phone first; pick them manually if there is no phone data.',
     home:'Home', work:'Work', sido:'Region', sgg:'District', none:'not set',
@@ -178,7 +178,7 @@
     return row;
   }
   function learnCard(p,rows,onChange){
-    var card=el('div','pl-card');card.appendChild(el('div','t','🧭 '+T.learnTitle));
+    var card=el('div','pl-card');card.appendChild(el('div','t','<i class="ph ph-compass" aria-hidden="true"></i> '+T.learnTitle));
     var stt=el('div','st','');card.appendChild(stt);var sug=el('div','');card.appendChild(sug);var btns=el('div','pl-btns');card.appendChild(btns);
     var tog=el('button','ob-b '+(p.learn?'gh':'pri')+' sm',p.learn?T.learnStop:T.learnStart);tog.type='button';btns.appendChild(tog);
     var hh=el('button','ob-b nv sm',T.hereAs+' '+T.asHome);hh.type='button';var hw=el('button','ob-b nv sm',T.hereAs+' '+T.asWork);hw.type='button';btns.appendChild(hh);btns.appendChild(hw);
@@ -200,13 +200,13 @@
     draw();return card;
   }
   function pairCard(p,onChange){
-    var card=el('div','pl-card');card.appendChild(el('div','t','💻 '+T.pairTitle));card.appendChild(el('p','ob-h',T.pairLead)).style.margin='6px 0 8px';
+    var card=el('div','pl-card');card.appendChild(el('div','t','<i class="ph ph-desktop" aria-hidden="true"></i> '+T.pairTitle));card.appendChild(el('p','ob-h',T.pairLead)).style.margin='6px 0 8px';
     var out=el('div','');card.appendChild(out);if(p.sid)out.appendChild(el('div','st',T.pairLinked));
     var b=el('button','ob-b nv sm',T.pairBtn);b.type='button';b.onclick=function(){b.disabled=true;makeCode(p).then(function(r){out.innerHTML='';out.appendChild(el('div','st',T.pairCode));out.appendChild(el('div','pl-code',r.code));out.appendChild(el('div','st',T.pairExp));onChange();}).catch(function(){toast(T.alErr);}).then(function(){b.disabled=false;});};
     card.appendChild(b);return card;
   }
   function fetchCard(p,rows,onChange){
-    var card=el('div','pl-card');card.appendChild(el('div','t','📱 '+T.fetchTitle));var info=el('div','st','');card.appendChild(info);var body=el('div','');card.appendChild(body);
+    var card=el('div','pl-card');card.appendChild(el('div','t','<i class="ph ph-device-mobile" aria-hidden="true"></i> '+T.fetchTitle));var info=el('div','st','');card.appendChild(info);var body=el('div','');card.appendChild(body);
     function apply(r){if(!r||!r.places||!r.places.length){info.textContent=T.fromPhoneNone;return false;}r.places.forEach(function(x){if(rows[x.role])rows[x.role]._set({sido:x.sido,sgg:x.sgg});});info.textContent=T.fromPhone(new Date(r.at).toLocaleString(),r.src);return true;}
     function showInput(){body.innerHTML='';body.appendChild(el('p','ob-h',T.fetchLead)).style.margin='0 0 8px';var inp=document.createElement('input');inp.className='pl-codein';inp.inputMode='numeric';inp.maxLength=6;inp.placeholder='000000';inp.setAttribute('aria-label',T.pairCode);body.appendChild(inp);
       var go=el('button','ob-b pri sm',T.fetchBtn);go.type='button';go.style.marginTop='8px';go.onclick=function(){var c=inp.value.replace(/\D/g,'');if(c.length!==6)return;go.disabled=true;claimCode(c).then(function(r){p.sid=r.sid;p.fromPhone=true;apply(r);toast(T.fetchOk);onChange();showLinked();}).catch(function(){toast(T.fetchBad);}).then(function(){go.disabled=false;});};body.appendChild(go);}
@@ -220,7 +220,7 @@
     if(state.locked){window.RORLabs.openUnlock(openPlaces);return;}
     open(function(m){
       var p=JSON.parse(JSON.stringify(getPlaces()));var body=el('div','ob-body');
-      body.appendChild(el('div','ob-eb',T.nav));body.appendChild(el('h3','ob-q',T.title));body.appendChild(el('p','ob-h',IS_MOBILE?T.leadM:T.leadP));
+      body.appendChild(el('div','ob-eb','<i class="ph ph-map-pin" aria-hidden="true"></i> '+T.nav));body.appendChild(el('h3','ob-q',T.title));body.appendChild(el('p','ob-h',IS_MOBILE?T.leadM:T.leadP));
       if(!state.s1)body.appendChild(el('div','ob-note warn',T.noS1));
       var grid=el('div','pl-grid'),cmpWrap=el('div',''),rows={};
       function redraw(){cmpWrap.innerHTML='';if(p.work&&p.work.sido&&p.home&&p.home.sido){cmpWrap.appendChild(el('div','ob-lbl',T.cmpTitle+' · '+T.work+' '+label(p.work)));cmpWrap.appendChild(cmpBlock(compare(p.home,p.work)));}}
@@ -239,7 +239,7 @@
       here.appendChild(hb);here.appendChild(el('p','ob-h',T.hereNote)).style.margin='8px 0 0';body.appendChild(here);
       if(window.RORBuildingUI)here.appendChild(window.RORBuildingUI.button());   /* 이 건물 확인 (ror-building.js) */
       /* alerts */
-      body.appendChild(el('div','ob-lbl','🔔 '+T.alTitle));body.appendChild(el('p','ob-h',T.alLead));
+      body.appendChild(el('div','ob-lbl','<i class="ph ph-bell" aria-hidden="true"></i> '+T.alTitle));body.appendChild(el('p','ob-h',T.alLead));
       var al=el('div','pl-al');var pushRec=ls('ror-push')||{};var topics={risk:true,news:!!(pushRec.topics&&pushRec.topics.news)};
       var stt=el('div','pl-st','');function drawSt(){stt.innerHTML=(KO?'상태: ':'Status: ')+'<b class="'+(pushOn()?'on':'')+'">'+(pushOn()?T.alStatusOn:T.alStatusOff)+'</b>';}drawSt();
       if(!PUSH_OK){al.appendChild(el('div','ob-note warn',IOS&&!STANDALONE?T.alIOS:T.alNA));}
@@ -261,7 +261,7 @@
   }
 
   /* nav entry */
-  function addNav(){var nav=document.querySelector('.nav .wrap');if(!nav||nav.querySelector('.ob-placebtn'))return;var parts=T.nav.split(' ');var b=el('button','ob-placebtn',parts[0]+'<span class="lbl"> '+parts.slice(1).join(' ')+'</span>');b.type='button';b.setAttribute('aria-label',T.nav);b.style.cssText='border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap';b.onclick=openPlaces;var ref=nav.querySelector('.ob-lockbtn,.ob-listbtn,.theme,.lang');nav.insertBefore(b,ref||null);}
+  function addNav(){var nav=document.querySelector('.nav .wrap');if(!nav||nav.querySelector('.ob-placebtn'))return;var b=el('button','ob-placebtn','<i class="ph ph-map-pin" aria-hidden="true"></i><span class="lbl"> '+T.nav+'</span>');b.type='button';b.setAttribute('aria-label',T.nav);b.style.cssText='border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap';b.onclick=openPlaces;var ref=nav.querySelector('.ob-lockbtn,.ob-listbtn,.theme,.lang');nav.insertBefore(b,ref||null);}
   addNav();
   if(PUSH_OK&&pushOn()&&!state.locked){setTimeout(function(){syncSub().catch(function(){});},4000);}
   window.RORPlaces={open:openPlaces,compare:compare,locate:locate,infer:infer,sample:sampleNow,isMobile:IS_MOBILE};

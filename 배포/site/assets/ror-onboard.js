@@ -28,7 +28,7 @@
     resTop:'가장 큰 위험 3가지', resAct:'지금 가장 효과적인 행동',
     resNote:'이 계산은 지금 이 브라우저 안에서만 이루어졌어요. 질문 8개로 낸 점수라 오차 범위가 넓고, 2단계에서 내 정보를 연결하면 좁아져요.',
     apply:'내 화면에 반영', share:'공유 카드 만들기', retry:'다시 답하기', goStage2:'2단계 · 찐위험 보기',
-    s2Title:'2단계 · 나의 모든 정보로 찐위험', s2Lead:'금융·투자·세금·건강 정보를 더하면 오차 범위가 ±45에서 ±25로 줄어요. 기관 앱에서 내려받은 파일을 넣거나, 확인한 값을 직접 적으면 돼요.', s2DeviceNote:'🔒 불러온 정보는 내 기기에만 저장돼요. 파일과 값은 기기 밖으로 나가지 않고, 점수 계산도 기기 안에서 해요.', s2FormLead:'각 기관 앱에서 확인한 값을 넣어 주세요. 입력한 값은 내 기기에만 저장돼요.',
+    s2Title:'2단계 · 나의 모든 정보로 찐위험', s2Lead:'금융·투자·세금·건강 정보를 더하면 오차 범위가 ±45에서 ±25로 줄어요. 기관 앱에서 내려받은 파일을 넣거나, 확인한 값을 직접 적으면 돼요.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> 불러온 정보는 내 기기에만 저장돼요. 파일과 값은 기기 밖으로 나가지 않고, 점수 계산도 기기 안에서 해요.', s2FormLead:'각 기관 앱에서 확인한 값을 넣어 주세요. 입력한 값은 내 기기에만 저장돼요.',
     s2Sources:[['credit','신용점수·대출·보증','KCB · NICE · 크레딧포유'],['tax','소득·직장','국세청 홈택스'],['bank','예금·대출·금융투자·카드','은행·증권·카드 (어카운트인포)'],['nhis','진료·건강검진·투약','건강보험공단 · 나의건강기록'],['ins','보험·연금','내보험다보여 · 통합연금포털 · 국민연금'],['mobility','운전·차량·사고','티맵 · 카히스토리 · 자동차365'],['life','생활 기록','걸음 수 · 스크린타임 · 통신사']],
     s2Files:'인증서로 가져오기 · 내 파일 보관함', s2Device:'계산: 내 기기에서 (파일과 값은 기기 밖으로 나가지 않아요)',
     s2Manual:'직접 입력으로 계속', s2Saved:'이 기기에 저장된 값으로 계산', s2Need1:'먼저 1단계 질문 8개에 답해 주세요. 2단계는 그 위에 정보를 더해요.', s2Start1:'1단계 시작',
@@ -60,7 +60,7 @@
     stories:[
       {k:'교통',v:'−12',t:'교통이 12점 내려갔어요',d:'출퇴근 운전이 주 9시간에서 11시간으로 늘었고, 그중 야간 비율이 30%예요. 노출시간이 이 영역 손해의 38%를 차지합니다.'},
       {k:'갱신',v:'↻',t:'위험 계산 기준이 새로워졌어요',d:'이번 달 최신 통계로 내 폰에서 다시 계산했어요. 점수 변화는 +1 이내였어요.'},
-      {k:'호우',v:'☔',t:'집중호우 예보가 있었어요',d:'주거 영역에 짧은 노출이 있었지만 점수는 그대로예요. 지하 주차장 침수 이력이 없는 동네예요.'},
+      {k:'호우',v:'<i class="ph ph-umbrella" aria-hidden="true"></i>',t:'집중호우 예보가 있었어요',d:'주거 영역에 짧은 노출이 있었지만 점수는 그대로예요. 지하 주차장 침수 이력이 없는 동네예요.'},
       {k:'이번 달',v:'+6',t:'이번 달 전체는 +6점',d:'돈 +9, 건강 +4, 범죄·보안 +3이 교통 −12를 상쇄했어요. 비상자금이 늘어난 게 가장 컸어요.'},
       {k:'마음',v:'720',t:'마음·관계는 8주째 안정',d:'720점. 고립·직장 압박·돌봄 부담 지표가 모두 기준 안에 있어요. 주 1회 관계 시간을 유지 중이에요.'}
     ],
@@ -89,7 +89,7 @@
     vTitle:'내 정보 잠그기', vLead:'1단계 답변과 2단계 정보를 이 기기에 암호화해 저장해요. 비밀구절은 서버에 없고 우리도 모르기 때문에, 잊으면 복구할 수 없어요.', vMigrate:'이전에 저장한 정보가 아직 암호화되지 않았어요. 비밀구절을 만들면 지금 바로 잠급니다.',
     vPass:'비밀구절 (6자 이상)', vPass2:'한 번 더', vCreate:'잠그고 저장', vShort:'6자 이상 20자 이내로 만들어 주세요', vMismatch:'두 비밀구절이 달라요', vSkip:'암호화 없이 저장 (권장하지 않음)', vHint:'한글, 영문, 숫자, 기호 다 돼요. 띄어쓰기도 괜찮아요. 확인 칸은 눈 모양을 눌러 보이게 할 수 있어요.', vShow:'비밀구절 보기', vHide:'비밀구절 숨기기',
     vUnlockTitle:'내 정보 열기', vUnlockLead:'이 기기에 암호화되어 있는 내 정보를 열려면 비밀구절을 입력하세요.', vUnlock:'열기', vWrong:'비밀구절이 맞지 않아요', vForgot:'잊었어요 · 전부 지우고 새로 시작', vForgotConfirm:'비밀구절 없이는 복구할 수 없어요. 이 기기의 정보를 모두 지우고 새로 시작할까요?',
-    vLockNow:'지금 잠그기', vLocked:'잠갔어요. 다음엔 비밀구절로 여세요.', vUnlocked:'열었어요', vChange:'비밀구절 변경', vChanged:'비밀구절을 바꿨어요', vNavLock:'🔒 내 정보 열기', vNavUnlock:'🔓 잠그기 · 나가기',
+    vLockNow:'지금 잠그기', vLocked:'잠갔어요. 다음엔 비밀구절로 여세요.', vUnlocked:'열었어요', vChange:'비밀구절 변경', vChanged:'비밀구절을 바꿨어요', vNavLock:'내 정보 열기', vNavUnlock:'잠그기 · 나가기',
     vRow:'암호화 저장', vOn:'켜짐 · AES-256, 비밀구절로 잠금', vOff:'꺼짐 · 암호화 없이 저장됨', vNoCrypto:'이 브라우저는 암호화를 지원하지 않아요', vSaved:'암호화해서 저장했어요'
   } : {
     close:'Close', exit:'Exit', back:'Back', next:'Next', done:'See my score', pick:'Pick one',
@@ -107,7 +107,7 @@
     resTitle:'Stage 1 · from what you told us', resBand:'Range', resEl:'Expected loss per year', resTop:'Your three biggest risks', resAct:'Most effective action right now',
     resNote:'Computed inside this browser and sent nowhere. Eight answers give a wide range; stage 2 narrows it with connected data.',
     apply:'Use it on this page', share:'Make a share card', retry:'Answer again', goStage2:'Stage 2 · real risk',
-    s2Title:'Stage 2 · your real risk, from all your data', s2Lead:'Adding credit, tax, banking and health records narrows the range from ±45 to ±25. Drop in files you downloaded from each provider, or type the values you see there.', s2DeviceNote:'🔒 Everything you bring in is stored only on this device. Files and values never leave it, and the score is computed here too.', s2FormLead:'Enter the values you see in each provider’s app. They are stored only on this device.',
+    s2Title:'Stage 2 · your real risk, from all your data', s2Lead:'Adding credit, tax, banking and health records narrows the range from ±45 to ±25. Drop in files you downloaded from each provider, or type the values you see there.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> Everything you bring in is stored only on this device. Files and values never leave it, and the score is computed here too.', s2FormLead:'Enter the values you see in each provider’s app. They are stored only on this device.',
     s2Sources:[['credit','Credit, loans & guarantees','bureau'],['tax','Income & employer','tax office'],['bank','Deposits, loans, investments & cards','banks · brokers · cards'],['nhis','Visits, check-ups & prescriptions','health insurance'],['ins','Insurance & pension','aggregators'],['mobility','Driving, vehicle & accidents','navigation · vehicle history'],['life','Life records','steps · screen time · telecom']],
     s2Files:'Fetch with my login · my file vault', s2Device:'Computed on your device (files and values never leave it)',
     s2Manual:'Continue with manual entry', s2Saved:'Use values saved on this device', s2Need1:'Answer the 8 stage-1 questions first. Stage 2 builds on them.', s2Start1:'Start stage 1',
@@ -139,7 +139,7 @@
     stories:[
       {k:'Transport',v:'−12',t:'Transport slipped 12',d:'Commute driving went from 9 to 11 hours a week, 30% of it at night. Exposure time is 38% of this domain’s expected loss.'},
       {k:'Update',v:'↻',t:'The risk model was refreshed',d:'Recalculated on your phone with this month’s statistics. The change was within +1.'},
-      {k:'Rain',v:'☔',t:'A heavy-rain alert came in',d:'Short exposure in the home domain, score unchanged.'},
+      {k:'Rain',v:'<i class="ph ph-umbrella" aria-hidden="true"></i>',t:'A heavy-rain alert came in',d:'Short exposure in the home domain, score unchanged.'},
       {k:'Month',v:'+6',t:'The month nets out at +6',d:'Money +9, health +4, crime +3 outweighed transport −12.'},
       {k:'Mind',v:'720',t:'Mind & relationships steady 8 weeks',d:'720. Isolation, workplace strain and care load all inside baseline.'}
     ],
@@ -168,7 +168,7 @@
     vTitle:'Lock my data', vLead:'Your stage-1 answers and stage-2 data are encrypted on this device. The passphrase never reaches the server and we cannot recover it.', vMigrate:'Data saved earlier is not encrypted yet. Create a passphrase to lock it now.',
     vPass:'Passphrase (6+ characters)', vPass2:'Repeat it', vCreate:'Lock and save', vShort:'Use 6 to 20 characters', vMismatch:'The two passphrases differ', vSkip:'Save without encryption (not recommended)', vHint:'Any characters work: letters, numbers, symbols, even spaces. Tap the eye to reveal the second box.', vShow:'Show passphrase', vHide:'Hide passphrase',
     vUnlockTitle:'Unlock my data', vUnlockLead:'Enter your passphrase to open the data encrypted on this device.', vUnlock:'Unlock', vWrong:'Wrong passphrase', vForgot:'Forgot it · wipe and start over', vForgotConfirm:'Without the passphrase nothing can be recovered. Wipe this device’s data and start over?',
-    vLockNow:'Lock now', vLocked:'Locked. Use your passphrase next time.', vUnlocked:'Unlocked', vChange:'Change passphrase', vChanged:'Passphrase changed', vNavLock:'🔒 Unlock my data', vNavUnlock:'🔓 Lock · sign out',
+    vLockNow:'Lock now', vLocked:'Locked. Use your passphrase next time.', vUnlocked:'Unlocked', vChange:'Change passphrase', vChanged:'Passphrase changed', vNavLock:'Unlock my data', vNavUnlock:'Lock · sign out',
     vRow:'Encrypted storage', vOn:'On · AES-256, passphrase-locked', vOff:'Off · saved unencrypted', vNoCrypto:'This browser cannot encrypt', vSaved:'Encrypted and saved'
   };
 
@@ -302,7 +302,7 @@
   function openSetup(cb,migrating){
     if(window.RORAccount)return window.RORAccount.setup(cb,migrating);
     open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🔒 '+T.vTitle));body.appendChild(el('p','ob-h',(migrating||state.needsMigration?T.vMigrate+' ':'')+T.vLead));
+      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-lock" aria-hidden="true"></i> '+T.vTitle));body.appendChild(el('p','ob-h',(migrating||state.needsMigration?T.vMigrate+' ':'')+T.vLead));
       var p1=passField(T.vPass,'text'),p2=passField(T.vPass2,'eye');var row=el('div','ob-row');row.appendChild(p1.box);row.appendChild(p2.box);body.appendChild(row);body.appendChild(el('p','ob-h ob-pwh',T.vHint));
       var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
       var ft=el('div','ob-ft');var go=el('button','ob-b pri',T.vCreate);go.type='button';
@@ -317,7 +317,7 @@
   function openUnlock(cb){
     if(window.RORAccount)return window.RORAccount.unlock(cb);
     open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🔒 '+T.vUnlockTitle));body.appendChild(el('p','ob-h',T.vUnlockLead));
+      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-lock" aria-hidden="true"></i> '+T.vUnlockTitle));body.appendChild(el('p','ob-h',T.vUnlockLead));
       var p1=passField(T.vPass,'eye');body.appendChild(p1.box);var err=el('div','ob-note warn',T.vWrong);err.hidden=true;body.appendChild(err);
       var ft=el('div','ob-ft');var go=el('button','ob-b pri',T.vUnlock);go.type='button';
       function submit(){if(!p1.value)return;go.disabled=true;vaultOpen(p1.value).then(function(){updateLockBadge();applyToPage(cur());toast(T.vUnlocked);close();cb&&cb();}).catch(function(){go.disabled=false;err.hidden=false;p1.select();});}
@@ -328,7 +328,7 @@
   function openChangePass(){
     if(window.RORAccount)return window.RORAccount.changePass();
     open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🔒 '+T.vChange));
+      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-lock" aria-hidden="true"></i> '+T.vChange));
       var p1=passField(T.vPass,'text'),p2=passField(T.vPass2,'eye');var row=el('div','ob-row');row.appendChild(p1.box);row.appendChild(p2.box);body.appendChild(row);body.appendChild(el('p','ob-h ob-pwh',T.vHint));
       var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
       var ft=el('div','ob-ft');ft.style.justifyContent='center';var go=el('button','ob-b pri',T.vChange);go.type='button';
@@ -336,7 +336,7 @@
       ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
     });
   }
-  function updateLockBadge(){var b=document.querySelector('.ob-lockbtn');if(!state.vault&&!state.locked){if(b)b.hidden=true;return;}if(!b){var nav=document.querySelector('.nav .wrap');if(!nav)return;b=el('button','ob-lockbtn','');b.type='button';b.style.cssText='border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap';var ref=nav.querySelector('.ob-listbtn,.theme,.lang');nav.insertBefore(b,ref||null);}b.hidden=false;var lt=(state.locked?T.vNavLock:T.vNavUnlock).split(' ');b.innerHTML=lt[0]+'<span class="lbl"> '+lt.slice(1).join(' ')+'</span>';b.setAttribute('aria-label',lt.join(' '));b.onclick=state.locked?function(){openUnlock();}:function(){vaultLock();toast(T.vLocked);};}
+  function updateLockBadge(){var b=document.querySelector('.ob-lockbtn');if(!state.vault&&!state.locked){if(b)b.hidden=true;return;}if(!b){var nav=document.querySelector('.nav .wrap');if(!nav)return;b=el('button','ob-lockbtn','');b.type='button';b.style.cssText='border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap';var ref=nav.querySelector('.ob-listbtn,.theme,.lang');nav.insertBefore(b,ref||null);}b.hidden=false;var lt=state.locked?T.vNavLock:T.vNavUnlock;b.innerHTML='<i class="ph ph-'+(state.locked?'lock':'lock-open')+'" aria-hidden="true"></i><span class="lbl"> '+lt+'</span>';b.setAttribute('aria-label',lt);b.onclick=state.locked?function(){openUnlock();}:function(){vaultLock();toast(T.vLocked);};}
 
   /* ------------------------------------------------------------------ stage 1 */
   var OPT_KEY=['','','occ','house','','health','','housing'];
@@ -601,7 +601,7 @@
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.cmTitle));body.appendChild(el('p','ob-h',T.cmHint));
       var list=el('div','ob-cm');function render(){list.innerHTML='';T.cmSeed.concat(state.cm[id]||[]).forEach(function(c){list.appendChild(el('div','','<b>'+esc_(c[0])+'</b>'+esc_(c[1])));});list.scrollTop=list.scrollHeight;}
       render();var inp=el('div','ob-in');var ip=document.createElement('input');ip.placeholder=T.cmPh;var go=el('button','ob-b nv',T.cmSend);go.type='button';
-      function post(){var v=ip.value.trim();if(!v)return;(state.cm[id]=state.cm[id]||[]).push([(window.RORAccount&&window.RORAccount.id())||(KO?'나 · 이 브라우저':'Me · this browser'),v]);ls('ror-cm',state.cm);ip.value='';render();if(btn){var n=parseInt(btn.textContent.replace(/[^\d]/g,''),10)||0;btn.textContent='💬 '+(n+1);}}
+      function post(){var v=ip.value.trim();if(!v)return;(state.cm[id]=state.cm[id]||[]).push([(window.RORAccount&&window.RORAccount.id())||(KO?'나 · 이 브라우저':'Me · this browser'),v]);ls('ror-cm',state.cm);ip.value='';render();if(btn){var n=parseInt(btn.textContent.replace(/[^\d]/g,''),10)||0;btn.innerHTML='<i class="ph ph-chat-circle" aria-hidden="true"></i> '+(n+1);}}
       go.onclick=post;ip.addEventListener('keydown',function(e){if(e.key==='Enter')post();});inp.appendChild(ip);inp.appendChild(go);body.appendChild(list);body.appendChild(inp);m.appendChild(body);
     });
   }
@@ -613,7 +613,7 @@
       render();body.appendChild(ul);body.appendChild(el('div','ob-note',T.listNote));m.appendChild(body);
     });
   }
-  function updateListBadge(){var b=document.querySelector('.ob-listbtn');if(!b){var nav=document.querySelector('.nav .wrap');if(!nav)return;b=el('button','ob-listbtn','✅<span class="lbl"> '+T.listBtn+'</span> <b>0</b>');b.setAttribute('aria-label',T.listBtn);b.type='button';b.style.cssText='border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap';b.onclick=openList;var ref=nav.querySelector('.theme,.lang');nav.insertBefore(b,ref||null);}b.querySelector('b').textContent=state.list.length;b.hidden=!state.list.length;}
+  function updateListBadge(){var b=document.querySelector('.ob-listbtn');if(!b){var nav=document.querySelector('.nav .wrap');if(!nav)return;b=el('button','ob-listbtn','<i class="ph ph-check-circle" aria-hidden="true"></i><span class="lbl"> '+T.listBtn+'</span> <b>0</b>');b.setAttribute('aria-label',T.listBtn);b.type='button';b.style.cssText='border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap';b.onclick=openList;var ref=nav.querySelector('.theme,.lang');nav.insertBefore(b,ref||null);}b.querySelector('b').textContent=state.list.length;b.hidden=!state.list.length;}
   function shareEvidence(post){var title=(post.querySelector('.body')||{}).textContent||'';var url='https://rorlabs.io/';if(navigator.share){navigator.share({title:T.shareTitleEv,text:title,url:url}).catch(function(){});return;}if(navigator.clipboard){navigator.clipboard.writeText(url+' — '+title).then(function(){toast(T.shareDone);});}else toast(T.shareDone);}
 
   /* ------------------------------------------------------------------ receipt + delete */

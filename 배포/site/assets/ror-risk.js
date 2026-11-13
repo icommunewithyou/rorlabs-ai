@@ -1,5 +1,5 @@
-/* ROR Labs — 위험 영역 상세 (행성 이름표를 누르면 열림).
-   1) 행성 %가 어떻게 나왔는지  2) 이 영역의 1단계 점수  3) 그 점수를 만든 단계별 근거와 자료.
+/* ROR Labs — 위험 영역 상세 (첫 화면의 위험 카드를 누르면 열림).
+   1) 카드의 %가 어떻게 나왔는지  2) 이 영역의 1단계 점수  3) 그 점수를 만든 단계별 근거와 자료.
    단계 목록은 엔진 코어가 넘겨주는 trace(내 답 + 올림/내림)로 만들고, 계수·표·통계값은 보여주지 않는다. 자료는 기관 이름만.
    onboard의 모달·문구·상태를 window.RORLabs._ 로 빌려 쓴다. 공개 함수: RORLabs.openRisk('M1'…'M9'). */
 (function(){
@@ -14,9 +14,9 @@
   function pts(v){return sgn(v)+(KO?'점':'');}
 
   var L=KO?{
-    eb:'행성 자세히',peak:'행성 크기',score:'1단계 점수',sampleScore:'샘플 점수',scoreS2:'점수',loss:'이 위험의 1년 예상 손해',
+    eb:'위험 자세히',peak:'차지하는 몫',score:'1단계 점수',sampleScore:'샘플 점수',scoreS2:'점수',loss:'이 위험의 1년 예상 손해',
     howT:'이 %는 이렇게 나왔어요',
-    how:function(n,s,p){return '9개 영역마다 내 연 소득에 맞춘 1년 예상 손해를 계산하고, 전체에서 차지하는 비율을 행성 크기로 썼어요. '+eun(n)+' 점수 '+s+'점이라 '+p+'%예요. 점수가 100점 내려가면 손해가 두 배가 돼요.';},
+    how:function(n,s,p){return '9개 영역마다 내 연 소득에 맞춘 1년 예상 손해를 계산하고, 전체에서 차지하는 비율을 카드에 %로 적었어요. '+eun(n)+' 점수 '+s+'점이라 '+p+'%예요. 점수가 100점 내려가면 손해가 두 배가 돼요.';},
     stepsT:function(n,s){return n+' '+s+'점은 이렇게 나왔어요';},
     stepsS2:function(n,a,b){return '1단계 '+a+'점에 2단계 연결 자료를 더해 '+b+'점이 됐어요. 아래는 1단계 계산이에요.';},
     base:'출발점 · 전국 평균',
@@ -90,15 +90,15 @@
     srcT:'자료',model:function(v){return 'ROR Labs 위험 엔진 v'+v+' — 공공 통계로 만든 추정치이고, 지금은 검증 4단계 중 1단계예요.';},
     none:'1단계 질문으로는 아직 움직이지 않는 영역이에요. 모든 사람이 같은 점수에서 출발하고, 반영할 자료를 준비하고 있어요.',
     sampleT:'지금 보이는 건 샘플이에요',
-    sample:function(n,b){return '아직 내 답이 없어서 모든 사람의 출발점('+b+'점)으로 그린 행성이에요. 질문 8개에 답하면 '+n+' 행성이 내 숫자로 다시 그려져요.';},
-    movesT:'이 행성을 움직이는 질문',
+    sample:function(n,b){return '아직 내 답이 없어서 모든 사람의 출발점('+b+'점)으로 계산했어요. 질문 8개에 답하면 '+n+' 카드가 내 숫자로 바뀌어요.';},
+    movesT:'이 위험을 움직이는 질문',
     lockedT:'내 정보가 잠겨 있어요',locked:'잠금을 열면 내 점수와 근거로 보여드려요.',
     fN:{age:'나이',sex:'성별',region:'사는 곳 (행정안전부·소방청 지역 통계)',occ:'하는 일',hours:'일하는 시간',house:'함께 사는 사람',income:'월 소득',health:'요즘 건강',assets:'모아 둔 돈과 투자',housing:'사는 집'},
-    start:'질문 8개로 내 점수 보기',unlock:'내 정보 열기',s2:'2단계로 더 정확하게',all:'9개 영역 한눈에',close:'닫기',other:'다른 행성'
+    start:'질문 8개로 내 점수 보기',unlock:'내 정보 열기',s2:'2단계로 더 정확하게',all:'9개 영역 한눈에',close:'닫기',other:'다른 위험'
   }:{
-    eb:'Planet details',peak:'Planet size',score:'Stage-1 score',sampleScore:'Sample score',scoreS2:'Score',loss:'Its yearly expected loss',
+    eb:'Risk details',peak:'Share of loss',score:'Stage-1 score',sampleScore:'Sample score',scoreS2:'Score',loss:'Its yearly expected loss',
     howT:'How this % is worked out',
-    how:function(n,s,p){return 'For each of the 9 areas we work out your expected yearly loss from your income, and the size of the planet shows its share of the total. '+n+' scores '+s+', so '+p+'%. Every 100 points lower doubles the loss.';},
+    how:function(n,s,p){return 'For each of the 9 areas we work out your expected yearly loss from your income, and the card shows its share of the total. '+n+' scores '+s+', so '+p+'%. Every 100 points lower doubles the loss.';},
     stepsT:function(n,s){return 'How '+n+' got to '+s;},
     stepsS2:function(n,a,b){return 'Stage 1 gave '+a+'; the data you connected in stage 2 moved it to '+b+'. Below is the stage-1 working.';},
     base:'Starting point · national average',
@@ -172,11 +172,11 @@
     srcT:'Sources',model:function(v){return 'ROR Labs risk engine v'+v+' — an estimate built from public statistics, now at stage 1 of 4 in validation.';},
     none:'Stage-1 questions do not move this area yet. Everyone starts from the same score while we prepare data for it.',
     sampleT:'This is a sample',
-    sample:function(n,b){return 'You have not answered yet, so the planet uses everyone\'s starting point ('+b+'). Answer 8 questions and the '+n+' planet redraws to your numbers.';},
-    movesT:'Questions that move this planet',
+    sample:function(n,b){return 'You have not answered yet, so this uses everyone\'s starting point ('+b+'). Answer 8 questions and the '+n+' card switches to your numbers.';},
+    movesT:'Questions that move this risk',
     lockedT:'Your details are locked',locked:'Unlock to see your own score and its working.',
     fN:{age:'Age',sex:'Sex',region:'Where you live (government area statistics)',occ:'Work',hours:'Weekly hours',house:'Household',income:'Monthly income',health:'Health',assets:'Savings and investments',housing:'Home'},
-    start:'Get my score in 8 questions',unlock:'Unlock my details',s2:'Sharpen it in stage 2',all:'All 9 areas',close:'Close',other:'Other planets'
+    start:'Get my score in 8 questions',unlock:'Unlock my details',s2:'Sharpen it in stage 2',all:'All 9 areas',close:'Close',other:'Other risks'
   };
   /* which stage-1 answers can move each area */
   var MOVES={M1:['age','sex','region','health'],M2:['age','sex','region','occ'],M3:['age','region','occ'],M4:['occ','house','income','assets','housing'],

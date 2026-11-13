@@ -19,7 +19,7 @@
     quakeY:'건축물대장에 내진설계 적용으로 적혀 있어요',quakeN:'건축물대장에 내진설계 적용 표시가 없어요 (의무가 생기기 전 건물이거나 기록이 비어 있을 수 있어요)',
     strFire:function(n,rr,y){return n+' 건물은 불이 났을 때 사상자가 전체 건물 화재 평균의 '+rr+'배예요 (소방청 '+y+'). 구조별 차이는 크지 않아요.';},
     empty:'건축물대장에서 이 건물의 표제부를 찾지 못했어요.',info:'정보',src:'자료',
-    srcReg:'국토교통부 건축HUB 건축물대장 · 도로명주소 API (행정안전부)',btn:'🏢 이 건물 확인',close:'닫기'
+    srcReg:'국토교통부 건축HUB 건축물대장 · 도로명주소 API (행정안전부)',btn:'이 건물 확인',close:'닫기'
   }:{
     title:'Check this building',lead:'Type an address or building name, or use where you are now. This card does not change your safety score.',
     ph:'e.g. 296 Haeundaehaebyeon-ro',go:'Find',here:'Use my location',busy:'Looking…',none:'No building found. Try the street address.',
@@ -29,7 +29,7 @@
     quakeY:'Seismic design is recorded',quakeN:'No seismic design recorded (may predate the rule or be missing)',
     strFire:function(n,rr,y){return 'When this structure type ('+n+') catches fire, casualties are x'+rr+' the average building fire (NFA '+y+'). Differences by structure are small.';},
     empty:'No building-register record found for this building.',info:'Info',src:'Sources',
-    srcReg:'MOLIT building register · road-address API (MOIS)',btn:'🏢 Check a building',close:'Close'
+    srcReg:'MOLIT building register · road-address API (MOIS)',btn:'Check a building',close:'Close'
   };
 
   /* lodging alerts were switched off: stop geofences an earlier version may have registered, drop its settings */
@@ -66,10 +66,10 @@
   function openBuilding(){
     _.open(function(m){
       var body=el('div','ob-body');m._onBack=null;
-      body.appendChild(el('div','ob-eb','🏢'));body.appendChild(el('h3','ob-q',esc(T.title)));body.appendChild(el('p','ob-h',esc(T.lead)));
+      body.appendChild(el('div','ob-eb','<i class="ph ph-buildings" aria-hidden="true"></i>'));body.appendChild(el('h3','ob-q',esc(T.title)));body.appendChild(el('p','ob-h',esc(T.lead)));
       var row=el('div','bc-row'),inp=document.createElement('input');inp.type='search';inp.placeholder=T.ph;inp.maxLength=80;inp.setAttribute('aria-label',T.title);
       var go=el('button','ob-b pri sm',esc(T.go));go.type='button';row.appendChild(inp);row.appendChild(go);body.appendChild(row);
-      var hb=el('button','ob-b gh sm',esc('📍 '+T.here));hb.type='button';hb.style.marginTop='8px';body.appendChild(hb);
+      var hb=el('button','ob-b gh sm','<i class="ph ph-map-pin" aria-hidden="true"></i> '+esc(T.here));hb.type='button';hb.style.marginTop='8px';body.appendChild(hb);
       var out=el('div','');body.appendChild(out);
       function msg(t,warn){out.innerHTML='';out.appendChild(el('div','ob-note'+(warn?' warn':''),esc(t)));}
       function show(item){
@@ -104,5 +104,5 @@
     });
   }
   R.openBuilding=openBuilding;
-  window.RORBuildingUI={button:function(){var b=el('button','ob-b gh sm',esc(T.btn));b.type='button';b.style.marginTop='8px';b.onclick=function(){_.close();setTimeout(openBuilding,60);};return b;}};
+  window.RORBuildingUI={button:function(){var b=el('button','ob-b gh sm','<i class="ph ph-buildings" aria-hidden="true"></i> '+esc(T.btn));b.type='button';b.style.marginTop='8px';b.onclick=function(){_.close();setTimeout(openBuilding,60);};return b;}};
 })();

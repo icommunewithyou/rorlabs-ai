@@ -69,7 +69,7 @@
   /* ---- sign-up: replaces the old passphrase-only setup ---- */
   function setup(cb,migrating){
     open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🔒 '+T.title));body.appendChild(el('p','ob-h',(migrating||state.needsMigration?T0.vMigrate+' ':'')+T.lead));
+      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-lock" aria-hidden="true"></i> '+T.title));body.appendChild(el('p','ob-h',(migrating||state.needsMigration?T0.vMigrate+' ':'')+T.lead));
       var idI=field(T.id);body.appendChild(idI);body.appendChild(el('p','ob-h ob-pwh',T.idHint));
       var p1=I.passField(T0.vPass,'text'),p2=I.passField(T0.vPass2,'eye');var row=el('div','ob-row');row.appendChild(p1.box);row.appendChild(p2.box);body.appendChild(row);body.appendChild(el('p','ob-h ob-pwh',T.passHint));
       body.appendChild(el('div','ob-lbl',T.qTitle));body.appendChild(el('p','ob-h ob-pwh',T.qHint));var qs=questions(body);
@@ -92,7 +92,7 @@
   /* ---- existing vault without an account: create the ID with the passphrase just used ---- */
   function ensureAccount(pass,cb){
     open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🪪 '+T.eaTitle));body.appendChild(el('p','ob-h',T.eaLead));
+      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-identification-card" aria-hidden="true"></i> '+T.eaTitle));body.appendChild(el('p','ob-h',T.eaLead));
       var idI=field(T.id);body.appendChild(idI);body.appendChild(el('p','ob-h ob-pwh',T.idHint));
       body.appendChild(el('div','ob-lbl',T.qTitle));body.appendChild(el('p','ob-h ob-pwh',T.qHint));var qs=questions(body);
       var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
@@ -111,7 +111,7 @@
   /* ---- unlock ---- */
   function unlock(cb){
     open(function(m){
-      var acc=account();var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🔒 '+T0.vUnlockTitle));body.appendChild(el('p','ob-h',T0.vUnlockLead));
+      var acc=account();var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-lock" aria-hidden="true"></i> '+T0.vUnlockTitle));body.appendChild(el('p','ob-h',T0.vUnlockLead));
       if(acc&&acc.id)body.appendChild(el('div','ac-id','<span>'+T.idLbl+'</span><b>'+I.esc(acc.id)+'</b>'));
       var p1=I.passField(T0.vPass,'eye');body.appendChild(p1.box);var err=el('div','ob-note warn',T0.vWrong);err.hidden=true;body.appendChild(err);
       var ft=el('div','ob-ft');var go=el('button','ob-b pri',T0.vUnlock);go.type='button';
@@ -127,7 +127,7 @@
   /* ---- forgot passphrase: device first, e-mail second ---- */
   function recoverPass(cb){
     open(function(m){
-      var acc=account(),rec=ls('ror-recover');var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🔑 '+T.rpTitle));body.appendChild(el('p','ob-h',T.rpLead));
+      var acc=account(),rec=ls('ror-recover');var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-key" aria-hidden="true"></i> '+T.rpTitle));body.appendChild(el('p','ob-h',T.rpLead));
       var idI=null;if(!acc||!acc.id){idI=field(T.id);body.appendChild(idI);}
       var qs=questions(body);var emI=field(T.email,'email');emI.style.marginTop='8px';body.appendChild(emI);var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
       if(!rec)body.appendChild(el('div','ob-note',T.rpNoLocal));
@@ -147,7 +147,7 @@
   /* ---- change passphrase (rebuilds the seal; needs the five answers again) ---- */
   function changePass(cb){
     open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','🔒 '+T.cpTitle));body.appendChild(el('p','ob-h',T.cpLead));
+      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-lock" aria-hidden="true"></i> '+T.cpTitle));body.appendChild(el('p','ob-h',T.cpLead));
       var p1=I.passField(T0.vPass,'text'),p2=I.passField(T0.vPass2,'eye');var row=el('div','ob-row');row.appendChild(p1.box);row.appendChild(p2.box);body.appendChild(row);body.appendChild(el('p','ob-h ob-pwh',T.passHint));
       body.appendChild(el('div','ob-lbl',T.qTitle));var qs=questions(body);
       var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
