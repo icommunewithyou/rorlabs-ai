@@ -39,3 +39,6 @@ app/dist/
 배포/tools/.env
 # build tools
 배포/tools/node_modules/
+
+# brainstorming mockup server
+.superpowers/

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ROR Labs 새 홈 시안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+:root{
+  --ground:#F0F0F0; --surface:#FFFFFF; --surface-2:#F6F6F6; --line:rgba(0,0,0,.09);
+  --ink:#141414; --muted:#5C5C66;
+  --blue:#3F39FC; --indigo:#4A1AFF; --sky:#1D99FD; --cyan:#09B9FB; --haze:#EED5FE; --mist:#DAE0FE;
+  --wave:linear-gradient(120deg,#09B9FB 0%,#1D99FD 22%,#3F39FC 55%,#6939FF 78%,#D8C4FE 100%);
+  --glass:rgba(255,255,255,.53); --night:#201E1E;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{word-break:keep-all;background:var(--ground);color:var(--ink);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.serif{font-family:"Instrument Serif","Gowun Batang",serif;font-weight:400}
+.note{position:fixed;left:16px;bottom:16px;z-index:50;background:var(--night);color:#fff;font-size:12px;padding:8px 12px;border-radius:999px;opacity:.85}
+
+/* ---------- hero frame (Safeer) ---------- */
+.frame{margin:12px;border-radius:28px;position:relative;overflow:hidden;height:max(640px,calc(100vh - 24px));display:flex;flex-direction:column;justify-content:space-between;
+  background:#fff;isolation:isolate;
+  border:0}
+.frame::before{content:"";position:absolute;z-index:0;width:52%;height:115%;right:-24%;top:-34%;border-radius:46% 54% 40% 60%/55% 45% 55% 45%;background:var(--wave);transform:rotate(-20deg);filter:blur(50px);opacity:.78;pointer-events:none}
+.frame::after{content:"";position:absolute;z-index:0;width:46%;height:60%;left:-14%;top:-26%;border-radius:50%;background:radial-gradient(circle,#C9D3FF 0%,#EED5FE 45%,transparent 72%);filter:blur(30px);opacity:.85;pointer-events:none}
+.nav{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:14px 28px;font-size:14px;color:var(--muted);z-index:5}
+.nav .side{display:flex;gap:28px;align-items:center}
+.nav .notch{position:absolute;left:50%;top:0;transform:translateX(-50%);background:var(--ground);z-index:6;padding:12px 40px 14px;border-radius:0 0 22px 22px;font-family:Sora;font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:18px;white-space:nowrap}
+.nav .notch::before,.nav .notch::after{content:"";position:absolute;top:0;width:22px;height:22px;background:radial-gradient(circle at 0 100%,transparent 21px,var(--ground) 22px)}
+.nav .notch::before{left:-22px;transform:scaleX(-1)}
+.nav .notch::after{right:-22px}
+.nav .notch b{color:var(--blue)}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--glass, rgba(255,255,255,.7));border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:7px 14px;backdrop-filter:blur(10px)}
+.lock{font-size:13px}
+
+.head{text-align:center;padding:72px 20px 0;position:relative;z-index:3;pointer-events:none}.head .chips{pointer-events:auto}.foot{position:relative;z-index:3;text-align:center;padding:0 20px}.foot .lead{margin:0 auto 18px}
+.chips{display:flex;gap:8px;justify-content:center;margin-bottom:22px;flex-wrap:wrap}
+.chips span{font-size:12px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.75);border:1px solid var(--line);color:var(--muted)}
+h1{font-size:clamp(34px,4.6vw,70px);line-height:1.04;letter-spacing:-.035em;font-weight:800}
+h1 .em{background:linear-gradient(90deg,#1D99FD,#3F39FC 55%,#6939FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+.lead{max-width:560px;margin:16px auto 0;color:var(--muted);font-size:16px;line-height:1.6}
+
+/* ---------- tunnel (Melius, CSS 3D) ---------- */
+.tunnel{position:absolute;inset:0;perspective:var(--pp,700px);perspective-origin:50% var(--vy,50%);overflow:hidden;touch-action:pan-y;cursor:grab;z-index:2}
+.tunnel:active{cursor:grabbing}
+.ring{position:absolute;left:50%;top:var(--vy,50%);width:0;height:0;transform-style:preserve-3d}
+.card{position:absolute;width:var(--cw,260px);height:var(--ch,340px);left:calc(var(--cw,260px) / -2);top:calc(var(--ch,340px) / -2);border-radius:calc(var(--cw) * .05);padding:calc(var(--cw) * .07);display:flex;flex-direction:column;justify-content:space-between;
+  background:#fff;border:1px solid rgba(255,255,255,.8);box-shadow:0 20px 50px rgba(20,20,40,.14);backface-visibility:hidden;overflow:hidden;color:var(--ink);will-change:transform,opacity}
+.card .art{position:absolute;inset:0;z-index:0}
+.card>*:not(.art){position:relative;z-index:1}
+.card .top{display:flex;justify-content:space-between;align-items:center;font-size:calc(var(--cw) * .05);color:var(--muted)}
+.card .no{font-family:Sora;font-weight:700}
+.card .name{font-size:calc(var(--cw) * .1);font-weight:800;letter-spacing:-.02em}
+.card .pct{font-family:Sora;font-weight:800;font-size:calc(var(--cw) * .24);letter-spacing:-.04em;line-height:1}
+.card .won{font-size:calc(var(--cw) * .05);color:var(--muted);margin-top:4px}
+.card .go{position:absolute;right:calc(var(--cw) * .07);bottom:calc(var(--cw) * .07);width:calc(var(--cw) * .14);height:calc(var(--cw) * .14);border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:calc(var(--cw) * .06)}
+.score{position:absolute;left:50%;top:var(--vy,50%);transform:translate(-50%,-50%);z-index:4;text-align:center;pointer-events:none}
+.score .orb{width:clamp(110px,10vw,170px);height:clamp(110px,10vw,170px);border-radius:50%;margin:0 auto;display:grid;place-items:center;
+  background:radial-gradient(circle at 34% 28%,#6FD4FF 0%,#1D99FD 32%,#3F39FC 72%,#2A16C8 100%);box-shadow:0 0 0 10px rgba(255,255,255,.85),0 0 0 11px rgba(0,0,0,.05),0 30px 80px rgba(63,57,252,.45)}
+.score .num{font-family:Sora;font-weight:800;font-size:clamp(38px,3.6vw,60px);letter-spacing:-.05em;color:#fff;line-height:1;text-shadow:0 2px 12px rgba(30,20,140,.35)}
+.score .cap{font-size:11px;color:#fff;opacity:.85;margin-top:2px}
+
+.cta{display:flex;gap:10px;justify-content:center;align-items:center;padding:0 0 18px;position:relative;z-index:3;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:0;font-weight:700;font-size:15px;text-decoration:none}
+.btn .t{background:var(--ink);color:#fff;padding:14px 22px;border-radius:999px}
+.btn .a{width:48px;height:48px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;margin-left:4px;font-size:18px}
+.btn.ghost .t{background:rgba(255,255,255,.8);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost .a{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.proof{display:flex;gap:18px;justify-content:center;font-size:13px;color:var(--muted);padding-bottom:22px;flex-wrap:wrap}
+.proof b{color:var(--ink)}
+
+/* ---------- sections ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.sec{padding:110px 0 40px}
+.eyebrow{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.12em;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--muted)}
+h2{font-size:clamp(28px,3.6vw,48px);letter-spacing:-.03em;line-height:1.1;font-weight:800;margin-top:16px}
+h2 .em{background:linear-gradient(90deg,#1D99FD,#3F39FC 60%,#6939FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.center{text-align:center}
+
+/* numbered rows (Nexo) */
+.rows{margin-top:40px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:60px 1fr 1.2fr 140px 40px;align-items:center;gap:16px;padding:22px 6px;border-bottom:1px solid var(--line);transition:background .2s}
+.row:hover{background:#fff}
+.row .n{font-family:Sora;font-size:13px;color:var(--muted)}
+.row .k{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.row .d{color:var(--muted);font-size:14px;line-height:1.5}
+.row .v{font-family:Sora;font-weight:700;text-align:right}
+.row .v small{display:block;font-family:Pretendard;font-weight:500;font-size:12px;color:var(--muted)}
+.row .ar{font-size:20px;text-align:right}
+
+/* bento (Safeer) */
+.bento{display:grid;grid-template-columns:1.3fr 1fr 1fr;grid-auto-rows:220px;gap:14px;margin-top:40px}
+.tile{border-radius:22px;padding:22px;background:#fff;border:1px solid var(--line);position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
+.tile.big{grid-row:span 2;background:linear-gradient(160deg,#DAE0FE,#fff 60%)}
+.tile h3{font-size:20px;letter-spacing:-.02em}
+.tile p{color:var(--muted);font-size:14px;line-height:1.55}
+.tile .go{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;align-self:flex-end}
+.share-card{width:150px;height:190px;border-radius:16px;background:linear-gradient(150deg,#1D99FD,#3F39FC 55%,#4A1AFF);color:#fff;padding:14px;font-family:Sora;transform:rotate(-6deg);box-shadow:0 20px 40px rgba(63,57,252,.3);align-self:center}
+.share-card .s{font-size:46px;font-weight:800;margin-top:40px}
+
+/* dark panel (Safeer) */
+.night{margin:40px 12px 0;border-radius:28px;background:radial-gradient(55% 80% at 85% 0%,rgba(63,57,252,.55) 0%,transparent 60%),radial-gradient(40% 60% at 0% 100%,rgba(9,185,251,.22) 0%,transparent 60%),var(--night);color:#fff;padding:90px 0}
+.night .eyebrow{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15);color:#CFE0FF}
+.night h2 .em{background:linear-gradient(90deg,#5FD0FF,#8C8BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px}
+.lane{border-radius:20px;padding:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.lane .y{font-family:Sora;font-size:12px;color:#9FC2FF}
+.lane .s{font-family:Sora;font-weight:800;font-size:46px;margin:14px 0 4px;letter-spacing:-.04em}
+.lane p{color:#C8C8D4;font-size:14px}
+
+/* privacy split */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:40px}
+.say{border-radius:22px;padding:26px;border:1px solid var(--line);background:#fff}
+.say h4{font-size:15px;margin-bottom:12px}
+.say li{list-style:none;padding:10px 0;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+
+/* footer wordmark (Melius) */
+footer{margin:80px 12px 12px;border-radius:28px;background:var(--surface-2);overflow:hidden;padding:50px 32px 0}
+.fcols{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);gap:20px;flex-wrap:wrap}
+.word{font-family:Sora;font-weight:800;font-size:clamp(80px,19vw,280px);letter-spacing:-.06em;line-height:.78;color:transparent;
+  background:linear-gradient(180deg,#3F39FC 0%,#1D99FD 45%,#DAE0FE 100%);-webkit-background-clip:text;background-clip:text;margin-top:40px;white-space:nowrap;text-align:center}
+
+@media (max-width:720px){
+  .nav .side{display:none}
+  .head{padding-top:84px}
+  .score .orb{width:96px;height:96px}.score .num{font-size:32px}.score .cap{font-size:9px}.foot .lead{font-size:14px;margin-bottom:12px}
+  .row{grid-template-columns:34px 1fr 90px 20px}.row .d{display:none}.row .k{font-size:22px}
+  .bento{grid-template-columns:1fr;grid-auto-rows:auto}.tile{min-height:180px}.tile.big{grid-row:auto}
+  .lanes,.split{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div class="note">시안 · 실제 동작하는 CSS 3D 터널 · 카드를 끌어서 돌려 보세요</div>
+
+<section class="frame">
+  <nav class="nav">
+    <div class="side"><span>오늘</span><span>피드</span><span>공유</span><span>미래의 나</span></div>
+    <div class="notch">ROR <b>LABS</b></div>
+    <div class="side"><span class="pill lock">🔒 내 정보 열기</span><span>EN</span><span class="pill" style="background:var(--ink);color:#fff;border-color:var(--ink)">내 안전점수 보기 ↗</span></div>
+  </nav>
+
+  <div class="head">
+    <div class="chips"><span>건강</span><span>돈</span><span>운전</span><span>집</span><span>마음</span><span>계산은 내 폰 안에서</span></div>
+    <h1>흩어져 있던 내 위험,<br><span class="em">점수 하나로</span> 봅니다.</h1>
+  </div>
+
+  <div class="tunnel" id="tunnel">
+    <div class="ring" id="ring"></div>
+    <div class="score"><div class="orb"><div><div class="num">542</div><div class="cap">/ 1,000 · 샘플</div></div></div></div>
+  </div>
+
+  <div class="foot"><p class="lead">9가지 위험을 1,000점 만점 점수 하나로. 그 점수가 1년에 얼마짜리인지, 왜 그렇게 나왔는지도 함께 보여드려요.</p>
+    <div class="cta">
+    <a class="btn" href="#"><span class="t">질문 8개로 시작하기</span><span class="a">↗</span></a>
+    <a class="btn ghost" href="#"><span class="t">내 모든 정보로 찐위험 보기</span><span class="a">→</span></a>
+  </div>
+  <div class="proof"><span>이번 달 비슷한 사람 <b>3,412</b>명이 뭔가를 바꿨어요</span><span>서버에 남는 건 <b>4</b>가지뿐</span></div></div>
+</section>
+
+<!-- 오늘: Nexo 번호 목록 -->
+<section class="sec wrap" id="today">
+  <div class="center"><span class="eyebrow">TODAY</span><h2>오늘, <span class="em">한눈에</span></h2></div>
+  <div class="rows" id="rows"></div>
+</section>
+
+<!-- 피드·공유: Safeer 벤토 -->
+<section class="sec wrap" style="padding-top:60px">
+  <div class="center"><span class="eyebrow">TOGETHER</span><h2>나와 비슷한 사람들이 <span class="em">곁에</span> 있어요</h2></div>
+  <div class="bento">
+    <div class="tile big"><div><h3>피드</h3><p>비슷한 나이·동네 사람들이 이번 주에 바꾼 것. 공감하고, 내 할 일에 담아요.</p></div>
+      <div style="display:grid;gap:8px">
+        <div class="pill" style="justify-content:space-between">30대 · 서울 · 실손 정리 <b style="font-family:Sora">+22점</b></div>
+        <div class="pill" style="justify-content:space-between">40대 · 경기 · 비상금 3개월 <b style="font-family:Sora">+18점</b></div>
+        <div class="pill" style="justify-content:space-between">20대 · 부산 · 자전거 보험 <b style="font-family:Sora">+9점</b></div>
+      </div><span class="go">→</span></div>
+    <div class="tile"><div><h3>공유 카드</h3><p>카드로는 점수만 나가요.</p></div><div class="share-card"><div style="font-size:11px;opacity:.8">ROR LABS</div><div class="s">542</div></div></div>
+    <div class="tile" style="background:var(--night);color:#fff;border-color:transparent"><div><h3>물어보기</h3><p style="color:#C8C8D4">"왜 건강이 40%예요?" 내 점수에 대해 물어봐요.</p></div><span class="go" style="border-color:rgba(255,255,255,.3)">→</span></div>
+    <div class="tile" style="grid-column:span 2"><div><h3>내 장소·알림</h3><p>집과 직장 동네 기준으로, 위험이 오를 때만 알려드려요. 위치는 폰 밖으로 안 나가요.</p></div><span class="go">→</span></div>
+  </div>
+</section>
+
+<!-- 미래의 나: Safeer 다크 패널 -->
+<section class="night">
+  <div class="wrap">
+    <span class="eyebrow">FUTURE</span>
+    <h2>지금처럼 가면 <span class="em">어디에</span> 닿을까요</h2>
+    <div class="lanes">
+      <div class="lane"><div class="y">지금 그대로 · 5년 뒤</div><div class="s">498</div><p>건강·돈 위험이 함께 커져요.</p></div>
+      <div class="lane" style="background:rgba(63,57,252,.22);border-color:rgba(127,155,255,.45)"><div class="y">할 일 3개 하면 · 5년 뒤</div><div class="s">611</div><p>1년 예상 손해 ₩1,240,000 줄어요.</p></div>
+      <div class="lane"><div class="y">전부 하면 · 5년 뒤</div><div class="s">688</div><p>또래 상위 20%에 들어요.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 개인정보 -->
+<section class="sec wrap">
+  <div class="center"><span class="eyebrow">PRIVACY</span><h2>내 정보는 <span class="em">내 기기에</span> 잠가 둬요</h2></div>
+  <div class="split">
+    <div class="say"><h4>말하는 것</h4><ul><li>점수는 폰 안에서 계산해요</li><li>입력값은 비밀구절로 잠가요</li><li>서버엔 점수 등 4가지만 남아요</li></ul></div>
+    <div class="say"><h4>말하지 않는 것</h4><ul><li>소득·자산·건강 원본</li><li>내 위치</li><li>이메일</li></ul></div>
+  </div>
+</section>
+
+<footer>
+  <div class="fcols"><span>© 2026 ROR Labs</span><span>오늘 · 피드 · 공유 · 미래의 나</span><span>개인정보 처리방침</span></div>
+  <div class="word">ROR LABS</div>
+</footer>
+
+<script>
+var M=[
+ ['M1','건강',40,'같은 나이대 병원비, 지금 건강 상태'],
+ ['M4','돈',14,'소득 대비 비상금·빚·투자 쏠림'],
+ ['M2','사고',10,'일하는 곳과 생활 속 다칠 위험'],
+ ['M5','집',9,'전세·월세 보증금과 건물 화재'],
+ ['M3','교통',7,'사는 동네 교통사고, 운전 습관'],
+ ['M8','마음·관계',7,'스트레스와 혼자 지내는 시간'],
+ ['M6','범죄·보안',6,'동네 범죄, 금융 사기 노출'],
+ ['M7','재해·환경',4,'홍수·폭염·미세먼지'],
+ ['M9','법·제도',3,'계약·분쟁·제도 변화']
+];
+var TOTAL=2807000, ART=[['#DFF4FE','#7FD3FB'],['#E3EEFF','#7FB5FD'],['#E6E8FF','#8F8DFD'],['#ECE6FF','#A68BFF'],['#F4ECFF','#D8C4FE'],['#E1F6FE','#5CC8FB'],['#E8ECFF','#9BB7FF'],['#EEE8FF','#B59BFF'],['#F6F0FF','#EED5FE']];
+function won(n){return '₩'+Math.round(n).toLocaleString('ko-KR')}
+var ring=document.getElementById('ring'), cards=[];
+M.forEach(function(m,i){
+  var c=document.createElement('div'); c.className='card';
+  var a=ART[i];
+  c.innerHTML='<div class="art" style="background:radial-gradient(120% 70% at 100% 0%,'+a[1]+' 0%,transparent 55%),radial-gradient(90% 60% at 0% 100%,'+a[0]+' 0%,#fff 70%)"></div>'+
+   '<div class="top"><span class="no">'+String(i+1).padStart(2,'0')+'</span><span>'+m[1]+'</span></div>'+
+   '<div><div class="pct">'+m[2]+'%</div><div class="name">'+m[1]+'</div><div class="won">1년 예상 손해 '+won(TOTAL*m[2]/100)+'</div></div><span class="go">↗</span>';
+  ring.appendChild(c); cards.push(c);
+});
+/* viewer sits in front of a cylinder; cards on its far wall, sides swing toward the viewer */
+var spin=0, vel=0.04, drag=null, G={R:1500,D:90}, STEP=20;
+/* Melius corridor: camera just inside a vertical cylinder, so the far wall is tiny
+   and the side walls swing past the viewer; cards butt edge to edge along the arc */
+function fit(){
+  var w=Math.min(innerWidth,1920), mob=w<720, R=Math.round(w*(mob?1.3:1.05));
+  G={R:R, D:Math.round(R*0.06)};
+  var cw=Math.round(R*STEP*Math.PI/180*0.97), ch=Math.round(cw*2.0);
+  var s=document.getElementById('tunnel').style;
+  s.setProperty('--cw',cw+'px'); s.setProperty('--ch',ch+'px'); s.setProperty('--pp',Math.round(R*0.22)+'px'); s.setProperty('--vy',mob?'43%':'50%');
+}
+addEventListener('resize',fit);
+function frame(){
+  if(!drag) spin+=vel;
+  var n=cards.length, span=n*STEP;
+  cards.forEach(function(c,i){
+    var th=((i-(n-1)/2)*STEP+spin)%span; if(th>span/2) th-=span; if(th<-span/2) th+=span;
+    var vis=Math.max(0,Math.min(1,(84-Math.abs(th))/6));
+    c.style.opacity=vis; c.style.visibility=vis>0?'visible':'hidden'; c.style.pointerEvents=vis>.5?'auto':'none';
+    c.style.transform='translateZ('+(-G.D)+'px) rotateY('+th+'deg) translateZ('+(-G.R)+'px)';
+  });
+  requestAnimationFrame(frame);
+}
+var t=document.getElementById('tunnel');
+t.addEventListener('pointerdown',function(e){drag={x:e.clientX,s:spin};t.setPointerCapture(e.pointerId)});
+t.addEventListener('pointermove',function(e){if(drag) spin=drag.s+(e.clientX-drag.x)*0.08});
+t.addEventListener('pointerup',function(){drag=null});
+t.addEventListener('mouseenter',function(){vel=0.015});t.addEventListener('mouseleave',function(){vel=0.06});
+if(matchMedia('(prefers-reduced-motion: reduce)').matches) vel=0;
+fit(); frame();
+
+var rows=document.getElementById('rows');
+M.forEach(function(m,i){
+  var r=document.createElement('div'); r.className='row';
+  r.innerHTML='<span class="n">'+String(i+1).padStart(2,'0')+'</span><span class="k">'+m[1]+'</span><span class="d">'+m[3]+'</span><span class="v">'+m[2]+'%<small>'+won(TOTAL*m[2]/100)+'</small></span><span class="ar">→</span>';
+  rows.appendChild(r);
+});
+</script>
+</body>
+</html>
