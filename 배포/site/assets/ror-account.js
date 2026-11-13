@@ -42,7 +42,7 @@
     eaTitle:'Create an ID', eaLead:'Pick the ID for the feed plus five answers for passphrase recovery.', later:'Later', make:'Create',
     idLbl:'ID'
   };
-  var css='.ac-q{display:grid;gap:8px;margin-top:6px}.ac-id{display:flex;justify-content:space-between;gap:10px;background:var(--surface-2,#F3F0FE);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}.ac-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}';
+  var css='.ac-q{display:grid;gap:8px;margin-top:6px}.ac-id{display:flex;justify-content:space-between;gap:10px;background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}.ac-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
   var Q=T.questions, ID_RE=/^[가-힣A-Za-z0-9_]{2,20}$/, EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

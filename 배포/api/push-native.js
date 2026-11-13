@@ -45,7 +45,7 @@ function init(dataDir, env) {
   }
   async function sendFcm(token, data) {
     const at = await fcmAccessToken(); if (!at) return 'failed';
-    const msg = { message: { token, notification: { title: data.t, body: data.b }, data: { u: String(data.u || '/'), tag: String(data.tag || ''), topic: String(data.topic || '') }, android: { priority: 'high', notification: { tag: data.tag || 'ror', channel_id: 'ror', icon: 'ic_stat_ror', color: '#8A76F7' } } } };
+    const msg = { message: { token, notification: { title: data.t, body: data.b }, data: { u: String(data.u || '/'), tag: String(data.tag || ''), topic: String(data.topic || '') }, android: { priority: 'high', notification: { tag: data.tag || 'ror', channel_id: 'ror', icon: 'ic_stat_ror', color: '#3F39FC' } } } };
     const body = JSON.stringify(msg);
     const r = await request({ method: 'POST', hostname: 'fcm.googleapis.com', path: '/v1/projects/' + sa.project_id + '/messages:send', headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body), 'Authorization': 'Bearer ' + at } }, body);
     if (r.code === 200) return 'sent';

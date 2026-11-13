@@ -183,20 +183,20 @@
              M5:['housing'],M6:['sex','region','age'],M7:['region'],M8:['age','sex','region','occ','hours','house'],M9:['region']};
 
   var css=document.createElement('style');
-  css.textContent='.rk-top{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}.rk-top div{flex:1 1 120px;background:var(--surface-2,#F3F0FE);border-radius:14px;padding:10px 12px}'+
-    '.rk-top .k{font-size:12px;color:var(--muted,#4A4463)}.rk-top .v{font-size:22px;font-weight:800;letter-spacing:-.03em}'+
-    '.rk-h{font-size:15px;font-weight:800;margin:18px 0 6px}.rk-p{font-size:14px;color:var(--muted,#4A4463);line-height:1.55}'+
-    '.rk-steps{list-style:none;margin:6px 0 0;padding:0;border-top:1px solid var(--line,#E6E1F7)}'+
-    '.rk-steps li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line,#E6E1F7)}'+
+  css.textContent='.rk-top{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}.rk-top div{flex:1 1 120px;background:var(--surface-2,#F6F6F6);border-radius:14px;padding:10px 12px}'+
+    '.rk-top .k{font-size:12px;color:var(--muted,#5C5C66)}.rk-top .v{font-size:22px;font-weight:800;letter-spacing:-.03em}'+
+    '.rk-h{font-size:15px;font-weight:800;margin:18px 0 6px}.rk-p{font-size:14px;color:var(--muted,#5C5C66);line-height:1.55}'+
+    '.rk-steps{list-style:none;margin:6px 0 0;padding:0;border-top:1px solid var(--line,#E4E4EA)}'+
+    '.rk-steps li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line,#E4E4EA)}'+
     '.rk-steps b{font-size:14px;font-weight:700}.rk-steps .v{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}'+
     '.rk-steps .v.dn{color:var(--bad,#C63B3B)}.rk-steps .v.up{color:var(--good,#1C8E5A)}'+
-    '.rk-steps small{grid-column:1/-1;font-size:12px;color:var(--muted,#4A4463);line-height:1.5}'+
+    '.rk-steps small{grid-column:1/-1;font-size:12px;color:var(--muted,#5C5C66);line-height:1.5}'+
     '.rk-steps li.sum{border-bottom:0}.rk-steps li.sum b,.rk-steps li.sum .v{font-size:15px}'+
-    '.rk-src{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--muted,#4A4463);display:grid;gap:4px}'+
-    '.rk-np{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.rk-np th{font-size:12px;font-weight:600;color:var(--muted,#4A4463);text-align:right;padding:4px 0 6px}.rk-np th:first-child{text-align:left}'+
-    '.rk-np td{padding:7px 0;border-top:1px solid var(--line,#E6E1F7);text-align:right;font-variant-numeric:tabular-nums}.rk-np td:first-child{text-align:left}.rk-np td small{display:block;font-size:11px;color:var(--muted,#4A4463)}.rk-np td.me{font-weight:800}.rk-np td a{color:inherit;text-decoration:underline;text-decoration-color:var(--line,#C9C1EE);text-underline-offset:3px}'+
-    '.rk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rk-chips button{border:1px solid var(--line,#E6E1F7);background:var(--surface,#fff);color:var(--ink,#120E26);border-radius:999px;padding:7px 11px;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}'+
-    '.rk-chips button.on{background:var(--navy,#8A76F7);border-color:var(--navy,#8A76F7);color:#fff}';
+    '.rk-src{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--muted,#5C5C66);display:grid;gap:4px}'+
+    '.rk-np{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.rk-np th{font-size:12px;font-weight:600;color:var(--muted,#5C5C66);text-align:right;padding:4px 0 6px}.rk-np th:first-child{text-align:left}'+
+    '.rk-np td{padding:7px 0;border-top:1px solid var(--line,#E4E4EA);text-align:right;font-variant-numeric:tabular-nums}.rk-np td:first-child{text-align:left}.rk-np td small{display:block;font-size:11px;color:var(--muted,#5C5C66)}.rk-np td.me{font-weight:800}.rk-np td a{color:inherit;text-decoration:underline;text-decoration-color:var(--line,#C9C1EE);text-underline-offset:3px}'+
+    '.rk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rk-chips button{border:1px solid var(--line,#E4E4EA);background:var(--surface,#fff);color:var(--ink,#141414);border-radius:999px;padding:7px 11px;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}'+
+    '.rk-chips button.on{background:var(--navy,#3F39FC);border-color:var(--navy,#3F39FC);color:#fff}';
   document.head.appendChild(css);
 
   function won0(v){return T.curr?T.curr(v):Math.round(v).toLocaleString();}

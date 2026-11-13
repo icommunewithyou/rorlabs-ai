@@ -4,11 +4,11 @@
   "webDir": "www",
   "android": {
     "allowMixedContent": false,
-    "backgroundColor": "#FBFAFF"
+    "backgroundColor": "#F0F0F0"
   },
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#FBFAFF",
+    "backgroundColor": "#F0F0F0",
     "limitsNavigationsToAppBoundDomains": false
   },
   "server": {
@@ -19,7 +19,7 @@
   "plugins": {
     "SplashScreen": {
       "launchAutoHide": false,
-      "backgroundColor": "#FBFAFF",
+      "backgroundColor": "#F0F0F0",
       "showSpinner": false
     },
     "PushNotifications": {
@@ -27,7 +27,7 @@
     },
     "LocalNotifications": {
       "smallIcon": "ic_stat_ror",
-      "iconColor": "#8A76F7"
+      "iconColor": "#3F39FC"
     }
   }
 }

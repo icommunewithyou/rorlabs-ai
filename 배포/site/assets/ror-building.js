@@ -56,11 +56,11 @@
   }
 
   var css=document.createElement('style');
-  css.textContent='.bc-row{display:flex;gap:8px;margin-top:10px}.bc-row input{flex:1;min-width:0;height:44px;border:1.5px solid var(--line,#E6E1F7);border-radius:12px;padding:0 12px;font:inherit;background:var(--surface,#fff);color:inherit}'+
-    '.bc-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.bc-list button{width:100%;text-align:left;border:1px solid var(--line,#E6E1F7);background:var(--surface,#fff);color:inherit;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;cursor:pointer}.bc-list small{display:block;color:var(--muted,#4A4463);font-size:12px}'+
-    '.bc-card{margin-top:14px;border:1px solid var(--line,#E6E1F7);border-radius:16px;padding:14px}.bc-h{font-weight:800;font-size:16px}.bc-h small{display:block;font-weight:500;font-size:12px;color:var(--muted,#4A4463);margin-top:2px}'+
+  css.textContent='.bc-row{display:flex;gap:8px;margin-top:10px}.bc-row input{flex:1;min-width:0;height:44px;border:1.5px solid var(--line,#E4E4EA);border-radius:12px;padding:0 12px;font:inherit;background:var(--surface,#fff);color:inherit}'+
+    '.bc-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.bc-list button{width:100%;text-align:left;border:1px solid var(--line,#E4E4EA);background:var(--surface,#fff);color:inherit;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;cursor:pointer}.bc-list small{display:block;color:var(--muted,#5C5C66);font-size:12px}'+
+    '.bc-card{margin-top:14px;border:1px solid var(--line,#E4E4EA);border-radius:16px;padding:14px}.bc-h{font-weight:800;font-size:16px}.bc-h small{display:block;font-weight:500;font-size:12px;color:var(--muted,#5C5C66);margin-top:2px}'+
     '.bc-sig{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.bc-sig li{display:grid;grid-template-columns:auto 1fr;gap:8px;font-size:14px;line-height:1.45}.bc-sig b{font-size:11px;border-radius:999px;padding:2px 8px;height:fit-content;white-space:nowrap}'+
-    '.bc-i b{background:var(--surface-2,#F3F0FE);color:var(--muted,#4A4463)}.bc-src{font-size:11px;color:var(--muted,#4A4463);margin-top:10px;line-height:1.5}';
+    '.bc-i b{background:var(--surface-2,#F6F6F6);color:var(--muted,#5C5C66)}.bc-src{font-size:11px;color:var(--muted,#5C5C66);margin-top:10px;line-height:1.5}';
   document.head.appendChild(css);
 
   function openBuilding(){

@@ -28,11 +28,11 @@ const splash = (size, bg, stroke, dot) => `<svg xmlns="http://www.w3.org/2000/sv
 
 const png = (svg, size, out) => sharp(Buffer.from(svg)).resize(size, size).png().toFile(out).then(() => console.log('wrote', out));
 
-await png(tile(1024, '#352C6B', '#A996FF', '#D2C4FF', 0.7), 1024, join(res, 'icon-only.png'));
-await png(tile(1024, 'none', '#A996FF', '#D2C4FF', 0.5).replace('fill="none"/>', 'fill="none" opacity="0"/>'), 1024, join(res, 'icon-foreground.png'));
-await png(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" fill="#352C6B"/></svg>`, 1024, join(res, 'icon-background.png'));
-await png(splash(2732, '#FBFAFF', '#8A76F7', '#D2C4FF'), 2732, join(res, 'splash.png'));
-await png(splash(2732, '#1B1734', '#A996FF', '#D2C4FF'), 2732, join(res, 'splash-dark.png'));
+await png(tile(1024, '#3F39FC', '#FFFFFF', '#7FD3FB', 0.7), 1024, join(res, 'icon-only.png'));
+await png(tile(1024, 'none', '#FFFFFF', '#7FD3FB', 0.5).replace('fill="none"/>', 'fill="none" opacity="0"/>'), 1024, join(res, 'icon-foreground.png'));
+await png(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" fill="#3F39FC"/></svg>`, 1024, join(res, 'icon-background.png'));
+await png(splash(2732, '#F0F0F0', '#3F39FC', '#1D99FD'), 2732, join(res, 'splash.png'));
+await png(splash(2732, '#201E1E', '#8C9BFF', '#1D99FD'), 2732, join(res, 'splash-dark.png'));
 
 /* Android status-bar icon: white on transparent, 24dp → mdpi 24 / hdpi 36 / xhdpi 48 / xxhdpi 72 / xxxhdpi 96 */
 const white = mark('#FFFFFF', '#FFFFFF');
@@ -44,6 +44,6 @@ for (const [dpi, s] of [['mdpi', 24], ['hdpi', 36], ['xhdpi', 48], ['xxhdpi', 72
 
 /* web icons (PWA + apple-touch-icon), identical to what the VPS serves */
 mkdirSync(join(site, 'icons'), { recursive: true });
-await png(tile(192, '#352C6B', '#A996FF', '#D2C4FF', 0.7), 192, join(site, 'icons', 'icon-192.png'));
-await png(tile(512, '#352C6B', '#A996FF', '#D2C4FF', 0.7), 512, join(site, 'icons', 'icon-512.png'));
-await png(tile(512, '#352C6B', '#A996FF', '#D2C4FF', 0.6), 512, join(site, 'icons', 'maskable-512.png'));
+await png(tile(192, '#3F39FC', '#FFFFFF', '#7FD3FB', 0.7), 192, join(site, 'icons', 'icon-192.png'));
+await png(tile(512, '#3F39FC', '#FFFFFF', '#7FD3FB', 0.7), 512, join(site, 'icons', 'icon-512.png'));
+await png(tile(512, '#3F39FC', '#FFFFFF', '#7FD3FB', 0.6), 512, join(site, 'icons', 'maskable-512.png'));

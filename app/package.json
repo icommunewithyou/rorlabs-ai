@@ -5,7 +5,7 @@
   "description": "ROR Labs mobile app (Android + iOS) — Capacitor shell around the rorlabs.ai web front-end",
   "scripts": {
     "sync": "node scripts/sync.mjs",
-    "assets": "node scripts/make-assets.mjs && npx @capacitor/assets generate --iconBackgroundColor #352C6B --iconBackgroundColorDark #352C6B --splashBackgroundColor #FBFAFF --splashBackgroundColorDark #1B1734",
+    "assets": "node scripts/make-assets.mjs && npx @capacitor/assets generate --iconBackgroundColor #3F39FC --iconBackgroundColorDark #3F39FC --splashBackgroundColor #F0F0F0 --splashBackgroundColorDark #201E1E",
     "cap:sync": "npm run sync && npx cap sync",
     "android": "npm run cap:sync && npx cap open android",
     "ios": "npm run cap:sync && npx cap open ios"
