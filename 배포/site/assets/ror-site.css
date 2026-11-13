@@ -477,3 +477,6 @@ footer .wordmark{font-family:Sora,var(--kr);font-weight:800;font-size:clamp(80px
   .chap a{padding:0 10px;font-size:12px}
   #future{margin-top:48px}
 }
+/* the chapter bar would sit on the hero buttons; it appears once the hero is scrolled past (html.nav-solid) */
+.chap{transition:opacity .2s ease,transform .2s ease}
+html:not(.nav-solid) .chap{opacity:0;pointer-events:none;transform:translate(-50%,16px)}
