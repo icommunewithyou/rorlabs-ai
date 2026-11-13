@@ -39,4 +39,101 @@
     new IntersectionObserver(function(es){html.classList.toggle('nav-solid',!es[0].isIntersecting);},{rootMargin:'-64px 0px 0px 0px'}).observe(hero);
   }
   navState();
+
+  /* ------------------------------------------------ tunnel */
+  var KO=/^ko/i.test(html.lang||'');
+  var KEYS=['M1','M2','M3','M4','M5','M6','M7','M8','M9'];
+  var NAMES=KO?{M1:'건강',M2:'사고',M3:'교통',M4:'돈',M5:'집',M6:'범죄·보안',M7:'재해·환경',M8:'마음·관계',M9:'법·제도'}
+              :{M1:'Health',M2:'Accidents',M3:'Transport',M4:'Money',M5:'Home',M6:'Crime',M7:'Disaster',M8:'Mind',M9:'Legal'};
+  var ICON={M1:'heartbeat',M2:'first-aid-kit',M3:'car',M4:'wallet',M5:'house-line',M6:'shield-check',M7:'cloud-lightning',M8:'chats-circle',M9:'scales'};
+  /* two stops of the brand wave per card, so the nine cards read as one family */
+  var ART={M1:['#DFF4FE','#7FD3FB'],M2:['#E3EEFF','#7FB5FD'],M3:['#E6E8FF','#8F8DFD'],M4:['#ECE6FF','#A68BFF'],M5:['#F4ECFF','#D8C4FE'],
+           M6:['#E1F6FE','#5CC8FB'],M7:['#E8ECFF','#9BB7FF'],M8:['#EEE8FF','#B59BFF'],M9:['#F6F0FF','#EED5FE']};
+  var T=KO?{loss:'1년 예상 손해 ',more:' · 자세히 보기',sample:'샘플'}:{loss:'Expected loss a year ',more:' · details',sample:'sample'};
+
+  var box=document.getElementById('hero-tunnel');
+  if(!box)return;
+  var ring=box.querySelector('.ring'),numEl=box.querySelector('.score .num'),smpEl=box.querySelector('.score .smp');
+  var still=/[?&]still=1\b/.test(location.search);
+  try{still=still||matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
+
+  function curr(n){var I=root.RORLabs&&root.RORLabs._;return I&&I.T&&I.T.curr?I.T.curr(n):Math.round(n).toLocaleString();}
+  var cards=KEYS.map(function(k){
+    var b=document.createElement('button');b.type='button';b.className='hcard';b.setAttribute('data-k',k);
+    b.innerHTML='<span class="art" style="background:radial-gradient(120% 70% at 100% 0%,'+ART[k][1]+' 0%,transparent 55%),radial-gradient(90% 60% at 0% 100%,'+ART[k][0]+' 0%,transparent 70%)"></span>'+
+      '<i class="ph ph-'+ICON[k]+' ic" aria-hidden="true"></i><span><span class="pct"></span><span class="name"></span><span class="won"></span></span>'+
+      '<span class="go" aria-hidden="true"><i class="ph ph-arrow-up-right"></i></span>';
+    b.querySelector('.name').textContent=NAMES[k];
+    ring.appendChild(b);
+    return {k:k,el:b,pct:b.querySelector('.pct'),won:b.querySelector('.won')};
+  });
+
+  /* score, shares and yearly loss: r = {total, el, shares:{M1..M9}, stage} (stage 0 = sample) */
+  function set(r){
+    if(!r)return;
+    if(r.total)numEl.textContent=String(Math.round(r.total));
+    if(smpEl)smpEl.textContent=r.stage?'':T.sample;
+    var sh=r.shares||{};
+    cards.forEach(function(c){
+      var s=+sh[c.k]||0,p=Math.round(s*100);
+      c.pct.textContent=p+'%';
+      c.won.textContent=r.el?T.loss+curr(r.el*s):'';
+      c.el.setAttribute('aria-label',NAMES[c.k]+' '+p+'%'+T.more);
+    });
+  }
+  root.RORHero.set=set;
+  /* ror-onboard.js loads first and may already have fired 'ror:score', so read the current result directly */
+  try{set(root.RORLabs&&root.RORLabs._&&root.RORLabs._.cur());}catch(e){}
+  document.addEventListener('ror:score',function(e){set(e.detail);});
+
+  /* geometry */
+  var G=heroFit(innerWidth,innerHeight);
+  function fit(){
+    G=heroFit(innerWidth,innerHeight);
+    var s=box.style;s.setProperty('--cw',G.cw+'px');s.setProperty('--ch',G.ch+'px');s.setProperty('--pp',G.pp+'px');s.setProperty('--vy',G.vy);
+    draw();
+  }
+  var spin=0,vel=0.04,running=false,raf=0,drag=null,moved=false,kbd=false;
+  function draw(){
+    cards.forEach(function(c,i){
+      var th=cardAngle(i,cards.length,STEP,spin),o=cardOpacity(th);
+      c.el.style.transform='translateZ('+(-G.D)+'px) rotateY('+th+'deg) translateZ('+(-G.R)+'px)';
+      /* opacity only: every card stays in the tab order, and focusing one swings it into view */
+      c.el.style.opacity=o;c.el.style.pointerEvents=o>.5?'auto':'none';
+    });
+  }
+  function loop(){
+    raf=0;if(!running)return;
+    if(!drag&&!kbd)spin+=vel;
+    draw();raf=requestAnimationFrame(loop);
+  }
+  var onScreen=true;
+  function run(){
+    running=!still&&onScreen&&!document.hidden;
+    if(running&&!raf)raf=requestAnimationFrame(loop);
+  }
+  if('IntersectionObserver' in root)new IntersectionObserver(function(es){onScreen=es[0].isIntersecting;run();}).observe(box);
+  document.addEventListener('visibilitychange',run);
+  addEventListener('resize',fit);addEventListener('orientationchange',fit);
+
+  box.addEventListener('mouseenter',function(){vel=0.01;});
+  box.addEventListener('mouseleave',function(){vel=0.04;});
+  box.addEventListener('pointerdown',function(e){drag={x:e.clientX,s:spin};moved=false;});
+  addEventListener('pointermove',function(e){
+    if(!drag)return;var dx=e.clientX-drag.x;
+    if(Math.abs(dx)>5){moved=true;box.classList.add('drag');}
+    if(moved){spin=drag.s+dx*0.08;if(!running)draw();}
+  });
+  addEventListener('pointerup',function(){drag=null;box.classList.remove('drag');});
+  cards.forEach(function(c,i){
+    c.el.addEventListener('click',function(e){
+      if(moved){e.preventDefault();moved=false;return;}   /* a drag is not a click */
+      if(root.RORLabs&&root.RORLabs.openRisk)root.RORLabs.openRisk(c.k);
+    });
+    /* keyboard: swing the focused card onto the near left wall (+62°), where it is large; the centre sits behind the orb */
+    c.el.addEventListener('focus',function(){spin=62-(i-(cards.length-1)/2)*STEP;draw();});
+  });
+  box.addEventListener('focusin',function(){kbd=true;});
+  box.addEventListener('focusout',function(){kbd=false;});
+  fit();run();
 })(typeof self!=='undefined'?self:this);
