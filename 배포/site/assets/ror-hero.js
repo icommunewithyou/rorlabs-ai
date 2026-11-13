@@ -145,16 +145,22 @@
     if(Math.abs(dx)>5){moved=true;box.classList.add('drag');}
     if(moved){spin=drag.s+dx*0.08;if(!running)draw();}
   });
-  addEventListener('pointerup',function(){drag=null;box.classList.remove('drag');});
+  /* a vertical swipe scrolls the page and the browser sends pointercancel instead of pointerup */
+  function endDrag(){drag=null;box.classList.remove('drag');}
+  addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
   cards.forEach(function(c,i){
     c.el.addEventListener('click',function(e){
       if(moved){e.preventDefault();moved=false;return;}   /* a drag is not a click */
       if(root.RORLabs&&root.RORLabs.openRisk)root.RORLabs.openRisk(c.k);
     });
-    /* keyboard: swing the focused card onto the near left wall (+62°), where it is large; the centre sits behind the orb */
-    c.el.addEventListener('focus',function(){spin=62-(i-(cards.length-1)/2)*STEP;draw();});
+    /* keyboard only: swing the focused card onto the near left wall (+62°), where it is large; the centre sits behind the orb.
+       A mouse click also focuses the button, but swinging then would move the card out from under the pointer before mouseup. */
+    c.el.addEventListener('focus',function(){
+      var kb=false;try{kb=c.el.matches(':focus-visible');}catch(e){}
+      kbd=kb;if(!kb)return;
+      spin=62-(i-(cards.length-1)/2)*STEP;draw();
+    });
   });
-  box.addEventListener('focusin',function(){kbd=true;});
   box.addEventListener('focusout',function(){kbd=false;});
   fit();run();
 })(typeof self!=='undefined'?self:this);

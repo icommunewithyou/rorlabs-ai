@@ -56,7 +56,7 @@ button{font-family:inherit}
 .btn-accent{background:var(--accent);color:var(--accent-ink)}
 .btn-navy{background:var(--navy);color:#fff}
 .btn-ghost{border-color:var(--navy);color:var(--navy);background:transparent}
-.btn:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .tag{display:inline-block;padding:3px 9px;border-radius:var(--radius-pill);font-size:11px;font-weight:700;letter-spacing:.04em;background:var(--navy-soft);color:var(--navy)}
 .tag.live{background:var(--good-soft);color:var(--good)}
 .tag.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--live);margin-right:6px;vertical-align:1px}
@@ -480,3 +480,10 @@ footer .wordmark{font-family:Sora,var(--kr);font-weight:800;font-size:clamp(80px
 /* the chapter bar would sit on the hero buttons; it appears once the hero is scrolled past (html.nav-solid) */
 .chap{transition:opacity .2s ease,transform .2s ease}
 html:not(.nav-solid) .chap{opacity:0;pointer-events:none;transform:translate(-50%,16px)}
+/* review fixes: white text needs a deep blue fill in both themes (dark --blue is a light tint for text) */
+.t-score{background:#3F39FC}
+.tunnel .orb .cap{opacity:1;background:rgba(20,16,110,.45);border-radius:var(--radius-pill);padding:1px 8px;display:inline-block}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .btn-navy,:root:not([data-theme="light"]) .vote button.on,:root:not([data-theme="light"]) .chat .u,:root:not([data-theme="light"]) .ob-b.nv,:root:not([data-theme="light"]) .ob-u,:root:not([data-theme="light"]) .rk-chips button.on,:root:not([data-theme="light"]) .post .who .av.me{color:#141414}
+}
+:root[data-theme="dark"] .btn-navy,:root[data-theme="dark"] .vote button.on,:root[data-theme="dark"] .chat .u,:root[data-theme="dark"] .ob-b.nv,:root[data-theme="dark"] .ob-u,:root[data-theme="dark"] .rk-chips button.on,:root[data-theme="dark"] .post .who .av.me{color:#141414}
