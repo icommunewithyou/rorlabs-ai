@@ -7,8 +7,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const SITE = path.join(ROOT, '배포', 'site');
 const PAGES = { ko: path.join(SITE, 'ko', 'index.html'), en: path.join(SITE, 'index.html') };
-const VERSION = '20261113b';
-const CACHE = 'rorlabs-v42';
+const VERSION = '20261114a';
+const CACHE = 'rorlabs-v43';
 
 const read = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
 const rel = f => path.relative(ROOT, f).split(path.sep).join('/');
@@ -55,6 +55,18 @@ for (const [lang, f] of Object.entries(PAGES)) {
   if (!load.includes('/assets/ror-hero.js?v=' + VERSION)) fail('WIRING', name + ' data-load lacks ror-hero.js');
   'today feed share future app pricing privacy shareCard amtToggle yrs leverToggle poll voteBtn themeBtn'.split(' ')
     .forEach(id => { if (!html.includes('id="' + id + '"')) fail('WIRING', name + ' missing #' + id); });
+  /* ONE_HEAD (2026-11-14 polish): every section carries one heading, no chapter intro repeating it, no fake live ticker */
+  ['chap-intro', 'class="ticker"', 'class="avatars"'].forEach(s => { if (html.includes(s)) fail('ONE_HEAD', name + ' still has ' + s); });
+  'today feed share future app privacy'.split(' ').forEach(id => {
+    const m = html.match(new RegExp('<section[^>]*id="' + id + '"[\\s\\S]*?</section>'));
+    const n = m ? hits(m[0], /<h2\b/).length : 0;
+    if (n !== 1) fail('ONE_HEAD', name + ' #' + id + ' has ' + n + ' h2');
+  });
+  /* SLOP: tells found in the 2026-11-14 copy audit */
+  const arrows = hits(html, /→\s*</); if (arrows.length) fail('SLOP', name + ' ' + arrows.length + ' link labels end in an arrow');
+  ['찐위험', '아는 척', 'being honest', '200개예요', '200 risks so far', 'Personal Risk &amp; Return Platform', '곁에 있어요', 'right next to you',
+    '어디에 닿을까요', 'Where does this path lead', '일상의 위험을 근거로', 'checked against the evidence', '좋은 말 몇 줄이 아니라', 'not a wellbeing tip']
+    .forEach(s => { if (html.includes(s)) fail('SLOP', name + ' contains "' + s + '"'); });
 }
 
 /* EMOJI in page scripts (any string a script can put on screen) */

@@ -127,13 +127,6 @@ button{font-family:inherit}
 .chat .a b{font-family:Sora,var(--kr)}
 .sinput{border:1px solid var(--line);border-radius:var(--radius-pill);padding:8px 12px;color:var(--muted);background:var(--surface);font-size:11px;display:flex;justify-content:space-between}
 
-/* ticker */
-.ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface);overflow:hidden;white-space:nowrap}
-.ticker .track{display:inline-flex;gap:36px;padding:10px 0;font-size:13px;color:var(--muted);animation:slide 42s linear infinite}
-.ticker .track span b{color:var(--ink)}
-.ticker .track span .up{color:var(--good);font-weight:700}
-.ticker .track span .dn{color:var(--bad);font-weight:700}
-@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 
 /* bento */
 section.block{padding:64px 0}
@@ -309,7 +302,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   .fut-out{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){
-  .ticker .track{animation:none}
   .tile:hover,.btn:hover{transform:none}
 }
 @media (prefers-reduced-motion:no-preference){
@@ -442,10 +434,6 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
 }
 
 /* ── sections (2026-11 redesign) ── */
-.chap-intro{padding:96px 0 8px;text-align:center}
-.chap-intro .wrap{max-width:760px}
-.chap-intro h2{font-family:var(--kr);font-size:clamp(28px,3.4vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.15}
-.chap-intro p{color:var(--muted);margin:14px auto 0;max-width:56ch;font-size:16px;line-height:1.6}
 .sec-label{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border-radius:var(--radius-pill);background:var(--surface);border:1px solid var(--line);color:var(--muted)}
 .tile{border-color:var(--line);box-shadow:none;transition:transform .2s ease,box-shadow .2s ease}
 .tile:hover{box-shadow:var(--shadow)}
@@ -471,7 +459,6 @@ footer .wordmark{font-family:Sora,var(--kr);font-weight:800;font-size:clamp(80px
 .chap a:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 @media (max-width:900px){
   .t-share,.t-future{grid-column:span 2}
-  .chap-intro{padding-top:64px}
 }
 @media (max-width:480px){
   .chap a{padding:0 10px;font-size:12px}
@@ -504,4 +491,26 @@ html:not(.nav-solid) .chap{opacity:0;pointer-events:none;transform:translate(-50
 }
 @media (max-height:500px) and (prefers-color-scheme: dark){
   :root:not([data-theme="light"]) .hero-foot .lead{background:rgba(32,30,30,.8)}
+}
+/* one heading scale and one section rhythm (2026-11-14): each section opens with a single left-aligned heading */
+section.block{padding:112px 0}
+.sec-head{margin-bottom:44px}
+.sec-head h2,.app h2,.controls h2,.future h2{font-family:var(--kr);font-size:clamp(30px,3.2vw,46px);font-weight:800;letter-spacing:-.035em;line-height:1.14;text-wrap:balance}
+.sec-head p,.app .lead,.controls>p,.future p{font-size:17px;line-height:1.6;color:var(--muted);max-width:54ch;margin-top:14px}
+.controls>p{margin-top:0}
+.future .tag+h2{margin-top:14px}
+.hero-band .proof{max-width:90ch}
+/* app: copy on one row (heading and lead left, facts right), the three phones on one row below */
+.app .wrap{grid-template-columns:1fr;gap:56px;padding:112px 24px}
+.app-copy{display:grid;grid-template-columns:1.15fr 1fr;column-gap:64px;align-items:end}
+.app-copy h2,.app-copy .lead{grid-column:1}
+.app-copy ul{grid-column:2;grid-row:1 / span 2;margin:0;font-size:15px;gap:10px}
+@media (min-width:901px){.phones{flex-wrap:nowrap}}
+@media (max-width:900px){
+  section.block{padding:72px 0}
+  .app .wrap{padding:72px 24px;gap:40px}
+  .app-copy{grid-template-columns:1fr}
+  .app-copy ul{grid-column:1;grid-row:auto;margin-top:18px}
+  .sec-head{margin-bottom:28px}
+  .sec-head p,.app .lead,.controls>p,.future p{font-size:16px}
 }
