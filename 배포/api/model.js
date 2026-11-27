@@ -69,7 +69,7 @@ function payload() {
 }
 
 /* who may ask: the site itself (same-origin fetch) and the app shells; plain scripts get 403 */
-const SITES = [/^https:\/\/(www\.)?rorlabs\.ai(\/|$)/, /^https?:\/\/localhost(:\d+)?(\/|$)/, /^capacitor:\/\/localhost(\/|$)/, /^https?:\/\/127\.0\.0\.1(:\d+)?(\/|$)/];
+const SITES = [/^https:\/\/(www\.)?staywith\.tech(\/|$)/, /^https:\/\/(www\.)?rorlabs\.ai(\/|$)/, /^https?:\/\/localhost(:\d+)?(\/|$)/, /^capacitor:\/\/localhost(\/|$)/, /^https?:\/\/127\.0\.0\.1(:\d+)?(\/|$)/];
 function allowed(req) {
   const o = req.headers.origin || '', r = req.headers.referer || '', sfs = req.headers['sec-fetch-site'] || '';
   if (o) return SITES.some(re => re.test(o));
