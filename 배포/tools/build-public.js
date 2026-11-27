@@ -4,6 +4,7 @@
    keeps them in a closure. The obfuscation (string encryption, control-flow flattening, self-defending code, debugger
    traps, domain lock) raises the cost of reading the core; it cannot make code that runs on a device unreadable.
    Run after changing the engine or the core:  cd 배포/tools && npm run build:public
+   SEED=20261127 npm run build:public  → reproduces the deployed 2026-11-27 build (sha256 7e8ab9cf…)
    TEST=1 npm run build:public  → readable build without obfuscation, for local debugging only (never deploy it). */
 'use strict';
 const fs = require('fs');
@@ -29,8 +30,11 @@ const OPTIONS = {
   selfDefending: true,
   debugProtection: true, debugProtectionInterval: 2000,
   disableConsoleOutput: false,
-  domainLock: ['rorlabs.ai', '.rorlabs.ai', 'localhost', '127.0.0.1'],
+  domainLock: ['rorlabs.ai', '.rorlabs.ai', 'staywith.tech', '.staywith.tech', 'localhost', '127.0.0.1'],
   sourceMap: false,
+  // SEED=<number> makes the obfuscation deterministic (same source + same seed = identical file), so a build can be
+  // reproduced and checked by sha256 on another machine. Unset = a different random obfuscation every run.
+  ...(process.env.SEED ? { seed: Number(process.env.SEED) } : {}),
 };
 
 const out = process.env.TEST ? src : JO.obfuscate(src, OPTIONS).getObfuscatedCode();
