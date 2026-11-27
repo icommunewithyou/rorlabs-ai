@@ -42,3 +42,4 @@
 
 - 안드로이드 앱의 API 주소는 `https://rorlabs.ai`이며 이전 후에도 그대로 동작한다.
 - 상위 `../docker-compose.yml`(Traefik 라벨, 컨테이너 `rorlabs_ai_web`/`rorlabs_ai_api`)은 이전 KVM2용이다.
+- **도메인 잠금**: `site/assets/ror-core.js`는 난독화 시 `domainLock`(`배포/tools/build-public.js`)에 적힌 도메인에서만 동작하고, 그 밖의 도메인에서는 `about:blank`로 이동해 화면이 하얗게 된다. 새 도메인을 붙이면 목록에 추가하고 다시 빌드한다 (2026-11-27 staywith.tech 추가). 배포본 재현: `cd 배포/tools && SEED=20261127 npm run build:public` (sha256 `7e8ab9cf…`). 파일 이름의 `?v=`를 올려 브라우저 캐시를 갱신한다.
