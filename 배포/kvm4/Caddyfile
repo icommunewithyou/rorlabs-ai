@@ -11,17 +11,3 @@ staywith.tech {
 		reverse_proxy web_en:80
 	}
 }
-
-www.rorlabs.ai {
-	redir https://rorlabs.ai{uri} permanent
-}
-
-rorlabs.ai {
-	encode zstd gzip
-	handle /api/* {
-		reverse_proxy api_ko:3000
-	}
-	handle {
-		reverse_proxy web_ko:80
-	}
-}
