@@ -42,3 +42,6 @@ app/dist/
 
 # brainstorming mockup server
 .superpowers/
+# ror-agent prototypes: dependencies and local backups
+ror-agent/**/node_modules/
+ror-agent/_backup*/

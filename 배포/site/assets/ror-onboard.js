@@ -6,9 +6,19 @@
    bucketed factors and a pseudonymous token. */
 (function(){
   'use strict';
+  /* three significant figures: an expected yearly loss is not known to the won */
+  function sig3(n){n=+n||0;if(!n)return 0;var e=Math.floor(Math.log10(Math.abs(n)))-2,p=Math.pow(10,Math.max(0,e));return Math.round(n/p)*p;}
   var E=window.ROREngine; if(!E){console.warn('ROREngine missing');return;}
   var KO = /^ko/i.test(document.documentElement.lang||'') || /[가-힣]/.test((document.querySelector('.hero h1')||{}).textContent||'');
   var API = (window.ROR_API_BASE||'')+'/api'; /* the native app sets ROR_API_BASE to https://rorlabs.ai */
+  /* safety rank: where the index falls among 10,000 simulated adults built from public statistics
+     (tools/scale/population.js, seed 20261203). Not real users. The table is the index at every 1% of that
+     population; rank 1 is the safest. Regenerate it whenever the engine scale changes. */
+  var RANK_Q=KO?[63,74.1,75.9,77.1,78.2,79,79.8,80.5,81.2,81.8,82.4,83,83.5,84.1,84.7,85.2,85.8,86.3,86.8,87.4,87.9,88.4,89,89.6,90.1,90.7,91.2,91.8,92.4,93,93.7,94.3,95,95.6,96.3,97,97.7,98.4,99.1,99.8,100.6,101.4,102.2,103.1,104,105,106.1,107.2,108.3,109.5,110.8,112,113.4,114.7,116,117.2,118.4,119.7,120.9,122.2,123.4,124.6,125.9,127.2,128.5,129.9,131.5,133.2,134.9,136.7,138.6,140.4,142.2,144.2,146.3,148.4,150.4,152.6,154.8,157.1,159.4,161.9,164.4,167.2,170.4,173.9,177.8,181.8,186.1,191.2,197,203.9,212,221.6,233.5,249.2,268.9,297.9,346,441.8,896.5]
+    :[82.3,94.7,96.6,97.8,98.8,99.6,100.4,101,101.7,102.3,102.8,103.3,103.9,104.4,104.8,105.3,105.7,106.2,106.6,107.1,107.5,108,108.4,108.8,109.2,109.7,110.1,110.5,110.9,111.3,111.8,112.2,112.7,113.1,113.6,114.1,114.5,115,115.5,115.9,116.4,116.9,117.4,117.9,118.4,119,119.5,120,120.5,121.1,121.6,122.2,122.7,123.3,123.9,124.5,125.1,125.7,126.3,127,127.6,128.3,129,129.7,130.4,131.2,132,132.9,133.8,134.7,135.7,136.7,137.9,139.1,140.4,141.6,143,144.4,146,147.8,149.6,151.4,153.6,156,158.5,161.1,164.1,167.4,171.3,175.9,181,187.1,194.1,202.7,212.9,225.7,244.1,269,307.8,389.8,839.8];
+  function rankOf(idx){var q=RANK_Q,n=q.length-1;if(!(idx>q[0]))return 1;if(idx>=q[n])return 10000;for(var i=1;i<=n;i++){if(idx<q[i]){var f=(i-1+(idx-q[i-1])/(q[i]-q[i-1]))/n;return Math.max(1,Math.min(10000,Math.round(f*10000)));}}return 10000;}
+  /* the index is the yearly loss as a share of yearly income, times 1,200: index / 12 = % of yearly income */
+  function incPct(r){return (Math.round(r.idx/12*10)/10).toFixed(1);}
 
   /* ------------------------------------------------------------------ copy */
   var T = KO ? {
@@ -24,9 +34,11 @@
       {type:'assets',t:'모아 둔 돈과 투자는?',hint:'대략의 금액을 만 원 단위로 적어 주세요. 없으면 0.',unit:'만 원',fields:[['dep','예·적금'],['stock','주식'],['deriv','옵션·선물'],['coin','코인']]},
       {type:'opts',t:'지금 사는 집은?',o:['자가','전세','부분전세(반전세)','월세'],deposit:{t:'보증금은 어떻게 지키고 있나요?',o:['전세보증보험에 가입했어요','1순위예요 (전입신고·확정일자, 선순위 대출 없음)','선순위 대출이 있거나 보증금이 집값의 80%를 넘어요'],hint:'등기부등본의 을구(근저당)와 확정일자를 보면 알 수 있어요. 모르면 고르지 않고 넘어가도 돼요. 그러면 전세 세입자 평균으로 계산해요.'}}
     ],
-    resTitle:'1단계 · 내가 입력한 정보로 본 점수', resBand:'오차 범위', resEl:'1년에 예상되는 손해',
-    resTop:'가장 큰 위험 3가지', resAct:'지금 가장 효과적인 행동',
-    resNote:'이 계산은 지금 이 브라우저 안에서만 이루어졌어요. 질문 8개로 낸 점수라 오차 범위가 넓고, 2단계에서 내 정보를 연결하면 좁아져요.',
+    resTitle:'1단계 · 내가 입력한 정보로 본 결과', resBand:'오차 범위', resEl:'1년에 예상되는 손해',
+    resTop:'돈이 가장 많이 나가는 곳 3가지', resAct:'지금 가장 효과적인 행동',
+    resIdx:'위험 지수', incLine:function(p){return '연소득의 '+p+'%';}, rankLine:function(n){return '안전 순위 '+n.toLocaleString('ko-KR')+'위 / 1만 명';},
+    resIdxNote:'지수를 12로 나누면 1년에 연소득의 몇 %를 잃는지가 돼요. 지수 100이면 연소득의 8.3%예요. 낮을수록 좋아요. 안전 순위는 통계로 만든 가상의 성인 1만 명과 비교한 참고값이에요.',
+    resNote:'이 계산은 지금 이 브라우저 안에서만 이루어졌어요. 질문 8개로 낸 값이라 오차 범위가 넓고, 2단계에서 내 정보를 연결하면 좁아져요.',
     apply:'내 화면에 반영', share:'공유 카드 만들기', retry:'다시 답하기', goStage2:'2단계 · 찐위험 보기',
     s2Title:'2단계 · 나의 모든 정보로 찐위험', s2Lead:'금융·투자·세금·건강 정보를 더하면 오차 범위가 ±45에서 ±25로 줄어요. 기관 앱에서 내려받은 파일을 넣거나, 확인한 값을 직접 적으면 돼요.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> 불러온 정보는 내 기기에만 저장돼요. 파일과 값은 기기 밖으로 나가지 않고, 점수 계산도 기기 안에서 해요.', s2FormLead:'각 기관 앱에서 확인한 값을 넣어 주세요. 입력한 값은 내 기기에만 저장돼요.',
     s2Sources:[['credit','신용점수·대출·보증','KCB · NICE · 크레딧포유'],['tax','소득·직장','국세청 홈택스'],['bank','예금·대출·금융투자·카드','은행·증권·카드 (어카운트인포)'],['nhis','진료·건강검진·투약','건강보험공단 · 나의건강기록'],['ins','보험·연금','내보험다보여 · 통합연금포털 · 국민연금'],['mobility','운전·차량·사고','티맵 · 카히스토리 · 자동차365'],['life','생활 기록','걸음 수 · 스크린타임 · 통신사']],
@@ -49,34 +61,37 @@
     chTitle:'내 안전점수', chLead:'두 가지 방식으로 볼 수 있어요.', ch1:'1단계 · 내가 입력한 정보로', ch2:'2단계 · 나의 모든 정보로 찐위험', chNone:'아직 없음', chGo1:'질문 8개 시작', chGo2:'정보 연결·입력', chView:'자세히', chBand:'오차',
     shareTitle:'공유 카드', shareHint:'점수와 오차 범위, 영역 이름만 들어갑니다. 입력값은 카드에 들어갈 수 없어요.',
     amt:'예상 손해 금액도 넣기', export:'카드 이미지로 저장', studio:'스튜디오에서 더 꾸미기', exported:'저장했어요. 카드 이미지는 내 기기에만 있습니다.',
-    curr:function(n){return '₩'+Math.round(n).toLocaleString('ko-KR');},
-    month:'2026년 9월', cardTop:'안전점수', cardSub:'높을수록 안전', cardFoot:'내 폰에서 계산했어요', strongest:'가장 안전', working:'손보는 중', thisMonth:'이번 달',
+    curr:function(n){return '₩'+sig3(n).toLocaleString('ko-KR');},
+    month:'2026년 9월', cardTop:'위험 지수', cardSub:'100 = 연소득의 8.3% · 낮을수록 안전', cardFoot:'내 폰에서 계산했어요', strongest:'가장 안전', working:'손보는 중', thisMonth:'이번 달',
     mods:{M1:'건강',M2:'사고',M3:'교통',M4:'돈',M5:'집',M6:'범죄·보안',M7:'재해·환경',M8:'마음·관계',M9:'법·제도'},
-    acts:{M3:['운전 시간 20% 줄이기','+18 ~ +31'],M4:['비상자금 3개월치 만들기','+12 ~ +20'],M1:['올해 건강검진 예약','+6 ~ +11'],M2:['낙상·작업 안전 점검','+8 ~ +14'],M8:['주 1회 관계에 시간 쓰기','+5 ~ +9'],M6:['계정 2단계 인증·문단속','+4 ~ +8'],M5:['화재경보기·누수 점검','+3 ~ +6'],M7:['재해 대비 키트·보험 확인','+3 ~ +6'],M9:['계약서·약관 다시 읽기','+2 ~ +5']},
-    whyTitle:'점수는 이렇게 나왔어요', whyHead:['영역','점수','비중','손해 몫'],
-    whyRule:'500점은 우리나라 성인 평균이에요. 예상 손해가 평균의 두 배가 될 때마다 100점이 내려가요. 영역별 예상 손해는 각 위험의 전국 1인당 손해를 내 연 소득에 맞춰 계산해요. 그래서 같은 위험이라도 소득이 크면 손해 금액도 커요. 종합점수는 영역 점수의 평균이 아니라, 영역별 예상 손해를 모두 더해서 다시 점수로 바꾼 값이에요.',
-    whyEx:'아직 질문에 답하지 않아 예시 프로필의 값입니다.', whyMine:'내가 입력한 정보로 계산한 값입니다.', whyBtn:'질문 8개로 내 점수 내기',
+    acts:{M3:['운전 시간 20% 줄이기',[18,31]],M4:['비상자금 3개월치 만들기',[12,20]],M1:['올해 건강검진 예약',[6,11]],M2:['낙상·작업 안전 점검',[8,14]],M8:['주 1회 관계에 시간 쓰기',[5,9]],M6:['계정 2단계 인증·문단속',[4,8]],M5:['화재경보기·누수 점검',[3,6]],M7:['재해 대비 키트·보험 확인',[3,6]],M9:['계약서·약관 다시 읽기',[2,5]]},
+    actSave:'연 ', actPer:' 줄어요',
+    grades:{'safe+':'매우 안전','safe':'안전','ok':'양호','watch':'주의','risk':'위험','risk+':'매우 위험'},
+    whyTitle:'지수는 이렇게 나왔어요', whyHead:['영역','지수','비중','손해 몫'],
+    whyRule:'지수를 12로 나누면 1년에 연소득의 몇 %를 잃는지가 돼요. 지수 100이면 연소득의 8.3%, 지수 60이면 5%예요. 이 기준선은 고정이라 다른 사람이 어떻든 움직이지 않고, 낮을수록 좋아요. 안전 순위만 다른 사람과 비교한 값인데, 실제 사용자가 아니라 통계로 만든 가상의 성인 1만 명과 비교해요. 영역별 예상 손해는 각 위험의 전국 1인당 손해를 내 연 소득에 맞춰 계산해요. 같은 위험이라도 소득이 크면 손해 금액이 커요. 영역 지수를 그대로 다 더하면 종합 지수가 돼요.',
+    whyEx:'아직 질문에 답하지 않아 예시 프로필의 값입니다.', whyMine:'내가 입력한 정보로 계산한 값입니다.', whyBtn:'질문 8개로 내 지수 내기',
     stTitle:'이번 주 요약',
     stories:[
-      {k:'교통',v:'−12',t:'교통이 12점 내려갔어요',d:'출퇴근 운전이 주 9시간에서 11시간으로 늘었고, 그중 야간 비율이 30%예요. 노출시간이 이 영역 손해의 38%를 차지합니다.'},
-      {k:'갱신',v:'↻',t:'위험 계산 기준이 새로워졌어요',d:'이번 달 최신 통계로 내 폰에서 다시 계산했어요. 점수 변화는 +1 이내였어요.'},
-      {k:'호우',v:'<i class="ph ph-umbrella" aria-hidden="true"></i>',t:'집중호우 예보가 있었어요',d:'주거 영역에 짧은 노출이 있었지만 점수는 그대로예요. 지하 주차장 침수 이력이 없는 동네예요.'},
-      {k:'이번 달',v:'+6',t:'이번 달 전체는 +6점',d:'돈 +9, 건강 +4, 범죄·보안 +3이 교통 −12를 상쇄했어요. 비상자금이 늘어난 게 가장 컸어요.'},
-      {k:'마음',v:'720',t:'마음·관계는 8주째 안정',d:'720점. 고립·직장 압박·돌봄 부담 지표가 모두 기준 안에 있어요. 주 1회 관계 시간을 유지 중이에요.'}
+      {k:'교통',v:'+0.9',t:'교통이 1년에 ₩33,000 더 나가요',d:'출퇴근 운전이 주 9시간에서 11시간으로 늘었고, 그중 야간 비율이 30%예요. 노출시간이 이 영역 손해의 38%를 차지합니다.'},
+      {k:'갱신',v:'↻',t:'위험 계산 기준이 새로워졌어요',d:'이번 달 최신 통계로 내 폰에서 다시 계산했어요. 지수 변화는 0.1 이내였어요.'},
+      {k:'호우',v:'<i class="ph ph-umbrella" aria-hidden="true"></i>',t:'집중호우 예보가 있었어요',d:'주거 영역에 짧은 노출이 있었지만 지수는 그대로예요. 지하 주차장 침수 이력이 없는 동네예요.'},
+      {k:'이번 달',v:'−0.4',t:'이번 달 전체는 지수 0.4 내려갔어요',d:'돈 −0.7, 건강 −0.3, 범죄·보안 −0.3이 교통 +0.9를 덮었어요. 비상자금이 늘어난 게 가장 컸어요.'},
+      {k:'마음',v:'3.6',t:'마음·관계는 8주째 안정',d:'지수 3.6. 고립·직장 압박·돌봄 부담 지표가 모두 기준 안에 있어요. 주 1회 관계 시간을 유지 중이에요.'}
     ],
-    askTitle:'물어보기', askTag:'미리보기 · 내 브라우저 안에서만 답해요', askHello:'내 점수에 대해 물어보세요. 지금은 미리보기라 정해진 질문에만 답해요.', askPh:'예: 왜 교통이 제일 낮아?', askSend:'보내기',
-    askChips:['왜 교통이 제일 낮아?','기차로 바꾸면?','돈 점수 올리려면?','점수는 어떻게 계산해?','내 정보는 어디 있어?'],
+    askTitle:'물어보기', askTag:'미리보기 · 내 브라우저 안에서만 답해요', askHello:'내 지수에 대해 물어보세요. 지금은 미리보기라 정해진 질문에만 답해요.', askPh:'예: 왜 교통이 제일 큰가?', askSend:'보내기',
+    askChips:['왜 교통이 제일 큰가?','기차로 바꾸면?','돈 지수 낮추려면?','지수는 어떻게 계산해?','1만 명 중 몇 위야?','내 정보는 어디 있어?'],
     askRules:[
-      {re:/(교통|운전|차)/,a:function(r){return '교통이 '+r.m.M3+'점이에요. 노출시간이 이 영역 손해의 가장 큰 몫이라, 운전을 20% 줄이면 +18~+31점이 예상돼요.';}},
-      {re:/(기차|지하철|대중교통|버스)/,a:function(r){return '주 2회 대중교통으로 바꾸면 교통 '+r.m.M3+' → '+(r.m.M3+18)+'~'+(r.m.M3+31)+', 종합 '+r.total+' → '+(r.total+9)+'~'+(r.total+15)+' 정도예요.';}},
-      {re:/(돈|재무|대출|비상자금|저축)/,a:function(r){return '돈 영역은 '+r.m.M4+'점이에요. 3개월치 예·적금이 4% 대출 상환보다 꼬리 위험을 더 줄여요. 예상 효과 +12~+20점.';}},
-      {re:/(건강|검진|병원)/,a:function(r){return '건강은 '+r.m.M1+'점. 올해 건강검진을 예약하면 조기 발견으로 손해 심도가 낮아져 +6~+11점이 예상돼요.';}},
-      {re:/(마음|관계|외로|스트레스)/,a:function(r){return '마음·관계는 '+r.m.M8+'점이에요. 주 1회 관계에 시간을 쓰면 +5~+9점이에요.';}},
-      {re:/(계산|어떻게|수식|왜 .*점)/,a:function(r){return '500점이 우리나라 성인 평균이고, 예상 손해가 두 배가 될 때마다 100점이 내려가요. 지금 종합 '+r.total+'점은 영역별 예상 손해를 모두 더한 값에서 나왔어요.';}},
-      {re:/(정보|데이터|서버|저장|개인)/,a:function(){return '입력값은 이 브라우저에만 있어요. 서버에는 점수·오차 범위·위험 구간·가명 토큰만 가요. 피드 맨 아래 "영수증"에서 확인할 수 있어요.';}},
-      {re:/(이사|집|주거)/,a:function(r){return '집 영역은 '+r.m.M5+'점이에요. 이사 시뮬레이션은 준비 중인 기능이라 아직 답할 수 없어요.';}}
+      {re:/(기차|지하철|대중교통|버스)/,a:function(r){var g=r.el*r.shares.M3*.15;return '주 2회 대중교통으로 바꾸면 교통 지수가 '+r.mi.M3.toFixed(1)+' → '+(r.mi.M3*.85).toFixed(1)+'쯤 돼요. 1년에 '+T.curr(g)+' 덜 나가고, 종합 지수는 '+Math.round(r.idx)+'에서 '+Math.round(r.idx-r.mi.M3*.15)+'까지 내려가요.';}},
+      {re:/(교통|운전|차)/,a:function(r){return '교통에서 1년에 '+T.curr(r.el*r.shares.M3)+' 나가요. 노출시간이 이 영역 손해의 가장 큰 몫이라, 운전을 20% 줄이면 '+T.curr(r.el*r.shares.M3*.117)+'~'+T.curr(r.el*r.shares.M3*.193)+'쯤 줄어요.';}},
+      {re:/(돈|재무|대출|비상자금|저축)/,a:function(r){return '돈 영역에서 1년에 '+T.curr(r.el*r.shares.M4)+' 나가요. 3개월치 예·적금이 4% 대출 상환보다 드물지만 큰 손해를 더 줄여요. 연 '+T.curr(r.el*r.shares.M4*.08)+'~'+T.curr(r.el*r.shares.M4*.129)+' 정도 효과예요.';}},
+      {re:/(건강|검진|병원)/,a:function(r){return '건강에서 1년에 '+T.curr(r.el*r.shares.M1)+' 나가요. 가장 큰 칸이에요. 올해 건강검진을 예약하면 일찍 찾아내는 만큼 손해가 작아져서 연 '+T.curr(r.el*r.shares.M1*.04)+'~'+T.curr(r.el*r.shares.M1*.073)+' 줄어요.';}},
+      {re:/(마음|관계|외로|스트레스)/,a:function(r){return '마음·관계에서 1년에 '+T.curr(r.el*r.shares.M8)+' 나가요. 주 1회 관계에 시간을 쓰면 연 '+T.curr(r.el*r.shares.M8*.034)+'~'+T.curr(r.el*r.shares.M8*.06)+' 줄어요.';}},
+      {re:/(계산|어떻게|수식|왜 .*(점|지수))/,a:function(r){return '지수를 12로 나누면 1년에 연소득의 몇 %를 잃는지가 돼요. 지수 100이면 연소득의 8.3%고, 이 선은 고정이라 다른 사람이 어떻든 안 움직여요. 낮을수록 좋아요. 지금 내 지수 '+Math.round(r.idx)+'에서는 연소득의 '+incPct(r)+'%고, 이 지수는 영역 지수를 그대로 다 더한 값이에요. 돈으로는 1년에 '+T.curr(r.el)+'이에요.';}},
+      {re:/(순위|몇 ?위|등수)/,a:function(r){return '통계로 만든 가상의 성인 1만 명 중에서 '+rankOf(r.idx).toLocaleString('ko-KR')+'번째로 안전해요. 실제 사용자 순위가 아니라, 나이·지역·소득 분포를 공개 통계에 맞춰 만든 1만 명과 비교한 참고값이에요.';}},
+      {re:/(정보|데이터|서버|저장|개인)/,a:function(){return '입력값은 이 브라우저에만 있어요. 서버에는 지수·오차 범위·위험 구간·가명 토큰만 가요. 피드 맨 아래 "영수증"에서 확인할 수 있어요.';}},
+      {re:/(이사|집|주거)/,a:function(r){return '집 영역에서 1년에 '+T.curr(r.el*r.shares.M5)+' 나가요. 이사 시뮬레이션은 준비 중인 기능이라 아직 답할 수 없어요.';}}
     ],
-    askFallback:'그 질문은 아직 규칙에 없어요. 교통·돈·건강·마음·계산 방식·내 정보에 대해 물어보실 수 있어요.',
+    askFallback:'그 질문은 아직 규칙에 없어요. 교통·돈·건강·마음·지수 계산 방식·내 정보에 대해 물어보실 수 있어요.',
     upDone:'공감했어요', upUndo:'공감을 취소했어요', cmTitle:'댓글', cmHint:'댓글은 코호트 이름으로만 달려요. 이름·프로필은 없어요.', cmPh:'댓글 쓰기…', cmSend:'올리기',
     cmSeed:[['서울 · 40대 · 사무직','주 2회 재택으로 바꾸고 다음 달에 +9 나왔어요.'],['경기 · 30대 · 운전·배달','저는 야간만 줄였는데 +7. 낮 운전은 그대로.'],['서울 · 50대 · 사무직','기차 통근 3주째. 아직 재계산 전이라 기다리는 중.']],
     addDone:'내 할 일에 담았어요', addDup:'이미 담겨 있어요', listTitle:'내 할 일', listEmpty:'아직 담은 게 없어요.', listNote:'이 목록은 이 브라우저에만 있어요.', listBtn:'할 일',
@@ -104,7 +119,9 @@
       {type:'assets',t:'Savings and investments?',hint:'Rough amounts in dollars. 0 if none.',unit:'$',fields:[['dep','Savings / deposits'],['stock','Stocks'],['deriv','Options / futures'],['coin','Crypto']]},
       {type:'opts',t:'Your home?',o:['Own','Long-term deposit lease','Part deposit, part rent','Rent']}
     ],
-    resTitle:'Stage 1 · from what you told us', resBand:'Range', resEl:'Expected loss per year', resTop:'Your three biggest risks', resAct:'Most effective action right now',
+    resTitle:'Stage 1 · from what you told us', resBand:'Range', resEl:'Expected loss per year', resTop:'Where the money actually goes', resAct:'Most effective action right now',
+    resIdx:'Risk index', incLine:function(p){return p+'% of yearly income';}, rankLine:function(n){return 'Safety rank '+n.toLocaleString('en-US')+' of 10,000';},
+    resIdxNote:'Divide the index by 12 and you get the share of your yearly income you could lose in a year. An index of 100 is 8.3%. Lower is better. The safety rank compares you with 10,000 simulated adults built from public statistics — a reference, not a ranking of real users.',
     resNote:'Computed inside this browser and sent nowhere. Eight answers give a wide range; stage 2 narrows it with connected data.',
     apply:'Use it on this page', share:'Make a share card', retry:'Answer again', goStage2:'Stage 2 · real risk',
     s2Title:'Stage 2 · your real risk, from all your data', s2Lead:'Adding credit, tax, banking and health records narrows the range from ±45 to ±25. Drop in files you downloaded from each provider, or type the values you see there.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> Everything you bring in is stored only on this device. Files and values never leave it, and the score is computed here too.', s2FormLead:'Enter the values you see in each provider’s app. They are stored only on this device.',
@@ -128,34 +145,37 @@
     chTitle:'Your Safety Score', chLead:'Two ways to see it.', ch1:'Stage 1 · from what you told us', ch2:'Stage 2 · real risk from all your data', chNone:'Not yet', chGo1:'Start 8 questions', chGo2:'Connect or enter data', chView:'Details', chBand:'range',
     shareTitle:'Share card', shareHint:'Score, range and domain names only. Inputs can never appear on a card.',
     amt:'Include expected loss', export:'Save card as image', studio:'Open the studio', exported:'Saved. The image exists only on your device.',
-    curr:function(n){return '$'+Math.round(n).toLocaleString('en-US');},
-    month:'Sep 2026', cardTop:'Safety Score', cardSub:'higher is safer', cardFoot:'Scored on my device', strongest:'Strongest', working:'Working on', thisMonth:'This month',
+    curr:function(n){return '$'+sig3(n).toLocaleString('en-US');},
+    month:'Sep 2026', cardTop:'Risk Index', cardSub:'100 = 8.3% of yearly income · lower is safer', cardFoot:'Scored on my device', strongest:'Strongest', working:'Working on', thisMonth:'This month',
     mods:{M1:'Health',M2:'Accidents',M3:'Transport',M4:'Money',M5:'Home',M6:'Crime',M7:'Disaster',M8:'Mind',M9:'Legal'},
-    acts:{M3:['Cut driving hours by 20%','+18 to +31'],M4:['Build a 3-month cash buffer','+12 to +20'],M1:['Book the annual screening','+6 to +11'],M2:['Fall and worksite safety check','+8 to +14'],M8:['One relationship hour a week','+5 to +9'],M6:['2-factor logins, lock up','+4 to +8'],M5:['Smoke alarm and leak check','+3 to +6'],M7:['Disaster kit, check cover','+3 to +6'],M9:['Re-read contracts and policies','+2 to +5']},
-    whyTitle:'How the score was built', whyHead:['Domain','Score','Weight','Loss share'],
-    whyRule:'500 is the average adult in Korea; every doubling of expected loss costs 100 points. Each area\'s expected loss is the national loss per person scaled to your yearly income, so the same risk costs more in money when you earn more. The total is the sum of expected loss across areas, converted back to points.',
+    acts:{M3:['Cut driving hours by 20%',[18,31]],M4:['Build a 3-month cash buffer',[12,20]],M1:['Book the annual screening',[6,11]],M2:['Fall and worksite safety check',[8,14]],M8:['One relationship hour a week',[5,9]],M6:['2-factor logins, lock up',[4,8]],M5:['Smoke alarm and leak check',[3,6]],M7:['Disaster kit, check cover',[3,6]],M9:['Re-read contracts and policies',[2,5]]},
+    actSave:'', actPer:' less a year',
+    grades:{'safe+':'Very safe','safe':'Safe','ok':'OK','watch':'Watch','risk':'At risk','risk+':'High risk'},
+    whyTitle:'How the index was built', whyHead:['Domain','Index','Weight','Loss share'],
+    whyRule:'Divide the index by 12 and you get the share of your yearly income you could lose in a year: 100 is 8.3%, 60 is 5%. That line is fixed — it does not move when other people change — and lower is better. Only the safety rank compares you with others, and those others are 10,000 simulated adults built from public statistics, not real users. Each area\'s expected loss is the national loss per person scaled to your yearly income, so the same risk costs more in money when you earn more. Add up the area indices and you get the total exactly.',
     whyEx:'You have not answered yet, so these are the example profile’s numbers.', whyMine:'Computed from what you entered.', whyBtn:'Get my score with 8 questions',
     stTitle:'Your week',
     stories:[
-      {k:'Transport',v:'−12',t:'Transport slipped 12',d:'Commute driving went from 9 to 11 hours a week, 30% of it at night. Exposure time is 38% of this domain’s expected loss.'},
-      {k:'Update',v:'↻',t:'The risk model was refreshed',d:'Recalculated on your phone with this month’s statistics. The change was within +1.'},
-      {k:'Rain',v:'<i class="ph ph-umbrella" aria-hidden="true"></i>',t:'A heavy-rain alert came in',d:'Short exposure in the home domain, score unchanged.'},
-      {k:'Month',v:'+6',t:'The month nets out at +6',d:'Money +9, health +4, crime +3 outweighed transport −12.'},
-      {k:'Mind',v:'720',t:'Mind & relationships steady 8 weeks',d:'720. Isolation, workplace strain and care load all inside baseline.'}
+      {k:'Transport',v:'+0.9',t:'Transport costs $43 more a year',d:'Commute driving went from 9 to 11 hours a week, 30% of it at night. Exposure time is 38% of this domain’s expected loss.'},
+      {k:'Update',v:'↻',t:'The risk model was refreshed',d:'Recalculated on your phone with this month’s statistics. The index moved less than 0.1.'},
+      {k:'Rain',v:'<i class="ph ph-umbrella" aria-hidden="true"></i>',t:'A heavy-rain alert came in',d:'Short exposure in the home domain, index unchanged.'},
+      {k:'Month',v:'−0.4',t:'The month nets out at −0.4',d:'Money −0.7, health −0.3 and crime −0.3 outweighed transport +0.9.'},
+      {k:'Mind',v:'3.6',t:'Mind & relationships steady 8 weeks',d:'Index 3.6. Isolation, workplace strain and care load all inside baseline.'}
     ],
-    askTitle:'Ask', askTag:'Preview · answers only in this browser', askHello:'Ask about your score. This preview answers a fixed set of questions.', askPh:'e.g. why is transport my worst?', askSend:'Send',
-    askChips:['Why is transport my worst?','What if I take the train?','How do I lift money?','How is the score computed?','Where is my data?'],
+    askTitle:'Ask', askTag:'Preview · answers only in this browser', askHello:'Ask about your index. This preview answers a fixed set of questions.', askPh:'e.g. why is transport my worst?', askSend:'Send',
+    askChips:['Why is transport my worst?','What if I take the train?','How do I cut money?','How is the index computed?','What is my rank?','Where is my data?'],
     askRules:[
-      {re:/(transport|driv|car)/i,a:function(r){return 'Transport is '+r.m.M3+'. Cutting driving 20% is worth +18 to +31.';}},
-      {re:/(train|transit|bus|subway)/i,a:function(r){return 'Two transit days a week moves transport '+r.m.M3+' → '+(r.m.M3+18)+'–'+(r.m.M3+31)+' and the total '+r.total+' → '+(r.total+9)+'–'+(r.total+15)+'.';}},
-      {re:/(money|finance|loan|buffer|saving|cash)/i,a:function(r){return 'Money is '+r.m.M4+'. A 3-month buffer cuts tail risk more than repaying a 4% loan: +12 to +20.';}},
-      {re:/(health|screen|doctor)/i,a:function(r){return 'Health is '+r.m.M1+'. Booking the annual screening: +6 to +11.';}},
-      {re:/(mind|relation|lonel|stress)/i,a:function(r){return 'Mind & relationships is '+r.m.M8+'. One relationship hour a week: +5 to +9.';}},
-      {re:/(comput|how|formula|why)/i,a:function(r){return '500 is the national average; each doubling of loss costs 100. Your '+r.total+' comes from summing expected loss across areas.';}},
-      {re:/(data|server|store|privacy|info)/i,a:function(){return 'Your inputs stay in this browser. The server gets score, range, risk buckets and a pseudonymous token. See the receipt at the bottom of the feed.';}},
-      {re:/(move|home|house)/i,a:function(r){return 'Home is '+r.m.M5+'. Move simulation is a planned feature.';}}
+      {re:/(transport|driv|car)/i,a:function(r){return 'Transport costs you '+T.curr(r.el*r.shares.M3)+' a year. Cutting driving 20% saves '+T.curr(r.el*r.shares.M3*.117)+' to '+T.curr(r.el*r.shares.M3*.193)+'.';}},
+      {re:/(train|transit|bus|subway)/i,a:function(r){return 'Two transit days a week takes transport from '+r.mi.M3.toFixed(1)+' to about '+(r.mi.M3*.85).toFixed(1)+' — '+T.curr(r.el*r.shares.M3*.15)+' a year — and the total from '+Math.round(r.idx)+' to '+Math.round(r.idx-r.mi.M3*.15)+'.';}},
+      {re:/(money|finance|loan|buffer|saving|cash)/i,a:function(r){return 'Money costs you '+T.curr(r.el*r.shares.M4)+' a year. A 3-month buffer cuts the rare-but-large losses more than repaying a 4% loan: '+T.curr(r.el*r.shares.M4*.08)+' to '+T.curr(r.el*r.shares.M4*.129)+' a year.';}},
+      {re:/(health|screen|doctor)/i,a:function(r){return 'Health costs you '+T.curr(r.el*r.shares.M1)+' a year — your biggest line. Booking the annual screening saves '+T.curr(r.el*r.shares.M1*.04)+' to '+T.curr(r.el*r.shares.M1*.073)+'.';}},
+      {re:/(mind|relation|lonel|stress)/i,a:function(r){return 'Mind and relationships costs you '+T.curr(r.el*r.shares.M8)+' a year. One relationship hour a week: '+T.curr(r.el*r.shares.M8*.034)+' to '+T.curr(r.el*r.shares.M8*.06)+'.';}},
+      {re:/(comput|how|formula|why)/i,a:function(r){return 'Divide the index by 12 and you get the share of your yearly income lost in a year: 100 is 8.3%. That line is fixed, so it does not move when other people change. Lower is better. Your '+Math.round(r.idx)+' is '+incPct(r)+'% of your yearly income — the area indices added up, '+T.curr(r.el)+' a year.';}},
+      {re:/(rank|position|compare)/i,a:function(r){return 'Among 10,000 simulated adults built from public statistics, you are number '+rankOf(r.idx).toLocaleString('en-US')+' from the safest. It is a reference, not a ranking of real users.';}},
+      {re:/(data|server|store|privacy|info)/i,a:function(){return 'Your inputs stay in this browser. The server gets the index, its range, risk buckets and a pseudonymous token. See the receipt at the bottom of the feed.';}},
+      {re:/(move|home|house)/i,a:function(r){return 'Home costs you '+T.curr(r.el*r.shares.M5)+' a year. Move simulation is a planned feature.';}}
     ],
-    askFallback:'That one isn’t in the rules yet. Try transport, money, health, mind, how the score works, or your data.',
+    askFallback:'That one isn’t in the rules yet. Try transport, money, health, mind, how the index works, or your data.',
     upDone:'Upvoted', upUndo:'Upvote removed', cmTitle:'Comments', cmHint:'Comments carry a cohort name only.', cmPh:'Write a comment…', cmSend:'Post',
     cmSeed:[['Seoul · 40s · office','Two remote days a week, +9 the next month.'],['Gyeonggi · 30s · delivery','I only cut night driving: +7.'],['Seoul · 50s · office','Third week on the train. Waiting for the recalculation.']],
     addDone:'Added to my list', addDup:'Already on your list', listTitle:'My list', listEmpty:'Nothing yet.', listNote:'This list lives only in this browser.', listBtn:'List',
@@ -205,7 +225,16 @@
   function reopenWith(render){open(function(mm){mm.appendChild(el('div','ob-body'));render(mm);});}
   function gate(fn){return function(){if(state.locked)openUnlock(fn);else fn();};}
 
-  function example(){var m={},k;for(k in E.BASE)m[k]=E.BASE[k];var sh=E.shares?E.shares(m):{};var s=Object.keys(m).sort(function(a,c){return m[a]-m[c];});return {m:m,total:542,lo:507,hi:577,el:KO?2800000:2100,top:s.slice(0,3),best:s[s.length-1],shares:sh,stage:0};}
+  /* the sample shown before anyone answers: a real engine run on an average-wage 40-year-old, so it can never
+     drift away from what the engine actually produces. */
+  var EXAMPLE=null;
+  function example(){
+    if(EXAMPLE)return EXAMPLE;
+    var s=KO?{sido:'서울특별시',sgg:'서초구',age:40,sex:'m',occ:0,hours:2,house:1,income:363,health:1,housing:1,deposit:0,country:'KR',assets:{dep:1000,stock:500,deriv:0,coin:0}}
+            :{age:40,sex:'m',occ:0,house:1,income:4500,health:1,housing:1,country:'US',fx:1,assets:{dep:12000,stock:6000,deriv:0,coin:0}};
+    try{EXAMPLE=E.stage1(s);EXAMPLE.stage=0;}catch(e){EXAMPLE={m:{},mi:{},idx:0,idxLo:0,idxHi:0,grade:'ok',el:0,elMonths:0,top:[],best:'M7',shares:{},stage:0};}
+    return EXAMPLE;
+  }
   function cur(){return state.r2||state.r1||example();}
 
   /* ------------------------------------------------------------------ styles */
@@ -222,7 +251,8 @@
   '.ob-ft{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}'+
   '.ob-b{border-radius:999px;padding:12px 20px;font:inherit;font-weight:700;font-size:15px;border:2px solid transparent;cursor:pointer;white-space:nowrap}'+
   '.ob-b.pri{background:var(--accent,#DAE0FE);color:var(--accent-ink,#1A1466)}.ob-b.pri:disabled{opacity:.45;cursor:not-allowed}.ob-b.gh{background:transparent;border-color:var(--line,#E4E4EA);color:var(--ink,#141414)}.ob-b.nv{background:var(--navy,#3F39FC);color:#fff}.ob-b.bad{background:var(--bad,#C63B3B);color:#fff}.ob-b.sm{padding:8px 14px;font-size:13px}'+
-  '.ob-res{text-align:center}.ob-big{font-size:96px;font-weight:800;letter-spacing:-.06em;line-height:1;margin-top:6px;font-variant-numeric:tabular-nums}.ob-delta{font-size:15px;font-weight:700;margin-top:4px}.ob-delta.up{color:var(--good,#1C8E5A)}.ob-delta.dn{color:var(--bad,#C63B3B)}'+
+  '.ob-res{text-align:center}.ob-big{font-size:clamp(34px,7.4vw,58px);font-weight:800;letter-spacing:-.04em;line-height:1.05;margin-top:6px;font-variant-numeric:tabular-nums}'+
+  '.ob-sub{font-size:15px;font-weight:600;color:var(--muted);margin-top:8px}.ob-delta{font-size:15px;font-weight:700;margin-top:4px}.ob-delta.up{color:var(--good,#1C8E5A)}.ob-delta.dn{color:var(--bad,#C63B3B)}'+
   '.ob-kv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 14px;text-align:left}.ob-kv>div{background:var(--surface-2,#F6F6F6);border-radius:14px;padding:12px 14px}.ob-kv .k{font-size:12px;color:var(--muted,#5C5C66)}.ob-kv .v{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}.ob-kv .full{grid-column:span 2}'+
   '.ob-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ob-chip{background:var(--navy-soft,#DAE0FE);color:var(--navy,#3F39FC);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;border:0;font-family:inherit;cursor:pointer}'+
   '.ob-act{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}.ob-act b{font-size:15px}.ob-act .eff{color:var(--good,#1C8E5A);font-weight:800;white-space:nowrap}'+
@@ -244,7 +274,7 @@
   '.ob-li{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.ob-li li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;font-size:14px}.ob-li li b{font-weight:600}.ob-li li span{color:var(--good,#1C8E5A);font-weight:800;white-space:nowrap}.ob-li li button{border:0;background:transparent;color:var(--muted,#5C5C66);cursor:pointer;font-size:16px}'+
   '.ob-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink,#141414);color:var(--ground,#fff);padding:12px 18px;border-radius:999px;font-size:14px;font-weight:600;z-index:70;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;transition:opacity .2s;max-width:90vw;text-align:center}.ob-toast.on{opacity:1}'+
   '.react button.on{color:var(--navy,#3F39FC);font-weight:800}.t-score .foot,.t-story .foot,.t-ask .foot,.t-score .big,.hero .story{cursor:pointer}'+
-  '@media (max-width:560px){.ob-opts,.ob-opts.c3,.ob-row,.ob-ch,.ob-certs{grid-template-columns:1fr}.ob-big{font-size:72px}}'+
+  '@media (max-width:560px){.ob-opts,.ob-opts.c3,.ob-row,.ob-ch,.ob-certs{grid-template-columns:1fr}}'+
   '@media (prefers-reduced-motion:no-preference){.ob-m{animation:obin .22s ease-out}@keyframes obin{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
@@ -420,12 +450,21 @@
     sync(state.r1);
     persistSensitive(function(){if(m.isConnected)renderRes1(m);else reopenWith(renderRes1);});
   }
-  function actFor(r){return T.acts[r.top[0]];}
+  /* the action tables hold the point gain each habit is assumed to be worth for that area. Points are internal now,
+     so show what the user actually keeps: a gain of g points multiplies that area's loss by 2^(-g/100). */
+  function actFor(r){
+    var k=r.top[0],a=T.acts[k];if(!a)return null;
+    var lossK=(r.el||0)*((r.shares||{})[k]||0),g=a[1];
+    var lo=lossK*(1-Math.pow(2,-g[0]/100)),hi=lossK*(1-Math.pow(2,-g[1]/100));
+    return [a[0],T.actSave+T.curr(lo)+' ~ '+T.curr(hi)+T.actPer];
+  }
   function renderRes1(m){
     m._onBack=null;var r=state.r1,body=m.querySelector('.ob-body');body.innerHTML='';body.className='ob-body ob-res';
     body.appendChild(el('div','ob-eb',T.resTitle));
-    body.appendChild(el('div','ob-big',String(r.total)));
+    body.appendChild(el('div','ob-big',T.curr(r.el)));
+    body.appendChild(el('div','ob-sub',T.incLine(incPct(r))+' · '+T.resIdx+' '+Math.round(r.idx)+' · '+T.grades[r.grade]+' · '+T.rankLine(rankOf(r.idx))));
     body.appendChild(kvBlock(r));
+    body.appendChild(el('div','ob-note',T.resIdxNote));
     body.appendChild(el('div','ob-note',T.resNote));
     var ft=el('div','ob-ft');
     var s2=el('button','ob-b nv',T.goStage2);s2.type='button';s2.onclick=openStage2;
@@ -436,11 +475,11 @@
   }
   function kvBlock(r){
     var kv=el('div','ob-kv');
-    kv.appendChild(el('div','','<div class="k">'+T.resBand+'</div><div class="v">'+r.lo+' ~ '+r.hi+'</div>'));
-    kv.appendChild(el('div','','<div class="k">'+T.resEl+'</div><div class="v">'+T.curr(r.el)+'</div>'));
+    kv.appendChild(el('div','','<div class="k">'+T.resBand+'</div><div class="v">'+T.curr(r.elLo)+' ~ '+T.curr(r.elHi)+'</div>'));
+    kv.appendChild(el('div','','<div class="k">'+T.resIdx+'</div><div class="v">'+Math.round(r.idx)+' <small style="font-weight:500;color:var(--muted)">'+Math.round(r.idxLo)+'~'+Math.round(r.idxHi)+'</small></div>'));
     var top=el('div','full','<div class="k">'+T.resTop+'</div>');var ch=el('div','ob-chips');
-    r.top.forEach(function(k){var c=el('button','ob-chip',T.mods[k]+' '+r.m[k]);c.type='button';c.onclick=openWhy;ch.appendChild(c);});top.appendChild(ch);kv.appendChild(top);
-    var a=actFor(r);
+    r.top.forEach(function(k){var c=el('button','ob-chip',T.mods[k]+' '+T.curr((r.el||0)*((r.shares||{})[k]||0)));c.type='button';c.onclick=openWhy;ch.appendChild(c);});top.appendChild(ch);kv.appendChild(top);
+    var a=actFor(r);if(!a)return kv;
     var actEl=el('div','full','<div class="k">'+T.resAct+'</div>');var line=el('div','ob-act','<b>'+a[0]+'</b><span class="eff">'+a[1]+'</span>');
     var ad=el('button','ob-b gh sm',KO?'할 일에 담기':'Add to list');ad.type='button';ad.onclick=function(){addToList(a[0],a[1]);};line.appendChild(ad);actEl.appendChild(line);
     kv.appendChild(actEl);return kv;
@@ -497,9 +536,11 @@
   function renderRes2(m){
     var r=state.r2,body=m.querySelector('.ob-body');body.innerHTML='';body.className='ob-body ob-res';
     body.appendChild(el('div','ob-eb',T.s2ResTitle));
-    body.appendChild(el('div','ob-big',String(r.total)));
-    var base=state.r1?state.r1.total:(r.stage1Total!=null?r.stage1Total:r.total);var d=r.total-base;
-    body.appendChild(el('div','ob-delta '+(d>=0?'up':'dn'),T.s2Vs+' '+(d>=0?'+':'')+d));
+    body.appendChild(el('div','ob-big',T.curr(r.el)));
+    body.appendChild(el('div','ob-sub',T.incLine(incPct(r))+' · '+T.resIdx+' '+Math.round(r.idx)+' · '+T.grades[r.grade]+' · '+T.rankLine(rankOf(r.idx))));
+    var base=state.r1?state.r1.idx:(r.stage1Idx!=null?r.stage1Idx:r.idx);var d=Math.round((r.idx-base)*10)/10;
+    /* the index falls when things are better, so a negative change is the good one */
+    body.appendChild(el('div','ob-delta '+(d<=0?'up':'dn'),T.s2Vs+' '+T.resIdx+' '+(d>0?'+':'')+d));
     body.appendChild(kvBlock(r));
     body.appendChild(el('div','ob-note',state.where==='device'?T.s2Device:T.s2Where[state.where||'local']));
     body.appendChild(el('div','ob-note '+(r.synced?'ok':'warn'),r.synced?T.s2Synced:T.s2NotSynced));
@@ -517,7 +558,7 @@
     open(function(m){
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.chTitle));body.appendChild(el('p','ob-h',T.chLead));
       var ch=el('div','ob-ch');
-      function card(title,r,goLbl,goFn,viewFn){var c=el('div',r?'on':'');c.appendChild(el('div','t',title));c.appendChild(el('div','s',r?(r.total+'<small>'+T.chBand+' '+r.lo+'~'+r.hi+'</small>'):'<small>'+T.chNone+'</small>'));var b=el('button','ob-b '+(r?'gh sm':'pri sm'),r?T.chView:goLbl);b.type='button';b.onclick=r?viewFn:goFn;c.appendChild(b);if(r){var b2=el('button','ob-b gh sm',goLbl);b2.type='button';b2.onclick=goFn;c.appendChild(b2);}return c;}
+      function card(title,r,goLbl,goFn,viewFn){var c=el('div',r?'on':'');c.appendChild(el('div','t',title));c.appendChild(el('div','s',r?(T.curr(r.el)+'<small>'+T.resIdx+' '+Math.round(r.idx)+' · '+T.grades[r.grade]+'</small>'):'<small>'+T.chNone+'</small>'));var b=el('button','ob-b '+(r?'gh sm':'pri sm'),r?T.chView:goLbl);b.type='button';b.onclick=r?viewFn:goFn;c.appendChild(b);if(r){var b2=el('button','ob-b gh sm',goLbl);b2.type='button';b2.onclick=goFn;c.appendChild(b2);}return c;}
       ch.appendChild(card(T.ch1,state.r1,T.chGo1,openOnboard,function(){open(function(mm){mm.appendChild(el('div','ob-body'));renderRes1(mm);});}));
       ch.appendChild(card(T.ch2,state.r2,T.chGo2,openStage2,function(){open(function(mm){mm.appendChild(el('div','ob-body'));renderRes2(mm);});}));
       body.appendChild(ch);m.appendChild(body);
@@ -534,13 +575,20 @@
   function applyToPage(r){
     if(!r||!r.stage)return;
     var from=applied||example();var map={};
-    map[String(from.total)]=String(r.total);map[String(from.lo)]=String(r.lo);map[String(from.hi)]=String(r.hi);
-    map[T.curr(from.el)]=T.curr(r.el);map[KO?'₩2,800,000':'$2,100']=T.curr(r.el);
+    map[String(Math.round(from.idx))]=String(Math.round(r.idx));
+    map[String(Math.round(from.idxLo))+'~'+String(Math.round(from.idxHi))]=String(Math.round(r.idxLo))+'~'+String(Math.round(r.idxHi));
+    map[T.curr(from.el)]=T.curr(r.el);
+    map[incPct(from)+'%']=incPct(r)+'%';
+    function rk(x){var n=rankOf(x.idx);return KO?n.toLocaleString('ko-KR')+'위':'rank '+n.toLocaleString('en-US');}
+    map[rk(from)]=rk(r);
+    map[T.grades[from.grade]]=T.grades[r.grade];
     ['.hero .scoreline','.t-score .big','.t-score .band','#shareCard'].forEach(function(sel){swapText(document.querySelector(sel),map);});
-    var ring=document.querySelector('.hero .ringmini');if(ring)ring.style.background='conic-gradient(var(--navy) 0 '+(r.total/10)+'%,var(--gauge-track) '+(r.total/10)+'% 100%)';
+    /* the ring is a burden meter: a full circle is index 200 (16.7% of yearly income), half is index 100 */
+    var fill=Math.max(0,Math.min(100,r.idx/2));
+    var ring=document.querySelector('.hero .ringmini');if(ring)ring.style.background='conic-gradient(var(--navy) 0 '+fill+'%,var(--gauge-track) '+fill+'% 100%)';
     var row=document.querySelectorAll('#shareCard .row3 b');if(row.length>=2){row[0].textContent=T.mods[r.best];row[1].textContent=T.mods[r.top[0]];}
     applied=r;
-    try{document.dispatchEvent(new CustomEvent('ror:score',{detail:{total:r.total,lo:r.lo,hi:r.hi,shares:r.shares,el:r.el,stage:r.stage}}));}catch(e){}
+    try{document.dispatchEvent(new CustomEvent('ror:score',{detail:{idx:r.idx,idxLo:r.idxLo,idxHi:r.idxHi,grade:r.grade,shares:r.shares,el:r.el,elMonths:r.elMonths,incPct:incPct(r),rank:rankOf(r.idx),stage:r.stage}}));}catch(e){}
   }
   if(state.r1||state.r2)applyToPage(cur());
 
@@ -550,12 +598,13 @@
       var r=cur(),b=E.burden(r.m);
       var body=el('div','ob-body');
       body.appendChild(el('div','ob-eb',T.whyTitle+(r.stage?' · '+(KO?r.stage+'단계':'stage '+r.stage):'')));
-      body.appendChild(el('h3','ob-q',String(r.total)+' <span style="font-size:14px;font-weight:500;color:var(--muted)">· '+T.resBand+' '+r.lo+' ~ '+r.hi+'</span>'));
+      body.appendChild(el('h3','ob-q',T.curr(r.el)+' <span style="font-size:14px;font-weight:500;color:var(--muted)">· '+T.resIdx+' '+Math.round(r.idx)+' ('+Math.round(r.idxLo)+'~'+Math.round(r.idxHi)+') · '+T.grades[r.grade]+'</span>'));
       body.appendChild(el('p','ob-h',r.stage?T.whyMine:T.whyEx));
       var tb=el('table','ob-tbl');tb.innerHTML='<tr><th>'+T.whyHead[0]+'</th><th></th><th style="text-align:right">'+T.whyHead[1]+'</th><th style="text-align:right">'+T.whyHead[2]+'</th><th style="text-align:right">'+T.whyHead[3]+'</th></tr>';
-      Object.keys(r.m).sort(function(a,c){return r.m[a]-r.m[c];}).forEach(function(k){
-        var share=(E.shares?E.shares(r.m)[k]:0)*100;
-        tb.appendChild(el('tr','','<td>'+T.mods[k]+'</td><td><div class="ob-bar"><i class="'+(r.m[k]<650?'low':'')+'" style="width:'+(r.m[k]/10)+'%"></i></div></td><td class="r">'+r.m[k]+'</td><td class="r" style="font-weight:500;color:var(--muted)">'+(E.W[k]*100).toFixed(0)+'%</td><td class="r">'+share.toFixed(0)+'%</td>'));
+      var mi=r.mi||{},mx=0,k0;for(k0 in mi)if(mi[k0]>mx)mx=mi[k0];
+      Object.keys(mi).sort(function(a,c){return mi[c]-mi[a];}).forEach(function(k){
+        var share=(r.shares||{})[k]*100;
+        tb.appendChild(el('tr','','<td>'+T.mods[k]+'</td><td><div class="ob-bar"><i class="'+(mi[k]>=15?'low':'')+'" style="width:'+(mx?mi[k]/mx*100:0)+'%"></i></div></td><td class="r">'+mi[k].toFixed(1)+'</td><td class="r" style="font-weight:500;color:var(--muted)">'+(E.W[k]*100).toFixed(0)+'%</td><td class="r">'+share.toFixed(0)+'%</td>'));
       });
       body.appendChild(tb);body.appendChild(el('div','ob-note',T.whyRule+' · '+T.resEl+' '+T.curr(r.el)));
       var ft=el('div','ob-ft');ft.style.justifyContent='center';
@@ -660,9 +709,9 @@
       ft.appendChild(ex);ft.appendChild(go);body.appendChild(ft);body.appendChild(msg);m.appendChild(body);
     });
   }
-  function buildCard(){var c=el('div','card-share');c.setAttribute('data-skin','aurora');c.innerHTML='<div class="orb"></div><div class="top"><span>'+T.cardTop+' · '+T.month+'</span><span>ROR Labs</span></div><div><div class="num-big">742</div><div class="sub">'+T.resBand+' <b>707 ~ 777</b> · '+T.cardSub+'</div></div><div class="row3"><div>'+T.strongest+'<b>—</b></div><div>'+T.working+'<b>—</b></div><div>'+T.thisMonth+'<b>+6</b></div></div><div class="bottom"><span>'+T.cardFoot+'</span></div>';return c;}
+  function buildCard(){var c=el('div','card-share');c.setAttribute('data-skin','aurora');c.innerHTML='<div class="orb"></div><div class="top"><span>'+T.cardTop+' · '+T.month+'</span><span>ROR Labs</span></div><div><div class="num-big">'+Math.round(example().idx)+'</div><div class="sub">'+T.grades[example().grade]+' · '+T.cardSub+'</div></div><div class="row3"><div>'+T.strongest+'<b>—</b></div><div>'+T.working+'<b>—</b></div><div>'+T.thisMonth+'<b>—</b></div></div><div class="bottom"><span>'+T.cardFoot+'</span></div>';return c;}
   function exportCard(card,withAmt){
-    var skin=card.getAttribute('data-skin')||'aurora';var numTxt=(card.querySelector('.num-big')||{}).textContent||'742';var band=(card.querySelector('.sub b')||{}).textContent||'';
+    var skin=card.getAttribute('data-skin')||'aurora';var numTxt=(card.querySelector('.num-big')||{}).textContent||'';var band=(card.querySelector('.sub')||{}).textContent||'';
     var labels=[].map.call(card.querySelectorAll('.row3 div'),function(d){var b=d.querySelector('b');return [d.firstChild?d.firstChild.textContent:'',b?b.textContent:''];});
     var subs=card.querySelectorAll('.sub'),amtTxt=(withAmt&&subs[1])?subs[1].textContent:'';
     var W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d');var grad=g.createLinearGradient(0,0,W,H);
@@ -671,10 +720,10 @@
     g.strokeStyle=skin==='paper'?'rgba(36,28,79,.10)':'rgba(255,255,255,.16)';g.lineWidth=70;g.beginPath();g.arc(W+20,-20,300,0,Math.PI*2);g.stroke();
     var F='Inter, "Pretendard Variable", Pretendard, "Nanum Gothic", Roboto, Arial, sans-serif';
     g.fillStyle=ink;g.globalAlpha=.85;g.font='600 30px '+F;g.textBaseline='top';g.fillText((T.cardTop+' · '+T.month).toUpperCase(),80,80);g.textAlign='right';g.fillText('ROR LABS',W-80,80);g.textAlign='left';g.globalAlpha=1;
-    g.font='800 300px '+F;g.fillText(numTxt,70,400);g.font='500 38px '+F;g.globalAlpha=.92;g.fillText(T.resBand+' '+band+' · '+T.cardSub,80,730);if(amtTxt)g.fillText(amtTxt,80,790);g.globalAlpha=1;
+    g.font='800 300px '+F;g.fillText(numTxt,70,400);g.font='500 38px '+F;g.globalAlpha=.92;g.fillText(band,80,730);if(amtTxt)g.fillText(amtTxt,80,790);g.globalAlpha=1;
     var bw=(W-160-40)/3,y=930;labels.forEach(function(l,i){var x=80+i*(bw+20);g.fillStyle=skin==='paper'?'rgba(36,28,79,.08)':'rgba(255,255,255,.14)';roundRect(g,x,y,bw,150,24);g.fill();g.fillStyle=ink;g.font='500 28px '+F;g.fillText(l[0],x+28,y+30);g.font='700 44px '+F;g.fillText(l[1],x+28,y+76);});
     g.fillStyle=ink;g.globalAlpha=.85;g.font='500 30px '+F;g.fillText(T.cardFoot,80,H-110);g.strokeStyle=ink;g.lineWidth=9;g.lineCap='round';g.beginPath();g.arc(W-116,H-90,32,Math.PI*.75,Math.PI*2.25);g.stroke();g.beginPath();g.arc(W-116,H-90,10,0,Math.PI*2);g.fill();g.globalAlpha=1;
-    var a=document.createElement('a');a.download='ror-safety-score-'+numTxt+'.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();
+    var a=document.createElement('a');a.download='ror-risk-index-'+numTxt+'.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();
   }
   function roundRect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
 
@@ -701,5 +750,5 @@
   updateLockBadge();
   if(state.needsMigration){setTimeout(function(){openSetup(null,true);},800);}
   if(state.s1&&!state.synced){sync(cur());}
-  window.RORLabs={_:{state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,passField:passField,api:api},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:openList,state:state,engine:E};
+  window.RORLabs={_:{state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,rankOf:rankOf,incPct:incPct,passField:passField,api:api},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:openList,state:state,engine:E};
 })();
