@@ -79,13 +79,13 @@ export function composeDraft(intent: Intent, s: LocalRiskSnapshot, question: str
       const m = s.modules.find((x) => x.moduleId === moduleOf(question));
       if (!m) { S.push(`종합 위험 지수는 ${iya(total)}.`); break; }
       S.push(`${m.name} 분야 지수는 ${iya(n1(m.index))}.`);
-      S.push(`1년에 연소득의 ${incomePct(m.index)}% 정도 되는 손해예요.`);
+      S.push(`연소득의 ${incomePct(m.index)}% 정도 되는 손실위험이에요.`);
       const f = s.explain.find((e) => e.moduleName === m.name);
       if (f) S.push(`이 분야에서 가장 큰 위험은 ${iya(f.aruName)}.`);
       break;
     }
     default: {
-      S.push(`종합 위험 지수는 ${iya(total)}. 1년에 연소득의 ${incomePct(s.indexTotal)}%를 잃을 수 있는 수준이고, 등급은 ${iya(GRADE_LABEL[s.grade])}.`);
+      S.push(`종합 위험 지수는 ${iya(total)}. 연소득의 ${incomePct(s.indexTotal)}% 손실위험이고, 등급은 ${iya(GRADE_LABEL[s.grade])}.`);
       if (s.safetyRank != null) S.push(`통계로 만든 성인 1만 명 중 안전 순위는 ${rankText(s.safetyRank)}위예요.`);
       if (s.changeVsPrevMonth !== null) S.push(change(s.changeVsPrevMonth));
       const top = [...s.modules].sort((a, b) => b.index - a.index)[0];

@@ -123,9 +123,9 @@ const friendly = (t: string) => t.replace(/이에요\./g, '이랍니다.').repla
 
 // 8. 받침에 맞는 조사
 {
-  assert.ok(composeDraft('score_overview', snap, '내 지수 어때?').startsWith('종합 위험 지수는 106.2예요. 1년에 연소득의 8.9%를 잃을 수 있는 수준이고, 등급은 주의예요.'));
+  assert.ok(composeDraft('score_overview', snap, '내 지수 어때?').startsWith('종합 위험 지수는 106.2예요. 연소득의 8.9% 손실위험이고, 등급은 주의예요.'));
   assert.ok(composeDraft('score_overview', snap, '내 지수 어때?').includes('안전 순위는 4,609위예요'));
-  assert.ok(composeDraft('module_detail', snap, '건강 분야 알려줘').includes('1년에 연소득의 2.8% 정도 되는 손해예요'));
+  assert.ok(composeDraft('module_detail', snap, '건강 분야 알려줘').includes('연소득의 2.8% 정도 되는 손실위험이에요'));
   assert.ok(!/월급/.test(composeDraft('score_overview', snap, '내 지수 어때?')));
   assert.ok(composeDraft('action_plan', snap, '뭘 하면 좋아져?').includes('3개월분 비상자금 확보예요.'));
   ok('초안 조사 (106.2예요 · 확보예요) · 연소득 비율과 안전 순위로 설명');

@@ -46,7 +46,7 @@ ok(`사실 카드 ${card.length}자 (연소득 기준 눈금·안전 순위 포�
   const noRank = buildFactCard('score_overview', { ...snap, safetyRank: undefined }, '내 지수 어때?');
   assert.ok(!noRank.includes('안전 순위'));
   const mod = buildFactCard('module_detail', snap, '건강 분야 알려줘');
-  assert.ok(mod.includes('건강·질병 분야 지수: 34 (1년에 연소득의 2.8%) — 무거운 분야'), mod);
+  assert.ok(mod.includes('건강·질병 분야 지수: 34 (연소득의 2.8% 손실위험) — 무거운 분야'), mod);
   ok('순위가 없으면 줄을 뺌 · 분야 지수도 연소득 비율로');
 }
 
@@ -131,8 +131,8 @@ ok('미지원 기기 3가지 → ①(내 AI에 연결하기)로 안내');
 assert.equal(checkAnswer('종합 위험 지수는 106.2예요.', card).ok, true); // 카드에 있는 숫자
 assert.equal(checkAnswer('종합 위험 지수는 777이에요.', card).ok, false); // 카드에 없는 숫자
 assert.equal(checkAnswer('지수 100이면 연소득의 8.3%예요.', card).ok, true); // 눈금 설명 숫자는 카드에 있음
-assert.equal(checkAnswer('1년에 연소득의 8.9%를 잃을 수 있어요. 안전 순위는 4,609위예요.', card).ok, true);
-assert.equal(checkAnswer('1년에 연소득의 12.5%를 잃어요.', card).ok, false); // 카드에 없는 비율은 차단
+assert.equal(checkAnswer('연소득의 8.9% 손실위험이에요. 안전 순위는 4,609위예요.', card).ok, true);
+assert.equal(checkAnswer('연소득의 12.5% 손실위험이에요.', card).ok, false); // 카드에 없는 비율은 차단
 assert.equal(checkAnswer('기준 코호트 중앙은 500점이에요.', card).ok, false); // 옛 눈금 숫자는 더 이상 통과하지 않음
 assert.equal(checkAnswer('이건 완전 익명이라 안전해요.', card).ok, false); // C-14 금지 표현
 ok('가드: 카드 기준 숫자 검사 동작 (100 허용, 옛 500 차단)');

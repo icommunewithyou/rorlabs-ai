@@ -42,7 +42,7 @@ export function changeLine(x: number): string {
 export function buildFactCard(intent: Intent, s: LocalRiskSnapshot, question: string): string {
   const L: string[] = [];
   L.push(`기준월: ${s.month}`);
-  L.push(`종합 위험 지수: ${n1(s.indexTotal)} (1년에 연소득의 ${incomePct(s.indexTotal)}%를 잃는 수준)`);
+  L.push(`종합 위험 지수: ${n1(s.indexTotal)} (연소득의 ${incomePct(s.indexTotal)}% 손실위험)`);
   L.push(`눈금: ${SCALE_LINE}`);
   if (s.safetyRank != null) L.push(`안전 순위: 1만 명 중 ${rankText(s.safetyRank)}위 (공개 통계로 만든 가상의 성인 1만 명 기준 참고값, 1위가 가장 안전)`);
   L.push(`등급: ${GRADE_LABEL[s.grade]}`);
@@ -99,7 +99,7 @@ export function buildFactCard(intent: Intent, s: LocalRiskSnapshot, question: st
       const m = s.modules.find((x) => x.moduleId === id);
       if (m) {
         L.push(
-          `${m.name} 분야 지수: ${n1(m.index)} (1년에 연소득의 ${incomePct(m.index)}%)${m.index >= MODULE_HEAVY_INDEX ? ' — 무거운 분야' : ''}`,
+          `${m.name} 분야 지수: ${n1(m.index)} (연소득의 ${incomePct(m.index)}% 손실위험)${m.index >= MODULE_HEAVY_INDEX ? ' — 무거운 분야' : ''}`,
         );
         s.explain
           .filter((e) => e.moduleName === m.name)
