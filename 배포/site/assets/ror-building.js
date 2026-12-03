@@ -11,7 +11,7 @@
   var KO=/^ko/i.test(document.documentElement.lang||'');
   var API=(window.ROR_API_BASE||'')+'/api';
   var T=KO?{
-    title:'이 건물 확인',lead:'주소나 건물 이름을 넣거나, 지금 있는 곳으로 찾아요. 이 카드는 안전점수에 들어가지 않아요.',
+    title:'이 건물 확인',lead:'주소나 건물 이름을 넣거나, 지금 있는 곳으로 찾아요. 이 카드는 위험 지수에 들어가지 않아요.',
     ph:'예: 해운대해변로 296, 세종대로 175',go:'찾기',here:'지금 위치로',busy:'찾는 중…',none:'찾은 건물이 없어요. 도로명 주소로 다시 넣어 보세요.',
     fail:'지금은 건물 정보를 가져오지 못했어요. 잠시 뒤 다시 해 주세요.',denied:'위치 권한이 없어요. 주소로 찾아 주세요.',pick:'이 중에서 고르세요',
     floors:function(g,b){return '지상 '+g+'층'+(b?' · 지하 '+b+'층':'');},

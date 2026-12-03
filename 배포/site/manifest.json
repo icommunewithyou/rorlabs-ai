@@ -1,7 +1,7 @@
 {
   "name": "ROR Labs · Personal Risk & Return",
   "short_name": "ROR Labs",
-  "description": "One Safety Score out of 1,000 for your health, money, driving, home, mind and more.",
+  "description": "내 건강·돈·운전·집·마음 위험을 1년 예상 손해로 바꿔, 연소득 대비 위험 지수 하나로 보여줘요.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

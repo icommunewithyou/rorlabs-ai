@@ -7,8 +7,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const SITE = path.join(ROOT, '배포', 'site');
 const PAGES = { ko: path.join(SITE, 'ko', 'index.html'), en: path.join(SITE, 'index.html') };
-const VERSION = '20261203d';
-const CACHE = 'rorlabs-ko-v5';
+const VERSION = '20261203e';
+const CACHE = 'rorlabs-ko-v6';
 
 const read = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
 const rel = f => path.relative(ROOT, f).split(path.sep).join('/');

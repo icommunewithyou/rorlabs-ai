@@ -40,7 +40,7 @@
     resIdxNote:'지수를 12로 나누면 연소득의 몇 %를 잃을 위험인지가 돼요. 지수 100이면 연소득의 8.3%예요. 낮을수록 좋아요. 안전 순위는 통계로 만든 가상의 성인 1만 명과 비교한 참고값이에요.',
     resNote:'이 계산은 지금 이 브라우저 안에서만 이루어졌어요. 질문 8개로 낸 값이라 오차 범위가 넓고, 2단계에서 내 정보를 연결하면 좁아져요.',
     apply:'내 화면에 반영', share:'공유 카드 만들기', retry:'다시 답하기', goStage2:'2단계 · 찐위험 보기',
-    s2Title:'2단계 · 나의 모든 정보로 찐위험', s2Lead:'금융·투자·세금·건강 정보를 더하면 오차 범위가 ±45에서 ±25로 줄어요. 기관 앱에서 내려받은 파일을 넣거나, 확인한 값을 직접 적으면 돼요.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> 불러온 정보는 내 기기에만 저장돼요. 파일과 값은 기기 밖으로 나가지 않고, 점수 계산도 기기 안에서 해요.', s2FormLead:'각 기관 앱에서 확인한 값을 넣어 주세요. 입력한 값은 내 기기에만 저장돼요.',
+    s2Title:'2단계 · 나의 모든 정보로 찐위험', s2Lead:'금융·투자·세금·건강 정보를 더하면 오차 범위가 좁아져서 숫자가 더 정확해져요. 기관 앱에서 내려받은 파일을 넣거나, 확인한 값을 직접 적으면 돼요.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> 불러온 정보는 내 기기에만 저장돼요. 파일과 값은 기기 밖으로 나가지 않고, 점수 계산도 기기 안에서 해요.', s2FormLead:'각 기관 앱에서 확인한 값을 넣어 주세요. 입력한 값은 내 기기에만 저장돼요.',
     s2Sources:[['credit','신용점수·대출·보증','KCB · NICE · 크레딧포유'],['tax','소득·직장','국세청 홈택스'],['bank','예금·대출·금융투자·카드','은행·증권·카드 (어카운트인포)'],['nhis','진료·건강검진·투약','건강보험공단 · 나의건강기록'],['ins','보험·연금','내보험다보여 · 통합연금포털 · 국민연금'],['mobility','운전·차량·사고','티맵 · 카히스토리 · 자동차365'],['life','생활 기록','걸음 수 · 스크린타임 · 통신사']],
     s2Files:'인증서로 가져오기 · 내 파일 보관함', s2Device:'계산: 내 기기에서 (파일과 값은 기기 밖으로 나가지 않아요)',
     s2Manual:'직접 입력으로 계속', s2Saved:'이 기기에 저장된 값으로 계산', s2Need1:'먼저 1단계 질문 8개에 답해 주세요. 2단계는 그 위에 정보를 더해요.', s2Start1:'1단계 시작',
@@ -58,7 +58,7 @@
     s2ResTitle:'2단계 · 찐위험 점수', s2Vs:'1단계보다', s2Where:{secure:'계산: 저장하지 않는 서버에서 처리 후 즉시 삭제',local:'계산: 내 기기에서 (서버 연결 안 됨)'},
     s2Synced:'서버에 반영됨 · 점수와 오차 범위, 위험 구간만', s2NotSynced:'서버 반영 대기 · 연결되면 자동으로 보내요', s2Stored:'입력값은 이 기기에만 저장됐어요',
     s2Edit:'값 수정', backup:'백업 파일 내려받기', restore:'백업 파일 불러오기', restored:'백업을 불러왔어요',
-    chTitle:'내 안전점수', chLead:'두 가지 방식으로 볼 수 있어요.', ch1:'1단계 · 내가 입력한 정보로', ch2:'2단계 · 나의 모든 정보로 찐위험', chNone:'아직 없음', chGo1:'질문 8개 시작', chGo2:'정보 연결·입력', chView:'자세히', chBand:'오차',
+    chTitle:'내 위험 지수', chLead:'두 가지 방식으로 볼 수 있어요.', ch1:'1단계 · 내가 입력한 정보로', ch2:'2단계 · 나의 모든 정보로 찐위험', chNone:'아직 없음', chGo1:'질문 8개 시작', chGo2:'정보 연결·입력', chView:'자세히', chBand:'오차',
     shareTitle:'공유 카드', shareHint:'점수와 오차 범위, 영역 이름만 들어갑니다. 입력값은 카드에 들어갈 수 없어요.',
     amt:'예상 손해 금액도 넣기', export:'카드 이미지로 저장', studio:'스튜디오에서 더 꾸미기', exported:'저장했어요. 카드 이미지는 내 기기에만 있습니다.',
     curr:function(n){return '₩'+sig3(n).toLocaleString('ko-KR');},
@@ -100,7 +100,7 @@
     rcLeftRows:function(s){return s.synced?[['가명 토큰','····'+s.token.slice(-4)],['점수·오차 범위 ('+(s.stage2?'1·2단계':'1단계')+')','있음'],['위험 구간 (금액 아님)','상위 3개'],['소득·건강·주소·입력값','없음'],['2단계 입력값','계산 후 즉시 삭제']]:[];},
     rcStayRows:function(s){return [['1단계 답변',s.s1?'있음':'없음'],['2단계 연결·입력값',s.s2?'있음':'없음'],['계산된 점수',s.res?'있음':'없음'],['내 할 일',s.list+'개'],['저장한 글',s.saved+'개'],['공감·댓글',s.reacts+'개']];},
     rcNote:'토큰과 계정의 연결고리는 운영자가 감사 기록 하에만 열 수 있어요. 소득·건강·주소는 어떤 경우에도 서버에 남지 않아요.',
-    delTitle:'전부 삭제할까요?', delBody:'답변, 연결한 정보, 점수, 할 일, 저장한 글, 공감·댓글을 이 브라우저에서 지웁니다. 서버의 점수도 삭제 요청을 보내요.', delYes:'네, 전부 삭제', delNo:'취소', delDone:'전부 지웠어요.',
+    delTitle:'전부 삭제할까요?', delBody:'답변, 연결한 정보와 파일, 지수 결과, 할 일, 저장한 글, 공감·댓글을 이 브라우저에서 지워요. 서버에 있는 내 지수 기록, 계정(복구 봉인 포함), 알림 등록, 장소 목록도 함께 지워요. 이 컴퓨터에서 직접 고른 폴더(ROR-vault)의 파일은 남으니 직접 지워 주세요.', delYes:'네, 전부 삭제', delNo:'취소', delDone:'전부 지웠어요.', delFail:'서버에 연결하지 못해서 아무것도 지우지 않았어요. 잠시 뒤 다시 해 주세요.', delLocked:'내 정보가 잠겨 있어요. 폰과 PC의 장소를 연결해 뒀다면, 먼저 잠금을 풀어야 서버의 장소 목록까지 지울 수 있어요.',
     vTitle:'내 정보 잠그기', vLead:'1단계 답변과 2단계 정보를 이 기기에 암호화해 저장해요. 비밀구절은 서버에 없고 우리도 모르기 때문에, 잊으면 복구할 수 없어요.', vMigrate:'이전에 저장한 정보가 아직 암호화되지 않았어요. 비밀구절을 만들면 지금 바로 잠급니다.',
     vPass:'비밀구절 (6자 이상)', vPass2:'한 번 더', vCreate:'잠그고 저장', vShort:'6자 이상 20자 이내로 만들어 주세요', vMismatch:'두 비밀구절이 달라요', vSkip:'암호화 없이 저장 (권장하지 않음)', vHint:'한글, 영문, 숫자, 기호 다 돼요. 띄어쓰기도 괜찮아요. 확인 칸은 눈 모양을 눌러 보이게 할 수 있어요.', vShow:'비밀구절 보기', vHide:'비밀구절 숨기기',
     vUnlockTitle:'내 정보 열기', vUnlockLead:'이 기기에 암호화되어 있는 내 정보를 열려면 비밀구절을 입력하세요.', vUnlock:'열기', vWrong:'비밀구절이 맞지 않아요', vForgot:'잊었어요 · 전부 지우고 새로 시작', vForgotConfirm:'비밀구절 없이는 복구할 수 없어요. 이 기기의 정보를 모두 지우고 새로 시작할까요?',
@@ -124,7 +124,7 @@
     resIdxNote:'Divide the index by 12 and you get the share of your yearly income you could lose in a year. An index of 100 is 8.3%. Lower is better. The safety rank compares you with 10,000 simulated adults built from public statistics — a reference, not a ranking of real users.',
     resNote:'Computed inside this browser and sent nowhere. Eight answers give a wide range; stage 2 narrows it with connected data.',
     apply:'Use it on this page', share:'Make a share card', retry:'Answer again', goStage2:'Stage 2 · real risk',
-    s2Title:'Stage 2 · your real risk, from all your data', s2Lead:'Adding credit, tax, banking and health records narrows the range from ±45 to ±25. Drop in files you downloaded from each provider, or type the values you see there.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> Everything you bring in is stored only on this device. Files and values never leave it, and the score is computed here too.', s2FormLead:'Enter the values you see in each provider’s app. They are stored only on this device.',
+    s2Title:'Stage 2 · your real risk, from all your data', s2Lead:'Adding credit, tax, banking and health records narrows the range, so your number gets more precise. Drop in files you downloaded from each provider, or type the values you see there.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> Everything you bring in is stored only on this device. Files and values never leave it, and the score is computed here too.', s2FormLead:'Enter the values you see in each provider’s app. They are stored only on this device.',
     s2Sources:[['credit','Credit, loans & guarantees','bureau'],['tax','Income & employer','tax office'],['bank','Deposits, loans, investments & cards','banks · brokers · cards'],['nhis','Visits, check-ups & prescriptions','health insurance'],['ins','Insurance & pension','aggregators'],['mobility','Driving, vehicle & accidents','navigation · vehicle history'],['life','Life records','steps · screen time · telecom']],
     s2Files:'Fetch with my login · my file vault', s2Device:'Computed on your device (files and values never leave it)',
     s2Manual:'Continue with manual entry', s2Saved:'Use values saved on this device', s2Need1:'Answer the 8 stage-1 questions first. Stage 2 builds on them.', s2Start1:'Start stage 1',
@@ -142,7 +142,7 @@
     s2ResTitle:'Stage 2 · real risk', s2Vs:'vs stage 1', s2Where:{secure:'Computed by a no-store server, deleted right after',local:'Computed on your device (server unreachable)'},
     s2Synced:'Sent to server · score, range and risk buckets only', s2NotSynced:'Waiting to sync · sends automatically when online', s2Stored:'Inputs saved only on this device',
     s2Edit:'Edit values', backup:'Download backup file', restore:'Restore from backup', restored:'Backup restored',
-    chTitle:'Your Safety Score', chLead:'Two ways to see it.', ch1:'Stage 1 · from what you told us', ch2:'Stage 2 · real risk from all your data', chNone:'Not yet', chGo1:'Start 8 questions', chGo2:'Connect or enter data', chView:'Details', chBand:'range',
+    chTitle:'Your risk index', chLead:'Two ways to see it.', ch1:'Stage 1 · from what you told us', ch2:'Stage 2 · real risk from all your data', chNone:'Not yet', chGo1:'Start 8 questions', chGo2:'Connect or enter data', chView:'Details', chBand:'range',
     shareTitle:'Share card', shareHint:'Score, range and domain names only. Inputs can never appear on a card.',
     amt:'Include expected loss', export:'Save card as image', studio:'Open the studio', exported:'Saved. The image exists only on your device.',
     curr:function(n){return '$'+sig3(n).toLocaleString('en-US');},
@@ -184,7 +184,7 @@
     rcLeftRows:function(s){return s.synced?[['Pseudonymous token','····'+s.token.slice(-4)],['Score & range ('+(s.stage2?'stages 1·2':'stage 1')+')','yes'],['Risk buckets (no amounts)','top 3'],['Income, health, address, inputs','never'],['Stage-2 inputs','deleted after compute']]:[];},
     rcStayRows:function(s){return [['Stage-1 answers',s.s1?'yes':'none'],['Stage-2 data',s.s2?'yes':'none'],['Computed scores',s.res?'yes':'none'],['My list',s.list],['Saved posts',s.saved],['Upvotes & comments',s.reacts]];},
     rcNote:'Only operators under audit can open the link between token and account. Income, health and address never reach the server.',
-    delTitle:'Delete everything?', delBody:'Removes answers, connected data, scores, list, saved posts and reactions from this browser, and asks the server to delete your score.', delYes:'Yes, delete all', delNo:'Cancel', delDone:'Deleted.',
+    delTitle:'Delete everything?', delBody:'This removes your answers, connected data and files, index results, list, saved posts and reactions from this browser, and deletes your index, your account and your alert subscription from the server. Files in a folder you chose on this computer stay there; delete that folder yourself.', delYes:'Yes, delete everything', delNo:'Cancel', delDone:'Deleted.', delFail:'Couldn’t reach the server, so nothing was deleted. Please try again.', delLocked:'Your data is locked. If you linked your places between devices, unlock first so that list can be deleted from the server too.',
     vTitle:'Lock my data', vLead:'Your stage-1 answers and stage-2 data are encrypted on this device. The passphrase never reaches the server and we cannot recover it.', vMigrate:'Data saved earlier is not encrypted yet. Create a passphrase to lock it now.',
     vPass:'Passphrase (6+ characters)', vPass2:'Repeat it', vCreate:'Lock and save', vShort:'Use 6 to 20 characters', vMismatch:'The two passphrases differ', vSkip:'Save without encryption (not recommended)', vHint:'Any characters work: letters, numbers, symbols, even spaces. Tap the eye to reveal the second box.', vShow:'Show passphrase', vHide:'Hide passphrase',
     vUnlockTitle:'Unlock my data', vUnlockLead:'Enter your passphrase to open the data encrypted on this device.', vUnlock:'Unlock', vWrong:'Wrong passphrase', vForgot:'Forgot it · wipe and start over', vForgotConfirm:'Without the passphrase nothing can be recovered. Wipe this device’s data and start over?',
@@ -684,11 +684,39 @@
       ft.appendChild(bu);ft.appendChild(rs);ft.appendChild(d);body.appendChild(ft);m.appendChild(body);
     });
   }
+  /* "Delete everything" also clears what the server holds besides the score (the account, the alert subscription, a linked place list) and the files kept in this browser.
+     The score and the account must be confirmed gone before anything local is removed: once the token and the account key are wiped here, nobody could ask for them again.
+     The rest is best-effort. Requests are sent with keepalive so that the reload does not cut them off. */
+  var WIPE_WAIT_MS=8000,WIPE_LOCAL_MS=1500;
+  function wipeSend(path,body,method,alsoOk){
+    return fetch(API+path,{method:method||'POST',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,credentials:'omit',keepalive:true})
+      .then(function(r){if(!r.ok&&(alsoOk||[]).indexOf(r.status)<0)throw new Error('http '+r.status);});
+  }
+  function within(p,ms,onTimeout){return Promise.race([p,new Promise(function(res,rej){setTimeout(function(){onTimeout==='fail'?rej(new Error('timeout')):res();},ms);})]);}
+  function wipeRemote(){
+    var quiet=function(p){return Promise.resolve(p).catch(function(){});},must=[];
+    if(state.token&&state.synced)must.push(wipeSend('/scores/'+state.token,null,'DELETE'));
+    var acc=ls('ror-account');if(acc&&acc.id&&acc.token)must.push(wipeSend('/account/delete',{id:acc.id,token:acc.token},'POST',[403]));   /* 403: this account was never registered on the server */
+    var pl=state.places||ls('ror-places');if(pl&&/^[0-9a-f]{24}$/.test(pl.sid||''))quiet(wipeSend('/places/'+pl.sid,null,'DELETE'));
+    var pr=ls('ror-push');if(pr&&pr.endpoint)quiet(wipeSend('/push/unsubscribe',{endpoint:pr.endpoint}));
+    return within(Promise.all(must),WIPE_WAIT_MS,'fail');
+  }
+  /* what this browser keeps outside localStorage: the push subscription, the private file folder and the remembered link to a folder the visitor chose */
+  function wipeLocalStores(){
+    var quiet=function(p){return Promise.resolve(p).catch(function(){});},jobs=[];
+    try{
+      if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)jobs.push(navigator.serviceWorker.getRegistration().then(function(reg){return reg&&reg.pushManager?reg.pushManager.getSubscription():null;}).then(function(sub){if(!sub)return null;quiet(wipeSend('/push/unsubscribe',{endpoint:sub.endpoint}));return sub.unsubscribe();}));
+      if(navigator.storage&&navigator.storage.getDirectory)jobs.push(navigator.storage.getDirectory().then(function(dir){return dir.removeEntry('ror',{recursive:true});}));
+      var NP=window.RORNative&&window.RORNative.push;if(NP&&NP.disable)jobs.push(NP.disable());
+      if(window.indexedDB)jobs.push(new Promise(function(res){var rq=indexedDB.deleteDatabase('ror-fs');rq.onsuccess=rq.onerror=rq.onblocked=function(){res();};}));
+    }catch(e){}
+    return within(Promise.all(jobs.map(quiet)),WIPE_LOCAL_MS);
+  }
   function openDelete(){
     open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.rcTitle));body.appendChild(el('h3','ob-q',T.delTitle));body.appendChild(el('p','ob-h',T.delBody));
+      var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.rcTitle));body.appendChild(el('h3','ob-q',T.delTitle));body.appendChild(el('p','ob-h',T.delBody));if(state.locked)body.appendChild(el('div','ob-note',T.delLocked));
       var ft=el('div','ob-ft');ft.style.justifyContent='center';
-      var y=el('button','ob-b bad',T.delYes);y.type='button';y.onclick=function(){api('/scores/'+state.token,null,'DELETE').catch(function(){});['ror-vault','ror-s1','ror-s2','ror-list','ror-saved','ror-ups','ror-cm','ror-token','ror-synced','ror-onboard','ror-account','ror-recover','ror-places','ror-files','ror-push'].forEach(function(k){ls(k,null);});toast(T.delDone);setTimeout(function(){location.reload();},900);};
+      var y=el('button','ob-b bad',T.delYes);y.type='button';y.onclick=function(){y.disabled=true;var done=function(){['ror-vault','ror-s1','ror-s2','ror-list','ror-saved','ror-ups','ror-cm','ror-token','ror-synced','ror-onboard','ror-account','ror-recover','ror-places','ror-files','ror-push'].forEach(function(k){ls(k,null);});toast(T.delDone);setTimeout(function(){location.reload();},900);};wipeRemote().then(function(){return wipeLocalStores();}).then(done,function(){y.disabled=false;toast(T.delFail);});};
       var n=el('button','ob-b gh',T.delNo);n.type='button';n.onclick=function(){close();};ft.appendChild(y);ft.appendChild(n);body.appendChild(ft);m.appendChild(body);
     });
   }
