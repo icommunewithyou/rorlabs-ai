@@ -528,7 +528,7 @@
     if(btn){btn.disabled=true;btn.textContent=T.s2Computing;}
     var local=E.stage2(state.s1,state.s2);
     (state.serverCompute?api('/compute',{stage:2,s1:state.s1,s2:state.s2}):Promise.reject(new Error('device'))).then(function(res){
-      if(res&&res.result&&res.result.total!=null){state.r2=res.result;state.where='secure';}else{state.r2=local;state.where='local';}
+      if(res&&res.result&&res.result.idx!=null){state.r2=res.result;state.where='secure';}else{state.r2=local;state.where='local';}
     }).catch(function(){state.r2=local;state.where='device';}).then(function(){
       return sync(state.r2).then(function(ok){state.r2.synced=ok;if(m&&m.isConnected)renderRes2(m);else reopenWith(renderRes2);});
     });
