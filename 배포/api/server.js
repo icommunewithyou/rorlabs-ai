@@ -63,7 +63,7 @@ function validateScore(p) {
 }
 function cohortKey(c) { c = c || {}; return [c.country || '', c.age_band || '', c.region || '', c.occ || ''].join('|'); }
 function cohortStats(key) {
-  const vals = Object.values(store).filter(r => r.ck === key).map(r => r.index_total).sort((a, b) => a - b);
+  const vals = Object.values(store).filter(r => r.ck === key && typeof r.index_total === 'number').map(r => r.index_total).sort((a, b) => a - b);
   const n = vals.length;
   if (n < 50) return { n, median: null, k_anonymous: false };
   return { n, median: vals[Math.floor(n / 2)], k_anonymous: true };
