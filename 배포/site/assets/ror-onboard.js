@@ -78,20 +78,13 @@
       {k:'이번 달',v:'−0.4',t:'이번 달 전체는 지수 0.4 내려갔어요',d:'돈 −0.7, 건강 −0.3, 범죄·보안 −0.3이 교통 +0.9를 덮었어요. 비상자금이 늘어난 게 가장 컸어요.'},
       {k:'마음',v:'3.6',t:'마음·관계는 8주째 안정',d:'지수 3.6. 고립·직장 압박·돌봄 부담 지표가 모두 기준 안에 있어요. 주 1회 관계 시간을 유지 중이에요.'}
     ],
-    askTitle:'물어보기', askTag:'미리보기 · 내 브라우저 안에서만 답해요', askHello:'내 지수에 대해 물어보세요. 지금은 미리보기라 정해진 질문에만 답해요.', askPh:'예: 왜 교통이 제일 큰가?', askSend:'보내기',
-    askChips:['왜 교통이 제일 큰가?','기차로 바꾸면?','돈 지수 낮추려면?','지수는 어떻게 계산해?','1만 명 중 몇 위야?','내 정보는 어디 있어?'],
-    askRules:[
-      {re:/(기차|지하철|대중교통|버스)/,a:function(r){var g=r.el*r.shares.M3*.15;return '주 2회 대중교통으로 바꾸면 교통 지수가 '+r.mi.M3.toFixed(1)+' → '+(r.mi.M3*.85).toFixed(1)+'쯤 돼요. 1년에 '+T.curr(g)+' 덜 나가고, 종합 지수는 '+Math.round(r.idx)+'에서 '+Math.round(r.idx-r.mi.M3*.15)+'까지 내려가요.';}},
-      {re:/(교통|운전|차)/,a:function(r){return '교통에서 1년에 '+T.curr(r.el*r.shares.M3)+' 나가요. 노출시간이 이 영역 손해의 가장 큰 몫이라, 운전을 20% 줄이면 '+T.curr(r.el*r.shares.M3*.117)+'~'+T.curr(r.el*r.shares.M3*.193)+'쯤 줄어요.';}},
-      {re:/(돈|재무|대출|비상자금|저축)/,a:function(r){return '돈 영역에서 1년에 '+T.curr(r.el*r.shares.M4)+' 나가요. 3개월치 예·적금이 4% 대출 상환보다 드물지만 큰 손해를 더 줄여요. 연 '+T.curr(r.el*r.shares.M4*.08)+'~'+T.curr(r.el*r.shares.M4*.129)+' 정도 효과예요.';}},
-      {re:/(건강|검진|병원)/,a:function(r){return '건강에서 1년에 '+T.curr(r.el*r.shares.M1)+' 나가요. 가장 큰 칸이에요. 올해 건강검진을 예약하면 일찍 찾아내는 만큼 손해가 작아져서 연 '+T.curr(r.el*r.shares.M1*.04)+'~'+T.curr(r.el*r.shares.M1*.073)+' 줄어요.';}},
-      {re:/(마음|관계|외로|스트레스)/,a:function(r){return '마음·관계에서 1년에 '+T.curr(r.el*r.shares.M8)+' 나가요. 주 1회 관계에 시간을 쓰면 연 '+T.curr(r.el*r.shares.M8*.034)+'~'+T.curr(r.el*r.shares.M8*.06)+' 줄어요.';}},
-      {re:/(계산|어떻게|수식|왜 .*(점|지수))/,a:function(r){return '지수를 12로 나누면 연소득의 몇 %를 잃을 위험인지가 돼요. 지수 100이면 연소득의 8.3%고, 이 선은 고정이라 다른 사람이 어떻든 안 움직여요. 낮을수록 좋아요. 지금 내 지수 '+Math.round(r.idx)+'에서는 연소득의 '+incPct(r)+'%고, 이 지수는 영역 지수를 그대로 다 더한 값이에요. 돈으로는 1년에 '+T.curr(r.el)+'이에요.';}},
-      {re:/(순위|몇 ?위|등수)/,a:function(r){return '통계로 만든 가상의 성인 1만 명 중에서 '+rankOf(r.idx).toLocaleString('ko-KR')+'번째로 안전해요. 실제 사용자 순위가 아니라, 나이·지역·소득 분포를 공개 통계에 맞춰 만든 1만 명과 비교한 참고값이에요.';}},
-      {re:/(정보|데이터|서버|저장|개인)/,a:function(){return '입력값은 이 브라우저에만 있어요. 서버에는 지수·오차 범위·위험 구간·가명 토큰만 가요. 피드 맨 아래 "영수증"에서 확인할 수 있어요.';}},
-      {re:/(이사|집|주거)/,a:function(r){return '집 영역에서 1년에 '+T.curr(r.el*r.shares.M5)+' 나가요. 이사 시뮬레이션은 준비 중인 기능이라 아직 답할 수 없어요.';}}
-    ],
-    askFallback:'그 질문은 아직 규칙에 없어요. 교통·돈·건강·마음·지수 계산 방식·내 정보에 대해 물어보실 수 있어요.',
+    askTitle:'물어보기',
+    /* the three answers that are facts about this site, in its own words; the rest is worked out in ror-ask.js */
+    askFacts:{
+      how:function(r){return '지수를 12로 나누면 연소득의 몇 %를 잃을 위험인지가 돼요. 지수 100이면 연소득의 8.3%고, 이 선은 고정이라 다른 사람이 어떻든 안 움직여요. 낮을수록 좋아요. 지금 내 지수 '+Math.round(r.idx)+'에서는 연소득의 '+incPct(r)+'%고, 이 지수는 영역 지수를 그대로 다 더한 값이에요. 돈으로는 1년에 '+T.curr(r.el)+'이에요.';},
+      rank:function(r){return '통계로 만든 가상의 성인 1만 명 중에서 '+rankOf(r.idx).toLocaleString('ko-KR')+'번째로 안전해요. 실제 사용자 순위가 아니라, 나이·지역·소득 분포를 공개 통계에 맞춰 만든 1만 명과 비교한 참고값이에요.';},
+      data:function(){return '입력값은 이 브라우저에만 있어요. 서버에는 지수·오차 범위·위험 구간·가명 토큰만 가요. 피드 맨 아래 "영수증"에서 확인할 수 있어요.';}
+    },
     upDone:'공감했어요', upUndo:'공감을 취소했어요', cmTitle:'댓글', cmHint:'댓글은 코호트 이름으로만 달려요. 이름·프로필은 없어요.', cmPh:'댓글 쓰기…', cmSend:'올리기',
     cmSeed:[['서울 · 40대 · 사무직','주 2회 재택으로 바꾸고 다음 달에 +9 나왔어요.'],['경기 · 30대 · 운전·배달','저는 야간만 줄였는데 +7. 낮 운전은 그대로.'],['서울 · 50대 · 사무직','기차 통근 3주째. 아직 재계산 전이라 기다리는 중.']],
     addDone:'내 할 일에 담았어요', addDup:'이미 담겨 있어요', listTitle:'내 할 일', listEmpty:'아직 담은 게 없어요.', listNote:'이 목록은 이 브라우저에만 있어요.', listBtn:'할 일',
@@ -162,20 +155,13 @@
       {k:'Month',v:'−0.4',t:'The month nets out at −0.4',d:'Money −0.7, health −0.3 and crime −0.3 outweighed transport +0.9.'},
       {k:'Mind',v:'3.6',t:'Mind & relationships steady 8 weeks',d:'Index 3.6. Isolation, workplace strain and care load all inside baseline.'}
     ],
-    askTitle:'Ask', askTag:'Preview · answers only in this browser', askHello:'Ask about your index. This preview answers a fixed set of questions.', askPh:'e.g. why is transport my worst?', askSend:'Send',
-    askChips:['Why is transport my worst?','What if I take the train?','How do I cut money?','How is the index computed?','What is my rank?','Where is my data?'],
-    askRules:[
-      {re:/(transport|driv|car)/i,a:function(r){return 'Transport costs you '+T.curr(r.el*r.shares.M3)+' a year. Cutting driving 20% saves '+T.curr(r.el*r.shares.M3*.117)+' to '+T.curr(r.el*r.shares.M3*.193)+'.';}},
-      {re:/(train|transit|bus|subway)/i,a:function(r){return 'Two transit days a week takes transport from '+r.mi.M3.toFixed(1)+' to about '+(r.mi.M3*.85).toFixed(1)+' — '+T.curr(r.el*r.shares.M3*.15)+' a year — and the total from '+Math.round(r.idx)+' to '+Math.round(r.idx-r.mi.M3*.15)+'.';}},
-      {re:/(money|finance|loan|buffer|saving|cash)/i,a:function(r){return 'Money costs you '+T.curr(r.el*r.shares.M4)+' a year. A 3-month buffer cuts the rare-but-large losses more than repaying a 4% loan: '+T.curr(r.el*r.shares.M4*.08)+' to '+T.curr(r.el*r.shares.M4*.129)+' a year.';}},
-      {re:/(health|screen|doctor)/i,a:function(r){return 'Health costs you '+T.curr(r.el*r.shares.M1)+' a year — your biggest line. Booking the annual screening saves '+T.curr(r.el*r.shares.M1*.04)+' to '+T.curr(r.el*r.shares.M1*.073)+'.';}},
-      {re:/(mind|relation|lonel|stress)/i,a:function(r){return 'Mind and relationships costs you '+T.curr(r.el*r.shares.M8)+' a year. One relationship hour a week: '+T.curr(r.el*r.shares.M8*.034)+' to '+T.curr(r.el*r.shares.M8*.06)+'.';}},
-      {re:/(comput|how|formula|why)/i,a:function(r){return 'Divide the index by 12 and you get the share of your yearly income lost in a year: 100 is 8.3%. That line is fixed, so it does not move when other people change. Lower is better. Your '+Math.round(r.idx)+' is '+incPct(r)+'% of your yearly income — the area indices added up, '+T.curr(r.el)+' a year.';}},
-      {re:/(rank|position|compare)/i,a:function(r){return 'Among 10,000 simulated adults built from public statistics, you are number '+rankOf(r.idx).toLocaleString('en-US')+' from the safest. It is a reference, not a ranking of real users.';}},
-      {re:/(data|server|store|privacy|info)/i,a:function(){return 'Your inputs stay in this browser. The server gets the index, its range, risk buckets and a pseudonymous token. See the receipt at the bottom of the feed.';}},
-      {re:/(move|home|house)/i,a:function(r){return 'Home costs you '+T.curr(r.el*r.shares.M5)+' a year. Move simulation is a planned feature.';}}
-    ],
-    askFallback:'That one isn’t in the rules yet. Try transport, money, health, mind, how the index works, or your data.',
+    askTitle:'Ask',
+    /* the three answers that are facts about this site, in its own words; the rest is worked out in ror-ask.js */
+    askFacts:{
+      how:function(r){return 'Divide the index by 12 and you get the share of your yearly income lost in a year: 100 is 8.3%. That line is fixed, so it does not move when other people change. Lower is better. Your '+Math.round(r.idx)+' is '+incPct(r)+'% of your yearly income — the area indices added up, '+T.curr(r.el)+' a year.';},
+      rank:function(r){return 'Among 10,000 simulated adults built from public statistics, you are number '+rankOf(r.idx).toLocaleString('en-US')+' from the safest. It is a reference, not a ranking of real users.';},
+      data:function(){return 'Your inputs stay in this browser. The server gets the index, its range, risk buckets and a pseudonymous token. See the receipt at the bottom of the feed.';}
+    },
     upDone:'Upvoted', upUndo:'Upvote removed', cmTitle:'Comments', cmHint:'Comments carry a cohort name only.', cmPh:'Write a comment…', cmSend:'Post',
     cmSeed:[['Seoul · 40s · office','Two remote days a week, +9 the next month.'],['Gyeonggi · 30s · delivery','I only cut night driving: +7.'],['Seoul · 50s · office','Third week on the train. Waiting for the recalculation.']],
     addDone:'Added to my list', addDup:'Already on your list', listTitle:'My list', listEmpty:'Nothing yet.', listNote:'This list lives only in this browser.', listBtn:'List',
@@ -640,17 +626,8 @@
   }
 
   /* ------------------------------------------------------------------ ask */
-  function openAsk(){
-    open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.askTitle+' · <span style="color:var(--warn,#D98A1C)">'+T.askTag+'</span>'));
-      var chat=el('div','ob-chat');chat.setAttribute('aria-live','polite');chat.appendChild(el('div','ob-a',T.askHello));
-      var chips=el('div','ob-chips');T.askChips.forEach(function(c){var b=el('button','ob-chip',c);b.type='button';b.onclick=function(){send(c);};chips.appendChild(b);});
-      var inp=el('div','ob-in');var ip=document.createElement('input');ip.placeholder=T.askPh;ip.setAttribute('aria-label',T.askTitle);var go=el('button','ob-b nv',T.askSend);go.type='button';go.onclick=function(){send(ip.value);};
-      ip.addEventListener('keydown',function(e){if(e.key==='Enter')send(ip.value);});inp.appendChild(ip);inp.appendChild(go);
-      body.appendChild(chat);body.appendChild(chips);body.appendChild(inp);m.appendChild(body);
-      function send(q){q=(q||'').trim();if(!q)return;ip.value='';chat.appendChild(el('div','ob-u',esc_(q)));var r=cur(),ans=T.askFallback;for(var k=0;k<T.askRules.length;k++){if(T.askRules[k].re.test(q)){ans=T.askRules[k].a(r);break;}}var a=el('div','ob-a','…');chat.appendChild(a);chat.scrollTop=chat.scrollHeight;setTimeout(function(){a.textContent=ans;chat.scrollTop=chat.scrollHeight;},350);}
-    });
-  }
+  /* the questions and their answers live in ror-ask.js, which loads after this file */
+  function openAsk(){if(window.RORAsk)window.RORAsk.open();}
 
   /* ------------------------------------------------------------------ feed */
   function upvote(btn,id){var on=!!state.ups[id];var n=parseInt(btn.textContent.replace(/[^\d]/g,''),10)||0;n+=on?-1:1;if(on)delete state.ups[id];else state.ups[id]=1;ls('ror-ups',state.ups);btn.textContent='↑ '+n.toLocaleString();btn.classList.toggle('on',!on);toast(on?T.upUndo:T.upDone);}

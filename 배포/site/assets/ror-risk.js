@@ -373,6 +373,8 @@
     body.appendChild(ft);m.appendChild(body);
   }
 
+  /* the name of one step of the engine's record, as this page writes it; ror-ask.js uses it for its reasons */
+  R.stepLabel=function(s){try{var x=s.x==null?{}:s.x,S2=(R._&&R._.T&&R._.T.s2Lbl)||{};return s.f==='base'?L.base:L[s.f]?L[s.f](x):S2[s.f]?S2[s.f](x):s.f;}catch(e){return s.f;}};
   R.openRisk=function(k){
     if(KEYS.indexOf(k)<0)k='M1';
     _.open(function(m){m._x=m.querySelector('.ob-x');build(k,m);});

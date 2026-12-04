@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261204g">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261204h">
 </head>
 <body>
 <nav class="nav">
@@ -107,9 +107,9 @@
         <p>여러 명을 모아 계산한 값만 보여요. 각자 입력한 내용은 각자의 폰에 남아요.</p>
       </div>
       <div class="tile t-ask">
-        <span class="tag phase">물어보기 · 폰 안에서 · 준비 중</span>
-        <h3>"교통이 왜 제일 나빠?"</h3>
-        <p>운전을 주 11시간 하시는데 그중 30%가 밤이라서요. 교통에서 1년에 ₩276,000이 나가는데, 출퇴근 운전을 이틀만 줄이면 ₩32,000~₩53,000이 줄어요.</p>
+        <span class="tag">물어보기 · 폰 안에서</span>
+        <h3 id="askTileQ">"왜 이 분야가 제일 커요?"</h3>
+        <p id="askTileA">정해진 질문에 내 지수 숫자로 답해요. 질문과 답은 폰 밖으로 나가지 않아요.</p>
         <div class="foot">무엇이든 물어보기</div>
       </div>
       <div class="tile t-mind">
@@ -252,7 +252,7 @@
         <li>아이디와 비밀구절로 내 정보를 잠그고 열어요</li>
         <li>앱은 어두운 화면, 웹은 밝은 화면이 기본이에요</li>
         <li>알림은 집·직장 지역에 기상 경보가 났을 때만, 하루 최대 2번 보내요</li>
-        <li>물어보기는 폰 안의 작은 모델이 내 위험 정보만 읽고 답해요 (준비 중)</li>
+        <li>물어보기는 정해진 질문에 내 지수 숫자로 답해요. 질문과 답은 폰 밖으로 나가지 않아요</li>
       </ul>
     </div>
     <div class="phones">
@@ -357,7 +357,7 @@
         <ul>
           <li>"우리는 당신이 누구인지 알 수 없습니다."</li>
           <li>"완전 익명입니다." / "개인정보가 아닙니다."</li>
-          <li>폰 안에서 도는 모델이 나오기도 전에 "물어보기는 비공개입니다"라고 말하는 것</li>
+          <li>질문이나 답이 폰 밖으로 나가는데도 "물어보기는 비공개입니다"라고 말하는 것</li>
           <li>"객관적 개인 위험도"</li>
         </ul>
       </div>
@@ -401,11 +401,11 @@
 })();
 </script>
 <nav class="chap" aria-label="섹션 이동"><a href="#today">지수</a><a href="#feed">이야기</a><a href="#share">공유</a><a href="#future">미래</a><a href="#ideas">의견</a><a href="#privacy">내 정보</a></nav>
-<script src="/assets/hotspot-data.js?v=20261204g" defer></script>
-<script src="/assets/npay-data.js?v=20261204g" defer></script>
-<script src="/assets/facts-data.js?v=20261204g" defer></script>
-<script src="/assets/building-data.js?v=20261204g" defer></script>
-<script src="/assets/ror-core.js?v=20261204g" defer data-load="/assets/ror-onboard.js?v=20261204g|/assets/ror-future.js?v=20261204g|/assets/ror-files.js?v=20261204g|/assets/ror-places.js?v=20261204g|/assets/ror-account.js?v=20261204g|/assets/ror-offers.js?v=20261204g|/assets/ror-building.js?v=20261204g|/assets/ror-risk.js?v=20261204g|/assets/ror-hero.js?v=20261204g"></script>
-<script src="/assets/ror-suggest.js?v=20261204g" defer></script>
+<script src="/assets/hotspot-data.js?v=20261204h" defer></script>
+<script src="/assets/npay-data.js?v=20261204h" defer></script>
+<script src="/assets/facts-data.js?v=20261204h" defer></script>
+<script src="/assets/building-data.js?v=20261204h" defer></script>
+<script src="/assets/ror-core.js?v=20261204h" defer data-load="/assets/ror-onboard.js?v=20261204h|/assets/ror-future.js?v=20261204h|/assets/ror-ask.js?v=20261204h|/assets/ror-files.js?v=20261204h|/assets/ror-places.js?v=20261204h|/assets/ror-account.js?v=20261204h|/assets/ror-offers.js?v=20261204h|/assets/ror-building.js?v=20261204h|/assets/ror-risk.js?v=20261204h|/assets/ror-hero.js?v=20261204h"></script>
+<script src="/assets/ror-suggest.js?v=20261204h" defer></script>
 </body>
 </html>
