@@ -34,14 +34,21 @@
     return true;
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { matches: matches, profileOf: profileOf }; return; }
+  /* every offer is marked as advertising, with who sends it and how to stop (정보통신망법 제50조 ④).
+     The service follows Korean rules in every language, so the English wording keeps the Korean mark too. */
+  var TEXTS = {
+    ko: { head: '함께하는 기업의 제안', tag: '광고', mark: '(광고) ', go: '보러 가기', note: '내 기기 안에서 골라 보여 드려요. 기업에는 내가 누구인지 알리지 않아요. 보낸 곳: ROR Labs (rorlabs@naver.com). 그만 받으려면 첫 화면의 「기업 제안 받기」를 끄세요.' },
+    en: { head: 'Offers from our partners', tag: 'Ad · 광고', mark: '(광고) Ad · ', go: 'Take a look', note: 'Chosen on your device. The business is never told who you are. Sent by ROR Labs (rorlabs@naver.com). To stop, turn off "Offers from businesses" at the top of this page.' }
+  };
+  function textFor(lang) { return /^ko/i.test(String(lang || '')) ? TEXTS.ko : TEXTS.en; }
+
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { matches: matches, profileOf: profileOf, textFor: textFor }; return; }
   if (!root.RORLabs || !root.RORLabs._ || !root.RORAccount) return;
 
   var I = root.RORLabs._, state = I.state, ls = I.ls;
   var box = document.getElementById('offers');
   if (!box) return;
-  /* every offer is marked as advertising, with who sends it and how to stop (정보통신망법 제50조 ④) */
-  var TEXT = { head: '함께하는 기업의 제안', tag: '광고', go: '보러 가기', note: '내 기기 안에서 골라 보여 드려요. 기업에는 내가 누구인지 알리지 않아요. 보낸 곳: ROR Labs (rorlabs@naver.com). 그만 받으려면 첫 화면의 「기업 제안 받기」를 끄세요.' };
+  var TEXT = textFor(document.documentElement.lang);
   var items = null;
 
   function today() { return new Date().toISOString().slice(0, 10); }
@@ -80,7 +87,7 @@
     var head = el('div', 'of-h'); head.appendChild(el('h2', '', TEXT.head)); head.appendChild(el('span', 'of-tag', TEXT.tag)); box.appendChild(head);
     mine.forEach(function (o) {
       var row = el('article', 'of-row'), words = el('div', 'of-w');
-      words.appendChild(el('div', 'of-co', '(광고) ' + o.company)); words.appendChild(el('h3', '', o.title)); words.appendChild(el('p', '', o.body));
+      words.appendChild(el('div', 'of-co', TEXT.mark + o.company)); words.appendChild(el('h3', '', o.title)); words.appendChild(el('p', '', o.body));
       var go = el('a', 'btn btn-navy', TEXT.go);
       if (/^https:\/\//.test(o.url)) go.href = o.url;
       go.target = '_blank'; go.rel = 'noopener noreferrer sponsored';

@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261204c">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261204d">
 </head>
 <body>
 <nav class="nav">
@@ -70,6 +70,7 @@
     <div class="score"><div class="orb"><div><div class="lbl">Risk index <span class="smp">sample</span></div><div class="num">105</div><div class="inc">8.8% of yearly income at risk</div><div class="rank">Safety rank 1,480 of 10,000</div></div></div></div>
   </div>
   <div class="hero-foot">
+    <div class="signup" id="signup" aria-label="Sign up"></div>
     <p class="lead">Nine risks, turned into what they cost you in a year. An index of 105 means 8.8% of your yearly income is at risk, and lower is better. We also show where you stand among 10,000 adults simulated from public statistics.</p>
     <div class="cta">
       <a class="btn btn-accent" href="#today"><span class="t">Start with 8 questions</span><span class="a"><i class="ph ph-arrow-up-right" aria-hidden="true"></i></span></a>
@@ -319,6 +320,35 @@
 </section>
 
 
+<section class="block" id="ideas">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>Pass it on</h2><p>If something made you or your family a little safer, leave it here for the next person. Thoughts about the site are welcome too.</p></div></div>
+    <div class="ideas">
+      <form class="idea-form" novalidate>
+        <label class="idea-l" for="ideaKind">What is this about?</label>
+        <select id="ideaKind" aria-label="What this is about">
+          <option value="risk">A way I lowered a risk</option>
+          <option value="site">How the site works or looks</option>
+          <option value="other">Something else</option>
+        </select>
+        <div class="idea-area" data-area-box>
+          <label class="idea-l" for="ideaArea">The area it helped</label>
+          <select id="ideaArea" aria-label="Area"><option value="">Choose an area</option></select>
+        </div>
+        <label class="idea-l" for="ideaText" data-text-label>What I did</label>
+        <textarea id="ideaText" rows="4" maxlength="280" placeholder="For example: I started leaving for work 30 minutes earlier and now miss the worst of the traffic."></textarea>
+        <div class="idea-row"><span class="idea-hint">Please leave out names, addresses, contact details and medical history. We read each note before it goes up.</span><span class="idea-left num" data-left aria-hidden="true">280</span></div>
+        <label class="idea-back" data-back hidden><input type="checkbox" id="ideaBack"> <span data-back-words></span></label>
+        <div class="idea-row"><span class="idea-note" data-note role="status" aria-live="polite"></span><button type="submit" class="btn btn-navy">Leave it</button></div>
+      </form>
+      <div class="idea-side">
+        <div class="idea-inbox" data-inbox hidden aria-label="Answers to what I left"></div>
+        <div class="idea-list" data-list aria-label="What others left"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="block" id="privacy">
   <div class="wrap">
     <div class="sec-head"><div><h2>What we say about privacy, and what we won’t</h2><p>What you enter is encrypted on your device and our server keeps only your index. Every line in the app, the feed and the share card follows these rules.</p></div></div>
@@ -347,9 +377,12 @@
   </div>
 </section>
 
+<div class="wrap"><section class="offers" id="offers" aria-label="Offers from our partners (광고)" hidden></section></div>
+
 <footer>
   <div class="wrap">
     <div>© 2026 ROR Labs · The numbers and groups on this page are examples, not real users.</div>
+    <div><a href="/privacy.html">Privacy policy</a> · <a href="/terms.html">Terms of use</a> · <a href="/business.html">For businesses</a> <span>(these pages are in Korean)</span></div>
   </div>
   <div class="wordmark" aria-hidden="true">ROR LABS</div>
 </footer>
@@ -398,11 +431,12 @@
   if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}
 })();
 </script>
-<nav class="chap" aria-label="Sections"><a href="#today">Index</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#privacy">My data</a></nav>
-<script src="/assets/hotspot-data.js?v=20261204c" defer></script>
-<script src="/assets/npay-data.js?v=20261204c" defer></script>
-<script src="/assets/facts-data.js?v=20261204c" defer></script>
-<script src="/assets/building-data.js?v=20261204c" defer></script>
-<script src="/assets/ror-core.js?v=20261204c" defer data-load="/assets/ror-onboard.js?v=20261204c|/assets/ror-files.js?v=20261204c|/assets/ror-places.js?v=20261204c|/assets/ror-account.js?v=20261204c|/assets/ror-building.js?v=20261204c|/assets/ror-risk.js?v=20261204c|/assets/ror-hero.js?v=20261204c"></script>
+<nav class="chap" aria-label="Sections"><a href="#today">Index</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#ideas">Tips</a><a href="#privacy">My data</a></nav>
+<script src="/assets/hotspot-data.js?v=20261204d" defer></script>
+<script src="/assets/npay-data.js?v=20261204d" defer></script>
+<script src="/assets/facts-data.js?v=20261204d" defer></script>
+<script src="/assets/building-data.js?v=20261204d" defer></script>
+<script src="/assets/ror-core.js?v=20261204d" defer data-load="/assets/ror-onboard.js?v=20261204d|/assets/ror-files.js?v=20261204d|/assets/ror-places.js?v=20261204d|/assets/ror-account.js?v=20261204d|/assets/ror-offers.js?v=20261204d|/assets/ror-building.js?v=20261204d|/assets/ror-risk.js?v=20261204d|/assets/ror-hero.js?v=20261204d"></script>
+<script src="/assets/ror-suggest.js?v=20261204d" defer></script>
 </body>
 </html>
