@@ -162,3 +162,10 @@ test('a second-stage step with no label in the risk detail is named from the sec
   delete R._.T.s2Lbl;
   assert.strictEqual(R.stepLabel({ f: 'usCarIns', v: 1 }), 'usCarIns');
 });
+
+test('the pages say "device", not "phone", for where things are worked out and kept', () => {
+  const ko = PAGES.ko + read('privacy.html') + SOURCE + onboard;
+  assert.ok(!/내 폰|폰 (안|밖)|폰에서 계산|폰에만/.test(ko));
+  assert.ok(!/(on|leaves|left) (your|my|their) phone/i.test(PAGES.en + SOURCE + onboard));
+  assert.ok(PAGES.ko.includes('물어보기 · 내 기기 안에서'));
+});
