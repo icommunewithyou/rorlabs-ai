@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261204d">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261204e">
 </head>
 <body>
 <nav class="nav">
@@ -125,8 +125,8 @@
         <div class="foot"><a href="#share">스튜디오 열기</a></div>
       </div>
       <div class="tile t-future">
-        <span class="tag phase">미래의 나 · 준비 중</span>
-        <h3>지금처럼 지내면 2036년에 지수 77~121.</h3>
+        <span class="tag">미래의 나</span>
+        <h3 id="futTile">지금처럼 지내면 10년 뒤 지수가 어디로 갈까요.</h3>
         <p>5년, 10년, 20년으로 밀면 범위가 점점 넓어져요. 습관 하나를 바꾸면 숫자가 어떻게 움직이는지도 볼 수 있어요.</p>
         <div class="foot"><a href="#future">직접 밀어보기</a></div>
       </div>
@@ -225,7 +225,7 @@
   <div class="wrap">
     <div class="future">
       <div>
-        <span class="tag phase">준비 중인 기능</span>
+        <span class="tag phase" id="fSample" hidden>예시</span>
         <h2>20년 뒤를 미리 보는 미래의 나</h2>
         <p>지금처럼 지내면 지수가 어디로 가는지 밀어서 보세요. 멀리 볼수록 오차 범위가 넓어지고, 습관 하나를 바꾸면 숫자가 바로 움직여요.</p>
         <input type="range" id="yrs" min="0" max="20" step="5" value="10" aria-label="몇 년 뒤">
@@ -233,11 +233,11 @@
         <label class="switch" style="margin-top:16px"><input type="checkbox" id="leverToggle"> 해볼 것: 운전 시간 20% 줄이기</label>
       </div>
       <div class="fut-out">
-        <div><div class="k">연도</div><div class="v num" id="fYear">2036</div></div>
-        <div><div class="k">그때 지수</div><div class="v num" id="fScore">97</div></div>
-        <div><div class="k">오차 범위</div><div class="v num" id="fBand">77 ~ 121</div></div>
-        <div><div class="k">1년에 예상되는 손해</div><div class="v num" id="fLoss">₩3,500,000</div></div>
-        <div class="full"><div class="k">이렇게 되는 이유</div><div class="v" id="fWhy">나이가 들면서 건강·사고 위험이 조금씩 올라가요. 주거·재해는 그대로고, 교통은 지금 운전량을 그대로 따라갑니다.</div></div>
+        <div><div class="k">연도</div><div class="v num" id="fYear"></div></div>
+        <div><div class="k">그때 지수</div><div class="v num" id="fScore"></div></div>
+        <div><div class="k">오차 범위</div><div class="v num" id="fBand"></div></div>
+        <div><div class="k">1년에 예상되는 손해</div><div class="v num" id="fLoss"></div></div>
+        <div class="full"><div class="k">이렇게 되는 이유</div><div class="v" id="fWhy"></div></div>
       </div>
     </div>
   </div>
@@ -397,29 +397,15 @@
   var card=document.getElementById('shareCard');
   document.querySelectorAll('.skins button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.skins button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');card.setAttribute('data-skin',b.getAttribute('data-skin'));});});
   document.getElementById('amtToggle').addEventListener('change',function(){document.getElementById('shareAmt').hidden=!this.checked;});
-  var yrs=document.getElementById('yrs'),lever=document.getElementById('leverToggle');
-  /* engine runs for the sample profile at +0/5/10/15/20 years (tools/scale/compare.js); the lever is a +24-point
-     gain on transport, which is that area's loss x 2^(-0.24) */
-  var base={0:[87,68,110,3144983],5:[87,68,110,3141369],10:[97,77,121,3503249],15:[97,78,121,3516095],20:[118,93,149,4284776]};
-  function fmt(n){return '₩'+(Math.round(n/1e4)*1e4).toLocaleString('ko-KR');}
-  function upd(){
-    var y=+yrs.value,d=base[y].slice(),lift=lever.checked?[-1,-1,-1,-42000]:[0,0,0,0];
-    document.getElementById('fYear').textContent=2026+y;
-    document.getElementById('fScore').textContent=d[0]+lift[0];
-    document.getElementById('fBand').textContent=(d[1]+lift[1])+' ~ '+(d[2]+lift[2]);
-    document.getElementById('fLoss').textContent=fmt(d[3]+lift[3]);
-    document.getElementById('fWhy').textContent=(y===0?'오늘 지수예요. ':'나이가 들면서 건강·사고 위험이 조금씩 올라가요. 주거·재해는 그대로고요. ')+(lever.checked?'운전을 20% 줄이면 교통에서 나가는 돈이 줄어요.':'교통은 지금 운전량을 그대로 따라갑니다.');
-  }
-  yrs.addEventListener('input',upd);lever.addEventListener('change',upd);upd();
   if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}
 })();
 </script>
 <nav class="chap" aria-label="섹션 이동"><a href="#today">지수</a><a href="#feed">이야기</a><a href="#share">공유</a><a href="#future">미래</a><a href="#ideas">의견</a><a href="#privacy">내 정보</a></nav>
-<script src="/assets/hotspot-data.js?v=20261204d" defer></script>
-<script src="/assets/npay-data.js?v=20261204d" defer></script>
-<script src="/assets/facts-data.js?v=20261204d" defer></script>
-<script src="/assets/building-data.js?v=20261204d" defer></script>
-<script src="/assets/ror-core.js?v=20261204d" defer data-load="/assets/ror-onboard.js?v=20261204d|/assets/ror-files.js?v=20261204d|/assets/ror-places.js?v=20261204d|/assets/ror-account.js?v=20261204d|/assets/ror-offers.js?v=20261204d|/assets/ror-building.js?v=20261204d|/assets/ror-risk.js?v=20261204d|/assets/ror-hero.js?v=20261204d"></script>
-<script src="/assets/ror-suggest.js?v=20261204d" defer></script>
+<script src="/assets/hotspot-data.js?v=20261204e" defer></script>
+<script src="/assets/npay-data.js?v=20261204e" defer></script>
+<script src="/assets/facts-data.js?v=20261204e" defer></script>
+<script src="/assets/building-data.js?v=20261204e" defer></script>
+<script src="/assets/ror-core.js?v=20261204e" defer data-load="/assets/ror-onboard.js?v=20261204e|/assets/ror-future.js?v=20261204e|/assets/ror-files.js?v=20261204e|/assets/ror-places.js?v=20261204e|/assets/ror-account.js?v=20261204e|/assets/ror-offers.js?v=20261204e|/assets/ror-building.js?v=20261204e|/assets/ror-risk.js?v=20261204e|/assets/ror-hero.js?v=20261204e"></script>
+<script src="/assets/ror-suggest.js?v=20261204e" defer></script>
 </body>
 </html>
