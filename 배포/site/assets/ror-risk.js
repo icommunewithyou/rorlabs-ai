@@ -1,5 +1,6 @@
 /* ROR Labs — 위험 영역 상세 (첫 화면의 위험 카드를 누르면 열림).
-   1) 카드의 %가 어떻게 나왔는지  2) 이 영역의 1단계 점수  3) 그 점수를 만든 단계별 근거와 자료.
+   1) 카드의 %가 어떻게 나왔는지  2) 이 영역의 지수와 1년 예상 손해  3) 그 값을 만든 단계별 근거와 자료.
+   단계는 점수가 아니라 '이 단계가 이 영역 손해를 몇 % 바꿨는지'로 보여준다 (+v점 = 손해 ×2^(-v/100)).
    단계 목록은 엔진 코어가 넘겨주는 trace(내 답 + 올림/내림)로 만들고, 계수·표·통계값은 보여주지 않는다. 자료는 기관 이름만.
    onboard의 모달·문구·상태를 window.RORLabs._ 로 빌려 쓴다. 공개 함수: RORLabs.openRisk('M1'…'M9'). */
 (function(){
@@ -12,13 +13,19 @@
   function opt(i,x){var o=Q[i]&&Q[i].o;return o&&o[x]!=null?o[x]:'—';}
   function sgn(v){v=Math.round(v*10)/10;return (v>0?'+':v<0?'−':'')+Math.abs(v);}
   function pts(v){return sgn(v)+(KO?'점':'');}
+  /* a step worth +v module points multiplies this area's expected loss by 2^(-v/100) */
+  function lossPct(v){return Math.round((Math.pow(2,-v/100)-1)*100);}
+  /* this area's starting index, recovered from the result: mi = start x 2^((500-m)/100) */
+  function startIdx(r,k){var mi=r.mi&&r.mi[k];return mi==null||!r.m||r.m[k]==null?null:mi*Math.pow(2,(r.m[k]-500)/100);}
+  function idxAt(r,k,p){var st=startIdx(r,k);return st==null?null:st*Math.pow(2,(500-p)/100);}
+  function fx1(v){return v==null?'—':(Math.round(v*10)/10).toFixed(1);}
 
   var L=KO?{
-    eb:'위험 자세히',peak:'차지하는 몫',score:'1단계 점수',sampleScore:'샘플 점수',scoreS2:'점수',loss:'이 위험의 1년 예상 손해',
+    eb:'위험 자세히',peak:'차지하는 몫',score:'1단계 지수',sampleScore:'샘플 지수',scoreS2:'지수',loss:'이 위험의 1년 예상 손해',
     howT:'이 %는 이렇게 나왔어요',
-    how:function(n,s,p){return '9개 영역마다 내 연 소득에 맞춘 1년 예상 손해를 계산하고, 전체에서 차지하는 비율을 카드에 %로 적었어요. '+eun(n)+' 점수 '+s+'점이라 '+p+'%예요. 점수가 100점 내려가면 손해가 두 배가 돼요.';},
-    stepsT:function(n,s){return n+' '+s+'점은 이렇게 나왔어요';},
-    stepsS2:function(n,a,b){return '1단계 '+a+'점에 2단계 연결 자료를 더해 '+b+'점이 됐어요. 아래는 1단계 계산이에요.';},
+    how:function(n,s,p){return '9개 영역마다 내 연 소득에 맞춘 1년 예상 손해를 계산하고, 전체에서 차지하는 비율을 카드에 %로 적었어요. '+eun(n)+' 지수 '+s+'라 '+p+'%예요. 영역 지수를 그대로 다 더하면 종합 지수가 돼요.';},
+    stepsT:function(n,s){return n+' 지수 '+s+'는 이렇게 나왔어요';},
+    stepsS2:function(n,a,b){return '1단계 지수 '+a+'에 2단계 연결 자료를 더해 '+b+'가 됐어요. 아래는 1단계 계산이에요.';},
     base:'출발점 · 전국 평균',
             medAge:function(x){return '나이 · 의료비 '+(x.from>=80?'80세 이상':x.from===10?'10대':x.from+'대');},
         suicide:function(x){return '나이·성별 · '+(x.from>=90?'90세 이상':x.from+'~'+(x.from+4)+'세')+' '+(x.sex==='f'?'여성':'남성');},
@@ -50,7 +57,7 @@
     roadP:function(m){return '교통사고로 우리나라가 1년에 치르는 비용은 '+eok(m.totalWon)+' (1인당 '+won0(m.totalPerCap)+')이에요. 다치거나 숨진 사람의 비용만 보면 전국 1인당 연 '+won0(m.natPerCap)+'이에요.';},
     roadPer:function(p){return '한 사람당 비용: 사망 '+eok(p.death)+' · 중상 '+man(p.serious)+' · 경상 '+man(p.slight)+' · 부상신고 '+man(p.reported)+'.';},
     floodT:function(a){return '풍수해 보험금 · 최근 5년 · '+a;},
-    floodP:function(o,all){return '주택 피해로 보험금을 받은 건 '+o.houseN.toLocaleString('ko-KR')+'건, 1건 평균 '+man(o.houseN?o.houseWon/o.houseN:0)+'이에요 (전국 '+all.houseN.toLocaleString('ko-KR')+'건, 평균 '+man(all.houseWon/all.houseN)+'). 보험에 든 사람만 집계돼서 점수에는 넣지 않았어요.';},
+    floodP:function(o,all){return '주택 피해로 보험금을 받은 건 '+o.houseN.toLocaleString('ko-KR')+'건, 1건 평균 '+man(o.houseN?o.houseWon/o.houseN:0)+'이에요 (전국 '+all.houseN.toLocaleString('ko-KR')+'건, 평균 '+man(all.houseWon/all.houseN)+'). 보험에 든 사람만 집계돼서 지수에는 넣지 않았어요.';},
     occInj:function(x){return '하는 일 · '+opt(2,x.occ)+(x.work?'':' · 일터 사고 없음');},
             hours:function(x){return '일하는 시간 · 주 '+x.band;},
             workT:function(n){return '일하다 다치면 · '+n;},
@@ -60,7 +67,7 @@
     hsP:function(o,m,st,sa){return m.span+'년에 사망사고 3건 이상 또는 크게 다친 사고 10건 이상이 난 교차로가 '+o.n+'곳 있어요 ('+sa+' 전체 '+st.n+'곳).'+(m.prevYear?' 한 해 전 기준으로는 '+o.prev+'곳이었어요.':'');},
     hsNone:function(a,m,st,sa){return m.span+'년 기준으로 '+a+'에는 국토교통부가 원인을 조사하는 사고 잦은 교차로가 없어요'+(st&&st.n?' ('+sa+' 전체 '+st.n+'곳).':'.');},
     hsN:function(n,d){return '사고 '+n+'건'+(d?' · 사망 '+d+'건':'');},
-    hsNote:'여기서 난 사고는 위의 사는 곳 줄(인구 10만 명당 사상자)에 이미 들어 있어서 점수에 따로 더하지 않아요. 이름을 누르면 지도에서 위치를 볼 수 있어요.',
+    hsNote:'여기서 난 사고는 위의 사는 곳 줄(인구 10만 명당 사상자)에 이미 들어 있어서 지수에 따로 더하지 않아요. 이름을 누르면 지도에서 위치를 볼 수 있어요.',
     hsScale:function(y){return '대형·중대 사고가 되풀이된 곳 ('+y+')';},
     rwT:'지금 근처 고속도로 날씨',rwNote:'고속도로 CCTV 영상을 분석한 기상청 값이에요. 시·군 이름이 붙은 가까운 CCTV만 보여드려요.',
     rwWx:{'현상없음':'비·눈·안개 없음','비':'비','눈':'눈','안개':'안개','약':'약한','중':'','강':'강한','화면이상':'확인 불가','흔들림':'확인 불가'},
@@ -69,7 +76,7 @@
     insolT:'빚 때문에 법원을 찾는 사람',
     insolP:function(c){var r=c.insolvency.personalRehab,b=c.insolvency.personalBankruptcy;return '2025년 개인회생 신청이 '+(r['2025']/1e4).toFixed(1)+'만 건으로 2021년('+(r['2021']/1e4).toFixed(1)+'만 건)의 '+(r['2025']/r['2021']).toFixed(1)+'배가 됐어요. 개인파산은 '+(b['2025']/1e4).toFixed(1)+'만 건이에요. 1단계 질문으로는 개인별 차이를 아직 계산하지 않고, 참고로 보여드려요.';},
     fraud:function(x){return '보이스피싱 · '+x.band+(x.agency?' · '+x.agency+'경찰청 관할':'');},
-        qd:{base:'우리나라 성인 평균(500점)에서 출발해요. 내 답에 따라 아래 줄들이 점수를 올리거나 내려요.',
+        qd:{base:'이 영역의 전국 평균에서 출발해요. 내 답에 따라 아래 줄들이 예상 손해를 늘리거나 줄여요.',
       age:'나이에 따라 다치거나 아플 가능성이 달라져요.',medAge:'같은 나이대 사람들이 병원비를 얼마나 쓰는지 반영해요.',sex:'성별에 따른 통계 차이를 반영해요.',
       suicide:'같은 나이·성별의 마음건강 통계를 반영해요.',district:'사는 지역의 안전 통계(교통·화재·범죄 등)를 반영해요.',regionType:'시·군·구 통계가 없어 지역 유형으로 대신했어요.',
       hazard:'사는 지역의 화재와 자연재난 피해 통계를 반영해요.',disaster:'사는 지역의 자연재난 피해 통계를 반영해요.',court:'관할 법원의 소송 통계를 반영해요.',
@@ -80,25 +87,25 @@
       housing:'사는 집 형태에 따른 차이를 반영해요.',invest:'투자 금액과 종류별로 값이 떨어졌던 해의 손실을 반영해요.',invest2:'연결한 투자 잔액으로 투자 손실을 다시 계산했어요.',
       assets2:'연결한 잔액으로 버틸 수 있는 기간을 다시 계산했어요.',jobType:'1단계 직업 추정 대신 실제 고용 형태를 썼어요.',chronic:'1단계 건강 답 대신 만성질환 정보를 썼어요.'},
     joblessQ:' 청년이 일자리를 잃으면 번아웃이 높아진다는 연구가 있어요.',
-    mag:function(v){var a=Math.abs(v);return a<2?'거의 그대로':(a<12?'조금 ':a<40?'':'크게 ')+(v<0?'내림':'올림');},
+    mag:function(v){if(Math.abs(v)<2)return '거의 그대로';var p=lossPct(v);return '손해 '+(p>0?'+':'−')+Math.abs(p)+'%';},
     total:'합계',s2adj:'2단계 연결 자료로 조정',
             
                                     
     npT:function(r){return '아프면 내는 비급여 비용 · '+r;},npNat:'전국',npMine:'내 지역',npGj:'전남·광주',
-    npNote:'건강보험이 적용되지 않아 내가 모두 내는 금액이에요. 병원마다 다르니 중간값으로 보여드려요. 실손보험이 있으면 일부 돌려받을 수 있어요. 이 표는 점수에 반영하지 않는 참고 정보예요.',
+    npNote:'건강보험이 적용되지 않아 내가 모두 내는 금액이에요. 병원마다 다르니 중간값으로 보여드려요. 실손보험이 있으면 일부 돌려받을 수 있어요. 이 표는 지수에 반영하지 않는 참고 정보예요.',
     npSrc:function(d){return '건강보험심사평가원 비급여진료비정보 (공공데이터포털) · 기준일 '+d;},
     srcT:'자료',model:function(v){return 'ROR Labs 위험 엔진 v'+v+' — 공공 통계로 만든 추정치이고, 지금은 검증 4단계 중 1단계예요.';},
-    none:'1단계 질문으로는 아직 움직이지 않는 영역이에요. 모든 사람이 같은 점수에서 출발하고, 반영할 자료를 준비하고 있어요.',
+    none:'1단계 질문으로는 아직 움직이지 않는 영역이에요. 모든 사람이 같은 출발점에서 시작하고, 반영할 자료를 준비하고 있어요.',
     sampleT:'지금 보이는 건 샘플이에요',
-    sample:function(n,b){return '아직 내 답이 없어서 모든 사람의 출발점('+b+'점)으로 계산했어요. 질문 8개에 답하면 '+n+' 카드가 내 숫자로 바뀌어요.';},
+    sample:function(n,b){return '아직 내 답이 없어서 모든 사람의 출발점(지수 '+b+')으로 계산했어요. 질문 8개에 답하면 '+n+' 카드가 내 숫자로 바뀌어요.';},
     movesT:'이 위험을 움직이는 질문',
-    lockedT:'내 정보가 잠겨 있어요',locked:'잠금을 열면 내 점수와 근거로 보여드려요.',
+    lockedT:'내 정보가 잠겨 있어요',locked:'잠금을 열면 내 지수와 근거로 보여드려요.',
     fN:{age:'나이',sex:'성별',region:'사는 곳 (행정안전부·소방청 지역 통계)',occ:'하는 일',hours:'일하는 시간',house:'함께 사는 사람',income:'월 소득',health:'요즘 건강',assets:'모아 둔 돈과 투자',housing:'사는 집'},
-    start:'질문 8개로 내 점수 보기',unlock:'내 정보 열기',s2:'2단계로 더 정확하게',all:'9개 영역 한눈에',close:'닫기',other:'다른 위험'
+    start:'질문 8개로 내 지수 보기',unlock:'내 정보 열기',s2:'2단계로 더 정확하게',all:'9개 영역 한눈에',close:'닫기',other:'다른 위험'
   }:{
-    eb:'Risk details',peak:'Share of loss',score:'Stage-1 score',sampleScore:'Sample score',scoreS2:'Score',loss:'Its yearly expected loss',
+    eb:'Risk details',peak:'Share of loss',score:'Stage-1 index',sampleScore:'Sample index',scoreS2:'Index',loss:'Its yearly expected loss',
     howT:'How this % is worked out',
-    how:function(n,s,p){return 'For each of the 9 areas we work out your expected yearly loss from your income, and the card shows its share of the total. '+n+' scores '+s+', so '+p+'%. Every 100 points lower doubles the loss.';},
+    how:function(n,s,p){return 'For each of the 9 areas we work out your expected yearly loss from your income, and the card shows its share of the total. '+n+' is at '+s+', so '+p+'%. Add up the area indices and you get the total exactly.';},
     stepsT:function(n,s){return 'How '+n+' got to '+s;},
     stepsS2:function(n,a,b){return 'Stage 1 gave '+a+'; the data you connected in stage 2 moved it to '+b+'. Below is the stage-1 working.';},
     base:'Starting point · national average',
@@ -132,7 +139,7 @@
     roadP:function(m){return 'Road accidents cost Korea '+eok(m.totalWon)+' a year ('+won0(m.totalPerCap)+' per person). Counting only people hurt or killed, that is '+won0(m.natPerCap)+' per person.';},
     roadPer:function(p){return 'Per person: death '+eok(p.death)+' · serious '+man(p.serious)+' · slight '+man(p.slight)+' · minor '+man(p.reported)+'.';},
     floodT:function(a){return 'Storm and flood insurance · last 5 years · '+a;},
-    floodP:function(o,all){return o.houseN.toLocaleString('en-US')+' home claims paid, '+man(o.houseN?o.houseWon/o.houseN:0)+' on average (Korea: '+all.houseN.toLocaleString('en-US')+', '+man(all.houseWon/all.houseN)+'). Only insured homes are counted, so this is not scored.';},
+    floodP:function(o,all){return o.houseN.toLocaleString('en-US')+' home claims paid, '+man(o.houseN?o.houseWon/o.houseN:0)+' on average (Korea: '+all.houseN.toLocaleString('en-US')+', '+man(all.houseWon/all.houseN)+'). Only insured homes are counted, so it is not in the index.';},
     occInj:function(x){return 'Work · '+opt(2,x.occ)+(x.work?'':' · no workplace exposure');},
             hours:function(x){return 'Weekly hours · '+x.band;},
             workT:function(n){return 'If you get hurt at work · '+n;},
@@ -151,7 +158,7 @@
     insolT:'People going to court over debt',
     insolP:function(c){var r=c.insolvency.personalRehab,b=c.insolvency.personalBankruptcy;return 'Personal rehabilitation filings reached '+Math.round(r['2025']/1e3)+'k in 2025, '+(r['2025']/r['2021']).toFixed(1)+'x 2021. Personal bankruptcy: '+Math.round(b['2025']/1e3)+'k. Shown for context; not yet personalised.';},
     fraud:function(x){return 'Phone scams · '+x.band+(x.agency?' · '+x.agency:'');},
-        qd:{base:'Everyone starts at the national average (500). Each line below moves the score up or down from your answers.',
+        qd:{base:'Everyone starts at the national average for this area. Each line below raises or lowers the expected loss from your answers.',
       age:'Age changes how likely you are to get hurt or ill.',medAge:'Reflects how much people your age spend on medical care.',sex:'Reflects statistical differences by sex.',
       suicide:'Reflects mental-health statistics for your age and sex.',district:'Reflects your area\'s safety statistics (traffic, fire, crime and more).',regionType:'No district statistics here, so the area type is used instead.',
       hazard:'Reflects fire and natural-disaster losses in your area.',disaster:'Reflects natural-disaster losses in your area.',court:'Reflects lawsuit statistics for your court district.',
@@ -162,21 +169,21 @@
       housing:'Reflects differences by type of home.',invest:'Reflects what you invest and the losses each asset type has had in down years.',invest2:'Investment loss recalculated from your linked balances.',
       assets2:'Savings runway recalculated from your linked balances.',jobType:'Your actual employment type replaces the stage-1 guess.',chronic:'Chronic-condition data replaces your stage-1 health answer.'},
     joblessQ:' Research finds that losing a job raises burnout among young people.',
-    mag:function(v){var a=Math.abs(v);return a<2?'About the same':(v<0?'Down':'Up')+(a<12?' a little':a<40?'':' a lot');},
+    mag:function(v){if(Math.abs(v)<2)return 'About the same';var p=lossPct(v);return 'Loss '+(p>0?'+':'−')+Math.abs(p)+'%';},
     total:'Total',s2adj:'Adjusted by stage-2 data',
             
                                     
     npT:function(r){return 'Non-covered costs if you get ill · '+r;},npNat:'Korea',npMine:'Your area',npGj:'Jeonnam·Gwangju',
-    npNote:'National health insurance does not cover these, so you pay all of it. Prices vary by hospital, so we show the median. Private medical insurance may pay part of it back. This table is for information and does not change your score.',
+    npNote:'National health insurance does not cover these, so you pay all of it. Prices vary by hospital, so we show the median. Private medical insurance may pay part of it back. This table is for information and does not change your index.',
     npSrc:function(d){return 'HIRA non-covered price data (data.go.kr) · as of '+d;},
     srcT:'Sources',model:function(v){return 'ROR Labs risk engine v'+v+' — an estimate built from public statistics, now at stage 1 of 4 in validation.';},
-    none:'Stage-1 questions do not move this area yet. Everyone starts from the same score while we prepare data for it.',
+    none:'Stage-1 questions do not move this area yet. Everyone starts from the same point while we prepare data for it.',
     sampleT:'This is a sample',
-    sample:function(n,b){return 'You have not answered yet, so this uses everyone\'s starting point ('+b+'). Answer 8 questions and the '+n+' card switches to your numbers.';},
+    sample:function(n,b){return 'You have not answered yet, so this uses everyone\'s starting point (index '+b+'). Answer 8 questions and the '+n+' card switches to your numbers.';},
     movesT:'Questions that move this risk',
-    lockedT:'Your details are locked',locked:'Unlock to see your own score and its working.',
+    lockedT:'Your details are locked',locked:'Unlock to see your own index and its working.',
     fN:{age:'Age',sex:'Sex',region:'Where you live (government area statistics)',occ:'Work',hours:'Weekly hours',house:'Household',income:'Monthly income',health:'Health',assets:'Savings and investments',housing:'Home'},
-    start:'Get my score in 8 questions',unlock:'Unlock my details',s2:'Sharpen it in stage 2',all:'All 9 areas',close:'Close',other:'Other risks'
+    start:'Get my index in 8 questions',unlock:'Unlock my details',s2:'Sharpen it in stage 2',all:'All 9 areas',close:'Close',other:'Other risks'
   };
   /* which stage-1 answers can move each area */
   var MOVES={M1:['age','sex','region','health'],M2:['age','sex','region','occ'],M3:['age','region','occ'],M4:['occ','house','income','assets','housing'],
@@ -302,7 +309,8 @@
   }
   function build(k,m){
     var r=_.cur(),st=_.state||{},name=(T.mods&&T.mods[k])||k;
-    var share=(r.shares&&r.shares[k])||0,pct=Math.round(share*100),score=r.m[k];
+    var share=(r.shares&&r.shares[k])||0,pct=Math.round(share*100);
+    var score=fx1(r.mi&&r.mi[k]);                       /* the number the user sees: this area's index */
     var body=el('div','ob-body');
     body.appendChild(el('div','ob-eb',esc(L.eb)));
     body.appendChild(el('h3','ob-q',esc(name)+' · '+pct+'%'));
@@ -319,25 +327,26 @@
     if(!r.stage){                                             /* sample, or details locked */
       var locked=st.locked&&st.vault;
       body.appendChild(el('div','rk-h',esc(locked?L.lockedT:L.sampleT)));
-      body.appendChild(el('p','rk-p',esc(locked?L.locked:L.sample(name,E.BASE[k]))));
+      body.appendChild(el('p','rk-p',esc(locked?L.locked:L.sample(name,fx1(startIdx(r,k))))));
       body.appendChild(el('div','rk-h',esc(L.movesT)));
       if(MOVES[k].length){var ul=el('ul','rk-src');MOVES[k].forEach(function(f){ul.appendChild(el('li','',esc(L.fN[f])));});body.appendChild(ul);}
       else body.appendChild(el('p','rk-p',esc(L.none)));
     } else {
-      var s1=r.stage===2&&r.m1?r.m1[k]:score;
+      var s1=r.stage===2&&r.m1?fx1(idxAt(r,k,r.m1[k])):score;
       body.appendChild(el('div','rk-h',esc(L.stepsT(name,s1))));
-      if(r.stage===2&&r.m1)body.appendChild(el('p','rk-p',esc(L.stepsS2(name,r.m1[k],score))));
+      if(r.stage===2&&r.m1)body.appendChild(el('p','rk-p',esc(L.stepsS2(name,fx1(idxAt(r,k,r.m1[k])),score))));
       var ol=el('ol','rk-steps');
       (trace||[{f:'base',v:E.BASE[k]}]).forEach(function(s){
         var label=s.f==='base'?L.base:(L[s.f]?L[s.f](s.x):s.f);
-        var v=s.f==='base'?String(s.v):L.mag(s.v),cls=s.f==='base'||Math.abs(s.v)<2?'':(s.v<0?' dn':' up');
+        /* the base line is this area's starting index; every other line is what that step did to the loss */
+        var v=s.f==='base'?fx1(startIdx(r,k)):L.mag(s.v),cls=s.f==='base'||Math.abs(s.v)<2?'':(s.v<0?' dn':' up');
         var d=detail(k,s);
         ol.appendChild(el('li','','<b>'+esc(label)+'</b><span class="v'+cls+'">'+esc(v)+'</span>'+(d?'<small>'+esc(d)+'</small>':'')));
       });
       var t2=r.stage===2&&r.trace2&&r.trace2[k];
       if(t2&&t2.length){ol.appendChild(el('li','sum','<b>'+esc(L.s2T)+'</b><span class="v"></span>'));
         t2.forEach(function(s){var lb=L[s.f]?L[s.f](s.x||{}):s.f,d2=detail(k,s);ol.appendChild(el('li','','<b>'+esc(lb)+'</b><span class="v'+(Math.abs(s.v)<2?'':s.v<0?' dn':' up')+'">'+esc(L.mag(s.v))+'</span>'+(d2?'<small>'+esc(d2)+'</small>':'')));});}
-      else if(r.stage===2&&r.m1){var dv=score-r.m1[k];if(dv)ol.appendChild(el('li','','<b>'+esc(L.s2adj)+'</b><span class="v'+(Math.abs(dv)<2?'':dv<0?' dn':' up')+'">'+esc(L.mag(dv))+'</span>'));}
+      else if(r.stage===2&&r.m1){var dv=r.m[k]-r.m1[k];if(dv)ol.appendChild(el('li','','<b>'+esc(L.s2adj)+'</b><span class="v'+(Math.abs(dv)<2?'':dv<0?' dn':' up')+'">'+esc(L.mag(dv))+'</span>'));}
       ol.appendChild(el('li','sum','<b>'+esc(L.total)+'</b><span class="v">'+score+'</span>'));
       body.appendChild(ol);
       if(!trace||trace.length<2)body.appendChild(el('p','rk-p',esc(L.none)));

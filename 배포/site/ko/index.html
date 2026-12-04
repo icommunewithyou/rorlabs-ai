@@ -2,26 +2,13 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<script>
-(function(){
-  try{
-    var saved=localStorage.getItem('ror-lang');
-    if(saved==='en'){location.replace('/');return;}
-    if(!saved){
-      var langs=navigator.languages||[navigator.language||''];
-      var isKo=false;
-      for(var i=0;i<langs.length;i++){if(/^ko/i.test(langs[i])){isKo=true;break;}}
-      if(!isKo){localStorage.setItem('ror-lang','en');location.replace('/');return;}
-    }
-    localStorage.setItem('ror-lang','ko');
-  }catch(e){}
-})();
-</script>
+<script>try{localStorage.setItem('ror-lang','ko')}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ROR Labs · 내 위험, 점수 하나로</title>
-<meta name="description" content="건강, 돈, 운전, 집, 마음까지. 흩어져 있던 내 위험을 1,000점짜리 점수 하나로 봅니다. 계산은 내 폰에서 끝나고, 공유는 내가 정할 때만 합니다.">
-<link rel="canonical" href="https://rorlabs.ai/ko/">
-<link rel="alternate" hreflang="en" href="https://rorlabs.ai/">
+<title>ROR Labs · 내 위험이 1년에 얼마인지</title>
+<meta name="description" content="건강, 돈, 운전, 집, 마음까지. 흩어져 있던 내 위험이 1년에 얼마인지 금액으로 봅니다. 지수를 12로 나누면 연소득 대비 손해율이에요. 계산은 내 폰에서 끝나고, 공유는 내가 정할 때만 합니다.">
+<link rel="canonical" href="https://rorlabs.ai/">
+<link rel="alternate" hreflang="ko" href="https://rorlabs.ai/">
+<link rel="alternate" hreflang="en" href="https://staywith.tech/">
 <meta name="theme-color" content="#3F39FC">
 <link rel="icon" type="image/svg+xml" href="/assets/ror-mark-orbit.svg">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
@@ -34,7 +21,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261127a">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261204c">
 </head>
 <body>
 <nav class="nav">
@@ -57,29 +44,30 @@
     <button class="theme" id="themeBtn" type="button" aria-label="다크모드 전환" title="다크모드 전환">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
     </button>
-    <a class="btn btn-accent" href="#today">내 안전점수 보기</a>
+    <a class="btn btn-accent" href="#today">내 위험 지수 보기</a>
   </div>
 </nav>
 
 <header class="hero">
   <div class="hero-head">
-    <ul class="chips" aria-label="점수에 들어가는 것"><li>건강</li><li>돈</li><li>운전</li><li>집</li><li>마음</li><li><i class="ph ph-device-mobile" aria-hidden="true"></i>계산은 내 폰 안에서</li></ul>
-    <h1>흩어져 있던 내 위험,<br><em>점수 하나로</em> 봅니다.</h1>
+    <ul class="chips" aria-label="지수에 들어가는 것"><li>건강</li><li>돈</li><li>운전</li><li>집</li><li>마음</li><li><i class="ph ph-device-mobile" aria-hidden="true"></i>계산은 내 기기 안에서</li></ul>
+    <h1>흩어져 있던 내 위험,<br><em>1년에 얼마인지</em> 봅니다.</h1>
   </div>
   <div class="tunnel" id="hero-tunnel" role="group" aria-label="내 위험 9가지">
     <div class="ring"></div>
-    <div class="score"><div class="orb"><div><div class="num">542</div><div class="cap">/ 1,000 <span class="smp">샘플</span></div></div></div></div>
+    <div class="score"><div class="orb"><div><div class="lbl">위험 지수 <span class="smp">샘플</span></div><div class="num">87</div><div class="inc">연소득의 7.2% 손실위험</div><div class="rank">안전 순위 1,760위 / 1만 명</div></div></div></div>
   </div>
   <div class="hero-foot">
-    <p class="lead">9가지 위험을 1,000점 만점 점수 하나로. 그 점수가 1년에 얼마짜리인지, 왜 그렇게 나왔는지도 함께 보여드려요.</p>
+    <div class="signup" id="signup" aria-label="가입하기"></div>
+    <p class="lead">9가지 위험을 1년에 얼마인지로 바꿔서 보여드려요. 지수 87이면 연소득의 7.2%를 잃을 위험이 있다는 뜻이고, 낮을수록 좋아요. 통계로 만든 성인 1만 명 중 몇 번째로 안전한지도 함께 보여드려요.</p>
     <div class="cta">
       <a class="btn btn-accent" href="#today"><span class="t">질문 8개로 시작하기</span><span class="a"><i class="ph ph-arrow-up-right" aria-hidden="true"></i></span></a>
-      <a class="btn btn-ghost" href="#" data-stage2><span class="t">모든 정보로 정밀 점수 보기</span><span class="a"><i class="ph ph-arrow-right" aria-hidden="true"></i></span></a>
+      <a class="btn btn-ghost" href="#" data-stage2><span class="t">모든 정보로 정밀하게 보기</span><span class="a"><i class="ph ph-arrow-right" aria-hidden="true"></i></span></a>
     </div>
   </div>
 </header>
 <div class="hero-band"><div class="wrap"><div class="proof">
-        <span>서버에 남는 건 <b>4</b>가지예요. 이름 대신 쓰는 번호, 점수, 구간으로 묶은 위험 요인, 모델 버전. 입력한 값은 남지 않아요.</span>
+        <span>서버에는 결과 숫자만 남아요. 이름 대신 쓰는 번호, 종합 지수와 영역 지수 <b>9</b>개, 오차 범위, 구간으로 묶은 위험 요인, 그룹 표시(나라·나이대·시도·직업군), 모델 버전이에요. 입력한 값은 남지 않아요.</span>
       </div><a class="band-link" href="#share" data-share>공유 카드 보기 <i class="ph ph-arrow-right" aria-hidden="true"></i></a></div></div>
 
 
@@ -87,25 +75,25 @@
 <section class="block" id="today">
   <div class="wrap">
     <div class="sec-head">
-      <div><h2>오늘 화면은 점수부터 보여 줘요</h2><p>점수가 먼저, 그 점수가 나온 이유가 다음이에요. 첫 화면 카드의 %는 1년 예상 손해에서 각 위험이 차지하는 몫이고, 숫자는 전부 내 폰에서 계산합니다.</p></div>
-      <a class="tag live" href="#" data-onboard>샘플 화면 · 내 점수로 바꾸기</a>
+      <div><h2>오늘 화면은 금액부터 보여 줘요</h2><p>1년에 얼마가 먼저, 그 금액이 나온 이유가 다음이에요. 첫 화면 카드의 %는 1년 예상 손해에서 각 위험이 차지하는 몫이고, 숫자는 전부 내 폰에서 계산합니다.</p></div>
+      <a class="tag live" href="#" data-onboard>샘플 화면 · 내 숫자로 바꾸기</a>
     </div>
     <div class="bento">
       <div class="tile t-score">
-        <div class="eyebrow" style="color:#8C9BFF">안전점수 · 높을수록 안전</div>
-        <div class="big num">542</div>
-        <div class="band">오차 범위 <span class="num">507 ~ 577</span> · 1년에 예상되는 손해 <span class="num">₩2,800,000</span> · 쏠림 <span class="num">41</span></div>
-        <svg class="spark" viewBox="0 0 300 70" width="100%" height="70" aria-label="12개월 점수 추이 498에서 542">
-          <polyline fill="none" stroke="#8C9BFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="0,54 27,50 54,52 81,44 108,46 135,40 162,42 189,34 216,36 243,28 270,26 297,18"/>
-          <circle cx="297" cy="18" r="5" fill="#fff"/>
-          <text x="0" y="68" font-size="10" fill="#8C9BFF" font-family="Roboto Mono,monospace">2025.10 · 498</text>
-          <text x="297" y="68" font-size="10" fill="#fff" text-anchor="end" font-family="Roboto Mono,monospace">2026.09 · 542</text>
+        <div class="eyebrow" style="color:#8C9BFF">1년에 예상되는 손해</div>
+        <div class="big num">₩3,140,000</div>
+        <div class="band">연소득의 <span class="num">7.2%</span> 손실위험 · 위험 지수 <span class="num">87</span> 양호 · 안전 순위 <span class="num">1,760위</span> / 1만 명 · 오차 범위 <span class="num">68~110</span></div>
+        <svg class="spark" viewBox="0 0 300 70" width="100%" height="70" aria-label="12개월 지수 추이 104에서 87로 내려감">
+          <polyline fill="none" stroke="#8C9BFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="0,18 27,26 54,28 81,36 108,34 135,42 162,40 189,46 216,44 243,52 270,50 297,56"/>
+          <circle cx="297" cy="56" r="5" fill="#fff"/>
+          <text x="0" y="14" font-size="10" fill="#8C9BFF" font-family="Roboto Mono,monospace">2025.10 · 지수 104</text>
+          <text x="297" y="30" font-size="10" fill="#fff" text-anchor="end" font-family="Roboto Mono,monospace">2026.09 · 87</text>
         </svg>
-        <div class="foot">숫자를 누르면 542점이 나온 이유를 보여 드려요</div>
+        <div class="foot">숫자를 누르면 지수 87이 나온 이유를 보여 드려요</div>
       </div>
       <div class="tile t-story">
         <span class="tag">이번 주 요약</span>
-        <h3>이번 주엔 교통만 12점 내려갔어요.</h3>
+        <h3>이번 주엔 교통만 ₩33,000 늘었어요.</h3>
         <p>8초짜리 카드 다섯 장으로 넘겨 봐요. 출퇴근 시간이 늘었고, 밤 운전이 많아졌고, 호우 알림이 한 번 있었어요.</p>
         <div class="foot">이번 주 요약 보기</div>
       </div>
@@ -113,32 +101,32 @@
         <span class="tag live">그룹 동향 · 50명 이상</span>
         <div class="pulse">
           <div><span>뭔가 바꾼 사람</span><b class="num">2,140</b></div>
-          <div><span>그 사람들 점수 변화</span><b class="num" style="color:var(--good)">+14</b></div>
-          <div><span>이 그룹에서 내 위치</span><b class="num">상위 34%</b></div>
+          <div><span>그 사람들 지수 변화</span><b class="num" style="color:var(--good)">−8</b></div>
+          <div><span>참고 · 이 그룹에서 내 위치</span><b class="num">상위 34%</b></div>
         </div>
         <p>여러 명을 모아 계산한 값만 보여요. 각자 입력한 내용은 각자의 폰에 남아요.</p>
       </div>
       <div class="tile t-ask">
         <span class="tag phase">물어보기 · 폰 안에서 · 준비 중</span>
         <h3>"교통이 왜 제일 나빠?"</h3>
-        <p>운전을 주 11시간 하시는데 그중 30%가 밤이라서요. 출퇴근 운전을 이틀만 줄여도 교통 점수가 18~31점 올라요.</p>
+        <p>운전을 주 11시간 하시는데 그중 30%가 밤이라서요. 교통에서 1년에 ₩276,000이 나가는데, 출퇴근 운전을 이틀만 줄이면 ₩32,000~₩53,000이 줄어요.</p>
         <div class="foot">무엇이든 물어보기</div>
       </div>
       <div class="tile t-mind">
         <span class="tag">마음 · 관계</span>
         <div class="bars"><i style="height:40%"></i><i style="height:48%"></i><i style="height:44%"></i><i style="height:56%"></i><i style="height:60%"></i><i style="height:58%"></i><i style="height:66%"></i><i class="on" style="height:72%"></i></div>
-        <h3 style="font-size:17px">720 · 8주째 안정</h3>
-        <p>외로움, 직장 압박, 돌봄 부담도 돈 문제와 같은 방식으로 점수를 매겨요.</p>
+        <h3 style="font-size:17px">지수 3.6 · 8주째 안정</h3>
+        <p>외로움, 직장 압박, 돌봄 부담도 돈 문제와 같은 방식으로 금액을 매겨요.</p>
       </div>
       <div class="tile t-share">
         <span class="tag">공유 카드</span>
-        <h3>점수랑 오차 범위만 담겨요.</h3>
+        <h3>지수랑 등급만 담겨요.</h3>
         <p>디자인 세 가지와 금액 표시 스위치 하나로 만들어요.</p>
         <div class="foot"><a href="#share">스튜디오 열기</a></div>
       </div>
       <div class="tile t-future">
         <span class="tag phase">미래의 나 · 준비 중</span>
-        <h3>지금처럼 지내면 2036년에 690~760점.</h3>
+        <h3>지금처럼 지내면 2036년에 지수 77~121.</h3>
         <p>5년, 10년, 20년으로 밀면 범위가 점점 넓어져요. 습관 하나를 바꾸면 숫자가 어떻게 움직이는지도 볼 수 있어요.</p>
         <div class="foot"><a href="#future">직접 밀어보기</a></div>
       </div>
@@ -150,19 +138,19 @@
 <section class="block" id="feed">
   <div class="wrap">
     <div class="sec-head">
-      <div><h2>비슷한 사람들이 바꾼 것을 모은 피드</h2><p>나이·지역·직업이 비슷한 50명 이상 그룹의 통계와, 근거를 정리한 글이 올라와요. 점수가 얼마나 움직였는지는 보여도 누가 했는지는 보이지 않아요.</p></div>
+      <div><h2>비슷한 사람들이 바꾼 것을 모은 피드</h2><p>나이·지역·직업이 비슷한 50명 이상 그룹의 통계와, 근거를 정리한 글이 올라와요. 지수가 얼마나 움직였는지는 보여도 누가 했는지는 보이지 않아요.</p></div>
     </div>
     <div class="feedwrap">
       <div style="display:grid;gap:18px">
         <article class="post">
           <div class="who"><div class="av">그</div><div><b>그룹 · 서울 · 50대 · 사무직</b>2,140명 · 50명 이상 집계</div><span style="margin-left:auto" class="tag live">실시간</span></div>
-          <div class="body">이번 달 이 그룹에서 가장 많이 한 일은 <strong>운전 시간 줄이기</strong>였어요. 교통 점수를 가장 크게 움직인 것도 이거고요.</div>
-          <div class="stat"><div><div class="k">실천한 사람</div><div class="v num">61%</div></div><div><div class="k">점수 변화</div><div class="v num" style="color:var(--good)">+14</div></div><div><div class="k">내가 하면</div><div class="v num">+18~31</div></div></div>
+          <div class="body">이번 달 이 그룹에서 가장 많이 한 일은 <strong>운전 시간 줄이기</strong>였어요. 교통에서 나가는 돈을 가장 크게 줄인 것도 이거고요.</div>
+          <div class="stat"><div><div class="k">실천한 사람</div><div class="v num">61%</div></div><div><div class="k">지수 변화</div><div class="v num" style="color:var(--good)">−8</div></div><div><div class="k">내가 하면</div><div class="v num">−1.2</div></div></div>
           <div class="react"><button type="button">↑ 318</button><button type="button"><i class="ph ph-chat-circle" aria-hidden="true"></i> 42</button><button type="button">내 할 일에 담기</button></div>
         </article>
         <article class="post">
           <div class="who"><div class="av me">나</div><div><b>나 · 나만 보는 기록</b>이 폰에만 있어요</div></div>
-          <div class="body">건강검진 예약 완료. 건강 점수 <strong>+6~11</strong> 예상, 다음 달 다시 계산할 때 반영돼요.</div>
+          <div class="body">건강검진 예약 완료. 1년에 <strong>₩31,000~₩57,000</strong> 줄어들 것으로 보고, 다음 달 다시 계산할 때 반영돼요.</div>
           <div class="react"><span>3개월 연속으로 매달 한 가지씩 실천 중</span></div>
         </article>
         <article class="post">
@@ -184,14 +172,14 @@
           <div class="react"><button type="button">↑ 92</button><button type="button">저장</button><button type="button">공유</button></div>
         </article>
         <article class="post">
-          <div class="who"><div class="av" style="background:var(--warn)">제</div><div><b>다음에 다룰 위험</b>어떤 위험을 점수에 넣을지 골라주세요</div></div>
+          <div class="who"><div class="av" style="background:var(--warn)">제</div><div><b>다음에 다룰 위험</b>어떤 위험을 지수에 넣을지 골라주세요</div></div>
           <div class="body">부산 20대 배달 그룹에서 "야외 근무 폭염"을 제안했어요. 1,000표가 모이면 검토 대상에 올라갑니다.</div>
           <div class="vote"><button type="button" id="voteBtn">투표</button><span class="cnt" id="voteCnt">998 / 1,000</span></div>
           <div class="react"><span>필요하다는 얘기가 많은 위험부터 목록에 넣습니다.</span></div>
         </article>
         <article class="post">
           <div class="who"><div class="av" style="background:#201E1E">영</div><div><b>내 데이터 영수증</b>9월 1일 기준</div></div>
-          <div class="body">폰 밖으로 나간 것: 이름 대신 쓰는 번호 하나, 점수 10개, 구간으로만 뭉뚱그린 위험 요인 2개, 모델 버전. 나가지 않은 것: 소득, 건강 관련 답변, 주소, 그 밖에 내가 입력한 모든 것.</div>
+          <div class="body">폰 밖으로 나간 것: 이름 대신 쓰는 번호 하나, 지수 10개, 구간으로만 뭉뚱그린 위험 요인 2개, 모델 버전. 나가지 않은 것: 소득, 건강 관련 답변, 주소, 그 밖에 내가 입력한 모든 것.</div>
           <div class="react"><button type="button">자세히 보기</button><button type="button">전부 삭제</button></div>
         </article>
       </div>
@@ -205,27 +193,27 @@
     <div class="studio">
       <div class="card-share" id="shareCard" data-skin="aurora">
         <div class="orb"></div>
-        <div class="top"><span>안전점수 · 2026년 9월</span><span>ROR Labs</span></div>
+        <div class="top"><span>위험 지수 · 2026년 9월</span><span>ROR Labs</span></div>
         <div>
-          <div class="num-big">542</div>
-          <div class="sub">오차 범위 <b>507 ~ 577</b> · 높을수록 안전</div>
-          <div class="sub" id="shareAmt" hidden>1년에 예상되는 손해 <b>₩2,800,000</b></div>
+          <div class="num-big">87</div>
+          <div class="sub">양호 · 100 = 연소득의 8.3% · 낮을수록 안전</div>
+          <div class="sub" id="shareAmt" hidden>1년에 예상되는 손해 <b>₩3,140,000</b></div>
         </div>
-        <div class="row3"><div>가장 안전<b>재해</b></div><div>손보는 중<b>교통</b></div><div>이번 달<b>+6</b></div></div>
+        <div class="row3"><div>가장 안전<b>재해</b></div><div>손보는 중<b>돈</b></div><div>이번 달<b>집계 중</b></div></div>
         <div class="bottom"><span>내 폰에서 계산했어요</span>
           <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="56 20" transform="rotate(135 16 16)"/><circle cx="16" cy="16" r="3.5" fill="currentColor"/></svg>
         </div>
       </div>
       <div class="controls">
-        <h2>점수만 담기는 공유 카드</h2>
-        <p>공유 카드는 내 폰에서 만드는 4:5 이미지예요. 점수, 오차 범위, 영역 이름 세 개가 들어가고 디자인과 금액 표시는 내가 고릅니다. 카드를 만드는 기능은 입력값을 읽지 않아요.</p>
+        <h2>지수만 담기는 공유 카드</h2>
+        <p>공유 카드는 내 폰에서 만드는 4:5 이미지예요. 지수, 등급, 영역 이름 세 개가 들어가고 디자인과 금액 표시는 내가 고릅니다. 지수는 소득으로 나눈 값이라 내가 얼마 버는지는 드러나지 않아요. 금액은 드러나니까 기본은 꺼 둡니다.</p>
         <div class="skins" role="group" aria-label="카드 스킨">
           <button type="button" class="aurora on" data-skin="aurora" aria-label="오로라 스킨"></button>
           <button type="button" class="ink" data-skin="ink" aria-label="잉크 스킨"></button>
           <button type="button" class="paper" data-skin="paper" aria-label="페이퍼 스킨"></button>
         </div>
         <label class="switch"><input type="checkbox" id="amtToggle"> 예상 손해 금액도 카드에 넣기</label>
-        <div class="rules">카드에 들어가는 것: 점수, 오차 범위, 영역 이름, 이번 달 변화, 모델 버전. 들어가지 않는 것: 영역별 금액, 위험 요인, 그룹 코드, 내가 입력한 모든 것. 금액은 위 스위치를 켤 때만 나오고 기본은 꺼져 있어요.</div>
+        <div class="rules">카드에 들어가는 것: 지수, 등급, 영역 이름, 이번 달 변화, 모델 버전. 들어가지 않는 것: 영역별 금액, 위험 요인, 그룹 코드, 내가 입력한 모든 것. 1년 예상 손해 금액은 위 스위치를 켤 때만 나오고 기본은 꺼져 있어요.</div>
         <div><a class="btn btn-navy" href="#">카드 이미지로 저장</a></div>
       </div>
     </div>
@@ -238,17 +226,17 @@
     <div class="future">
       <div>
         <span class="tag phase">준비 중인 기능</span>
-        <h2>20년 뒤 점수를 미리 보는 미래의 나</h2>
-        <p>지금처럼 지내면 점수가 어디로 가는지 밀어서 보세요. 멀리 볼수록 오차 범위가 넓어지고, 습관 하나를 바꾸면 숫자가 바로 움직여요.</p>
+        <h2>20년 뒤를 미리 보는 미래의 나</h2>
+        <p>지금처럼 지내면 지수가 어디로 가는지 밀어서 보세요. 멀리 볼수록 오차 범위가 넓어지고, 습관 하나를 바꾸면 숫자가 바로 움직여요.</p>
         <input type="range" id="yrs" min="0" max="20" step="5" value="10" aria-label="몇 년 뒤">
         <div class="yrs"><span>지금</span><span>5년</span><span>10년</span><span>15년</span><span>20년</span></div>
         <label class="switch" style="margin-top:16px"><input type="checkbox" id="leverToggle"> 해볼 것: 운전 시간 20% 줄이기</label>
       </div>
       <div class="fut-out">
         <div><div class="k">연도</div><div class="v num" id="fYear">2036</div></div>
-        <div><div class="k">그때 점수</div><div class="v num" id="fScore">725</div></div>
-        <div><div class="k">오차 범위</div><div class="v num" id="fBand">690 ~ 760</div></div>
-        <div><div class="k">1년에 예상되는 손해</div><div class="v num" id="fLoss">₩3,890,000</div></div>
+        <div><div class="k">그때 지수</div><div class="v num" id="fScore">97</div></div>
+        <div><div class="k">오차 범위</div><div class="v num" id="fBand">77 ~ 121</div></div>
+        <div><div class="k">1년에 예상되는 손해</div><div class="v num" id="fLoss">₩3,500,000</div></div>
         <div class="full"><div class="k">이렇게 되는 이유</div><div class="v" id="fWhy">나이가 들면서 건강·사고 위험이 조금씩 올라가요. 주거·재해는 그대로고, 교통은 지금 운전량을 그대로 따라갑니다.</div></div>
       </div>
     </div>
@@ -259,11 +247,11 @@
   <div class="wrap">
     <div class="app-copy">
       <h2>늘 쓰던 앱과 같은 구조</h2>
-      <p class="lead">위에는 스토리, 가운데는 피드, 궁금한 걸 묻는 대화창, 올릴 수 있는 카드가 있어요. 위험 계산은 폰에서 하고, 밖으로 나가는 건 점수뿐이에요.</p>
+      <p class="lead">위에는 스토리, 가운데는 피드, 궁금한 걸 묻는 대화창, 올릴 수 있는 카드가 있어요. 위험 계산은 폰에서 하고, 밖으로 나가는 건 결과 숫자뿐이에요.</p>
       <ul>
-        <li>지문이나 얼굴로 로그인해요</li>
+        <li>아이디와 비밀구절로 내 정보를 잠그고 열어요</li>
         <li>앱은 어두운 화면, 웹은 밝은 화면이 기본이에요</li>
-        <li>알림은 점수가 내려갔을 때만 보내요</li>
+        <li>알림은 집·직장 지역에 기상 경보가 났을 때만, 하루 최대 2번 보내요</li>
         <li>물어보기는 폰 안의 작은 모델이 내 위험 정보만 읽고 답해요 (준비 중)</li>
       </ul>
     </div>
@@ -276,7 +264,7 @@
             <div class="u">교통이 왜 제일 나빠?</div>
             <div class="a">운전을 많이 하셔서요. 주 <b>11시간</b>인데 그중 30%가 밤이고 간선도로예요. 이것만으로 교통 영역 예상 손해의 38%를 차지해요.</div>
             <div class="u">일주일에 두 번 기차 타면?</div>
-            <div class="a">교통 <b>505 → 523~536</b>, 종합 <b>542 → 560~573</b>. 예상 손해가 <b>₩410,000</b>쯤 줄어요. 할 일에 넣어둘까요?</div>
+            <div class="a">교통 지수 <b>7.6 → 6.4</b>, 종합 <b>87 → 86</b>. 1년에 <b>₩42,000</b>쯤 줄어요. 할 일에 넣어둘까요?</div>
             <div class="u">응</div>
             <div class="a">넣어뒀어요. 10월 1일에 다시 계산해서 알려드릴게요.</div>
           </div>
@@ -289,9 +277,9 @@
         <div class="sbar"><span>9:41</span><span>●●●</span></div>
         <div class="shead"><b>피드</b><span class="tag live">50명 이상</span></div>
         <div class="sbody">
-          <div class="mini"><div class="feedmini"><div class="av">그</div><div class="tx"><b>그룹 · 서울 · 50대 · 사무직</b>61%가 운전 시간을 줄였고, 점수는 14점 올랐어요.<div class="re"><span>↑ 318</span><span><i class="ph ph-chat-circle" aria-hidden="true"></i> 42</span><span>추가</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av">그</div><div class="tx"><b>그룹 · 서울 · 50대 · 사무직</b>61%가 운전 시간을 줄였고, 지수는 8 내려갔어요.<div class="re"><span>↑ 318</span><span><i class="ph ph-chat-circle" aria-hidden="true"></i> 42</span><span>추가</span></div></div></div></div>
           <div class="mini"><div class="feedmini"><div class="av" style="background:var(--warn);color:#fff">제</div><div class="tx"><b>다음에 다룰 위험</b>"야외 근무 폭염" · 998 / 1,000<div class="re"><span>투표</span></div></div></div></div>
-          <div class="mini"><div class="feedmini"><div class="av" style="background:#201E1E;color:#fff">근</div><div class="tx"><b>읽을거리 · 사회</b>외로움도 점수로 매길 수 있을까: 고립을 금액으로 바꾸는 방법.<div class="re"><span>4분</span><span>저장</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:#201E1E;color:#fff">근</div><div class="tx"><b>읽을거리 · 사회</b>외로움도 숫자로 매길 수 있을까: 고립을 금액으로 바꾸는 방법.<div class="re"><span>4분</span><span>저장</span></div></div></div></div>
           <div class="mini"><div class="feedmini"><div class="av" style="background:var(--blue);color:#fff">나</div><div class="tx"><b>나 · 나만 봄</b>검진 예약 완료. 다음 달 +6~11 예상.<div class="re"><span>연속 3개월</span></div></div></div></div>
         </div>
         <div class="sfoot"><i></i>사람이 아니라 그룹 통계가 올리는 글이에요</div>
@@ -302,7 +290,7 @@
         <div class="shead"><b>나</b><span class="tag">내 데이터</span></div>
         <div class="sbody">
           <div class="mini"><div class="row"><b>공유 카드</b><span class="tag">스킨 3종</span></div><div class="row"><b>연속 기록</b><span class="num">3개월</span></div><div class="row"><b>Vault 백업</b><span class="tag live">켜짐</span></div></div>
-          <div class="mini"><div class="t">폰 밖으로 나간 것</div><div class="row"><b>이름 대신 쓰는 번호</b><span class="num">1</span></div><div class="row"><b>점수 + 밴드</b><span class="num">12개월</span></div><div class="row"><b>위험 요인 (구간으로만)</b><span class="num">2</span></div><div class="row"><b>소득 · 건강 · 주소</b><span style="color:var(--good);font-weight:700">없음</span></div></div>
+          <div class="mini"><div class="t">폰 밖으로 나간 것</div><div class="row"><b>이름 대신 쓰는 번호</b><span class="num">1</span></div><div class="row"><b>지수 + 오차 범위</b><span class="num">12개월</span></div><div class="row"><b>위험 요인 (구간으로만)</b><span class="num">2</span></div><div class="row"><b>소득 · 건강 · 주소</b><span style="color:var(--good);font-weight:700">없음</span></div></div>
           <div class="mini"><div class="row"><b>내 데이터 내려받기</b><span>›</span></div><div class="row"><b>동의 철회</b><span>›</span></div><div class="row"><b style="color:var(--bad)">전부 삭제</b><span>›</span></div></div>
         </div>
         <div class="sfoot"><i></i>이 번호를 실제 계정과 연결하려면 운영자도 기록을 남겨야 합니다</div>
@@ -320,19 +308,48 @@
 </section>
 
 
+<section class="block" id="ideas">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>의견 받기</h2><p>나와 가족을 조금 더 안전하게 만든 방법이 있다면 다음 사람을 위해 남겨 주세요. 사이트에 대한 의견도 좋아요.</p></div></div>
+    <div class="ideas">
+      <form class="idea-form" novalidate>
+        <label class="idea-l" for="ideaKind">무엇에 대한 이야기인가요</label>
+        <select id="ideaKind" aria-label="무엇에 대한 이야기인지">
+          <option value="risk">위험을 낮춘 방법</option>
+          <option value="site">사이트의 기능이나 모양</option>
+          <option value="other">그 밖의 이야기</option>
+        </select>
+        <div class="idea-area" data-area-box>
+          <label class="idea-l" for="ideaArea">도움이 된 분야</label>
+          <select id="ideaArea" aria-label="분야"><option value="">분야 고르기</option></select>
+        </div>
+        <label class="idea-l" for="ideaText" data-text-label>내가 한 일</label>
+        <textarea id="ideaText" rows="4" maxlength="280" placeholder="예: 출근을 30분 앞당겨서 가장 막히는 시간을 피했어요."></textarea>
+        <div class="idea-row"><span class="idea-hint">이름, 주소, 연락처, 병력은 적지 말아 주세요. 하나씩 읽어 본 뒤에 올려요.</span><span class="idea-left num" data-left aria-hidden="true">280</span></div>
+        <label class="idea-back" data-back hidden><input type="checkbox" id="ideaBack"> <span data-back-words></span></label>
+        <div class="idea-row"><span class="idea-note" data-note role="status" aria-live="polite"></span><button type="submit" class="btn btn-navy">남기기</button></div>
+      </form>
+      <div class="idea-side">
+        <div class="idea-inbox" data-inbox hidden aria-label="내가 남긴 의견에 온 답"></div>
+        <div class="idea-list" data-list aria-label="다른 분들이 남긴 의견"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="block" id="privacy">
   <div class="wrap">
-    <div class="sec-head"><div><h2>개인정보에 대해 말하는 것과 말하지 않는 것</h2><p>입력한 값은 내 기기에서 암호로 잠그고, 서버에는 점수만 남아요. 앱, 피드, 카드 어디서든 아래 기준으로 말합니다.</p></div></div>
+    <div class="sec-head"><div><h2>개인정보에 대해 말하는 것과 말하지 않는 것</h2><p>입력한 값은 내 기기에서 암호로 잠그고, 서버에는 지수만 남아요. 앱, 피드, 카드 어디서든 아래 기준으로 말합니다.</p></div></div>
     <div class="honest">
       <div class="col">
         <h3><i style="background:var(--good)"></i>말합니다</h3>
         <ul>
           <li><b>소득·자산·건강처럼 직접 입력한 값은 서버에 저장하지 않습니다.</b></li>
-          <li><b>서버에 있는 것은 점수와 위험 요인, 그리고 이름 대신 쓰는 번호입니다.</b></li>
+          <li><b>서버에 있는 것은 지수와 위험 요인, 그리고 이름 대신 쓰는 번호입니다.</b></li>
           <li><b>피드에 보이는 숫자는 50명 이상 모인 그룹의 집계값입니다.</b></li>
-          <li><b>공유 카드는 점수만 가지고 내 폰에서 만듭니다.</b></li>
-          <li><b>점수 계산은 웹과 앱 모두 내 기기에서 합니다. 서버에서는 계산에 쓰는 기준값만 받아오고, 그때 내 정보는 보내지 않습니다.</b></li>
-          <li><b>이 점수는 통계 모델이 내놓은 추정치이고, 지금은 검증 4단계 중 1단계입니다.</b></li>
+          <li><b>공유 카드는 지수만 가지고 내 폰에서 만듭니다.</b></li>
+          <li><b>지수 계산은 웹과 앱 모두 내 기기에서 합니다. 서버에서는 계산에 쓰는 기준값만 받아오고, 그때 내 정보는 보내지 않습니다.</b></li>
+          <li><b>이 금액과 지수는 통계 모델이 내놓은 추정치이고, 지금은 검증 4단계 중 1단계입니다.</b></li>
         </ul>
       </div>
       <div class="col">
@@ -348,9 +365,12 @@
   </div>
 </section>
 
+<div class="wrap"><section class="offers" id="offers" aria-label="함께하는 기업의 제안 (광고)" hidden></section></div>
+
 <footer>
   <div class="wrap">
-    <div>© 2026 ROR Labs · 화면에 나오는 점수와 그룹은 예시이며, 실제 이용자가 아닙니다.</div>
+    <div>© 2026 ROR Labs · 화면에 나오는 숫자와 그룹은 예시이며, 실제 이용자가 아닙니다.</div>
+    <div><a href="/privacy.html">개인정보처리방침</a> · <a href="/terms.html">이용약관</a> · <a href="/business.html">기업 제휴</a></div>
   </div>
   <div class="wordmark" aria-hidden="true">ROR LABS</div>
 </footer>
@@ -378,25 +398,28 @@
   document.querySelectorAll('.skins button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.skins button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');card.setAttribute('data-skin',b.getAttribute('data-skin'));});});
   document.getElementById('amtToggle').addEventListener('change',function(){document.getElementById('shareAmt').hidden=!this.checked;});
   var yrs=document.getElementById('yrs'),lever=document.getElementById('leverToggle');
-  var base={0:[542,507,577,2800000],5:[534,495,572,2960000],10:[525,490,560,3160000],15:[512,472,552,3460000],20:[496,450,542,3860000]};
-  function fmt(n){return '₩'+n.toLocaleString('ko-KR');}
+  /* engine runs for the sample profile at +0/5/10/15/20 years (tools/scale/compare.js); the lever is a +24-point
+     gain on transport, which is that area's loss x 2^(-0.24) */
+  var base={0:[87,68,110,3144983],5:[87,68,110,3141369],10:[97,77,121,3503249],15:[97,78,121,3516095],20:[118,93,149,4284776]};
+  function fmt(n){return '₩'+(Math.round(n/1e4)*1e4).toLocaleString('ko-KR');}
   function upd(){
-    var y=+yrs.value,d=base[y].slice(),lift=lever.checked?[24,18,30,-410000]:[0,0,0,0];
+    var y=+yrs.value,d=base[y].slice(),lift=lever.checked?[-1,-1,-1,-42000]:[0,0,0,0];
     document.getElementById('fYear').textContent=2026+y;
     document.getElementById('fScore').textContent=d[0]+lift[0];
     document.getElementById('fBand').textContent=(d[1]+lift[1])+' ~ '+(d[2]+lift[2]);
     document.getElementById('fLoss').textContent=fmt(d[3]+lift[3]);
-    document.getElementById('fWhy').textContent=(y===0?'오늘 점수예요. ':'나이가 들면서 건강·사고 위험이 조금씩 올라가요. 주거·재해는 그대로고요. ')+(lever.checked?'운전을 20% 줄이면 교통이 덜 깎입니다.':'교통은 지금 운전량을 그대로 따라갑니다.');
+    document.getElementById('fWhy').textContent=(y===0?'오늘 지수예요. ':'나이가 들면서 건강·사고 위험이 조금씩 올라가요. 주거·재해는 그대로고요. ')+(lever.checked?'운전을 20% 줄이면 교통에서 나가는 돈이 줄어요.':'교통은 지금 운전량을 그대로 따라갑니다.');
   }
   yrs.addEventListener('input',upd);lever.addEventListener('change',upd);upd();
   if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}
 })();
 </script>
-<nav class="chap" aria-label="섹션 이동"><a href="#today">점수</a><a href="#feed">이야기</a><a href="#share">공유</a><a href="#future">미래</a><a href="#privacy">내 정보</a></nav>
-<script src="/assets/hotspot-data.js?v=20261127a" defer></script>
-<script src="/assets/npay-data.js?v=20261127a" defer></script>
-<script src="/assets/facts-data.js?v=20261127a" defer></script>
-<script src="/assets/building-data.js?v=20261127a" defer></script>
-<script src="/assets/ror-core.js?v=20261127a" defer data-load="/assets/ror-onboard.js?v=20261127a|/assets/ror-files.js?v=20261127a|/assets/ror-places.js?v=20261127a|/assets/ror-account.js?v=20261127a|/assets/ror-building.js?v=20261127a|/assets/ror-risk.js?v=20261127a|/assets/ror-hero.js?v=20261127a"></script>
+<nav class="chap" aria-label="섹션 이동"><a href="#today">지수</a><a href="#feed">이야기</a><a href="#share">공유</a><a href="#future">미래</a><a href="#ideas">의견</a><a href="#privacy">내 정보</a></nav>
+<script src="/assets/hotspot-data.js?v=20261204c" defer></script>
+<script src="/assets/npay-data.js?v=20261204c" defer></script>
+<script src="/assets/facts-data.js?v=20261204c" defer></script>
+<script src="/assets/building-data.js?v=20261204c" defer></script>
+<script src="/assets/ror-core.js?v=20261204c" defer data-load="/assets/ror-onboard.js?v=20261204c|/assets/ror-files.js?v=20261204c|/assets/ror-places.js?v=20261204c|/assets/ror-account.js?v=20261204c|/assets/ror-offers.js?v=20261204c|/assets/ror-building.js?v=20261204c|/assets/ror-risk.js?v=20261204c|/assets/ror-hero.js?v=20261204c"></script>
+<script src="/assets/ror-suggest.js?v=20261204c" defer></script>
 </body>
 </html>

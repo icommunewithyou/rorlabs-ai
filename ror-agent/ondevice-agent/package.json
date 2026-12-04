@@ -1,0 +1,16 @@
+{
+  "name": "ror-ondevice-agent",
+  "version": "0.1.0",
+  "description": "ROR Labs 폰 안 무료 AI 비서 (Apple Foundation Models / 갤럭시 AI·Gemini Nano) 시제품",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "tsx test/agent.test.ts && tsx test/galaxy.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.3",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

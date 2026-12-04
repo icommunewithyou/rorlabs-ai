@@ -24,7 +24,7 @@
     pairTitle:'PC와 연결', pairLead:'PC에서 이 코드를 넣으면 집·직장이 넘어가요. 동네 이름만 서버를 거치고 10분 뒤 코드는 사라져요.', pairBtn:'연결 코드 만들기', pairCode:'연결 코드', pairExp:'10분 안에 PC에 입력하세요', pairLinked:'PC와 연결됨 · 바꾸면 자동으로 넘어가요',
     fetchTitle:'휴대폰 자료 가져오기', fetchLead:'휴대폰 앱의 「PC와 연결」에서 만든 6자리 코드를 넣으세요.', fetchBtn:'가져오기', fetchBad:'코드가 맞지 않거나 시간이 지났어요.', fetchOk:'휴대폰 자료를 가져왔어요',
     fromPhone:function(when,src){return '휴대폰에서 가져옴 · '+when+(src==='learned'?' · 자동 학습':'');}, fromPhoneNone:'휴대폰에 아직 자료가 없어요. 아래에서 직접 고르세요.', editHere:'여기서 직접 고치기', unlink:'휴대폰 연결 끊기',
-    cmpTitle:'집과 비교하면', same:'집과 같은 유형의 지역이라 점수 차이가 없어요.', worse:'위험이 올라가요', better:'위험이 내려가요', total:'총점',
+    cmpTitle:'집과 비교하면', same:'집과 같은 유형의 지역이라 위험 지수 차이가 없어요.', worse:'위험이 올라가요', better:'위험이 내려가요', total:'위험 지수',
     hereBtn:'지금 위치로 확인', hereBusy:'위치 확인 중…', here:'지금 여기', hereDenied:'위치 권한이 없어요. 동네를 직접 골라 주세요.', hereFail:'동네 이름을 찾지 못했어요. 직접 골라 주세요.',
     hereNote:'위치는 폰에서 읽고, 동네 이름을 알아내려고 좌표만 지도 서비스(OpenStreetMap)에 보내요. 우리 서버로는 가지 않아요.',
     srcNote:function(y){return '시·군·구 통계 기준 · 행정안전부 지역안전지수 '+y.grades+'년, 교통사고 '+y.traffic+'년, 화재 '+y.fire+'년 (통계청 KOSIS)';}, srcType:'이 동네는 통계표에 없어 지역 유형(도시·군 등)으로만 비교해요.',
@@ -33,7 +33,7 @@
     alOn:'위험 알림 켜기', alOff:'알림 끄기', alOnNow:'알림이 켜졌어요', alOffNow:'알림을 껐어요', alTest:'테스트 알림 보내기', alTestSent:'보냈어요. 잠시 뒤 알림이 와요.',
     alRisk:'내 장소에 기상 경보가 나면 알림 (하루 최대 2번)', alNews:'참여·혜택 소식도 받기 (선택)', alNA:'이 브라우저는 알림을 지원하지 않아요.', alIOS:'아이폰은 공유 → 홈 화면에 추가한 뒤 앱에서 켜야 알림이 와요.',
     alDenied:'알림이 차단돼 있어요. 브라우저 설정에서 허용해 주세요.', alErr:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
-    alStatusOn:'켜짐', alStatusOff:'꺼짐', save:'저장', saved:'저장했어요', localAlert:function(n){return '지금 있는 곳은 집보다 총점이 '+n+'점 낮아요.';}
+    alStatusOn:'켜짐', alStatusOff:'꺼짐', save:'저장', saved:'저장했어요', localAlert:function(n){return '지금 있는 곳은 집보다 위험 지수가 '+n+' 높아요.';}
   }:{
     nav:'Places & alerts', title:'My places and travel alerts',
     leadM:'The phone learns the districts you are in most and fills home and work for you. Location and district names stay on this device.',
@@ -46,7 +46,7 @@
     pairTitle:'Link a PC', pairLead:'Enter this code on the PC to carry home and work over. Only district names pass through the server; the code expires in 10 minutes.', pairBtn:'Make a link code', pairCode:'Link code', pairExp:'Enter it on the PC within 10 minutes', pairLinked:'Linked to a PC · changes carry over automatically',
     fetchTitle:'Get places from my phone', fetchLead:'Enter the 6-digit code from “Link a PC” in the phone app.', fetchBtn:'Fetch', fetchBad:'Wrong or expired code.', fetchOk:'Fetched from your phone',
     fromPhone:function(when,src){return 'From your phone · '+when+(src==='learned'?' · learned automatically':'');}, fromPhoneNone:'No phone data yet. Pick below.', editHere:'Edit here instead', unlink:'Unlink phone',
-    cmpTitle:'Compared with home', same:'Same kind of area as home, so no score difference.', worse:'risk goes up', better:'risk goes down', total:'Total',
+    cmpTitle:'Compared with home', same:'Same kind of area as home, so the index is the same.', worse:'risk goes up', better:'risk goes down', total:'Risk index',
     hereBtn:'Check my location now', hereBusy:'Locating…', here:'Right here', hereDenied:'Location permission missing. Pick the district manually.', hereFail:'Could not name this district. Pick it manually.',
     hereNote:'Location is read on the phone; only the coordinates go to a map service (OpenStreetMap) to get the district name. Nothing goes to our server.',
     srcNote:function(y){return 'District statistics · MOIS regional safety index '+y.grades+', traffic '+y.traffic+', fires '+y.fire+' (KOSIS)';}, srcType:'This district is not in the table, so only the area type is compared.',
@@ -55,7 +55,7 @@
     alOn:'Turn on risk alerts', alOff:'Turn off', alOnNow:'Alerts are on', alOffNow:'Alerts are off', alTest:'Send a test alert', alTestSent:'Sent. It should arrive shortly.',
     alRisk:'Weather warnings for my places (up to 2 a day)', alNews:'Also send participation and offers (optional)', alNA:'This browser does not support notifications.', alIOS:'On iPhone, add to Home Screen first (Share → Add to Home Screen), then turn alerts on from the app.',
     alDenied:'Notifications are blocked. Allow them in the browser settings.', alErr:'Could not reach the server. Try again later.',
-    alStatusOn:'on', alStatusOff:'off', save:'Save', saved:'Saved', localAlert:function(n){return 'Where you are now scores '+n+' points below home.';}
+    alStatusOn:'on', alStatusOff:'off', save:'Save', saved:'Saved', localAlert:function(n){return 'Where you are now, your risk index is '+n+' higher than at home.';}
   };
   var css='.pl-grid{display:grid;gap:10px;margin-top:10px}.pl-row{border:1px solid var(--line,#E4E4EA);border-radius:14px;padding:12px 14px}.pl-row .h{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px;margin-bottom:8px;gap:8px}.pl-row .h small{color:var(--muted,#5C5C66);font-weight:600;text-align:right}'+
   '.pl-cmp{display:grid;gap:6px;margin-top:10px}.pl-cmp div{display:flex;justify-content:space-between;background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;font-size:14px}.pl-cmp b{font-variant-numeric:tabular-nums}.pl-cmp .dn{color:var(--bad,#C63B3B)}.pl-cmp .up{color:var(--good,#1C8E5A)}'+
@@ -78,15 +78,15 @@
   function compare(home,there){
     if(!home||!home.sido||!there||!there.sido)return null;
     var a=scoreAt(home.sido,home.sgg),b=scoreAt(there.sido,there.sgg),rows=[];
-    Object.keys(a.m).forEach(function(k){var d=Math.round(b.m[k]-a.m[k]);if(d)rows.push({k:k,d:d});});
+    Object.keys(a.mi).forEach(function(k){var d=Math.round((b.mi[k]-a.mi[k])*10)/10;if(d)rows.push({k:k,d:d});});
     var lvl=E.districtLevel?E.districtLevel(there.sido,there.sgg):'type';
-    return {total:Math.round(b.total-a.total),rows:rows,level:lvl};
+    return {total:Math.round((b.idx-a.idx)*10)/10,rows:rows,level:lvl};
   }
   function cmpBlock(c){
     var box=el('div','pl-cmp');
     if(!c||(!c.total&&!c.rows.length)){box.appendChild(el('div','','<span>'+T.same+'</span>'));return box;}
-    c.rows.forEach(function(r){box.appendChild(el('div','','<span>'+(I.T.mods[r.k]||r.k)+'</span><b class="'+(r.d<0?'dn':'up')+'">'+(r.d>0?'+':'')+r.d+'</b>'));});
-    box.appendChild(el('div','','<span><strong>'+T.total+'</strong> · '+(c.total<0?T.worse:T.better)+'</span><b class="'+(c.total<0?'dn':'up')+'">'+(c.total>0?'+':'')+c.total+'</b>'));
+    c.rows.forEach(function(r){box.appendChild(el('div','','<span>'+(I.T.mods[r.k]||r.k)+'</span><b class="'+(r.d>0?'dn':'up')+'">'+(r.d>0?'+':'')+r.d+'</b>'));});
+    box.appendChild(el('div','','<span><strong>'+T.total+'</strong> · '+(c.total>0?T.worse:T.better)+'</span><b class="'+(c.total>0?'dn':'up')+'">'+(c.total>0?'+':'')+c.total+'</b>'));
     var yrs=E.regionYears&&E.regionYears();var note=el('p','ob-h pl-src',c.level==='type'||!yrs?T.srcType:T.srcNote(yrs));note.style.margin='6px 0 0';note.style.fontSize='12px';box.appendChild(note);
     return box;
   }
@@ -234,7 +234,7 @@
       /* here & now */
       var here=el('div','pl-here');here.appendChild(el('div','t',T.here));var hn=el('div','n','—');here.appendChild(hn);var hc=el('div','');here.appendChild(hc);
       var hb=el('button','ob-b nv sm',T.hereBtn);hb.type='button';hb.style.marginTop='8px';
-      hb.onclick=function(){hb.disabled=true;hb.textContent=T.hereBusy;locate().then(function(d){hn.textContent=label(d);hc.innerHTML='';var c=compare(p.home,d);hc.appendChild(cmpBlock(c));if(c&&c.total<0&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('ROR Labs',{body:T.localAlert(-c.total),icon:'/icons/icon-192.png'});}catch(e){}}})
+      hb.onclick=function(){hb.disabled=true;hb.textContent=T.hereBusy;locate().then(function(d){hn.textContent=label(d);hc.innerHTML='';var c=compare(p.home,d);hc.appendChild(cmpBlock(c));if(c&&c.total>0&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('ROR Labs',{body:T.localAlert(c.total),icon:'/icons/icon-192.png'});}catch(e){}}})
         .catch(function(e){hn.textContent='—';hc.innerHTML='';hc.appendChild(el('div','ob-note warn',e==='denied'?T.hereDenied:T.hereFail));}).then(function(){hb.disabled=false;hb.textContent=T.hereBtn;});};
       here.appendChild(hb);here.appendChild(el('p','ob-h',T.hereNote)).style.margin='8px 0 0';body.appendChild(here);
       if(window.RORBuildingUI)here.appendChild(window.RORBuildingUI.button());   /* 이 건물 확인 (ror-building.js) */
@@ -251,7 +251,7 @@
         var row=el('div','ob-ft');row.style.marginTop='6px';
         var on=el('button','ob-b pri',pushOn()?T.alOff:T.alOn);on.type='button';
         on.onclick=function(){on.disabled=true;(pushOn()?disablePush().then(function(){toast(T.alOffNow);}):enablePush(topics).then(function(ok){toast(ok?T.alOnNow:T.alErr);})).catch(function(e){toast(e==='denied'||(Notification.permission==='denied')?T.alDenied:T.alErr);}).then(function(){on.disabled=false;on.textContent=pushOn()?T.alOff:T.alOn;tb.hidden=!pushOn();drawSt();});};
-        var tb=el('button','ob-b gh',T.alTest);tb.type='button';tb.hidden=!pushOn();tb.onclick=function(){var pr=ls('ror-push');if(!pr)return;api('/push/test',{endpoint:pr.endpoint},'POST').then(function(){toast(T.alTestSent);}).catch(function(){toast(T.alErr);});};
+        var tb=el('button','ob-b gh',T.alTest);tb.type='button';tb.hidden=!pushOn();tb.onclick=function(){var pr=ls('ror-push');if(!pr)return;api('/push/test',{endpoint:pr.endpoint,lang:KO?'ko':'en'},'POST').then(function(){toast(T.alTestSent);}).catch(function(){toast(T.alErr);});};
         row.appendChild(tb);row.appendChild(on);al.appendChild(row);
       }
       body.appendChild(al);

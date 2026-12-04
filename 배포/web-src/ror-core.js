@@ -44,7 +44,7 @@
     income:['income'],assets:['months','risky'],tenure:['i','p'],invest:['loss'],
     assets2:['months'],invest2:['loss'],credit:['score'],dsr:['dsr'],debt:['ratio'],jobType:['jt'],jobYears:['years'],visits:['n'],chronic:['c'],
     pension:['monthly'],driving:['score'],accidents:['n'],steps:['n'],screen:['h']};
-  var KEEP=['stage','m','total','lo','hi','band','el','A','top','best','shares','version','months','risky','region','stage1Total','m1','dsr'];
+  var KEEP=['stage','m','mi','idx','idxLo','idxHi','grade','band','el','elLo','elHi','elMonths','A','T','top','best','shares','version','months','risky','region','stage1Idx','m1','dsr'];
   function step(s){
     var a=SHOW[s.f],x=s.x,o;
     if(a===1)o=x;
@@ -85,7 +85,7 @@
     }
     return Object.freeze({
       VERSION:F.VERSION,BASE:F.BASE,W:F.W,KR_REGIONS:F.KR_REGIONS,regionList:F.regionList,regionCat:F.regionCat,
-      burden:F.burden,shares:F.shares,serverPayload:F.serverPayload,ageBand:F.ageBand,bucket:F.bucket,
+      burden:F.burden,shares:F.shares,serverPayload:F.serverPayload,ageBand:F.ageBand,bucket:F.bucket,T:F.T,gradeOf:F.gradeOf,
       stage1:function(s){return clean(F.stage1(s));},
       stage2:function(a,b){return clean(F.stage2(a,b));},
       districtLevel:function(sido,sgg){var d=F.districtEffect(sido,sgg);return d?d.level:'type';},
