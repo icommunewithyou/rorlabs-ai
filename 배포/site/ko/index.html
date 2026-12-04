@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261203e">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261204c">
 </head>
 <body>
 <nav class="nav">
@@ -50,7 +50,7 @@
 
 <header class="hero">
   <div class="hero-head">
-    <ul class="chips" aria-label="지수에 들어가는 것"><li>건강</li><li>돈</li><li>운전</li><li>집</li><li>마음</li><li><i class="ph ph-device-mobile" aria-hidden="true"></i>계산은 내 폰 안에서</li></ul>
+    <ul class="chips" aria-label="지수에 들어가는 것"><li>건강</li><li>돈</li><li>운전</li><li>집</li><li>마음</li><li><i class="ph ph-device-mobile" aria-hidden="true"></i>계산은 내 기기 안에서</li></ul>
     <h1>흩어져 있던 내 위험,<br><em>1년에 얼마인지</em> 봅니다.</h1>
   </div>
   <div class="tunnel" id="hero-tunnel" role="group" aria-label="내 위험 9가지">
@@ -58,6 +58,7 @@
     <div class="score"><div class="orb"><div><div class="lbl">위험 지수 <span class="smp">샘플</span></div><div class="num">87</div><div class="inc">연소득의 7.2% 손실위험</div><div class="rank">안전 순위 1,760위 / 1만 명</div></div></div></div>
   </div>
   <div class="hero-foot">
+    <div class="signup" id="signup" aria-label="가입하기"></div>
     <p class="lead">9가지 위험을 1년에 얼마인지로 바꿔서 보여드려요. 지수 87이면 연소득의 7.2%를 잃을 위험이 있다는 뜻이고, 낮을수록 좋아요. 통계로 만든 성인 1만 명 중 몇 번째로 안전한지도 함께 보여드려요.</p>
     <div class="cta">
       <a class="btn btn-accent" href="#today"><span class="t">질문 8개로 시작하기</span><span class="a"><i class="ph ph-arrow-up-right" aria-hidden="true"></i></span></a>
@@ -307,6 +308,35 @@
 </section>
 
 
+<section class="block" id="ideas">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>의견 받기</h2><p>나와 가족을 조금 더 안전하게 만든 방법이 있다면 다음 사람을 위해 남겨 주세요. 사이트에 대한 의견도 좋아요.</p></div></div>
+    <div class="ideas">
+      <form class="idea-form" novalidate>
+        <label class="idea-l" for="ideaKind">무엇에 대한 이야기인가요</label>
+        <select id="ideaKind" aria-label="무엇에 대한 이야기인지">
+          <option value="risk">위험을 낮춘 방법</option>
+          <option value="site">사이트의 기능이나 모양</option>
+          <option value="other">그 밖의 이야기</option>
+        </select>
+        <div class="idea-area" data-area-box>
+          <label class="idea-l" for="ideaArea">도움이 된 분야</label>
+          <select id="ideaArea" aria-label="분야"><option value="">분야 고르기</option></select>
+        </div>
+        <label class="idea-l" for="ideaText" data-text-label>내가 한 일</label>
+        <textarea id="ideaText" rows="4" maxlength="280" placeholder="예: 출근을 30분 앞당겨서 가장 막히는 시간을 피했어요."></textarea>
+        <div class="idea-row"><span class="idea-hint">이름, 주소, 연락처, 병력은 적지 말아 주세요. 하나씩 읽어 본 뒤에 올려요.</span><span class="idea-left num" data-left aria-hidden="true">280</span></div>
+        <label class="idea-back" data-back hidden><input type="checkbox" id="ideaBack"> <span data-back-words></span></label>
+        <div class="idea-row"><span class="idea-note" data-note role="status" aria-live="polite"></span><button type="submit" class="btn btn-navy">남기기</button></div>
+      </form>
+      <div class="idea-side">
+        <div class="idea-inbox" data-inbox hidden aria-label="내가 남긴 의견에 온 답"></div>
+        <div class="idea-list" data-list aria-label="다른 분들이 남긴 의견"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="block" id="privacy">
   <div class="wrap">
     <div class="sec-head"><div><h2>개인정보에 대해 말하는 것과 말하지 않는 것</h2><p>입력한 값은 내 기기에서 암호로 잠그고, 서버에는 지수만 남아요. 앱, 피드, 카드 어디서든 아래 기준으로 말합니다.</p></div></div>
@@ -335,10 +365,12 @@
   </div>
 </section>
 
+<div class="wrap"><section class="offers" id="offers" aria-label="함께하는 기업의 제안 (광고)" hidden></section></div>
+
 <footer>
   <div class="wrap">
     <div>© 2026 ROR Labs · 화면에 나오는 숫자와 그룹은 예시이며, 실제 이용자가 아닙니다.</div>
-    <div><a href="/privacy.html">개인정보처리방침</a> · <a href="/terms.html">이용약관</a></div>
+    <div><a href="/privacy.html">개인정보처리방침</a> · <a href="/terms.html">이용약관</a> · <a href="/business.html">기업 제휴</a></div>
   </div>
   <div class="wordmark" aria-hidden="true">ROR LABS</div>
 </footer>
@@ -382,11 +414,12 @@
   if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}
 })();
 </script>
-<nav class="chap" aria-label="섹션 이동"><a href="#today">지수</a><a href="#feed">이야기</a><a href="#share">공유</a><a href="#future">미래</a><a href="#privacy">내 정보</a></nav>
-<script src="/assets/hotspot-data.js?v=20261203e" defer></script>
-<script src="/assets/npay-data.js?v=20261203e" defer></script>
-<script src="/assets/facts-data.js?v=20261203e" defer></script>
-<script src="/assets/building-data.js?v=20261203e" defer></script>
-<script src="/assets/ror-core.js?v=20261203e" defer data-load="/assets/ror-onboard.js?v=20261203e|/assets/ror-files.js?v=20261203e|/assets/ror-places.js?v=20261203e|/assets/ror-account.js?v=20261203e|/assets/ror-building.js?v=20261203e|/assets/ror-risk.js?v=20261203e|/assets/ror-hero.js?v=20261203e"></script>
+<nav class="chap" aria-label="섹션 이동"><a href="#today">지수</a><a href="#feed">이야기</a><a href="#share">공유</a><a href="#future">미래</a><a href="#ideas">의견</a><a href="#privacy">내 정보</a></nav>
+<script src="/assets/hotspot-data.js?v=20261204c" defer></script>
+<script src="/assets/npay-data.js?v=20261204c" defer></script>
+<script src="/assets/facts-data.js?v=20261204c" defer></script>
+<script src="/assets/building-data.js?v=20261204c" defer></script>
+<script src="/assets/ror-core.js?v=20261204c" defer data-load="/assets/ror-onboard.js?v=20261204c|/assets/ror-files.js?v=20261204c|/assets/ror-places.js?v=20261204c|/assets/ror-account.js?v=20261204c|/assets/ror-offers.js?v=20261204c|/assets/ror-building.js?v=20261204c|/assets/ror-risk.js?v=20261204c|/assets/ror-hero.js?v=20261204c"></script>
+<script src="/assets/ror-suggest.js?v=20261204c" defer></script>
 </body>
 </html>

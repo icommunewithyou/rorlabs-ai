@@ -14,7 +14,7 @@ if (!existsSync(SRC)) { console.error('web source not found: ' + SRC); process.e
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-cpSync(SRC, OUT, { recursive: true, filter: (p) => !/[\/](sw\.js|robots\.txt|sitemap\.xml)$/.test(p) });
+cpSync(SRC, OUT, { recursive: true, filter: (p) => !/[\\/](sw\.js|robots\.txt|sitemap\.xml|biz-admin\.html|ideas-admin\.html|biz-admin-text\.js)$/.test(p) });
 cpSync(join(root, 'native'), join(OUT, 'native'), { recursive: true });
 
 const HEAD = '<meta charset="UTF-8">';
@@ -36,6 +36,13 @@ function patch(file, lang) {
 }
 patch(join(OUT, 'index.html'), 'en');
 patch(join(OUT, 'ko', 'index.html'), 'ko');
+
+/* the business enquiry page has no bridge script: it posts to the site directly (the operator pages are left out of the app) */
+{
+  const f = join(OUT, 'business.html'); const h = readFileSync(f, 'utf8'); const local = "fetch('/api/inquiry'";
+  if (!h.includes(local)) throw new Error('business.html: enquiry call not found');
+  writeFileSync(f, h.replace(local, "fetch('https://rorlabs.ai/api/inquiry'"));
+}
 
 /* app version stamp for the bridge */
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
