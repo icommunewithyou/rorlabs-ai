@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261204i">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261205b">
 </head>
 <body>
 <nav class="nav">
@@ -138,44 +138,19 @@
 <section class="block" id="feed">
   <div class="wrap">
     <div class="sec-head">
-      <div><h2>비슷한 사람들이 바꾼 것을 모은 피드</h2><p>나이·지역·직업이 비슷한 50명 이상 그룹의 통계와, 근거를 정리한 글이 올라와요. 지수가 얼마나 움직였는지는 보여도 누가 했는지는 보이지 않아요.</p></div>
+      <div><h2>도움이 된 방법을 서로 나누는 피드</h2><p>가입한 사람이 자기 아이디로 짧은 팁과 이야기를 올려요. 지역과 위험 영역별로 골라 볼 수 있고, 읽기는 누구나 할 수 있어요. 무엇을 올릴지는 내가 정해요. 내 답변과 지수는 대신 올라가지 않아요.</p></div>
     </div>
     <div class="feedwrap">
-      <div style="display:grid;gap:18px">
-        <article class="post">
-          <div class="who"><div class="av">그</div><div><b>그룹 · 서울 · 50대 · 사무직</b>2,140명 · 50명 이상 집계</div><span style="margin-left:auto" class="tag live">실시간</span></div>
-          <div class="body">이번 달 이 그룹에서 가장 많이 한 일은 <strong>운전 시간 줄이기</strong>였어요. 교통에서 나가는 돈을 가장 크게 줄인 것도 이거고요.</div>
-          <div class="stat"><div><div class="k">실천한 사람</div><div class="v num">61%</div></div><div><div class="k">지수 변화</div><div class="v num" style="color:var(--good)">−8</div></div><div><div class="k">내가 하면</div><div class="v num">−1.2</div></div></div>
-          <div class="react"><button type="button">↑ 318</button><button type="button"><i class="ph ph-chat-circle" aria-hidden="true"></i> 42</button><button type="button">내 할 일에 담기</button></div>
-        </article>
-        <article class="post">
-          <div class="who"><div class="av me">나</div><div><b>나 · 나만 보는 기록</b>이 기기에만 있어요</div></div>
-          <div class="body">건강검진 예약 완료. 1년에 <strong>₩31,000~₩57,000</strong> 줄어들 것으로 보고, 다음 달 다시 계산할 때 반영돼요.</div>
-          <div class="react"><span>3개월 연속으로 매달 한 가지씩 실천 중</span></div>
-        </article>
-        <article class="post">
-          <div class="who"><div class="av">투</div><div><b>투표 · 돈 그룹</b>1,204표 · 금요일 마감</div></div>
-          <div class="body">셋 중에 뭐부터 해볼까요?</div>
-          <div class="poll" id="poll">
-            <button type="button" style="--w:54%"><i></i><span>비상자금 3개월치 모으기<em>54%</em></span></button>
-            <button type="button" style="--w:31%"><i></i><span>금리 4% 대출 갚기<em>31%</em></span></button>
-            <button type="button" style="--w:15%"><i></i><span>보험 자기부담금 올리기<em>15%</em></span></button>
-          </div>
-          <div class="react"><span id="pollMsg">눌러서 투표하세요. 표는 숫자로만 세고, 누가 눌렀는지는 저장하지 않아요.</span></div>
-        </article>
+      <div id="feedApp">
+        <div id="feedList"><p class="feed-empty">불러오는 중이에요.</p></div>
+        <noscript><p class="feed-empty">피드를 보려면 자바스크립트가 필요해요.</p></noscript>
       </div>
       <div style="display:grid;gap:18px">
         <article class="post">
-          <div class="who"><div class="av ev">근</div><div><b>읽을거리 · rorlabs.io</b>돈 · 3분</div></div>
+          <div class="who"><div class="av ev">근</div><div><b>읽을거리 · rorlabs.io</b>돈 · 3분</div><span style="margin-left:auto" class="tag">예시</span></div>
           <div class="body">금리 4% 대출을 갚기 전에 비상자금 3개월치를 먼저 모으는 게 나은 이유. 계산 과정과 출처까지 함께 정리했어요.</div>
           <div class="cats"><span>건강</span><span>사고</span><span>범죄</span><span>사기</span><span>돈</span><span>환경</span><span>사회</span><span>제도</span><span>인프라</span></div>
           <div class="react"><button type="button">↑ 92</button><button type="button">저장</button><button type="button">공유</button></div>
-        </article>
-        <article class="post">
-          <div class="who"><div class="av" style="background:var(--warn)">제</div><div><b>다음에 다룰 위험</b>어떤 위험을 지수에 넣을지 골라주세요</div></div>
-          <div class="body">부산 20대 배달 그룹에서 "야외 근무 폭염"을 제안했어요. 1,000표가 모이면 검토 대상에 올라갑니다.</div>
-          <div class="vote"><button type="button" id="voteBtn">투표</button><span class="cnt" id="voteCnt">998 / 1,000</span></div>
-          <div class="react"><span>필요하다는 얘기가 많은 위험부터 목록에 넣습니다.</span></div>
         </article>
         <article class="post">
           <div class="who"><div class="av" style="background:#201E1E">영</div><div><b>내 데이터 영수증</b>9월 1일 기준</div></div>
@@ -275,14 +250,14 @@
       </div></div>
       <div class="phone"><div class="screen">
         <div class="sbar"><span>9:41</span><span>●●●</span></div>
-        <div class="shead"><b>피드</b><span class="tag live">50명 이상</span></div>
+        <div class="shead"><b>피드</b><span class="tag live">지역별</span></div>
         <div class="sbody">
-          <div class="mini"><div class="feedmini"><div class="av">그</div><div class="tx"><b>그룹 · 서울 · 50대 · 사무직</b>61%가 운전 시간을 줄였고, 지수는 8 내려갔어요.<div class="re"><span>↑ 318</span><span><i class="ph ph-chat-circle" aria-hidden="true"></i> 42</span><span>추가</span></div></div></div></div>
-          <div class="mini"><div class="feedmini"><div class="av" style="background:var(--warn);color:#fff">제</div><div class="tx"><b>다음에 다룰 위험</b>"야외 근무 폭염" · 998 / 1,000<div class="re"><span>투표</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av">가</div><div class="tx"><b>예시 · 서울특별시 · 교통 · 팁</b>출근 시간을 30분 앞당겨서 가장 막히는 시간을 피해요.<div class="re"><span>도움돼요 · 12</span><span>답글 · 3</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:var(--warn);color:#fff">나</div><div class="tx"><b>예시 · 부산광역시 · 돈 · 팁</b>월급 다음 날 자동이체 하나를 걸어 뒀어요.<div class="re"><span>도움돼요 · 8</span><span>답글 · 1</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:var(--blue);color:#fff">다</div><div class="tx"><b>예시 · 경기도 · 이야기</b>겨울철 운전이 유난히 어려운 분 또 계신가요?<div class="re"><span>답글 · 5</span></div></div></div></div>
           <div class="mini"><div class="feedmini"><div class="av" style="background:#201E1E;color:#fff">근</div><div class="tx"><b>읽을거리 · 사회</b>외로움도 숫자로 매길 수 있을까: 고립을 금액으로 바꾸는 방법.<div class="re"><span>4분</span><span>저장</span></div></div></div></div>
-          <div class="mini"><div class="feedmini"><div class="av" style="background:var(--blue);color:#fff">나</div><div class="tx"><b>나 · 나만 봄</b>검진 예약 완료. 다음 달 +6~11 예상.<div class="re"><span>연속 3개월</span></div></div></div></div>
         </div>
-        <div class="sfoot"><i></i>사람이 아니라 그룹 통계가 올리는 글이에요</div>
+        <div class="sfoot"><i></i>무엇을 올릴지는 내가 정해요</div>
         <div class="tabs"><div><i></i>오늘</div><div class="on"><i></i>피드</div><div><i></i>물어보기</div><div><i></i>할 일</div><div><i></i>나</div></div>
       </div></div>
       <div class="phone"><div class="screen">
@@ -346,7 +321,7 @@
         <ul>
           <li><b>소득·자산·건강처럼 직접 입력한 값은 서버에 저장하지 않습니다.</b></li>
           <li><b>서버에 있는 것은 지수와 위험 요인, 그리고 이름 대신 쓰는 번호입니다.</b></li>
-          <li><b>피드에 보이는 숫자는 50명 이상 모인 그룹의 집계값입니다.</b></li>
+          <li><b>피드의 글은 가입한 사람이 자기 아이디로 직접 쓴 글입니다. 내 답변과 지수는 대신 올라가지 않습니다.</b></li>
           <li><b>공유 카드는 지수만 가지고 내 기기에서 만듭니다.</b></li>
           <li><b>지수 계산은 웹과 앱 모두 내 기기에서 합니다. 서버에서는 계산에 쓰는 기준값만 받아오고, 그때 내 정보는 보내지 않습니다.</b></li>
           <li><b>이 금액과 지수는 통계 모델이 내놓은 추정치이고, 지금은 검증 4단계 중 1단계입니다.</b></li>
@@ -369,7 +344,7 @@
 
 <footer>
   <div class="wrap">
-    <div>© 2026 ROR Labs · 화면에 나오는 숫자와 그룹은 예시이며, 실제 이용자가 아닙니다.</div>
+    <div>© 2026 ROR Labs · 화면에 나오는 숫자와 그룹은 예시입니다. 피드의 글은 가입한 사람이 직접 쓴 글입니다.</div>
     <div><a href="/privacy.html">개인정보처리방침</a> · <a href="/terms.html">이용약관</a> · <a href="/business.html">기업 제휴</a></div>
   </div>
   <div class="wordmark" aria-hidden="true">ROR LABS</div>
@@ -387,13 +362,6 @@
     root.setAttribute('data-theme',next);
     try{localStorage.setItem('ror-theme',next);}catch(e){}
   });
-  var poll=document.getElementById('poll');
-  poll.addEventListener('click',function(e){
-    if(poll.classList.contains('voted'))return;
-    if(e.target.closest('button')){poll.classList.add('voted');document.getElementById('pollMsg').textContent='투표했어요. 지금까지 1,205표. 결과는 비율로만 보여드려요.';}
-  });
-  var vb=document.getElementById('voteBtn'),vc=document.getElementById('voteCnt'),voted=false;
-  vb.addEventListener('click',function(){voted=!voted;vb.classList.toggle('on',voted);vb.textContent=voted?'투표함':'투표';vc.textContent=voted?'999 / 1,000':'998 / 1,000';});
   var card=document.getElementById('shareCard');
   document.querySelectorAll('.skins button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.skins button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');card.setAttribute('data-skin',b.getAttribute('data-skin'));});});
   document.getElementById('amtToggle').addEventListener('change',function(){document.getElementById('shareAmt').hidden=!this.checked;});
@@ -401,11 +369,12 @@
 })();
 </script>
 <nav class="chap" aria-label="섹션 이동"><a href="#today">지수</a><a href="#feed">이야기</a><a href="#share">공유</a><a href="#future">미래</a><a href="#ideas">의견</a><a href="#privacy">내 정보</a></nav>
-<script src="/assets/hotspot-data.js?v=20261204i" defer></script>
-<script src="/assets/npay-data.js?v=20261204i" defer></script>
-<script src="/assets/facts-data.js?v=20261204i" defer></script>
-<script src="/assets/building-data.js?v=20261204i" defer></script>
-<script src="/assets/ror-core.js?v=20261204i" defer data-load="/assets/ror-onboard.js?v=20261204i|/assets/ror-future.js?v=20261204i|/assets/ror-ask.js?v=20261204i|/assets/ror-files.js?v=20261204i|/assets/ror-places.js?v=20261204i|/assets/ror-account.js?v=20261204i|/assets/ror-offers.js?v=20261204i|/assets/ror-building.js?v=20261204i|/assets/ror-risk.js?v=20261204i|/assets/ror-hero.js?v=20261204i"></script>
-<script src="/assets/ror-suggest.js?v=20261204i" defer></script>
+<script src="/assets/hotspot-data.js?v=20261205b" defer></script>
+<script src="/assets/npay-data.js?v=20261205b" defer></script>
+<script src="/assets/facts-data.js?v=20261205b" defer></script>
+<script src="/assets/building-data.js?v=20261205b" defer></script>
+<script src="/assets/ror-core.js?v=20261205b" defer data-load="/assets/ror-onboard.js?v=20261205b|/assets/ror-future.js?v=20261205b|/assets/ror-ask.js?v=20261205b|/assets/ror-files.js?v=20261205b|/assets/ror-places.js?v=20261205b|/assets/ror-account.js?v=20261205b|/assets/ror-offers.js?v=20261205b|/assets/ror-building.js?v=20261205b|/assets/ror-risk.js?v=20261205b|/assets/ror-hero.js?v=20261205b"></script>
+<script src="/assets/ror-suggest.js?v=20261205b" defer></script>
+<script src="/assets/ror-feed.js?v=20261205b" defer></script>
 </body>
 </html>

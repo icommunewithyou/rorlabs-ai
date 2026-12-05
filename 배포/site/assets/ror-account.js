@@ -12,9 +12,9 @@
   var KO=/^ko/i.test(document.documentElement.lang||'')||/[가-힣]/.test((document.querySelector('.hero h1')||{}).textContent||'');
   var enc=new TextEncoder(), dec=new TextDecoder();
   var T=KO?{
-    title:'가입하고 내 정보 잠그기', lead:'아이디는 피드에서 보이는 이름이에요. 비밀구절은 이 기기의 내 정보를 잠급니다. 아이디는 서버에 암호화해 두고, 비밀구절과 이메일은 서버에 없어요.',
+    title:'가입하고 내 정보 잠그기', lead:'아이디는 피드에서 다른 사람에게 보이는 이름이에요. 비밀구절은 이 기기의 내 정보를 잠급니다. 아이디는 서버에 암호화해 두고, 비밀구절과 이메일은 서버에 없어요.',
     id:'아이디', email:'받을 이메일', idHint:'아이디 2~20자(한글·영문·숫자·_). 이메일은 받지 않아요.',
-    idBad:'아이디는 2~20자, 한글·영문·숫자·_만 돼요', emailBad:'이메일 주소를 확인해 주세요', idTaken:'이미 쓰는 아이디예요',
+    idBad:'아이디는 2~20자, 한글·영문·숫자·_만 돼요', emailBad:'이메일 주소를 확인해 주세요', idTaken:'이미 쓰고 있거나 쓸 수 없는 아이디예요',
     passHint:'비밀구절은 6자 이상 20자 이내. 한글, 영문, 숫자, 기호 다 돼요. 확인 칸은 눈 모양으로 보이게 할 수 있어요.',
     qTitle:'비밀구절을 잊었을 때를 위한 질문 5개', qHint:'하나만 맞아도 찾을 수 있어요. 답은 기기와 서버에 잠겨 있고 서버는 답을 몰라요. 띄어쓰기와 대소문자는 구분하지 않아요. 아이디는 꼭 기억해 두세요.',
     questions:['태어난 곳(도시)은?','가장 좋아하는 태양계 행성은?','첫 반려동물 이름이나 어릴 적 별명은?','가장 좋아하는 음식은?','처음 다닌 학교 이름은?'],
@@ -36,9 +36,9 @@
     mkExpired:'기업 제안 수신 동의 기간(2년)이 끝나서 꺼졌어요. 다시 받으려면 켜 주세요.', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.',
     cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 받지 않아요.', cardPw:'비밀구절', cardGo:'가입', cardIn:'가입한 아이디', cardMk:'기업 제안 받기 (광고성 정보 수신 동의)'
   }:{
-    title:'Sign up and lock my data', lead:'Your ID is the name shown in the feed. The passphrase locks your data on this device. The ID is stored encrypted on the server; neither the passphrase nor any e-mail is.',
+    title:'Sign up and lock my data', lead:'Your ID is the name other people see when you post in the feed. The passphrase locks your data on this device. The ID is stored encrypted on the server; neither the passphrase nor any e-mail is.',
     id:'ID', email:'E-mail to send to', idHint:'ID: 2–20 characters (letters, digits, _). We do not collect an e-mail.',
-    idBad:'ID must be 2–20 letters, digits or _', emailBad:'Check the e-mail address', idTaken:'That ID is taken',
+    idBad:'ID must be 2–20 letters, digits or _', emailBad:'Check the e-mail address', idTaken:'That ID is taken or can’t be used',
     passHint:'Passphrase: 6 to 20 characters, any letters, digits, symbols. Tap the eye to reveal the second box.',
     qTitle:'Five questions in case you forget the passphrase', qHint:'One correct answer is enough. Answers are sealed on the device and the server; the server does not know them. Spacing and case do not matter. Remember your ID.',
     questions:['Where were you born (city)?','Your favourite planet in the solar system?','Your first pet or childhood nickname?','Your favourite food?','The first school you attended?'],

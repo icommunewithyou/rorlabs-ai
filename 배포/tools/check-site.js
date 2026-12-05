@@ -7,8 +7,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const SITE = path.join(ROOT, '배포', 'site');
 const PAGES = { ko: path.join(SITE, 'ko', 'index.html'), en: path.join(SITE, 'index.html') };
-const VERSION = '20261204i';
-const CACHE = 'rorlabs-ko-v15';
+const VERSION = '20261205b';
+const CACHE = 'rorlabs-ko-v17';
 
 const read = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
 const rel = f => path.relative(ROOT, f).split(path.sep).join('/');
@@ -53,8 +53,11 @@ for (const [lang, f] of Object.entries(PAGES)) {
   need.forEach(s => { if (!html.includes(s)) fail('WIRING', name + ' missing ' + s); });
   const load = (html.match(/data-load="([^"]*)"/) || [])[1] || '';
   if (!load.includes('/assets/ror-hero.js?v=' + VERSION)) fail('WIRING', name + ' data-load lacks ror-hero.js');
-  'today feed share future app pricing privacy shareCard amtToggle yrs leverToggle poll voteBtn themeBtn'.split(' ')
+  'today feed share future app pricing privacy shareCard amtToggle yrs leverToggle feedApp feedList themeBtn'.split(' ')
     .forEach(id => { if (!html.includes('id="' + id + '"')) fail('WIRING', name + ' missing #' + id); });
+  /* FEED (2026-12-05): the live feed replaced the sample poll and vote */
+  if (!html.includes('/assets/ror-feed.js?v=' + VERSION)) fail('WIRING', name + ' does not load ror-feed.js');
+  ['id="poll"', 'id="voteBtn"', 'id="pollMsg"', "getElementById('poll')"].forEach(s => { if (html.includes(s)) fail('WIRING', name + ' still has ' + s); });
   /* ONE_HEAD (2026-11-14 polish): every section carries one heading, no chapter intro repeating it, no fake live ticker */
   ['chap-intro', 'class="ticker"', 'class="avatars"'].forEach(s => { if (html.includes(s)) fail('ONE_HEAD', name + ' still has ' + s); });
   'today feed share future app privacy'.split(' ').forEach(id => {
