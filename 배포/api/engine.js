@@ -356,7 +356,7 @@
     var i = whole(s2.carYears, 4); if (i == null) return;
     if (i === 4) { skip('krCarYears', 'noDrive'); return; }
     var rr = S.rr[i]; if (typeof rr !== 'number') return;
-    add('M3', ratioStep(S, rr), 'krCarYears', { i: i, rr: rr, s: S.s, approx: true, year: S.year, org: S.org });
+    add('M3', ratioStep(S, rr), 'krCarYears', { i: i, rr: rr, s: S.s, assumed: !!S.assumed, approx: true, year: S.year, org: S.org });
   }
   function stage2KR(s1, s2) {
     var r1s = stage1(s1), m = {}, k, tr2 = {}, skipped = [], replaced = {}; for (k in r1s.m) m[k] = r1s.m[k];

@@ -36,7 +36,7 @@ function jobYears(j) {
 }
 function carYears(c) {
   const overall = positive(c.overall, 'carYears.overall');
-  return { rr: nums(c.rate, 'carYears.rate').map(v => r3(v / overall)), s: c.s, approx: true, year: c.year, org: c.org };
+  return { rr: nums(c.rate, 'carYears.rate').map(v => r3(v / overall)), s: c.s, assumed: c.sChecked === 'assumption', approx: true, year: c.year, org: c.org };
 }
 function build(manual) {
   return { chronic: chronic(manual.chronic), credit: credit(manual.credit), jobYears: jobYears(manual.jobYears), carYears: carYears(manual.carYears) };

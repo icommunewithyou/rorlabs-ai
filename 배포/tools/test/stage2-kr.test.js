@@ -57,8 +57,9 @@ test('years in the job are skipped for people who are not working', () => {
 });
 
 test('years insured as a driver: accident-rate ratio; "I do not drive" gives no step but counts as answered', () => {
-  near(step(E.stage2(KR, { carYears: 0 }), 'M3', 'krCarYears').v, pts(1.86));
-  near(step(E.stage2(KR, { carYears: 3 }), 'M3', 'krCarYears').v, pts(0.96));
+  const fresh = step(E.stage2(KR, { carYears: 0 }), 'M3', 'krCarYears');
+  near(fresh.v, pts(0.75 + 0.25 * 1.86)); assert.deepEqual([fresh.x.s, fresh.x.assumed, fresh.x.approx], [0.25, true, true]);
+  near(step(E.stage2(KR, { carYears: 3 }), 'M3', 'krCarYears').v, pts(0.75 + 0.25 * 0.96));
   const none = E.stage2(KR, { carYears: 4 });
   assert.equal(step(none, 'M3', 'krCarYears'), undefined); assert.deepEqual(none.skipped2, [{ f: 'krCarYears', why: 'noDrive' }]); assert.equal(none.s2Filled, 1);
 });

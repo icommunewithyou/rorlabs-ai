@@ -44,7 +44,7 @@
     income:['income'],assets:['months','risky'],tenure:['i','p'],invest:['loss'],
     assets2:['months'],invest2:['loss'],credit:['score'],dsr:['dsr'],debt:['ratio'],jobType:['jt'],jobYears:['years'],visits:['n'],chronic:['c'],
     pension:['monthly'],driving:['score'],accidents:['n'],steps:['n'],screen:['h'],
-    krChronic:['n','band','org','year'],krCredit:['score','org','year','assumed'],krJobYears:['years','org','year','approx','assumed'],krCarYears:['i','org','year','approx']};
+    krChronic:['n','band','org','year'],krCredit:['score','org','year','assumed'],krJobYears:['years','org','year','approx','assumed'],krCarYears:['i','org','year','approx','assumed']};
   var KEEP=['stage','m','mi','idx','idxLo','idxHi','grade','band','el','elLo','elHi','elMonths','A','T','top','best','shares','version','months','risky','region','stage1Idx','m1','dsr','skipped2','s2Filled','s2Fields'];
   function step(s){
     var a=SHOW[s.f],x=s.x,o;

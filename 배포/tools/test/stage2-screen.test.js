@@ -70,3 +70,9 @@ test('the tenure step tells the screen its share is an assumption', () => {
   assert.ok(/krJobYears:\['years','org','year','approx','assumed'\]/.test(core));
   assert.ok(/krJobYears:'[^']*가정/.test(read('ror-risk.js')));
 });
+
+test('the years-insured step tells the screen its share is an assumption', () => {
+  const core = fs.readFileSync(path.join(__dirname, '../../web-src/ror-core.js'), 'utf8');
+  assert.ok(/krCarYears:\['i','org','year','approx','assumed'\]/.test(core));
+  assert.ok(/krCarYears:'[^']*가정/.test(read('ror-risk.js')));
+});
