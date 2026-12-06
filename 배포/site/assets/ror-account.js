@@ -36,7 +36,7 @@
     mkExpired:'기업 제안 수신 동의 기간(2년)이 끝나서 꺼졌어요. 다시 받으려면 켜 주세요.', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.', have:'이미 계정이 있어요', other:'다른 기기에서 쓰기', cpOther:'다른 기기의 비밀구절은 바뀌지 않아요. 기기마다 따로 잠겨 있어요.',
     cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 받지 않아요.', cardPw:'비밀구절', cardGo:'가입하기', cardIn:'가입한 아이디', cardMk:'기업 제안 받기 (광고성 정보 수신 동의)',
     tabIn:'로그인', tabUp:'가입하기', inGo:'로그인', inCode:'코드 6자리 (예전 기기가 있을 때)', inD:'다른 기기에서 가입했다면, 그 기기의 “다른 기기에서 쓰기”에서 만든 코드 6자리와 같은 비밀구절을 넣어 주세요. 예전 기기가 없고 잠근 사본을 맡겨 두었다면 코드 칸을 비워 두세요.',
-    keep:'잠근 사본을 서버에 맡겨 두기 (선택). 휴대폰을 바꾸거나 잃어버려도 아이디와 비밀구절로 답을 되찾아요. 사본은 이 기기에서 비밀구절로 잠가서 보내고, 우리는 열 수 없어요. 이걸 켜려면 비밀구절이 10자 이상이어야 해요.', keepOff:'잠근 사본 맡겨 두기 · 꺼짐', keepOn:'잠근 사본 맡겨 두기 · 켜짐', keepStale:'잠근 사본 · 비밀구절을 다시 넣어 주세요'
+    keep:'잠근 사본을 서버에 맡겨 두기 (선택). 휴대폰을 바꾸거나 잃어버려도 아이디와 비밀구절로 답을 되찾아요. 사본은 이 기기에서 비밀구절로 잠가서 보내고, 우리는 열 수 없어요. 이걸 켜려면 비밀구절이 10자 이상이어야 해요.', keepOff:'잠근 사본 맡겨 두기 (기기 변경) · 꺼짐', keepOn:'잠근 사본 맡겨 두기 (기기 변경) · 켜짐', keepStale:'잠근 사본 · 비밀구절을 다시 넣어 주세요'
   }:{
     title:'Sign up and lock my data', lead:'Your ID is the name other people see when you post in the feed. The passphrase locks your data on this device. The ID is stored encrypted on the server; neither the passphrase nor any e-mail is.',
     id:'ID', email:'E-mail to send to', idHint:'ID: 2–20 characters (letters, digits, _). We do not collect an e-mail.',
@@ -62,7 +62,7 @@
     mkExpired:'Your two-year consent to offers has ended, so it is now off. Turn it on again to keep receiving them.', mkFail:'Couldn’t change that right now. Try again in a moment.', have:'I already have an account', other:'Use on another device', cpOther:'This changes the passphrase on this device only. Your other devices keep theirs.',
     cardT:'Sign up', cardD:'Just an ID and a passphrase. No email, no phone number.', cardPw:'Passphrase', cardGo:'Sign up', cardIn:'Signed up as', cardMk:'Offers from businesses (consent to advertising)',
     tabIn:'Log in', tabUp:'Sign up', inGo:'Log in', inCode:'6-digit code (if you have your old device)', inD:'Signed up on another device? Make a 6-digit code there under “Use on another device”, then enter it here with the same passphrase. No old device, and you kept a locked copy? Leave the code empty.',
-    keep:'Keep a locked copy on our server (optional). If you replace or lose your phone, your ID and passphrase bring your answers back. The copy is locked on this device with your passphrase before it is sent, and we can’t open it. This needs a passphrase of 10 or more characters.', keepOff:'Keep a locked copy · off', keepOn:'Keep a locked copy · on', keepStale:'Locked copy · type your passphrase again'
+    keep:'Keep a locked copy on our server (optional). If you replace or lose your phone, your ID and passphrase bring your answers back. The copy is locked on this device with your passphrase before it is sent, and we can’t open it. This needs a passphrase of 10 or more characters.', keepOff:'Keep a locked copy (new device) · off', keepOn:'Keep a locked copy (new device) · on', keepStale:'Locked copy · type your passphrase again'
   };
   var css='.ac-q{display:grid;gap:8px;margin-top:6px}.ac-id{display:flex;justify-content:space-between;gap:10px;background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}.ac-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.ac-ck{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;line-height:1.5;cursor:pointer}.ac-ck input{flex:none;width:22px;height:22px;margin-top:1px;accent-color:var(--navy,#1B2A4A)}.ac-ck a{text-decoration:underline}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
@@ -162,8 +162,10 @@
     var who=el('p','su-in');who.appendChild(document.createTextNode(T.cardIn+' '));var b=el('b','');b.textContent=acc.id;who.appendChild(b);box.appendChild(who);
     var l=el('label','su-mk');var c=document.createElement('input');c.type='checkbox';c.checked=acc.mk===true;l.appendChild(c);var w=el('span','');w.textContent=T.cardMk;l.appendChild(w);box.appendChild(l);
     if(typeof acc.mkAt==='number'){var when=el('p','su-when');when.textContent=acc.mk===true?T.mkSince(ymd(acc.mkAt),ymd(acc.mkUntil||acc.mkAt+CONSENT_MS)):T.mkStopped(ymd(acc.mkAt));box.appendChild(when);}
-    box.appendChild(linkButton('su-link',T.other,function(){if(window.RORLink)window.RORLink.share(null);}));
-    if(window.RORKeep)box.appendChild(linkButton('su-link',window.RORKeep.stale()?T.keepStale:window.RORKeep.isOn()?T.keepOn:T.keepOff,function(){if(state.vault&&state.locked)return unlock(function(){window.RORKeep.panel();});window.RORKeep.panel();}));
+    /* the two ways to have the answers on another device sit side by side */
+    var links=el('div','su-links');box.appendChild(links);
+    links.appendChild(linkButton('su-link',T.other,function(){if(window.RORLink)window.RORLink.share(null);}));
+    if(window.RORKeep)links.appendChild(linkButton('su-link',window.RORKeep.stale()?T.keepStale:window.RORKeep.isOn()?T.keepOn:T.keepOff,function(){if(state.vault&&state.locked)return unlock(function(){window.RORKeep.panel();});window.RORKeep.panel();}));
     /* turning it on asks for the consent in full words first; turning it off takes one tap */
     c.onchange=function(){if(c.checked){c.checked=false;askMarketing(function(){setMarketing(true);},null,null);}else setMarketing(false);};
   }

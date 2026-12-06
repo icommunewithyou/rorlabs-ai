@@ -611,6 +611,7 @@ section.block{padding:112px 0}
 .signup .su-mk input{flex:none;width:22px;height:22px;accent-color:var(--navy)}
 .signup .su-link{justify-self:start;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:14px;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .signup .su-link:focus-visible{outline:2px solid var(--navy);outline-offset:2px;border-radius:6px}
+.signup .su-links{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:0 22px}
 .signup .su-when{font-size:13px;color:var(--muted)}
 .signup .su-i,.signup .su-f .btn{min-height:44px}
 @media (max-width:520px){.signup .su-f{grid-template-columns:1fr}}
@@ -684,3 +685,4 @@ footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 .signup .su-f{grid-template-columns:1fr}
 .signup .su-f .su-go{grid-column:1/-1;width:100%;justify-content:center;min-height:48px;border-radius:12px;font-size:16px}
 .signup .su-link{justify-self:center}
+.signup .su-links{justify-content:center}
