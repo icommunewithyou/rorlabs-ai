@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261206d">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261206e">
 </head>
 <body>
 <nav class="nav">
@@ -62,7 +62,7 @@
 
 <header class="hero">
   <div class="hero-head">
-    <ul class="chips" aria-label="What goes into the index"><li>Health</li><li>Money</li><li>Driving</li><li>Home</li><li>Mind</li><li><i class="ph ph-device-mobile" aria-hidden="true"></i>Calculated on your device</li></ul>
+    <ul class="chips" aria-label="What goes into the index"><li>Health</li><li>Money</li><li>Transport</li><li>Home</li><li>Mind</li><li><i class="ph ph-device-mobile" aria-hidden="true"></i>Calculated on your device</li></ul>
     <h1>Everything you worry about,<br><em>priced for the year.</em></h1>
   </div>
   <div class="tunnel" id="hero-tunnel" role="group" aria-label="My nine risks">
@@ -79,7 +79,7 @@
   </div>
 </header>
 <div class="hero-band"><div class="wrap"><div class="proof">
-        <span><b>4</b> things reach our servers: an anonymous ID, your index, two risk factors in rough bands and the model version. Nothing you typed.</span>
+        <span><b>4</b> things reach our servers: an anonymous ID, your index, up to three risk factors in rough bands and the model version. Nothing you typed.</span>
       </div><a class="band-link" href="#share" data-share>See a share card <i class="ph ph-arrow-right" aria-hidden="true"></i></a></div></div>
 
 
@@ -166,7 +166,7 @@
         </article>
         <article class="post">
           <div class="who"><div class="av" style="background:#201E1E">R</div><div><b>Your data receipt</b>As of Sep 1</div></div>
-          <div class="body">Left your device: one anonymous ID, 10 index values, 2 risk factors as rough bands, the model version. Never left: your income, your health answers, your address, everything else you typed.</div>
+          <div class="body">Left your device: one anonymous ID, 10 index values (1 overall, 9 areas), the range, up to 3 risk factors as rough bands, a group label (country, age band, region, job group), the model version. Never left: your income, your health answers, your street address, everything else you typed.</div>
           <div class="react"><button type="button">See the details</button><button type="button">Delete everything</button></div>
         </article>
       </div>
@@ -180,13 +180,13 @@
     <div class="studio">
       <div class="card-share" id="shareCard" data-skin="aurora">
         <div class="orb"></div>
-        <div class="top"><span>Risk Index · Sep 2026</span><span>ROR Labs</span></div>
+        <div class="top"><span data-card-top>Risk Index</span><span>ROR Labs</span></div>
         <div>
           <div class="num-big">105</div>
           <div class="sub">Watch · 100 = 8.3% of yearly income · lower is safer</div>
           <div class="sub" id="shareAmt" hidden>About <b>$4,730</b> a year</div>
         </div>
-        <div class="row3"><div>Safest<b>Disaster</b></div><div>Working on<b>Health</b></div><div>This month<b>no data yet</b></div></div>
+        <div class="row3"><div>Safest<b>Disaster</b></div><div>Working on<b>Health</b></div><div>Safety rank<b>1,480</b></div></div>
         <div class="bottom"><span>Worked out on my device</span>
           <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="56 20" transform="rotate(135 16 16)"/><circle cx="16" cy="16" r="3.5" fill="currentColor"/></svg>
         </div>
@@ -200,7 +200,7 @@
           <button type="button" class="paper" data-skin="paper" aria-label="Paper skin"></button>
         </div>
         <label class="switch"><input type="checkbox" id="amtToggle"> Put the yearly cost on the card</label>
-        <div class="rules">On the card: index, grade, area names, this month’s change, model version. Not on the card: what each area costs you, your risk factors, your group code, anything you typed. The switch above is the only exception, and it’s off unless you turn it on.</div>
+        <div class="rules">On the card: index, grade, two area names, your safety rank among 10,000 simulated adults. Not on the card: what each area costs you, your risk factors, your group code, anything you typed. The switch above is the only exception, and it’s off unless you turn it on.</div>
         <div><a class="btn btn-navy" href="#">Save card as image</a></div>
       </div>
     </div>
@@ -383,13 +383,13 @@
 })();
 </script>
 <nav class="chap" aria-label="Sections"><a href="#today">Index</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#ideas">Tips</a><a href="#privacy">My data</a></nav>
-<script src="/assets/hotspot-data.js?v=20261206d" defer></script>
-<script src="/assets/npay-data.js?v=20261206d" defer></script>
-<script src="/assets/facts-data.js?v=20261206d" defer></script>
-<script src="/assets/building-data.js?v=20261206d" defer></script>
-<script src="/assets/ror-core.js?v=20261206d" defer data-load="/assets/ror-onboard.js?v=20261206d|/assets/ror-future.js?v=20261206d|/assets/ror-ask.js?v=20261206d|/assets/ror-files.js?v=20261206d|/assets/ror-places.js?v=20261206d|/assets/ror-account.js?v=20261206d|/assets/ror-link.js?v=20261206d|/assets/ror-offers.js?v=20261206d|/assets/ror-building.js?v=20261206d|/assets/ror-risk.js?v=20261206d|/assets/ror-hero.js?v=20261206d"></script>
-<script src="/assets/ror-suggest.js?v=20261206d" defer></script>
+<script src="/assets/hotspot-data.js?v=20261206e" defer></script>
+<script src="/assets/npay-data.js?v=20261206e" defer></script>
+<script src="/assets/facts-data.js?v=20261206e" defer></script>
+<script src="/assets/building-data.js?v=20261206e" defer></script>
+<script src="/assets/ror-core.js?v=20261206e" defer data-load="/assets/ror-onboard.js?v=20261206e|/assets/ror-future.js?v=20261206e|/assets/ror-ask.js?v=20261206e|/assets/ror-files.js?v=20261206e|/assets/ror-places.js?v=20261206e|/assets/ror-account.js?v=20261206e|/assets/ror-link.js?v=20261206e|/assets/ror-offers.js?v=20261206e|/assets/ror-building.js?v=20261206e|/assets/ror-risk.js?v=20261206e|/assets/ror-hero.js?v=20261206e"></script>
+<script src="/assets/ror-suggest.js?v=20261206e" defer></script>
 <script>window.ROR_REGION='KR';</script>
-<script src="/assets/ror-feed.js?v=20261206d" defer></script>
+<script src="/assets/ror-feed.js?v=20261206e" defer></script>
 </body>
 </html>

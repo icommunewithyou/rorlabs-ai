@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261206d">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261206e">
 </head>
 <body>
 <nav class="nav">
@@ -50,7 +50,7 @@
 
 <header class="hero">
   <div class="hero-head">
-    <ul class="chips" aria-label="지수에 들어가는 것"><li>건강</li><li>돈</li><li>운전</li><li>집</li><li>마음</li><li><i class="ph ph-device-mobile" aria-hidden="true"></i>계산은 내 기기 안에서</li></ul>
+    <ul class="chips" aria-label="지수에 들어가는 것"><li>건강</li><li>돈</li><li>교통</li><li>집</li><li>마음</li><li><i class="ph ph-device-mobile" aria-hidden="true"></i>계산은 내 기기 안에서</li></ul>
     <h1>흩어져 있던 내 위험,<br><em>1년에 얼마인지</em> 봅니다.</h1>
   </div>
   <div class="tunnel" id="hero-tunnel" role="group" aria-label="내 위험 9가지">
@@ -155,7 +155,7 @@
         </article>
         <article class="post">
           <div class="who"><div class="av" style="background:#201E1E">영</div><div><b>내 데이터 영수증</b>예시</div></div>
-          <div class="body">기기 밖으로 나간 것: 이름 대신 쓰는 번호 하나, 지수 10개, 구간으로만 뭉뚱그린 위험 요인 2개, 모델 버전. 나가지 않은 것: 소득, 건강 관련 답변, 주소, 그 밖에 내가 입력한 모든 것.</div>
+          <div class="body">기기 밖으로 나간 것: 이름 대신 쓰는 번호 하나, 지수 10개(종합 1개와 영역 9개), 오차 범위, 구간으로만 뭉뚱그린 위험 요인 최대 3개, 그룹 표시(나라·나이대·시·도·직업군), 모델 버전. 나가지 않은 것: 소득, 건강 관련 답변, 상세 주소, 그 밖에 내가 입력한 모든 것.</div>
           <div class="react"><button type="button">자세히 보기</button><button type="button">전부 삭제</button></div>
         </article>
       </div>
@@ -169,27 +169,27 @@
     <div class="studio">
       <div class="card-share" id="shareCard" data-skin="aurora">
         <div class="orb"></div>
-        <div class="top"><span>위험 지수 · 2026년 9월</span><span>ROR Labs</span></div>
+        <div class="top"><span data-card-top>위험 지수</span><span>ROR Labs</span></div>
         <div>
           <div class="num-big">87</div>
           <div class="sub">양호 · 100 = 연소득의 8.3% · 낮을수록 안전</div>
           <div class="sub" id="shareAmt" hidden>1년에 예상되는 손해 <b>₩3,140,000</b></div>
         </div>
-        <div class="row3"><div>가장 안전<b>재해</b></div><div>손보는 중<b>돈</b></div><div>이번 달<b>집계 중</b></div></div>
+        <div class="row3"><div>가장 안전<b>재해</b></div><div>손보는 중<b>돈</b></div><div>안전 순위<b>1,760위</b></div></div>
         <div class="bottom"><span>내 기기에서 계산했어요</span>
           <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="56 20" transform="rotate(135 16 16)"/><circle cx="16" cy="16" r="3.5" fill="currentColor"/></svg>
         </div>
       </div>
       <div class="controls">
         <h2>지수만 담기는 공유 카드</h2>
-        <p>공유 카드는 내 기기에서 만드는 4:5 이미지예요. 지수, 등급, 영역 이름 세 개가 들어가고 디자인과 금액 표시는 내가 고릅니다. 지수는 소득으로 나눈 값이라 내가 얼마 버는지는 드러나지 않아요. 금액은 드러나니까 기본은 꺼 둡니다.</p>
+        <p>공유 카드는 내 기기에서 만드는 4:5 이미지예요. 지수, 등급, 영역 이름 두 개, 안전 순위가 들어가고 디자인과 금액 표시는 내가 고릅니다. 지수는 소득으로 나눈 값이라 내가 얼마 버는지는 드러나지 않아요. 금액은 드러나니까 기본은 꺼 둡니다.</p>
         <div class="skins" role="group" aria-label="카드 스킨">
           <button type="button" class="aurora on" data-skin="aurora" aria-label="오로라 스킨"></button>
           <button type="button" class="ink" data-skin="ink" aria-label="잉크 스킨"></button>
           <button type="button" class="paper" data-skin="paper" aria-label="페이퍼 스킨"></button>
         </div>
         <label class="switch"><input type="checkbox" id="amtToggle"> 예상 손해 금액도 카드에 넣기</label>
-        <div class="rules">카드에 들어가는 것: 지수, 등급, 영역 이름, 이번 달 변화. 들어가지 않는 것: 영역별 금액, 위험 요인, 그룹 코드, 내가 입력한 모든 것. 1년 예상 손해 금액은 위 스위치를 켤 때만 나오고 기본은 꺼져 있어요.</div>
+        <div class="rules">카드에 들어가는 것: 지수, 등급, 영역 이름 두 개, 안전 순위(가상의 1만 명 중). 들어가지 않는 것: 영역별 금액, 위험 요인, 그룹 코드, 내가 입력한 모든 것. 1년 예상 손해 금액은 위 스위치를 켤 때만 나오고 기본은 꺼져 있어요.</div>
         <div><a class="btn btn-navy" href="#">카드 이미지로 저장</a></div>
       </div>
     </div>
@@ -371,12 +371,12 @@
 })();
 </script>
 <nav class="chap" aria-label="섹션 이동"><a href="#today">지수</a><a href="#feed">이야기</a><a href="#share">공유</a><a href="#future">미래</a><a href="#ideas">의견</a><a href="#privacy">내 정보</a></nav>
-<script src="/assets/hotspot-data.js?v=20261206d" defer></script>
-<script src="/assets/npay-data.js?v=20261206d" defer></script>
-<script src="/assets/facts-data.js?v=20261206d" defer></script>
-<script src="/assets/building-data.js?v=20261206d" defer></script>
-<script src="/assets/ror-core.js?v=20261206d" defer data-load="/assets/ror-onboard.js?v=20261206d|/assets/ror-future.js?v=20261206d|/assets/ror-ask.js?v=20261206d|/assets/ror-files.js?v=20261206d|/assets/ror-places.js?v=20261206d|/assets/ror-account.js?v=20261206d|/assets/ror-link.js?v=20261206d|/assets/ror-offers.js?v=20261206d|/assets/ror-building.js?v=20261206d|/assets/ror-risk.js?v=20261206d|/assets/ror-hero.js?v=20261206d"></script>
-<script src="/assets/ror-suggest.js?v=20261206d" defer></script>
-<script src="/assets/ror-feed.js?v=20261206d" defer></script>
+<script src="/assets/hotspot-data.js?v=20261206e" defer></script>
+<script src="/assets/npay-data.js?v=20261206e" defer></script>
+<script src="/assets/facts-data.js?v=20261206e" defer></script>
+<script src="/assets/building-data.js?v=20261206e" defer></script>
+<script src="/assets/ror-core.js?v=20261206e" defer data-load="/assets/ror-onboard.js?v=20261206e|/assets/ror-future.js?v=20261206e|/assets/ror-ask.js?v=20261206e|/assets/ror-files.js?v=20261206e|/assets/ror-places.js?v=20261206e|/assets/ror-account.js?v=20261206e|/assets/ror-link.js?v=20261206e|/assets/ror-offers.js?v=20261206e|/assets/ror-building.js?v=20261206e|/assets/ror-risk.js?v=20261206e|/assets/ror-hero.js?v=20261206e"></script>
+<script src="/assets/ror-suggest.js?v=20261206e" defer></script>
+<script src="/assets/ror-feed.js?v=20261206e" defer></script>
 </body>
 </html>
