@@ -27,6 +27,7 @@ services:
       - PUSH_SUBJECT=https://rorlabs.ai
       - RESEND_API_KEY=${RESEND_API_KEY:-}
       - MAIL_FROM=${MAIL_FROM:-ROR Labs <no-reply@rorlabs.ai>}
+      - OPERATOR_EMAIL=${OPERATOR_EMAIL:-}
       # 공공데이터포털 일반 인증키 — 기상특보(경보) 자동 알림 (api/wrn.js)
       - DATA_GO_KR_KEY=${DATA_GO_KR_KEY:-}
       - JUSO_KEY=${JUSO_KEY:-}
