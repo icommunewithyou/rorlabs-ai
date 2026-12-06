@@ -34,7 +34,8 @@
     mkOn:function(d){return d+'에 기업 제안 수신에 동의하셨어요.';}, mkOff:function(d){return d+'에 기업 제안 수신 동의를 철회하셨어요. 더 보내지 않아요.';},
     mkSince:function(d,u){return '수신 동의: '+d+' ('+u+'까지 유효, 그 전에 다시 여쭤요)';}, mkStopped:function(d){return '수신 거부(철회): '+d;},
     mkExpired:'기업 제안 수신 동의 기간(2년)이 끝나서 꺼졌어요. 다시 받으려면 켜 주세요.', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.', have:'이미 계정이 있어요', other:'다른 기기에서 쓰기', cpOther:'다른 기기의 비밀구절은 바뀌지 않아요. 기기마다 따로 잠겨 있어요.',
-    cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 받지 않아요.', cardPw:'비밀구절', cardGo:'가입', cardIn:'가입한 아이디', cardMk:'기업 제안 받기 (광고성 정보 수신 동의)'
+    cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 받지 않아요.', cardPw:'비밀구절', cardGo:'가입하기', cardIn:'가입한 아이디', cardMk:'기업 제안 받기 (광고성 정보 수신 동의)',
+    tabIn:'로그인', tabUp:'가입하기', inGo:'로그인', inCode:'코드 6자리', inD:'다른 기기에서 가입했다면, 그 기기의 “다른 기기에서 쓰기”에서 만든 코드 6자리와 같은 비밀구절을 넣어 주세요.'
   }:{
     title:'Sign up and lock my data', lead:'Your ID is the name other people see when you post in the feed. The passphrase locks your data on this device. The ID is stored encrypted on the server; neither the passphrase nor any e-mail is.',
     id:'ID', email:'E-mail to send to', idHint:'ID: 2–20 characters (letters, digits, _). We do not collect an e-mail.',
@@ -58,7 +59,8 @@
     mkOn:function(d){return 'You agreed to offers from businesses on '+d+'.';}, mkOff:function(d){return 'You withdrew your consent to offers on '+d+'. We will send no more.';},
     mkSince:function(d,u){return 'Agreed on '+d+' (valid until '+u+'; we ask again before then)';}, mkStopped:function(d){return 'Withdrawn on '+d;},
     mkExpired:'Your two-year consent to offers has ended, so it is now off. Turn it on again to keep receiving them.', mkFail:'Couldn’t change that right now. Try again in a moment.', have:'I already have an account', other:'Use on another device', cpOther:'This changes the passphrase on this device only. Your other devices keep theirs.',
-    cardT:'Sign up', cardD:'Just an ID and a passphrase. No email, no phone number.', cardPw:'Passphrase', cardGo:'Sign up', cardIn:'Signed up as', cardMk:'Offers from businesses (consent to advertising)'
+    cardT:'Sign up', cardD:'Just an ID and a passphrase. No email, no phone number.', cardPw:'Passphrase', cardGo:'Sign up', cardIn:'Signed up as', cardMk:'Offers from businesses (consent to advertising)',
+    tabIn:'Log in', tabUp:'Sign up', inGo:'Log in', inCode:'6-digit code', inD:'Signed up on another device? Make a 6-digit code there under “Use on another device”, then enter it here with the same passphrase.'
   };
   var css='.ac-q{display:grid;gap:8px;margin-top:6px}.ac-id{display:flex;justify-content:space-between;gap:10px;background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}.ac-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.ac-ck{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;line-height:1.5;cursor:pointer}.ac-ck input{flex:none;width:22px;height:22px;margin-top:1px;accent-color:var(--navy,#1B2A4A)}.ac-ck a{text-decoration:underline}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
@@ -124,17 +126,35 @@
       if(r.confirmDue&&!document.querySelector('.ob-ov'))askMarketing(function(){setMarketing(true);},function(){setMarketing(false);},r.marketingAt);
     },function(){/* offline: asked on the next visit */});}
 
-  /* ---- the sign-up box on the first screen: two fields that open the sign-up form, or the signed-up state with the choice about offers ---- */
+  /* ---- the box on the first screen for someone with no account here: a Log in tab (an account made on another device:
+     ID, passphrase and the 6-digit code that device makes) and a Sign up tab (ID and passphrase open the sign-up form) ---- */
+  var cardTab='up';
+  function words(tag,cls,text){var e=el(tag,cls);e.textContent=text;return e;}
+  function authBox(box){
+    var login=cardTab==='in';
+    var tabs=el('div','su-tabs');tabs.setAttribute('role','tablist');
+    [['in',T.tabIn],['up',T.tabUp]].forEach(function(t){var b=words('button','su-tab',t[1]);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(cardTab===t[0]));
+      b.onclick=function(){if(cardTab===t[0])return;cardTab=t[0];renderCard();var now=document.querySelector('#signup .su-tab[aria-selected="true"]');if(now)now.focus();};tabs.appendChild(b);});
+    box.appendChild(tabs);
+    var head=el('div','su-h');head.appendChild(words('p','',login?T.inD:T.cardD));box.appendChild(head);
+    var f=el('form','su-f');var idI=field(T.id),pw=field(T.cardPw,'password'),code=null;
+    idI.className='su-i';pw.className='su-i';idI.maxLength=20;pw.maxLength=20;idI.autocomplete='username';pw.autocomplete=login?'current-password':'new-password';
+    f.appendChild(idI);f.appendChild(pw);
+    if(login){code=field(T.inCode);code.className='su-i';code.inputMode='numeric';code.maxLength=7;f.appendChild(code);}
+    var go=words('button','btn btn-navy su-go',login?T.inGo:T.cardGo);go.type='submit';f.appendChild(go);
+    f.addEventListener('submit',function(e){e.preventDefault();var typed=pw.value;pw.value='';
+      if(!login)return setup(null,false,{id:idI.value.trim(),pass:typed});
+      if(window.RORLink)window.RORLink.join(null,{pre:{id:idI.value.trim(),code:code.value,pass:typed}});});
+    box.appendChild(f);
+    if(login)box.appendChild(linkButton('su-link',T.forgotPass,function(){recoverPass(null);}));
+  }
+  /* ---- the box on the first screen: log in or sign up, or the signed-up state with the choice about offers ---- */
   function renderCard(){
     var box=document.getElementById('signup');if(!box)return;box.textContent='';var acc=account();
     if(!acc||!acc.id){
       /* locked data from an earlier sign-up on this device: there is nothing to sign up for here */
       if(state.vault)return;
-      var head=el('div','su-h');head.appendChild(el('h2','',T.cardT));var d=el('p','');d.textContent=T.cardD;head.appendChild(d);box.appendChild(head);
-      var f=el('form','su-f');var idI=field(T.id),pw=field(T.cardPw,'password');idI.className='su-i';pw.className='su-i';idI.maxLength=20;pw.maxLength=20;pw.autocomplete='new-password';
-      var go=el('button','btn btn-navy',T.cardGo);go.type='submit';f.appendChild(idI);f.appendChild(pw);f.appendChild(go);
-      f.addEventListener('submit',function(e){e.preventDefault();var typed=pw.value;pw.value='';setup(null,false,{id:idI.value.trim(),pass:typed});});box.appendChild(f);
-      box.appendChild(linkButton('su-link',T.have,function(){if(window.RORLink)window.RORLink.join(null);}));return;
+      authBox(box);return;
     }
     var who=el('p','su-in');who.appendChild(document.createTextNode(T.cardIn+' '));var b=el('b','');b.textContent=acc.id;who.appendChild(b);box.appendChild(who);
     var l=el('label','su-mk');var c=document.createElement('input');c.type='checkbox';c.checked=acc.mk===true;l.appendChild(c);var w=el('span','');w.textContent=T.cardMk;l.appendChild(w);box.appendChild(l);
