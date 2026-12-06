@@ -47,8 +47,10 @@ test('the area window names the four Korean statistic steps', () => {
 });
 
 test('Korean file sources fill only fields that still exist', () => {
-  const files = read('ror-files.js'), ko = files.slice(files.indexOf('var CAT = KO ? {'), files.indexOf('} : {'));
-  for (const g of GONE.concat('chronic')) assert.ok(!new RegExp("'" + g + "'|[{,]" + g + ':').test(ko), g);
+  /* the Korean catalogue lives in ror-read.js, next to the rules that fill it */
+  const R = require('../../site/assets/ror-read.js'), filled = new Set([].concat(...R.sources.map(s => s.fills)));
+  assert.ok(filled.size >= 6);
+  for (const g of GONE.concat('chronic')) { assert.ok(!filled.has(g), g); assert.ok(!(g in R.fields), g); }
 });
 
 test('the browser wrapper lets the screen see the answer, publisher and year of each step, never the ratio', () => {

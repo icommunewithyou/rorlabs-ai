@@ -9,6 +9,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const MODEL = require('../api/model.js');
+const CSP = require('./csp.js');   /* the same Content-Security-Policy header nginx sends, so a blocked load shows up here first */
 
 const ROOT = path.join(__dirname, '..', 'site');
 const PORT = +process.argv[2] || 8765;
@@ -41,7 +42,7 @@ http.createServer((req, res) => {
   if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');
   fs.readFile(p, (err, buf) => {
     if (err) { res.writeHead(404); return res.end('not found'); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-cache', [CSP.HEADER]: CSP.held(fs.readFileSync(path.join(__dirname, '..', 'nginx.conf'), 'utf8')) || '' });
     res.end(buf);
   });
 }).listen(PORT, '127.0.0.1', () => console.log('preview on http://localhost:' + PORT));
