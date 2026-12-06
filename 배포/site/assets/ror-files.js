@@ -20,7 +20,7 @@
     groups:[['public','공공기관'],['finance','금융기관'],['private','사설·앱']],
     sources:(RR?RR.sources:[]).map(function(s){return {id:s.id,g:s.g,name:s.name,doc:s.doc,how:s.how,types:s.types,feeds:s.fills,url:s.url};}),
     fields:RR?RR.fields:{},
-    t:{title:'내 파일 보관함',lead:'기록 원본은 내 폴더에 그대로 두세요. 이 기기 안에서 읽고, 확인한 숫자만 남겨요. 파일과 값은 기기 밖으로 나가지 않아요.',
+    t:{title:'내 파일 보관함',lead:'기록 원본은 내 폴더에 그대로 두세요. 이 기기 안에서 읽고, 확인한 숫자만 남겨요. 파일과 값은 기기 밖으로 나가지 않아요. 「잠근 사본 맡겨 두기」를 켠 경우에만, 내 비밀구절로 잠근 사본이 서버에 보관돼요(우리는 열 수 없어요).',
        cert:'기관에서 내려받기',certLead:'기관 페이지가 새 탭으로 열려요. 거기서 본인 인증서나 간편인증으로 로그인해 파일을 내려받으면, 이 기기 안에서만 읽어 점수에 씁니다.',certOpen:'새 탭에서 열기',certApp:'앱에서 받기',certOpened:'열었어요',certAfter:'내려받은 파일을 아래 「파일 넣기」로 넣어 주세요. 폴더를 연결해 둔 기기는 돌아오면 자동으로 확인해요.',certScan:'받은 파일 확인',
        prev:'이전 기록 이용하기',prevNone:'아직 저장된 기록이 없어요',prevNeed1:'먼저 1단계 질문 8개에 답해 주세요',prevApplied:function(n){return '기록 '+n+'개의 값을 반영했어요';},back:'보관함으로',
        storage:'보관 위치',opfs:'브라우저 전용 저장 공간',opfsOff:'이 브라우저는 전용 저장 공간이 없어 값만 저장돼요',persist:'영구 보관',persistOn:'켜짐',persistOff:'브라우저가 정리할 수 있음',
@@ -53,7 +53,7 @@
       {id:'sns',g:'private',name:'Social media export',doc:'Account data (coming soon)',how:'Settings → download your data (ZIP)',types:['zip'],feeds:[]}
     ],
     fields:{credit:'Credit score',annualIncome:'Annual income',jobType:'Employment',tenure:'Years in job',deposits:'Deposits',invest:'Investments',derivCoin:'Options / futures / crypto',loanBalance:'Loan balance',monthlyRepay:'Monthly repayment',visits:'Visits in the last year',chronic:'Chronic conditions (0·1·2+)',healthIns:'Health cover (0/1)',carIns:'Car cover (0/1)',pensionMonthly:'Monthly pension',employmentInsured:'Unemployment insurance (0/1)',drivingScore:'Driving score',accidents:'Accidents',steps:'Daily steps',screenHours:'Daily screen hours',propertyOwned:'Own home (0/1)'},
-    t:{title:'My file vault',lead:'Drop the records you downloaded from each provider with your own login here. They are read on your device and used for your score. Files and values never leave the device; only the score reaches our server.',
+    t:{title:'My file vault',lead:'Drop the records you downloaded from each provider with your own login here. They are read on your device and used for your score. Files and values never leave the device; only the score reaches our server. Only if you turn on “Keep a locked copy”, a copy locked with your passphrase is kept on our server (we can’t open it).',
        cert:'Download from the provider',certLead:'The provider’s page opens in a new tab. Sign in there with your own credentials and download the record; it is read only on this device.',certOpen:'Open in new tab',certApp:'Use the app',certOpened:'Opened',certAfter:'Now add the downloaded file with “Add files manually”. On desktop with a linked folder it is picked up automatically when you return.',certScan:'Check for downloads',
        prev:'Use previous records',prevNone:'No saved records yet',prevNeed1:'Answer the 8 stage-1 questions first',prevApplied:function(n){return 'Applied values from '+n+' record(s)';},back:'Back to vault',
        storage:'Where it is kept',opfs:'Browser private storage',opfsOff:'This browser has no private file storage; only values are kept',persist:'Persistent',persistOn:'on',persistOff:'browser may clear it',
