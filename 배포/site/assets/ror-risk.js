@@ -355,6 +355,7 @@
     if(k==='M1'&&window.RORNpay)npaySection(body,st);
     factSections(k,body,st);
 
+    var ab=window.RORActions?window.RORActions.areaBlock(k):null;if(ab)body.appendChild(ab);
     body.appendChild(el('div','rk-h',esc(L.srcT)));
     var src=el('ul','rk-src');sourcesFor(k,trace,r.trace2&&r.trace2[k]).forEach(function(t){src.appendChild(el('li','',esc(t)));});body.appendChild(src);
 
