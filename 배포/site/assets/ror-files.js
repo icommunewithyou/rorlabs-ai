@@ -16,34 +16,34 @@
   var CAT = KO ? {
     groups:[['public','공공기관'],['finance','금융기관'],['private','사설·앱']],
     sources:[
-      {id:'hometax_income',g:'public',name:'국세청 홈택스',doc:'소득금액증명 · 근로소득 원천징수영수증',how:'홈택스 → 민원증명 → 소득금액증명 발급 (PDF 저장)',types:['pdf'],feeds:['annualIncome','jobType']},
+      {id:'hometax_income',g:'public',name:'국세청 홈택스',doc:'소득금액증명 · 근로소득 원천징수영수증',how:'홈택스 → 민원증명 → 소득금액증명 발급 (PDF 저장)',types:['pdf'],feeds:['annualIncome']},
       {id:'hometax_biz',g:'public',name:'국세청 홈택스 (사업자)',doc:'부가가치세 과세표준증명 · 사업자등록증명',how:'홈택스 → 민원증명 → 과세표준증명 (PDF)',types:['pdf'],feeds:['annualIncome']},
-      {id:'nhis_visits',g:'public',name:'국민건강보험공단',doc:'진료받은 내역',how:'건강보험 앱/홈페이지 → 진료받은 내역 → 엑셀·PDF 저장',types:['xlsx','csv','pdf'],feeds:['visits']},
-      {id:'nhis_check',g:'public',name:'국민건강보험공단',doc:'건강검진 결과 통보서',how:'건강iN → 검진결과 조회 → PDF 저장',types:['pdf'],feeds:['chronic']},
-      {id:'nhis_qual',g:'public',name:'국민건강보험공단',doc:'자격득실확인서 · 보험료 납부확인서',how:'건강보험 앱 → 자격득실확인서 발급 (PDF)',types:['pdf'],feeds:['jobType','tenure']},
-      {id:'myhealth',g:'public',name:'보건복지부 나의건강기록',doc:'진료·투약·검진 기록 내보내기',how:'나의건강기록 앱 → 내 기록 내보내기 (PDF/JSON)',types:['pdf','json'],feeds:['visits','chronic']},
-      {id:'nps',g:'public',name:'국민연금공단',doc:'가입내역 · 예상연금액',how:'내연금 앱/홈페이지 → 예상연금 조회 → PDF 저장',types:['pdf'],feeds:['pensionMonthly','tenure']},
-      {id:'employment24',g:'public',name:'고용24 · 근로복지공단',doc:'고용보험 가입이력 · 피보험자격 확인서',how:'고용24 → 고용보험 → 가입이력 조회 (PDF)',types:['pdf'],feeds:['employmentInsured','tenure']},
-      {id:'gov24_property',g:'public',name:'정부24 · 인터넷등기소',doc:'건축물대장 · 부동산 등기사항증명서',how:'정부24 건축물대장 열람 또는 인터넷등기소 등기부 발급 (PDF)',types:['pdf'],feeds:['propertyOwned']},
+      {id:'nhis_visits',g:'public',name:'국민건강보험공단',doc:'진료받은 내역',how:'건강보험 앱/홈페이지 → 진료받은 내역 → 엑셀·PDF 저장',types:['xlsx','csv','pdf'],feeds:[]},
+      {id:'nhis_check',g:'public',name:'국민건강보험공단',doc:'건강검진 결과 통보서',how:'건강iN → 검진결과 조회 → PDF 저장',types:['pdf'],feeds:[]},
+      {id:'nhis_qual',g:'public',name:'국민건강보험공단',doc:'자격득실확인서 · 보험료 납부확인서',how:'건강보험 앱 → 자격득실확인서 발급 (PDF)',types:['pdf'],feeds:['tenure']},
+      {id:'myhealth',g:'public',name:'보건복지부 나의건강기록',doc:'진료·투약·검진 기록 내보내기',how:'나의건강기록 앱 → 내 기록 내보내기 (PDF/JSON)',types:['pdf','json'],feeds:[]},
+      {id:'nps',g:'public',name:'국민연금공단',doc:'가입내역 · 예상연금액',how:'내연금 앱/홈페이지 → 예상연금 조회 → PDF 저장',types:['pdf'],feeds:['tenure']},
+      {id:'employment24',g:'public',name:'고용24 · 근로복지공단',doc:'고용보험 가입이력 · 피보험자격 확인서',how:'고용24 → 고용보험 → 가입이력 조회 (PDF)',types:['pdf'],feeds:['tenure']},
+      {id:'gov24_property',g:'public',name:'정부24 · 인터넷등기소',doc:'건축물대장 · 부동산 등기사항증명서',how:'정부24 건축물대장 열람 또는 인터넷등기소 등기부 발급 (PDF)',types:['pdf'],feeds:[]},
       {id:'car365',g:'public',name:'국토교통부 자동차365',doc:'자동차 등록원부',how:'자동차365 → 내 차 정보 → 등록원부 (PDF)',types:['pdf'],feeds:[]},
-      {id:'police_accident',g:'public',name:'경찰청 · 도로교통공단',doc:'교통사고사실확인원 · 운전경력증명서',how:'경찰민원포털 → 교통사고사실확인원 / 안전운전 통합민원 → 운전경력증명서 (PDF)',types:['pdf'],feeds:['accidents']},
-      {id:'kcb_nice',g:'finance',name:'KCB · NICE',doc:'신용점수 조회 결과',how:'올크레딧/NICE지키미 → 신용점수 → PDF 저장 또는 화면 캡처',types:['pdf','png','jpg'],feeds:['credit']},
-      {id:'credit4u',g:'finance',name:'한국신용정보원 크레딧포유',doc:'대출·보증·연체 통합조회',how:'크레딧포유 → 내 신용정보 조회 → PDF 저장',types:['pdf'],feeds:['loanBalance','credit']},
+      {id:'police_accident',g:'public',name:'경찰청 · 도로교통공단',doc:'교통사고사실확인원 · 운전경력증명서',how:'경찰민원포털 → 교통사고사실확인원 / 안전운전 통합민원 → 운전경력증명서 (PDF)',types:['pdf'],feeds:[]},
+      {id:'kcb_nice',g:'finance',name:'KCB · NICE',doc:'신용점수 조회 결과 (KCB 점수를 써요)',how:'올크레딧 → 신용점수 → PDF 저장 또는 화면 캡처',types:['pdf','png','jpg'],feeds:['credit']},
+      {id:'credit4u',g:'finance',name:'한국신용정보원 크레딧포유',doc:'대출·보증·연체 통합조회',how:'크레딧포유 → 내 신용정보 조회 → PDF 저장',types:['pdf'],feeds:['credit']},
       {id:'accountinfo',g:'finance',name:'금융결제원 어카운트인포',doc:'내 계좌 한눈에 (전 금융권 계좌·잔액)',how:'어카운트인포 앱 → 계좌통합조회 → 엑셀 저장',types:['xlsx','csv','pdf'],feeds:['deposits']},
-      {id:'bank',g:'finance',name:'은행 앱',doc:'거래내역 · 예금 잔액 · 대출 상환 내역',how:'은행 앱 → 거래내역 조회 → 엑셀·CSV 내보내기',types:['xlsx','csv','pdf'],feeds:['deposits','monthlyRepay','loanBalance']},
+      {id:'bank',g:'finance',name:'은행 앱',doc:'거래내역 · 예금 잔액 · 대출 상환 내역',how:'은행 앱 → 거래내역 조회 → 엑셀·CSV 내보내기',types:['xlsx','csv','pdf'],feeds:['deposits']},
       {id:'broker',g:'finance',name:'증권 앱',doc:'잔고 · 평가금액',how:'증권 앱 → 잔고/평가 → 엑셀 내보내기',types:['xlsx','csv','pdf'],feeds:['invest','derivCoin']},
       {id:'card',g:'finance',name:'카드사 앱',doc:'월별 이용내역',how:'카드 앱 → 이용내역 → 엑셀 저장',types:['xlsx','csv','pdf'],feeds:[]},
-      {id:'insurance',g:'finance',name:'신용정보원 내보험다보여',doc:'보험 가입내역 통합조회',how:'내보험다보여 → 가입내역 → PDF 저장',types:['pdf'],feeds:['healthIns','carIns']},
-      {id:'pension_portal',g:'finance',name:'금융감독원 통합연금포털',doc:'국민·퇴직·개인연금 통합',how:'통합연금포털 → 내 연금 조회 → PDF 저장',types:['pdf'],feeds:['pensionMonthly']},
-      {id:'carhistory',g:'finance',name:'보험개발원 카히스토리',doc:'자동차 사고이력',how:'카히스토리 → 사고이력 조회 → PDF 저장',types:['pdf'],feeds:['accidents']},
+      {id:'insurance',g:'finance',name:'신용정보원 내보험다보여',doc:'보험 가입내역 통합조회',how:'내보험다보여 → 가입내역 → PDF 저장',types:['pdf'],feeds:[]},
+      {id:'pension_portal',g:'finance',name:'금융감독원 통합연금포털',doc:'국민·퇴직·개인연금 통합',how:'통합연금포털 → 내 연금 조회 → PDF 저장',types:['pdf'],feeds:[]},
+      {id:'carhistory',g:'finance',name:'보험개발원 카히스토리',doc:'자동차 사고이력',how:'카히스토리 → 사고이력 조회 → PDF 저장',types:['pdf'],feeds:[]},
       {id:'crypto',g:'finance',name:'가상자산 거래소',doc:'보유자산 내역',how:'거래소 앱 → 자산 → CSV 내보내기',types:['csv','xlsx'],feeds:['derivCoin']},
-      {id:'tmap',g:'private',name:'티맵 · 카카오내비',doc:'운전점수',how:'내비 앱 → 운전점수 화면 캡처',types:['png','jpg','pdf'],feeds:['drivingScore']},
-      {id:'health_app',g:'private',name:'삼성헬스 · 애플 건강',doc:'걸음 수 · 활동 내보내기',how:'건강 앱 → 데이터 내보내기 (CSV)',types:['csv','xlsx','xml'],feeds:['steps']},
-      {id:'screentime',g:'private',name:'스크린타임 · 디지털 웰빙',doc:'하루 평균 사용 시간',how:'설정 → 스크린타임/디지털 웰빙 화면 캡처',types:['png','jpg'],feeds:['screenHours']},
+      {id:'tmap',g:'private',name:'티맵 · 카카오내비',doc:'운전점수',how:'내비 앱 → 운전점수 화면 캡처',types:['png','jpg','pdf'],feeds:[]},
+      {id:'health_app',g:'private',name:'삼성헬스 · 애플 건강',doc:'걸음 수 · 활동 내보내기',how:'건강 앱 → 데이터 내보내기 (CSV)',types:['csv','xlsx','xml'],feeds:[]},
+      {id:'screentime',g:'private',name:'스크린타임 · 디지털 웰빙',doc:'하루 평균 사용 시간',how:'설정 → 스크린타임/디지털 웰빙 화면 캡처',types:['png','jpg'],feeds:[]},
       {id:'telecom',g:'private',name:'통신사',doc:'요금 · 기기 정보',how:'통신사 앱 → 요금 명세서 (PDF)',types:['pdf'],feeds:[]},
       {id:'sns',g:'private',name:'SNS 데이터 내보내기',doc:'계정 데이터 (준비 중)',how:'각 SNS 설정 → 내 데이터 내려받기 (ZIP)',types:['zip'],feeds:[]}
     ],
-    fields:{credit:'신용점수',annualIncome:'연소득 (만 원)',jobType:'직장 형태',tenure:'재직 기간 (년)',deposits:'예·적금 잔액 (만 원)',invest:'금융투자 평가액 (만 원)',derivCoin:'옵션·선물·코인 (만 원)',loanBalance:'대출 잔액 (만 원)',monthlyRepay:'월 상환액 (만 원)',visits:'최근 1년 진료 횟수',chronic:'만성질환 (0·1·2+)',healthIns:'실손·건강보험 (0/1)',carIns:'자동차·운전자보험 (0/1)',pensionMonthly:'예상 월 연금 (만 원)',employmentInsured:'고용보험 (0/1)',drivingScore:'운전점수',accidents:'사고 건수',steps:'하루 걸음 수',screenHours:'하루 사용 시간',propertyOwned:'거주 주택 소유 (0/1)'},
+    fields:{credit:'신용점수 (KCB)',annualIncome:'연소득 (만 원)',tenure:'재직 기간 (년)',deposits:'예·적금 잔액 (만 원)',invest:'금융투자 평가액 (만 원)',derivCoin:'옵션·선물·코인 (만 원)'},
     t:{title:'내 파일 보관함',lead:'기관에서 인증서로 내려받은 내 파일을 여기에 넣으면 기기 안에서 읽어 점수에 씁니다. 파일과 값은 기기 밖으로 나가지 않고, 서버로는 점수만 가요.',
        cert:'기관에서 내려받기',certLead:'기관 페이지가 새 탭으로 열려요. 거기서 본인 인증서나 간편인증으로 로그인해 파일을 내려받으면, 이 기기 안에서만 읽어 점수에 씁니다.',certOpen:'새 탭에서 열기',certApp:'앱에서 받기',certOpened:'열었어요',certAfter:'내려받은 파일을 아래 「파일 직접 넣기」로 넣어 주세요. 폴더를 연결해 둔 데스크톱은 돌아오면 자동으로 확인해요.',certScan:'받은 파일 확인',
        prev:'이전 기록 이용하기',prevNone:'아직 저장된 기록이 없어요',prevNeed1:'먼저 1단계 질문 8개에 답해 주세요',prevApplied:function(n){return '기록 '+n+'개의 값을 반영했어요';},back:'보관함으로',
@@ -195,6 +195,7 @@
       if(src&&src.id==='health_app'){var steps=[];rows.forEach(function(r){(r||[]).forEach(function(x){var n=+x;if(n>500&&n<60000&&Number.isInteger(n))steps.push(n);});});if(steps.length)v.steps=Math.round(steps.reduce(function(a,b){return a+b;},0)/steps.length);}
     }
     if(src)Object.keys(v).forEach(function(k){if(src.feeds.length&&src.feeds.indexOf(k)<0)delete v[k];});
+    Object.keys(v).forEach(function(k){if(!CAT.fields[k])delete v[k];});   /* a value no field shows is not kept */
     return v;
   }
   function guessSource(name,text){

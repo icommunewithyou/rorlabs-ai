@@ -41,22 +41,26 @@
     resNote:'이 계산은 지금 이 브라우저 안에서만 이루어졌어요. 질문 8개로 낸 값이라 오차 범위가 넓어요. 2단계에서 내 정보를 더하면 내 사정이 숫자에 더 반영돼요.',
     apply:'내 화면에 반영', share:'공유 카드 만들기', retry:'다시 답하기', goStage2:'2단계 · 찐위험 보기',
     s2Title:'2단계 · 나의 모든 정보로 찐위험', s2Lead:'금융·투자·세금·건강 정보를 더하면 내 사정이 숫자에 더 반영돼요. 오차 범위가 꼭 좁아지는 것은 아니에요. 기관 앱에서 내려받은 파일을 넣거나, 확인한 값을 직접 적으면 돼요.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> 불러온 정보는 내 기기에만 저장돼요. 파일과 값은 기기 밖으로 나가지 않고, 점수 계산도 기기 안에서 해요.', s2FormLead:'각 기관 앱에서 확인한 값을 넣어 주세요. 입력한 값은 내 기기에만 저장돼요.',
-    s2Sources:[['credit','신용점수·대출·보증','KCB · NICE · 크레딧포유'],['tax','소득·직장','국세청 홈택스'],['bank','예금·대출·금융투자·카드','은행·증권·카드 (어카운트인포)'],['nhis','진료·건강검진·투약','건강보험공단 · 나의건강기록'],['ins','보험·연금','내보험다보여 · 통합연금포털 · 국민연금'],['mobility','운전·차량·사고','티맵 · 카히스토리 · 자동차365'],['life','생활 기록','걸음 수 · 스크린타임 · 통신사']],
+    s2Sources:[['credit','신용점수','KCB 올크레딧'],['tax','소득·재직 기간','국세청 홈택스 · 건강보험 자격득실확인서'],['bank','예금·금융투자','은행·증권 (어카운트인포)'],['nhis','만성질환','건강보험공단 · 나의건강기록'],['mobility','자동차보험 가입경력','내 자동차보험 증권 · 보험사 앱']],
     s2Files:'기관에서 내려받기 · 내 파일 보관함', s2Device:'계산: 내 기기에서 (파일과 값은 기기 밖으로 나가지 않아요)',
     s2Manual:'직접 입력으로 계속', s2Saved:'이 기기에 저장된 값으로 계산', s2Need1:'먼저 1단계 질문 8개에 답해 주세요. 2단계는 그 위에 정보를 더해요.', s2Start1:'1단계 시작',
     s2Groups:[
-      {k:'credit',t:'신용점수',f:[['credit','신용점수 (0~1000)','num','예: 820']]},
-      {k:'tax',t:'국세청 소득·직장',f:[['annualIncome','연소득 (만 원)','num','예: 5200'],['jobType','직장 형태','sel',['정규직','계약직','자영업','프리랜서','무직']],['tenure','재직 기간 (년)','num','예: 6']]},
-      {k:'bank',t:'은행·증권 (예금·대출·금융투자)',f:[['deposits','예·적금 잔액 (만 원)','num','예: 3000'],['invest','금융투자 평가액 · 주식·펀드·채권 (만 원)','num','예: 1500'],['derivCoin','옵션·선물·코인 평가액 (만 원)','num','예: 200'],['loanBalance','대출 잔액 (만 원)','num','예: 12000'],['monthlyRepay','월 상환액 (만 원)','num','예: 85']]},
-      {k:'nhis',t:'국민건강보험공단',f:[['visits','최근 1년 진료 횟수','num','예: 4'],['chronic','만성질환','sel',['없음','1개','2개 이상']]]},
-      {k:'ins',t:'보험',f:[['healthIns','실손·건강보험 가입','sel',['아니오','예']],['carIns','자동차·운전자보험 가입','sel',['아니오','예']]]},
-      {k:'pension',t:'연금·고용보험',f:[['pensionMonthly','국민연금 예상 월 수령액 (만 원)','num','예: 95'],['employmentInsured','고용보험 가입','sel',['아니오','예']]]},
-      {k:'mobility',t:'운전·차량',f:[['drivingScore','운전점수 (티맵 등, 0~100)','num','예: 82'],['accidents','최근 3년 사고 건수','num','예: 0']]},
-      {k:'life',t:'건강·생활 기록',f:[['steps','하루 평균 걸음 수','num','예: 6500'],['screenHours','하루 스마트폰 사용 시간','num','예: 4.5'],['propertyOwned','거주 주택 소유(등기)','sel',['아니오','예']]]}
+      {k:'credit',t:'신용점수',f:[['credit','KCB(올크레딧) 신용점수 (0~1000)','num','예: 820']]},
+      {k:'tax',t:'소득·직장',f:[['annualIncome','연소득 (만 원)','num','예: 5200'],['tenure','지금 직장 재직 기간 (년)','num','예: 6']]},
+      {k:'bank',t:'은행·증권 (예금·금융투자)',f:[['deposits','예·적금 잔액 (만 원)','num','예: 3000'],['invest','금융투자 평가액 · 주식·펀드·채권 (만 원)','num','예: 1500'],['derivCoin','옵션·선물·코인 평가액 (만 원)','num','예: 200']]},
+      {k:'nhis',t:'건강',f:[['chronicN','진단받은 만성질환 수','sel',['없음','1개','2개','3개 이상']]]},
+      {k:'mobility',t:'운전',f:[['carYears','자동차보험 가입경력','sel',['1년 미만','1~2년','2~3년','3년 이상','운전 안 함']]]}
     ],
     s2Keep:'이 기기에 저장해서 다음에도 쓰기', s2Compute:'찐위험 계산', s2Computing:'계산 중…',
     s2ResTitle:'2단계 · 찐위험 점수', s2Vs:'1단계보다', s2Where:{secure:'계산: 저장하지 않는 서버에서 처리 후 즉시 삭제',local:'계산: 내 기기에서 (서버 연결 안 됨)'},
     s2Synced:'서버에 반영됨 · 점수와 오차 범위, 위험 구간만', s2NotSynced:'서버 반영 대기 · 연결되면 자동으로 보내요', s2Stored:'입력값은 이 기기에만 저장됐어요',
+    s2UsedT:'이번 계산에 쓴 통계', s2UsedNone:'입력한 값 가운데 통계로 반영된 항목이 아직 없어요.',
+    s2Step:{krChronic:function(x){return '만성질환 '+['없음','1개','2개','3개 이상'][x.n]+' · '+(x.band==='old'?'65세 이상':'19~64세')+'의 만성질환 수별 의료비를 같은 나이대 평균과 견줬어요';},
+      krCredit:function(x){return '신용점수 '+x.score+' · 이 점수대의 불량률(장기 연체 비율)을 전체 평균과 견줬어요';},
+      krJobYears:function(x){return '재직 '+x.years+'년 · 이 근속 구간에서 1년 뒤 일자리 명부에 없는 비율을 전체 평균과 견줬어요';},
+      krCarYears:function(x){return '보험 가입경력 '+['1년 미만','1~2년','2~3년','3년 이상'][x.i]+' · 이 가입기간의 사고 발생률을 전체 평균과 견줬어요';}},
+    s2Approx:'근사치', s2Assumed:'얼마나 반영할지는 우리가 정한 가정',
+    s2Why:{under19:'만성질환 · 19세 미만은 통계가 없어 반영하지 않았어요.',notWorking:'재직 기간 · 1단계에서 지금 일하지 않는다고 답해 반영하지 않았어요.',noDrive:'운전 · 운전하지 않는다고 답해 반영하지 않았어요.'},
     s2Edit:'값 수정', backup:'백업 파일 내려받기', restore:'백업 파일 불러오기', restored:'백업을 불러왔어요',
     chTitle:'내 위험 지수', chLead:'두 가지 방식으로 볼 수 있어요.', ch1:'1단계 · 내가 입력한 정보로', ch2:'2단계 · 나의 모든 정보로 찐위험', chNone:'아직 없음', chGo1:'질문 8개 시작', chGo2:'정보 연결·입력', chView:'자세히', chBand:'오차',
     shareTitle:'공유 카드', shareHint:'점수와 오차 범위, 영역 이름만 들어갑니다. 입력값은 카드에 들어갈 수 없어요.',
@@ -501,8 +505,28 @@
     var keep=el('label','ob-sw');var kc=document.createElement('input');kc.type='checkbox';kc.checked=true;keep.appendChild(kc);keep.appendChild(document.createTextNode(' '+T.s2Keep));body.appendChild(keep);
     var ft=el('div','ob-ft');
     var bk=el('button','ob-b gh',T.back);bk.type='button';bk.onclick=function(){renderConnect(m);};m._onBack=function(){renderConnect(m);return true;};
-    var go=el('button','ob-b pri',T.s2Compute);go.type='button';go.onclick=function(){var s2={};for(var k in s2draft)if(s2draft[k]!==''&&s2draft[k]!=null)s2[k]=s2draft[k];s2.healthIns=s2.healthIns===1||s2.healthIns===true;s2.carIns=s2.carIns===1||s2.carIns===true;state.s2=s2;if(kc.checked){persistSensitive(function(){computeStage2(m,go);});}else{if(state.key)vaultWrite();else{ls('ror-s2',null);}computeStage2(m,go);}};
+    var go=el('button','ob-b pri',T.s2Compute);go.type='button';go.onclick=function(){state.s2=s2Clean(s2draft);if(kc.checked){persistSensitive(function(){computeStage2(m,go);});}else{if(state.key)vaultWrite();else{ls('ror-s2',null);}computeStage2(m,go);}};
     ft.appendChild(bk);ft.appendChild(go);body.appendChild(ft);
+  }
+  /* what is kept from the form: in Korean only the fields the form shows (older saved names are dropped) */
+  function s2Clean(d){
+    var shown={},out={},k;T.s2Groups.forEach(function(g){g.f.forEach(function(f){shown[f[0]]=1;});});
+    for(k in d)if(d[k]!==''&&d[k]!=null&&(!KO||shown[k]))out[k]=d[k];
+    if(!KO){out.healthIns=out.healthIns===1||out.healthIns===true;out.carIns=out.carIns===1||out.carIns===true;}
+    return out;
+  }
+  /* the statistics behind this result: one line per step, with who published it, the year, and what is approximate or assumed */
+  function s2UsedBlock(r){
+    if(!T.s2Step)return null;
+    var box=el('div','ob-note'),ul=el('ul',''),n=0;ul.style.cssText='margin:6px 0 0;padding-left:18px';
+    box.appendChild(el('b','',T.s2UsedT));
+    Object.keys(r.trace2||{}).forEach(function(mod){(r.trace2[mod]||[]).forEach(function(s){
+      var say=T.s2Step[s.f],x=s.x||{};if(!say)return;
+      var tags=[esc_(x.org||'')+' '+esc_(x.year||'')];if(x.approx)tags.push(T.s2Approx);if(x.assumed)tags.push(T.s2Assumed);
+      ul.appendChild(el('li','',esc_(say(x))+'<br><small>'+tags.join(' · ')+'</small>'));n++;});});
+    (r.skipped2||[]).forEach(function(k){var why=T.s2Why[k.why];if(why){ul.appendChild(el('li','',esc_(why)));n++;}});
+    if(n)box.appendChild(ul);else box.appendChild(el('div','',T.s2UsedNone));
+    return box;
   }
   function computeStage2(m,btn){
     if(btn){btn.disabled=true;btn.textContent=T.s2Computing;}
@@ -522,6 +546,7 @@
     /* the index falls when things are better, so a negative change is the good one */
     body.appendChild(el('div','ob-delta '+(d<=0?'up':'dn'),T.s2Vs+' '+T.resIdx+' '+(d>0?'+':'')+d));
     body.appendChild(kvBlock(r));
+    var used=s2UsedBlock(r);if(used)body.appendChild(used);
     body.appendChild(el('div','ob-note',state.where==='device'?T.s2Device:T.s2Where[state.where||'local']));
     body.appendChild(el('div','ob-note '+(r.synced?'ok':'warn'),r.synced?T.s2Synced:T.s2NotSynced));
     body.appendChild(el('div','ob-note',T.s2Stored));

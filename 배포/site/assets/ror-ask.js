@@ -63,8 +63,6 @@
       if (s1.country === 'US' || !(+s1.hours > 0)) return null;
       s1.hours = +s1.hours - 1; return [s1, s2];
     }],
-    ['healthIns', function (s1, s2) { if (s1.country === 'US' || !s2 || s2.healthIns) return null; s2.healthIns = true; return [s1, s2]; }],
-    ['carIns', function (s1, s2) { if (s1.country === 'US' || !s2 || s2.carIns) return null; s2.carIns = true; return [s1, s2]; }],
     ['usCoverage', function (s1, s2) { if (s1.country !== 'US' || !s2 || !chose(s2.coverage, US_COVER_NONE)) return null; s2.coverage = US_COVER_PRIVATE; return [s1, s2]; }],
     ['usCarIns', function (s1, s2) { if (s1.country !== 'US' || !s2 || !chose(s2.carCover, US_CAR_NONE)) return null; s2.carCover = US_CAR_INSURED; return [s1, s2]; }]
   ];
@@ -154,7 +152,7 @@
       whereShare: function (p) { return '이 분야들이 전체의 ' + p + '%예요.'; },
       ifs: {
         risky: '선물·옵션·코인을 예금으로 옮기면', stock: '주식의 절반을 예금으로 옮기면', deposit: '보증금에 보증보험을 들면',
-        hours: '일하는 시간이 한 단계 줄면', healthIns: '실손·건강보험에 들면', carIns: '자동차·운전자보험에 들면',
+        hours: '일하는 시간이 한 단계 줄면',
         usCoverage: '민간 건강보험에 들면', usCarIns: '자동차보험에 들면'
       },
       ifLine: function (what, m, a, b) { return what + ' 1년에 약 ' + m + ' 줄어요 (지수 ' + a + ' → ' + b + ').'; },
@@ -195,7 +193,7 @@
       whereShare: function (p) { return 'Together they are ' + p + '% of the total.'; },
       ifs: {
         risky: 'Moving futures, options and crypto into savings:', stock: 'Moving half of your stocks into savings:', deposit: 'Insuring your rental deposit:',
-        hours: 'Working one band fewer hours:', healthIns: 'Taking out health cover:', carIns: 'Taking out car cover:',
+        hours: 'Working one band fewer hours:',
         usCoverage: 'Having private health insurance:', usCarIns: 'Having auto insurance:'
       },
       ifLine: function (what, m, a, b) { return what + ' about ' + m + ' less a year (index ' + a + ' to ' + b + ').'; },

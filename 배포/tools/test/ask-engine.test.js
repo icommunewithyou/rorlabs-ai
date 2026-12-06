@@ -33,5 +33,5 @@ test('Korean answers through the same engine: every what-if offered is a real sa
   const s2 = { healthIns: false, carIns: false };
   const two = A.whatIfs(KR, s2, run);
   sound(two, run(KR, s2));
-  assert.ok(ids(two).includes('healthIns') && ids(two).includes('carIns'), ids(two).join());
+  assert.ok(!ids(two).some(id => /Ins$/.test(id)), 'insurance has no public statistic behind it any more: ' + ids(two).join());
 });

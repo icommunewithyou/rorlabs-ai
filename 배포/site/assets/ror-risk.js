@@ -40,6 +40,8 @@
     credit:function(x){return '신용점수 '+x.score;},dsr:function(x){return '소득 대비 원리금 '+x.dsr+'%';},debt:function(x){return '대출이 연 소득의 '+x.ratio+'배';},
     jobType:function(x){return '고용 형태 · '+['정규직','계약직','자영업','프리랜서','무직'][x.jt];},jobYears:function(x){return '근속 '+x.years+'년';},
     visits:function(x){return '병원 방문 연 '+x.n+'회';},chronic:function(x){return '만성질환 · '+['없음','1개','2개 이상'][x.c];},
+    krChronic:function(x){return '만성질환 '+['없음','1개','2개','3개 이상'][x.n];},krCredit:function(x){return 'KCB 신용점수 '+x.score;},
+    krJobYears:function(x){return '지금 직장 재직 '+x.years+'년';},krCarYears:function(x){return '자동차보험 가입경력 '+['1년 미만','1~2년','2~3년','3년 이상'][x.i];},
     healthIns:function(){return '실손·건강보험 가입';},carIns:function(){return '자동차·운전자보험 가입';},pension:function(x){return '연금 월 '+x.monthly+'만 원';},
     empIns:function(){return '고용보험 가입';},driving:function(x){return '운전점수 '+x.score;},accidents:function(x){return '최근 3년 사고 '+x.n+'건';},
     steps:function(x){return '하루 '+x.n.toLocaleString('ko-KR')+'걸음';},screen:function(x){return '스마트폰 하루 '+x.h+'시간';},owned:function(){return '사는 집 소유(등기)';},
@@ -85,7 +87,9 @@
       hours:'근무시간대별 일 스트레스 통계를 반영해요.',house:'함께 사는 사람에 따라 이 위험이 달라져요.',income:'소득이 많을수록 돈 위험을 버틸 힘이 커요.',
       health:'스스로 답한 건강 상태를 반영해요.',assets:'모아 둔 돈으로 몇 달을 버틸 수 있는지 반영해요.',tenure:'사는 집 형태와 보증금 보호 상태에 따른 보증금 위험을 반영해요.',
       housing:'사는 집 형태에 따른 차이를 반영해요.',invest:'투자 금액과 종류별로 값이 떨어졌던 해의 손실을 반영해요.',invest2:'연결한 투자 잔액으로 투자 손실을 다시 계산했어요.',
-      assets2:'연결한 잔액으로 버틸 수 있는 기간을 다시 계산했어요.',jobType:'1단계 직업 추정 대신 실제 고용 형태를 썼어요.',chronic:'1단계 건강 답 대신 만성질환 정보를 썼어요.'},
+      assets2:'연결한 잔액으로 버틸 수 있는 기간을 다시 계산했어요.',jobType:'1단계 직업 추정 대신 실제 고용 형태를 썼어요.',chronic:'1단계 건강 답 대신 만성질환 정보를 썼어요.',
+      krChronic:'1단계 건강 답 대신, 만성질환 수에 따른 같은 나이대 의료비 통계를 썼어요.',krCredit:'점수대별 불량률 통계를 반영해요. 반영 몫 25%는 우리가 정한 가정이에요.',
+      krJobYears:'근속 기간별 일자리 이동 통계를 반영해요. 실직만 센 통계가 아니라 근사치이고, 반영 몫 25%는 우리가 정한 가정이에요.',krCarYears:'보험 가입기간별 사고 발생률 통계를 반영해요. 근사치예요.'},
     joblessQ:' 청년이 일자리를 잃으면 번아웃이 높아진다는 연구가 있어요.',
     mag:function(v){if(Math.abs(v)<2)return '거의 그대로';var p=lossPct(v);return '손해 '+(p>0?'+':'−')+Math.abs(p)+'%';},
     total:'합계',s2adj:'2단계 연결 자료로 조정',
@@ -235,6 +239,7 @@
       .forEach(function(x){var ko=x[1][2]||x[1][0],n=KO?ko:(AGENCY.filter(function(a){return a[0]===ko;})[0]||x[1])[1];if(!seen[n]){seen[n]=1;out.push(n);}});}
     var used=function(f){return (trace||[]).some(function(s){return s.f===f;});};
     (E.sources?E.sources(k,trace,trace2):[]).forEach(add);
+    if(KO)(trace2||[]).forEach(function(s){var o=s.x&&s.x.org,n=out.length;if(!o)return;add(o);if(out.length===n&&!AGENCY.some(function(a){return o.indexOf(a[0])>-1;})&&!seen[o]){seen[o]=1;out.push(o);}});   /* second-stage statistics carry their publisher */
     if(used('hours'))add('KDI국제정책대학원');
     if(k==='M8'&&(trace||[]).some(function(s){return s.f==='occ'&&s.x===13;}))add('통계개발원');
     if(k==='M7'&&window.RORFacts)add(RORFacts.flood.source);

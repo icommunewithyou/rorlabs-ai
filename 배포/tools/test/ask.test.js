@@ -72,12 +72,11 @@ test('a what-if that does not apply to the answers is not offered', () => {
   assert.deepStrictEqual(A.whatIfs(us, null, run).map(w => w.id), ['risky'], 'deposit cover and working hours are Korean answers');
 });
 
-test('insurance what-ifs need second-stage answers and are only offered for cover that is missing', () => {
+test('Korean insurance what-ifs are gone: the model has no statistic for them', () => {
   assert.ok(!A.whatIfs(KR, null, run).some(w => /Ins$/.test(w.id)));
-  const list = A.whatIfs(KR, { healthIns: false, carIns: true }, run);
-  const h = list.find(w => w.id === 'healthIns');
-  assert.strictEqual(h.saving, 200000);
-  assert.ok(!list.some(w => w.id === 'carIns'));
+  assert.ok(!A.whatIfs(KR, { healthIns: false, carIns: false }, run).some(w => /Ins$/.test(w.id)), 'even when a stand-in engine would reward them');
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../site/assets/ror-ask.js'), 'utf8');
+  assert.ok(!src.includes('healthIns') && !/[^s]carIns|[^C]arIns'/.test(src.replace(/usCarIns/g, '')), 'no wording or rule left behind');
 });
 
 test('an engine that fails or answers nonsense produces no what-ifs instead of a broken answer', () => {
