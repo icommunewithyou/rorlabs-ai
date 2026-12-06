@@ -27,6 +27,18 @@ const RESERVED_IDS = ['admin', 'administrator', 'staff', 'moderator', 'operator'
 const RESERVED_PARTS = ['rorlabs', 'ror_labs', 'staywith', '운영자', '관리자'];
 function reserved(id) { const n = normId(id); return RESERVED_IDS.includes(n) || RESERVED_PARTS.some(part => n.includes(part)); }
 
+/* one account on several devices */
+const MAX_DEVICES = 5;
+const DEVICE_KINDS = ['computer', 'phone', 'tablet'];
+const LINK_MS = 10 * 60000;
+const LINK_WRONG = 5;
+const LINK_WRONG_PER_ADDRESS = 10;
+const HOUR_MS = 3600000;
+const CODE_RE = /^\d{6}$/;
+const LOCK_RE = /^[0-9a-f]{64}$/;
+const KEY_MAX = 128, ADDRESS_MAX = 64, MISS_KEYS_MAX = 20000;
+const day = (t) => new Date(t).toISOString().slice(0, 10);
+
 function init(dataDir, mail, opts) {
   const clock = (opts && opts.now) || Date.now;
   const KFILE = path.join(dataDir, 'server-key.json'), AFILE = path.join(dataDir, 'accounts.json');
@@ -53,7 +65,7 @@ function init(dataDir, mail, opts) {
     const k = h(normId(id));
     if (store[k]) {
       /* the same browser asking again (its first answer was lost, or it now has the recovery seal): not a second account */
-      if (store[k].token_hash !== h(b.token)) return { error: 'taken' };
+      if (deviceOf(store[k], b.token) < 0) return { error: 'taken' };
       if (b.rec && !store[k].rec) { store[k].rec = copyRec(b.rec); persist(); }
       /* a choice made on the second try counts; saying nothing leaves the first one */
       if (typeof b.marketing === 'boolean' && b.marketing !== isOn(store[k])) { store[k].mk = { on: b.marketing, at: clock(), push: b.marketing ? pushOf(b) : null }; persist(); }
@@ -67,7 +79,26 @@ function init(dataDir, mail, opts) {
     /* a sign-up is written before the answer goes out: the ID must not be lost to a sudden stop */
     file.saveNow(); return { ok: true };
   }
-  function auth(id, token) { const r = store[h(normId(id))]; return r && validToken(token) && r.token_hash === h(token) ? r : null; }
+  /* every device of an account has a token of its own. An account with one device keeps no list: its device is the token it signed up with,
+     and nothing is noted about when it is used. The list, with kind and days, starts when a second device joins. */
+  function linked(r) { return Array.isArray(r.devices) && r.devices.length > 0; }
+  function devicesOf(r) { return linked(r) ? r.devices : [{ th: r.token_hash, kind: '', at: r.at || 0, seen: 0 }]; }
+  function deviceOf(r, token) { if (!validToken(token)) return -1; const th = h(token); return devicesOf(r).findIndex(d => d.th === th); }
+  /* the day a device was last used is kept, not the time; written only when the day changes */
+  function touch(r, n) {
+    if (!linked(r)) return;
+    const list = devicesOf(r);
+    if (day(list[n].seen || 0) === day(clock())) return;
+    r.devices = list.map((d, i) => (i === n ? Object.assign({}, d, { seen: clock() }) : d));
+    persist();
+  }
+  function auth(id, token) {
+    const r = store[h(normId(id))];
+    const n = r ? deviceOf(r, token) : -1;
+    if (n < 0) return null;
+    touch(r, n);
+    return r;
+  }
   function update(b) {
     b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' };
     if (b.rec) { if (!validRec(b.rec)) return { error: 'rec' }; r.rec = copyRec(b.rec); }
@@ -100,7 +131,8 @@ function init(dataDir, mail, opts) {
   function marketingPush() { return Array.from(new Set(Object.values(store).filter(r => isOn(r) && r.mk.push).map(r => r.mk.push))); }
   function dropPush(pushId) { let changed = false; Object.values(store).forEach(r => { if (r.mk && r.mk.push === pushId) { r.mk.push = null; changed = true; } }); if (changed) persist(); }
   function status(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; const on = isOn(r), until = on ? r.mk.at + CONSENT_MS : null; return { ok: true, recovery: !!r.rec, marketing: on, marketingAt: r.mk ? r.mk.at : null, marketingUntil: until, confirmDue: on && until - clock() < REMIND_MS, termsAt: r.tos || null }; }
-  function remove(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; delete store[h(normId(b.id))]; file.saveNow(); return { ok: true }; }
+  const links = new Map();
+  function remove(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; const k = h(normId(b.id)); delete store[k]; links.delete(k); /* a waiting code ends with its account */ file.saveNow(); return { ok: true }; }
 
   const attempts = new Map();                                                     /* idHash → timestamps within the last hour */
   /* the list is kept small by dropping only what has aged out: emptying it would hand everyone their tries back */
@@ -146,7 +178,84 @@ function init(dataDir, mail, opts) {
     if (!r) return null;
     try { return { key: linkOf(h(normId(id)), r), name: unseal(r.id_enc), since: r.at || 0 }; } catch (e) { return null; }
   }
-  function stats() { return { accounts: Object.keys(store).length, marketing: Object.values(store).filter(isOn).length, mail: mail.configured }; }
-  return { check, register, update, marketing, marketingLink, marketingPush, dropPush, status, remove, recoverPass, stats, keyFor, idOf, member, flush: file.flush };
+  /* ---- another device: a signed-in device makes a code; the new device reads the passphrase check, then joins ---- */
+  /* links (account → { code, check, lock, exp, wrong, by, kind }, memory only) is declared above remove(), which clears it */
+  const linkMisses = new Map();                                                   /* address → times of wrong codes within the hour */
+  function kindOf(k) { return DEVICE_KINDS.includes(k) ? k : ''; }
+  function validCheck(c) { return !!(c && typeof c === 'object' && ['salt', 'iv', 'ct'].every(f => typeof c[f] === 'string' && c[f].length > 0) && c.salt.length <= 64 && c.iv.length <= 32 && c.ct.length <= 256); }
+  /* an address is counted under its first characters: a made-up long one neither fills the memory nor gets a count of its own */
+  const addressKey = (ip) => String(ip || '').slice(0, ADDRESS_MAX);
+  function missesOf(ip) { const t = clock(); return (linkMisses.get(addressKey(ip)) || []).filter(x => t - x < HOUR_MS); }
+  function miss(ip) {
+    if (!ip) return;
+    if (linkMisses.size > MISS_KEYS_MAX) for (const [key, times] of linkMisses) if (!times.length || clock() - times[times.length - 1] >= HOUR_MS) linkMisses.delete(key);
+    /* still full of fresh entries: the oldest go first */
+    if (linkMisses.size > MISS_KEYS_MAX) { let over = linkMisses.size - MISS_KEYS_MAX; for (const key of linkMisses.keys()) { if (over-- <= 0) break; linkMisses.delete(key); } }
+    linkMisses.set(addressKey(ip), missesOf(ip).concat(clock()));
+  }
+  /* a wrong code or a wrong key: counted against the address and against the code, which is thrown away at the limit */
+  function wrongTry(k, l, ip) { miss(ip); if (l) { l.wrong += 1; if (l.wrong >= LINK_WRONG || l.exp <= clock()) links.delete(k); } }
+  const sha256 = (text) => crypto.createHash('sha256').update(text).digest();
+  function linkStart(b) {
+    b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' };
+    if (!validCheck(b.check) || typeof b.lock !== 'string' || !LOCK_RE.test(b.lock)) return { error: 'check' };
+    if (devicesOf(r).length >= MAX_DEVICES) return { error: 'full' };
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+    for (const [key, l] of links) if (l.exp <= clock()) links.delete(key);
+    links.set(h(normId(b.id)), { code, check: { salt: b.check.salt, iv: b.check.iv, ct: b.check.ct }, lock: b.lock, exp: clock() + LINK_MS, wrong: 0, by: h(b.token), kind: kindOf(b.kind) });
+    return { ok: true, code, expires_in: LINK_MS / 1000 };
+  }
+  /* the waiting code of an account, when this is it; a wrong one is counted against the code and against the address */
+  function linkFor(b, ip) {
+    if (ip && missesOf(ip).length >= LINK_WRONG_PER_ADDRESS) return { error: 'rate' };
+    const k = h(normId(String((b && b.id) || ''))), l = links.get(k);
+    const typed = b && typeof b.code === 'string' && CODE_RE.test(b.code) ? b.code : '';
+    if (l && l.exp > clock() && typed && crypto.timingSafeEqual(Buffer.from(typed), Buffer.from(l.code))) return { k, l };
+    wrongTry(k, l, ip);
+    return { error: 'code' };
+  }
+  function linkCheck(b, ip) { const f = linkFor(b, ip); return f.error ? f : { ok: true, check: f.l.check }; }
+  function linkClaim(b, ip) {
+    const f = linkFor(b, ip); if (f.error) return f;
+    const r = store[f.k]; if (!r) { links.delete(f.k); return { error: 'code' }; }
+    /* the check hides a secret that only the passphrase opens; the lock is its hash. Without the secret the code alone joins nothing. */
+    const key = typeof b.key === 'string' && b.key.length > 0 && b.key.length <= KEY_MAX ? b.key : '';
+    if (!key || !crypto.timingSafeEqual(sha256(key), Buffer.from(f.l.lock, 'hex'))) { wrongTry(f.k, f.l, ip); return { error: 'proof' }; }
+    if (!validToken(b.token) || deviceOf(r, b.token) >= 0) return { error: 'token' };
+    if (devicesOf(r).length >= MAX_DEVICES) return { error: 'full' };
+    /* the device that made the code said what kind it is; it was in use a moment ago */
+    const maker = (d) => (d.th === f.l.by ? Object.assign({}, d, { kind: d.kind || f.l.kind, seen: clock() }) : d);
+    r.devices = devicesOf(r).map(maker).concat({ th: h(b.token), kind: kindOf(b.kind), at: clock(), seen: clock() });
+    links.delete(f.k);
+    file.saveNow();
+    return { ok: true, rec: r.rec ? copyRec(r.rec) : null, marketing: isOn(r) };
+  }
+  /* a device is named by a short id made from its token hash: a place in the list would shift when another device is removed */
+  const deviceId = (d) => h('device:' + d.th).slice(0, 12);
+  function devices(b) {
+    b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' };
+    const mine = deviceOf(r, b.token);
+    return { ok: true, max: MAX_DEVICES, devices: devicesOf(r).map((d, n) => ({ n, d: deviceId(d), kind: d.kind || '', added: day(d.at || 0), seen: d.seen ? day(d.seen) : null, current: n === mine })) };
+  }
+  function deviceRemove(b) {
+    b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' };
+    const list = devicesOf(r);
+    const at = typeof b.d === 'string' ? list.findIndex(d => deviceId(d) === b.d) : -1;
+    if (at < 0) return { error: 'none' };
+    if (list.length === 1) return { error: 'last' };
+    if (at === deviceOf(r, b.token)) return { error: 'self' };
+    const left = list.filter((d, n) => n !== at);
+    /* a code that is waiting goes too: a removed device must not have left a door open */
+    links.delete(h(normId(b.id)));
+    r.token_hash = left[0].th;
+    if (left.length > 1) r.devices = left; else delete r.devices;
+    /* the browser that gets the offers may be the one taken off: forget it, and the next device to open the site names itself */
+    if (r.mk && r.mk.push) r.mk = Object.assign({}, r.mk, { push: null });
+    file.saveNow();
+    return { ok: true };
+  }
+  function deviceCounts() { const c = { one: 0, two: 0, more: 0 }; Object.values(store).forEach(r => { const n = devicesOf(r).length; c[n === 1 ? 'one' : n === 2 ? 'two' : 'more'] += 1; }); return c; }
+  function stats() { return { accounts: Object.keys(store).length, marketing: Object.values(store).filter(isOn).length, mail: mail.configured, devices: deviceCounts() }; }
+  return { check, register, update, marketing, marketingLink, marketingPush, dropPush, status, remove, recoverPass, stats, keyFor, idOf, member, linkStart, linkCheck, linkClaim, devices, deviceRemove, flush: file.flush };
 }
 module.exports = { init, ID_RE, EMAIL_RE };

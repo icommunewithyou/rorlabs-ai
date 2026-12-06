@@ -33,7 +33,7 @@
     mkAgain:function(d){return 'ROR Labs에서 알려 드려요. '+d+'에 기업 제안(광고성 정보) 수신에 동의하셨어요. 동의는 2년마다 다시 확인해요. 계속 받으려면 「계속 받기」, 그만 받으려면 「그만 받기」를 눌러 주세요. 답이 없으면 동의한 날부터 2년이 되는 날 자동으로 꺼져요.';},
     mkOn:function(d){return d+'에 기업 제안 수신에 동의하셨어요.';}, mkOff:function(d){return d+'에 기업 제안 수신 동의를 철회하셨어요. 더 보내지 않아요.';},
     mkSince:function(d,u){return '수신 동의: '+d+' ('+u+'까지 유효, 그 전에 다시 여쭤요)';}, mkStopped:function(d){return '수신 거부(철회): '+d;},
-    mkExpired:'기업 제안 수신 동의 기간(2년)이 끝나서 꺼졌어요. 다시 받으려면 켜 주세요.', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.',
+    mkExpired:'기업 제안 수신 동의 기간(2년)이 끝나서 꺼졌어요. 다시 받으려면 켜 주세요.', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.', have:'이미 계정이 있어요', other:'다른 기기에서 쓰기', cpOther:'다른 기기의 비밀구절은 바뀌지 않아요. 기기마다 따로 잠겨 있어요.',
     cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 받지 않아요.', cardPw:'비밀구절', cardGo:'가입', cardIn:'가입한 아이디', cardMk:'기업 제안 받기 (광고성 정보 수신 동의)'
   }:{
     title:'Sign up and lock my data', lead:'Your ID is the name other people see when you post in the feed. The passphrase locks your data on this device. The ID is stored encrypted on the server; neither the passphrase nor any e-mail is.',
@@ -57,7 +57,7 @@
     mkAgain:function(d){return 'A note from ROR Labs. On '+d+' you agreed to receive offers (advertising) from businesses. We ask again every two years. Choose “Keep receiving” to continue or “Stop” to end it. Without an answer it turns off two years after the day you agreed.';},
     mkOn:function(d){return 'You agreed to offers from businesses on '+d+'.';}, mkOff:function(d){return 'You withdrew your consent to offers on '+d+'. We will send no more.';},
     mkSince:function(d,u){return 'Agreed on '+d+' (valid until '+u+'; we ask again before then)';}, mkStopped:function(d){return 'Withdrawn on '+d;},
-    mkExpired:'Your two-year consent to offers has ended, so it is now off. Turn it on again to keep receiving them.', mkFail:'Couldn’t change that right now. Try again in a moment.',
+    mkExpired:'Your two-year consent to offers has ended, so it is now off. Turn it on again to keep receiving them.', mkFail:'Couldn’t change that right now. Try again in a moment.', have:'I already have an account', other:'Use on another device', cpOther:'This changes the passphrase on this device only. Your other devices keep theirs.',
     cardT:'Sign up', cardD:'Just an ID and a passphrase. No email, no phone number.', cardPw:'Passphrase', cardGo:'Sign up', cardIn:'Signed up as', cardMk:'Offers from businesses (consent to advertising)'
   };
   var css='.ac-q{display:grid;gap:8px;margin-top:6px}.ac-id{display:flex;justify-content:space-between;gap:10px;background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}.ac-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.ac-ck{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;line-height:1.5;cursor:pointer}.ac-ck input{flex:none;width:22px;height:22px;margin-top:1px;accent-color:var(--navy,#1B2A4A)}.ac-ck a{text-decoration:underline}';
@@ -81,6 +81,11 @@
   function field(ph,type){var i=document.createElement('input');i.type=type||'text';i.className='ob-num';i.style.fontSize='16px';i.placeholder=ph;i.autocomplete='off';i.autocapitalize='off';i.spellcheck=false;i.setAttribute('aria-label',ph);return i;}
   function questions(body){var wrap=el('div','ac-q');var inputs=[];Q.forEach(function(q,i){var fd=el('div','ob-field');fd.appendChild(el('div','ob-lbl',(i+1)+'. '+q));var inp=field('');inputs.push(inp);fd.appendChild(inp);wrap.appendChild(fd);});body.appendChild(wrap);return inputs;}
   function answersOf(inputs){return inputs.map(function(i){return i.value.trim();});}
+  function linkButton(cls,label,onTap){var b=el('button',cls,'');b.type='button';b.textContent=label;b.onclick=onTap;return b;}
+  /* check a passphrase against the data locked on this device. Open data is only checked, never re-read, so nothing in memory is replaced. */
+  function proveAndOpen(pv){var v=state.vault;
+    if(!state.locked&&state.key)return I.deriveKey(pv,I.unb64(v.salt)).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:I.unb64(v.iv)},k,I.unb64(v.ct));});
+    return I.vaultOpen(pv).then(function(){I.updateLockBadge();I.applyToPage(I.cur());});}
   function fail(err,go,msg){err.textContent=msg;err.hidden=false;if(go)go.disabled=false;}
   /* a consent box starts empty: only a tick the person made counts */
   function check(label){var l=el('label','ac-ck');var c=document.createElement('input');c.type='checkbox';c.checked=false;l.appendChild(c);l.appendChild(el('span','',label));l.box=c;return l;}
@@ -128,11 +133,13 @@
       var head=el('div','su-h');head.appendChild(el('h2','',T.cardT));var d=el('p','');d.textContent=T.cardD;head.appendChild(d);box.appendChild(head);
       var f=el('form','su-f');var idI=field(T.id),pw=field(T.cardPw,'password');idI.className='su-i';pw.className='su-i';idI.maxLength=20;pw.maxLength=20;pw.autocomplete='new-password';
       var go=el('button','btn btn-navy',T.cardGo);go.type='submit';f.appendChild(idI);f.appendChild(pw);f.appendChild(go);
-      f.addEventListener('submit',function(e){e.preventDefault();var typed=pw.value;pw.value='';setup(null,false,{id:idI.value.trim(),pass:typed});});box.appendChild(f);return;
+      f.addEventListener('submit',function(e){e.preventDefault();var typed=pw.value;pw.value='';setup(null,false,{id:idI.value.trim(),pass:typed});});box.appendChild(f);
+      box.appendChild(linkButton('su-link',T.have,function(){if(window.RORLink)window.RORLink.join(null);}));return;
     }
     var who=el('p','su-in');who.appendChild(document.createTextNode(T.cardIn+' '));var b=el('b','');b.textContent=acc.id;who.appendChild(b);box.appendChild(who);
     var l=el('label','su-mk');var c=document.createElement('input');c.type='checkbox';c.checked=acc.mk===true;l.appendChild(c);var w=el('span','');w.textContent=T.cardMk;l.appendChild(w);box.appendChild(l);
     if(typeof acc.mkAt==='number'){var when=el('p','su-when');when.textContent=acc.mk===true?T.mkSince(ymd(acc.mkAt),ymd(acc.mkUntil||acc.mkAt+CONSENT_MS)):T.mkStopped(ymd(acc.mkAt));box.appendChild(when);}
+    box.appendChild(linkButton('su-link',T.other,function(){if(window.RORLink)window.RORLink.share(null);}));
     /* turning it on asks for the consent in full words first; turning it off takes one tap */
     c.onchange=function(){if(c.checked){c.checked=false;askMarketing(function(){setMarketing(true);},null,null);}else setMarketing(false);};
   }
@@ -150,6 +157,8 @@
       if(pre){if(pre.id)idI.value=pre.id;if(pre.pass){p1.value=pre.pass;p1.type='password';}}
       body.appendChild(el('div','ob-lbl',T.qTitle));body.appendChild(el('p','ob-h ob-pwh',T.qHint));var qs=questions(body);
       var tos=check(T.tos),mk=check(T.mk);body.appendChild(tos);body.appendChild(mk);
+      /* an account made on another device is joined, not made again */
+      if(migrating!==true){var hv=el('div','ac-links');hv.appendChild(linkButton('ob-b gh sm',T.have,function(){close();if(window.RORLink)window.RORLink.join(cb);}));body.appendChild(hv);}
       var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
       var ft=el('div','ob-ft');var go=el('button','ob-b pri',T0.vCreate);go.type='button';
       function submit(){if(go.disabled)return;var idv=idI.value.trim(),a=p1.value,b=p2.value,ans=answersOf(qs),wantMk=mk.box.checked;
@@ -225,7 +234,7 @@
   /* ---- change passphrase (rebuilds the seal; needs the five answers again) ---- */
   function changePass(cb){
     open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-lock" aria-hidden="true"></i> '+T.cpTitle));body.appendChild(el('p','ob-h',T.cpLead));
+      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-lock" aria-hidden="true"></i> '+T.cpTitle));body.appendChild(el('p','ob-h',T.cpLead));body.appendChild(el('p','ob-h ob-pwh',T.cpOther));
       var p1=I.passField(T0.vPass,'text'),p2=I.passField(T0.vPass2,'eye');var row=el('div','ob-row');row.appendChild(p1.box);row.appendChild(p2.box);body.appendChild(row);body.appendChild(el('p','ob-h ob-pwh',T.passHint));
       body.appendChild(el('div','ob-lbl',T.qTitle));var qs=questions(body);
       var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
@@ -245,5 +254,5 @@
 
   /* the browser is linked only after the server has confirmed the consent is still on (checkConsent) */
   renderCard();setTimeout(checkConsent,2500);
-  window.RORAccount={renderCard:renderCard,syncPush:syncPush,setup:setup,unlock:unlock,changePass:changePass,recoverPass:recoverPass,ensureAccount:ensureAccount,id:id,account:account,sealPass:sealPass,unsealPass:unsealPass};
+  window.RORAccount={prove:proveAndOpen,checkConsent:checkConsent,renderCard:renderCard,syncPush:syncPush,setup:setup,unlock:unlock,changePass:changePass,recoverPass:recoverPass,ensureAccount:ensureAccount,id:id,account:account,sealPass:sealPass,unsealPass:unsealPass};
 })();

@@ -40,7 +40,7 @@ test('the English page has the box of offers at the very bottom, marked as adver
 });
 
 test('the English page loads the offers and tips scripts and links the policy, terms and business pages', () => {
-  assert.match(en, /data-load="[^"]*\/assets\/ror-account\.js\?v=\w+\|\/assets\/ror-offers\.js\?v=\w+/, 'offers load right after the account script');
+  assert.match(en, /data-load="[^"]*\/assets\/ror-account\.js\?v=\w+\|\/assets\/ror-link\.js\?v=\w+\|\/assets\/ror-offers\.js\?v=\w+/, 'offers load after the account and link scripts');
   assert.match(en, /<script src="\/assets\/ror-suggest\.js\?v=\w+" defer><\/script>/);
   for (const href of ['/privacy.html', '/terms.html', '/business.html']) assert.ok(en.includes('href="' + href + '"'), href);
   assert.ok(en.includes('href="#ideas"'), 'the section menu reaches the tips');
