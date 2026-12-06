@@ -670,3 +670,8 @@ footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 @media (max-width:720px) and (prefers-color-scheme: dark){
   :root:not([data-theme="light"]).nav-up .nav{background:rgba(32,30,30,.72)}
 }
+/* one height for every box people type into or pick from (2026-12-06): 44 px, the size of the ID row and the smallest
+   comfortable touch target. :root lifts these over the per-form rules (.signup .su-i, .ob-pw .ob-num, the styles the
+   scripts add); multi-line boxes (textarea) keep growing with their text. */
+:root input:is(:not([type]),[type=text],[type=password],[type=number],[type=email],[type=search],[type=tel],[type=url]),:root select{height:44px;padding-top:0;padding-bottom:0}
+:root .ac-id{min-height:44px;align-items:center;padding-top:0;padding-bottom:0}
