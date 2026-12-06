@@ -15,7 +15,7 @@ test('the receipt card names what really leaves the device: up to three risk fac
   assert.ok(ko.includes('구간으로만 뭉뚱그린 위험 요인 최대 3개'));
   assert.ok(ko.includes('지수 10개(종합 1개와 영역 9개), 오차 범위'));
   assert.ok(ko.includes('그룹 표시(나라·나이대·시·도·직업군)'));
-  assert.ok(ko.includes('나가지 않은 것: 소득, 건강 관련 답변, 상세 주소'));
+  assert.ok(ko.includes('담기지 않는 것: 소득, 건강 관련 답변, 상세 주소'));
   assert.ok(!/two risk factors|2 risk factors/.test(en));
   assert.ok(en.includes('up to 3 risk factors as rough bands'));
 });
