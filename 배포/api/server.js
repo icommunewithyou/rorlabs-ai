@@ -10,7 +10,8 @@
    /api/push/*        : Web Push + native app push (FCM/APNs, push-native.js) subscriptions and operator broadcasts — see README-push.md.
                         wrn.js polls 기상특보 every 10 min and alerts people in areas under a 경보 (max 2/day each).
    /api/places/*      : phone ↔ PC sync of home/work district names via a one-time 6-digit code (places.js).
-   /api/account/*     : ID + recovery (account.js); mail via Resend when RESEND_API_KEY is set (mail.js). */
+   /api/account/*     : ID + recovery (account.js); mail via Resend when RESEND_API_KEY is set (mail.js).
+   /api/visits        : once a day per browser, added to day and month totals; /api/visits/admin shows them (visits.js). */
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -95,6 +96,8 @@ function feedAnswer(res, r) { return json(res, r.error ? (FEED_STATUS[r.error] |
 const OFFERS_MIN_COUNT = require('./offers.js').MIN_COUNT;
 const offers = require('./offers.js').init(DATA_DIR);
 const inquiry = require('./inquiry.js').init(DATA_DIR);
+/* visit counts with nobody in them: day and month totals only (visits.js) */
+const visits = require('./visits.js').init(DATA_DIR, { tz: process.env.VISITS_TZ || 'Asia/Seoul' });
 /* who is writing, when a signed-in browser names its account: the account's lookup key if its token checks out */
 function senderOf(b) {
   const a = b && b.account;
@@ -104,7 +107,7 @@ function senderOf(b) {
 /* where an alert can reach this browser, when it sends its push address along */
 function pushIdOf(b) { return b && typeof b.endpoint === 'string' && b.endpoint.length < 1024 ? push.idOf(b.endpoint) : undefined; }
 /* a stop request: write everything that is still waiting to disk, then leave */
-function saveAll() { for (const [name, part] of [['scores', scores], ['accounts', account], ['push', push], ['places', places], ['suggest', suggest], ['feed', feed], ['offers', offers], ['inquiry', inquiry]]) { try { part.flush(); } catch (e) { console.log(name + ': could not save on stop (' + e.message + ')'); } } }
+function saveAll() { for (const [name, part] of [['scores', scores], ['accounts', account], ['push', push], ['places', places], ['suggest', suggest], ['feed', feed], ['offers', offers], ['inquiry', inquiry], ['visits', visits]]) { try { part.flush(); } catch (e) { console.log(name + ': could not save on stop (' + e.message + ')'); } } }
 for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => { saveAll(); setTimeout(() => process.exit(0), 200); });
 
 const ALLOWED = ['token', 'stage', 'index_total', 'index_modules', 'index_band_95', 'factors', 'cohort_key', 'data_completeness', 'source_mode', 'versions'];
@@ -222,6 +225,17 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req) || {};
       const r = offers.hit(String(b.id || ''), b.kind, ip);
       return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r);
+    }
+    /* once a day per browser: "a visit today", counted into totals; nothing about who */
+    if (req.method === 'POST' && url.pathname === '/api/visits') {
+      if (!MODEL.allowed(req)) return json(res, 403, { error: 'origin' });
+      const r = visits.note(await readBody(req, 1024), ip);
+      return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r);
+    }
+    if (url.pathname === '/api/visits/admin') {
+      if (!operator(req, res, ip)) return;
+      if (req.method === 'GET') return json(res, 200, visits.report());
+      return json(res, 404, { error: 'not found' });
     }
     if (req.method === 'POST' && url.pathname === '/api/inquiry') {
       if (!MODEL.allowed(req)) return json(res, 403, { error: 'origin' });

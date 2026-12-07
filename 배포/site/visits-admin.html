@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>방문 집계</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261207a">
+<style>
+  body{padding:32px 0 80px}
+  .adm{max-width:860px;margin:0 auto;padding:0 20px;display:grid;gap:18px}
+  .adm h1{font-size:26px;font-weight:800}
+  .adm h2{font-size:18px;font-weight:800;margin-top:14px}
+  .adm-key{display:flex;gap:10px;flex-wrap:wrap}
+  .adm-key input{flex:1;min-width:220px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+  .adm-msg{color:var(--muted);min-height:1.4em}
+  .adm-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .adm-num{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:4px}
+  .adm-num b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+  .adm-num span{font-size:13px;color:var(--muted)}
+  .adm-tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+  .adm-tbl th,.adm-tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  .adm-tbl th:first-child,.adm-tbl td:first-child{text-align:left}
+  .adm-tbl th{font-size:12px;color:var(--muted);font-weight:700}
+  .adm-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px 8px}
+  .adm-fine{font-size:13px;color:var(--muted);line-height:1.6}
+</style>
+</head>
+<body>
+<main class="adm">
+  <h1>방문 집계</h1>
+  <p class="adm-msg">운영자 키를 넣으면 숫자가 보입니다. 키는 이 화면이 열려 있는 동안만 기억됩니다.</p>
+  <form class="adm-key" id="keyForm">
+    <input type="password" id="key" autocomplete="off" aria-label="운영자 키" placeholder="운영자 키">
+    <button class="btn btn-navy" type="submit">열기</button>
+  </form>
+  <p class="adm-msg" id="msg" role="status" aria-live="polite"></p>
+  <div id="panel" hidden>
+    <div class="adm-nums" id="nums"></div>
+    <h2>달마다</h2>
+    <div class="adm-wrap"><table class="adm-tbl" id="months"></table></div>
+    <h2>최근 30일</h2>
+    <div class="adm-wrap"><table class="adm-tbl" id="days"></table></div>
+    <p class="adm-fine" id="how"></p>
+  </div>
+</main>
+<script src="/assets/visits-admin.js?v=20261207a"></script>
+</body>
+</html>
