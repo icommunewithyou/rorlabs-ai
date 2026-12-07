@@ -98,3 +98,13 @@ test('counts, invite time and the join question read naturally', () => {
   assert.ok(WORDS.ko.joinNote && WORDS.en.joinNote);
   for (const k of ['none', 'off', 'other', 'net']) assert.ok(WORDS.ko.err[k] && WORDS.en.err[k], k);
 });
+
+test('privacy lists the family row', () => {
+  const html = read('privacy.html');
+  const row = (html.match(/<tr><td>가족 묶음.*?<\/tr>/s) || [''])[0];
+  assert.ok(row, 'a 가족 묶음 row in the table');
+  assert.match(row, /시·군·구/);
+  assert.match(row, /바로 지/);
+  const notices = html.match(/<p class="eff">.*?<\/p>/gs) || [];
+  assert.ok(notices.some(n => /가족/.test(n) && /2026년 12월 8일/.test(n)), 'a dated notice about 가족');
+});
