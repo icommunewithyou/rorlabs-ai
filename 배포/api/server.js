@@ -46,6 +46,8 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 const push = PUSH.init(DATA_DIR, { subject: process.env.PUSH_SUBJECT || "https://rorlabs.ai", env: process.env });
 const ADMIN_KEY = process.env.PUSH_ADMIN_KEY || '';
 const places = PLACES.init(DATA_DIR, push.cleanPlaces);
+/* families (family.js): small groups of accounts that share what each turned on */
+const family = require('./family.js').init(DATA_DIR, { gradeOf: E.gradeOf, liveIds: () => new Set(push.list().map(x => x.id)) });
 /* 기상특보(경보) → push to people whose registered places are in the warned area; off without DATA_GO_KR_KEY */
 const wrn = require('./wrn.js').init(DATA_DIR, push, process.env.DATA_GO_KR_KEY || '');
 const roadwx = require('./roadwx.js').init(process.env.DATA_GO_KR_KEY || '');
@@ -58,6 +60,14 @@ const keep = KEEP.init(DATA_DIR);
 const KEEP_BODY = KEEP.CT_MAX + 16 * 1024;
 const KEEP_STATUS = { auth: 403, proof: 403, token: 403, off: 409, stale: 409, rate: 429, blob: 400, key: 400, save: 500 };
 const LINK_ROUTES = { '/api/account/link/start': 'linkStart', '/api/account/link/check': 'linkCheck', '/api/account/link/claim': 'linkClaim', '/api/account/devices': 'devices', '/api/account/devices/remove': 'deviceRemove' };
+const FAMILY_STATUS = { auth: 403, code: 403, rate: 429, full: 409, already: 409, invites: 409, devices: 409, creator: 403 };
+/* route → how to call the family module with the signed-in member (me), the body (b) and the address */
+const FAMILY_ROUTES = {
+  view: (me, b) => family.view(me, pushIdOf(b)), create: (me) => family.create(me), invite: (me) => family.invite(me),
+  peek: (me, b, ip) => family.peek(me, b.code, ip), join: (me, b, ip) => family.join(me, b.code, ip),
+  leave: (me) => family.leave(me), remove: (me, b) => family.remove(me, b.member), items: (me, b) => family.setItems(me, b.items),
+  snap: (me, b) => family.setSnap(me, b.snap), device: (me, b) => family.setDevice(me, pushIdOf(b), b.on === true)
+};
 const LINK_STATUS = { auth: 403, code: 403, proof: 403, token: 403, rate: 429, full: 409 };
 function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
 const scores = mapStore(FILE, 'scores'), store = scores.data;
@@ -110,7 +120,7 @@ function senderOf(b) {
 /* where an alert can reach this browser, when it sends its push address along */
 function pushIdOf(b) { return b && typeof b.endpoint === 'string' && b.endpoint.length < 1024 ? push.idOf(b.endpoint) : undefined; }
 /* a stop request: write everything that is still waiting to disk, then leave */
-function saveAll() { for (const [name, part] of [['scores', scores], ['accounts', account], ['push', push], ['places', places], ['suggest', suggest], ['feed', feed], ['offers', offers], ['inquiry', inquiry], ['visits', visits]]) { try { part.flush(); } catch (e) { console.log(name + ': could not save on stop (' + e.message + ')'); } } }
+function saveAll() { for (const [name, part] of [['scores', scores], ['accounts', account], ['push', push], ['places', places], ['suggest', suggest], ['feed', feed], ['family', family], ['offers', offers], ['inquiry', inquiry], ['visits', visits]]) { try { part.flush(); } catch (e) { console.log(name + ': could not save on stop (' + e.message + ')'); } } }
 for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => { saveAll(); setTimeout(() => process.exit(0), 200); });
 
 const ALLOWED = ['token', 'stage', 'index_total', 'index_modules', 'index_band_95', 'factors', 'cohort_key', 'data_completeness', 'source_mode', 'versions'];
@@ -357,7 +367,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'PUT' && url.pathname === '/api/account/recovery') { const b = await readBody(req); const r = account.update(b); return json(res, r.error ? (r.error === 'auth' ? 403 : 400) : 200, r); }
     if (req.method === 'PUT' && url.pathname === '/api/account/marketing') { const b = await readBody(req); const named = Object.assign({}, b, { pushId: pushIdOf(b) }); const r = b && b.pushOnly === true ? account.marketingLink(named) : account.marketing(named); return json(res, r.error ? (r.error === 'age' ? 400 : 403) : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/status') { const b = await readBody(req); const r = account.status(b); return json(res, r.error ? 403 : 200, r); }
-    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) { suggest.forget(key); feed.forget(key); keep.drop(key); } return json(res, r.error ? 403 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) { suggest.forget(key); feed.forget(key); keep.drop(key); family.forget(key); } return json(res, r.error ? 403 : 200, r); }
     /* one account on several devices: a signed-in device makes a code, the new device reads the passphrase check and joins */
     /* safekeeping: who is asking is settled first, then the copy is checked for shape and stored, and only then is the account changed. The account's key never leaves the server. */
     if (req.method === 'PUT' && url.pathname === '/api/account/keep') {
@@ -377,6 +387,14 @@ const server = http.createServer(async (req, res) => {
       const r = account.keepOpen(await readBody(req), ip, (key) => !!(blob = keep.get(key)));
       if (r.error) return json(res, KEEP_STATUS[r.error] || 400, { error: r.error });
       return json(res, 200, { ok: true, blob: blob, rec: r.rec, marketing: r.marketing });
+    }
+    const fr = req.method === 'POST' && url.pathname.startsWith('/api/family/') && Object.prototype.hasOwnProperty.call(FAMILY_ROUTES, url.pathname.slice(12)) ? FAMILY_ROUTES[url.pathname.slice(12)] : null;
+    if (fr) {
+      const b = await readBody(req) || {};
+      const m = typeof b.id === 'string' && typeof b.token === 'string' ? account.member(b.id, b.token) : null;
+      if (!m) return json(res, 403, { error: 'auth' });
+      const r = fr({ key: m.key, name: m.name }, b, ip);
+      return json(res, r.error ? (FAMILY_STATUS[r.error] || 400) : 200, r);
     }
     if (req.method === 'POST' && LINK_ROUTES[url.pathname]) { const b = await readBody(req); const r = account[LINK_ROUTES[url.pathname]](b, ip); return json(res, r.error ? (LINK_STATUS[r.error] || 400) : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/recover-pass') { const b = await readBody(req); const r = await account.recoverPass(b && b.id, b && b.answers, b && b.email, b && b.lang, ip); return json(res, r.error ? (r.error === 'rate' ? 429 : 400) : 200, r); }
