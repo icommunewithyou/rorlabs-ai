@@ -103,3 +103,28 @@ test('deleting the account leaves the family', async () => {
   const seen = (await as('fam_alpha', TOK_A)('view')).data.family;
   assert.strictEqual(seen.members.length, 1);
 });
+
+test('a device taken off the account no longer gets family alerts', async () => {
+  const id = 'fam_delta', FIRST = 'tok_' + 'd'.repeat(28), SECOND = 'tok_' + 'e'.repeat(28);
+  const PROOF = 'ZmFtaWx5LXJvdXRlLXRlc3Qta2V5LWZhbWlseS0wMQ==', LOCK = require('crypto').createHash('sha256').update(PROOF).digest('hex');
+  const CHECK = { salt: 'c2FsdA==', iv: 'aXZpdml2aXZpdml2', ct: 'Y2lwaGVydGV4dA==' }, ip = '198.51.100.61';
+  assert.strictEqual((await call('POST', '/api/account/register', { id, token: FIRST, terms: true }, { ip })).status, 200);
+  const made = await call('POST', '/api/account/link/start', { id, token: FIRST, check: CHECK, lock: LOCK, kind: 'computer' }, { ip });
+  assert.strictEqual(made.status, 200);
+  assert.strictEqual((await call('POST', '/api/account/link/claim', { key: PROOF, id, code: made.data.code, token: SECOND, kind: 'phone' }, { ip })).status, 200);
+  const endpoint = 'https://push.example/family-delta';
+  assert.strictEqual((await call('POST', '/api/push/subscribe', { sub: { endpoint, keys: { p256dh: 'p', auth: 'a' } } }, { ip })).status, 200);
+
+  const D = as(id, FIRST);
+  assert.strictEqual((await D('create')).status, 200);
+  assert.strictEqual((await D('items', { items: { alerts: true } })).status, 200);
+  assert.strictEqual((await D('device', { endpoint, on: true })).status, 200);
+  assert.strictEqual((await D('view', { endpoint })).data.family.device.on, true);
+
+  const list = (await call('POST', '/api/account/devices', { id, token: FIRST }, { ip })).data.devices;
+  const other = list.find(d => !d.current);
+  assert.strictEqual((await call('POST', '/api/account/devices/remove', { id, token: FIRST, d: other.d }, { ip })).status, 200);
+  const after = (await D('view', { endpoint })).data.family;
+  assert.strictEqual(after.device.on, false);
+  assert.strictEqual(after.members[0].items.alerts, true);
+});

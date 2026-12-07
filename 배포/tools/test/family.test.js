@@ -277,3 +277,54 @@ test('alone, alerts have no source', () => {
   f.setItems(A, { alerts: true });
   assert.deepStrictEqual(f.alertSources(), []);
 });
+
+/* ---- final review fixes ---- */
+test('a removed member cannot come back with a code they made', () => {
+  const { f } = pair(B, C);
+  const own = f.invite(C).code;
+  assert.deepStrictEqual(f.remove(A, C.name), { ok: true });
+  assert.deepStrictEqual(f.join(C, own, 'ip'), { error: 'code' });
+  const left = f.invite(B).code;
+  f.leave(B);
+  assert.deepStrictEqual(f.join(B, left, 'ip'), { error: 'code' });
+  assert.strictEqual(f.join(D, f.invite(A).code, 'ip').ok, true);      /* the others' codes still work */
+});
+
+test("the day kept is the device's own when it is near, otherwise the server's local day", () => {
+  const clock = { t: Date.parse('2026-12-07T21:00:00Z') };              /* 06:00 on the 8th in Korea */
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'family-'));
+  const f = FAMILY.init(dir, { now: () => clock.t, gradeOf: () => 'g', tz: 'Asia/Seoul' });
+  f.create(A); f.join(B, f.invite(A).code, 'ip');
+  for (const w of [A, B]) f.setItems(w, { score: true, top: true });
+  assert.deepStrictEqual(f.setSnap(A, { score: 5, top: ['M1'], day: '2026-12-08' }), { ok: true });
+  assert.strictEqual(rowOf(f.view(B), A).score.day, '2026-12-08');
+  assert.strictEqual(rowOf(f.view(B), A).top.day, '2026-12-08');
+  f.setSnap(A, { score: 5, day: '2026-12-06' });                          /* one day before the server's UTC date: kept */
+  assert.strictEqual(rowOf(f.view(B), A).score.day, '2026-12-06');
+  for (const far of ['2026-11-01', '2026-12-09', '2026-02-31', 'yesterday', 20261208, null]) {
+    f.setSnap(A, { score: 5, day: far });
+    assert.strictEqual(rowOf(f.view(B), A).score.day, '2026-12-08', String(far));
+  }
+  f.setSnap(A, { score: 5 });
+  assert.strictEqual(rowOf(f.view(B), A).score.day, '2026-12-08');      /* Seoul's date, not UTC's 12-07 */
+  assert.deepStrictEqual(f.setSnap(A, { day: '2026-12-08' }), { error: 'snap' });
+});
+
+test('a device taken off the account stops getting family alerts', () => {
+  const { f } = pair(B);
+  for (const w of [A, B]) f.setItems(w, { alerts: true });
+  f.setDevice(A, ID1, true); f.setDevice(B, ID2, true);
+  assert.deepStrictEqual(f.alertTargets(B.key), [ID1]);
+  f.dropDevices(A.key);
+  f.dropDevices('never-seen');
+  assert.deepStrictEqual(f.alertTargets(B.key), []);
+  assert.deepStrictEqual(f.view(A, ID1).family.device, { on: false });
+  assert.strictEqual(rowOf(f.view(A), A).items.alerts, true);           /* the item stays on; the person picks devices again */
+  assert.deepStrictEqual(f.alertTargets(A.key), [ID2]);
+});
+
+test('an account deleted is written at once', () => {
+  const { f, dir } = pair(B);
+  f.forget(B.key);
+  assert.strictEqual(sizeOf(dir, A), 1);                                  /* no flush: saved on the spot */
+});

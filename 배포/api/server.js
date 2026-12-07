@@ -47,7 +47,7 @@ const push = PUSH.init(DATA_DIR, { subject: process.env.PUSH_SUBJECT || "https:/
 const ADMIN_KEY = process.env.PUSH_ADMIN_KEY || '';
 const places = PLACES.init(DATA_DIR, push.cleanPlaces);
 /* families (family.js): small groups of accounts that share what each turned on */
-const family = require('./family.js').init(DATA_DIR, { gradeOf: E.gradeOf, liveIds: () => new Set(push.list().map(x => x.id)) });
+const family = require('./family.js').init(DATA_DIR, { tz: process.env.VISITS_TZ || 'Asia/Seoul', gradeOf: E.gradeOf, liveIds: () => new Set(push.list().map(x => x.id)) });
 /* 기상특보(경보) → push to people whose registered places are in the warned area; off without DATA_GO_KR_KEY */
 const wrn = require('./wrn.js').init(DATA_DIR, push, process.env.DATA_GO_KR_KEY || '', undefined, family);
 const roadwx = require('./roadwx.js').init(process.env.DATA_GO_KR_KEY || '');
@@ -396,7 +396,7 @@ const server = http.createServer(async (req, res) => {
       const r = fr({ key: m.key, name: m.name }, b, ip);
       return json(res, r.error ? (FAMILY_STATUS[r.error] || 400) : 200, r);
     }
-    if (req.method === 'POST' && LINK_ROUTES[url.pathname]) { const b = await readBody(req); const r = account[LINK_ROUTES[url.pathname]](b, ip); return json(res, r.error ? (LINK_STATUS[r.error] || 400) : 200, r); }
+    if (req.method === 'POST' && LINK_ROUTES[url.pathname]) { const b = await readBody(req); const r = account[LINK_ROUTES[url.pathname]](b, ip); if (!r.error && LINK_ROUTES[url.pathname] === 'deviceRemove') { const key = account.keyFor(b.id, b.token); if (key) family.dropDevices(key); } return json(res, r.error ? (LINK_STATUS[r.error] || 400) : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/recover-pass') { const b = await readBody(req); const r = await account.recoverPass(b && b.id, b && b.answers, b && b.email, b && b.lang, ip); return json(res, r.error ? (r.error === 'rate' ? 429 : 400) : 200, r); }
     /* ---- phone ↔ PC place sync: district names only, under a random sync id (no accounts) ---- */
     if (req.method === 'POST' && url.pathname === '/api/places/pair') { const b = await readBody(req); return json(res, 200, places.pair(b || {})); }

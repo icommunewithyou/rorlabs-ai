@@ -20,6 +20,7 @@ function newCode() { let s = ''; for (let i = 0; i < CODE_LEN; i++) s += CODE_CH
 function init(dataDir, opts) {
   opts = opts || {};
   const clock = opts.now || Date.now;
+  const localDay = new Intl.DateTimeFormat('en-CA', { timeZone: opts.tz || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' });
   const gradeOf = opts.gradeOf || (() => null), liveIds = opts.liveIds || (() => null);
   const file = mapStore(path.join(dataDir, 'family.json'), 'family'), data = file.data;
   if (!data.families || typeof data.families !== 'object') data.families = {};
@@ -91,10 +92,12 @@ function init(dataDir, opts) {
     return { ok: true, size: r.fam.members.length };
   }
 
-  /* takes a member out; the family goes when empty, and the earliest-joined member leads when its creator went */
+  /* takes a member out with the invites they made (their own code must not let them back in);
+     the family goes when empty, and the earliest-joined member leads when its creator went */
   function drop(fid, key) {
     const fam = families[fid];
     fam.members = fam.members.filter(m => m.key !== key);
+    fam.invites = fam.invites.filter(i => i.by !== key);
     familyOf.delete(key);
     if (!fam.members.length) delete families[fid];
     else if (fam.by === key) fam.by = fam.members.reduce((a, b) => (b.joined < a.joined ? b : a)).key;
@@ -112,10 +115,21 @@ function init(dataDir, opts) {
     return { ok: true };
   }
 
-  function forget(key) { const f = mine(key); if (f) drop(f.fid, key); }
+  /* account deletion: written at once, as account.remove is */
+  function forget(key) { const f = mine(key); if (f) { drop(f.fid, key); file.saveNow(); } }
 
   /* ---- items, values, alert devices ---- */
-  const day = () => new Date(clock()).toISOString().slice(0, 10);
+  /* the day a value was worked out: the device's own date when it is within a day of the server's UTC date, otherwise
+     today in the site's time zone (a value sent at 07:00 in Korea belongs to that day there, not to UTC's yesterday) */
+  const DAY_FORM = /^\d{4}-\d{2}-\d{2}$/;
+  function day(given) {
+    const t = clock();
+    if (typeof given === 'string' && DAY_FORM.test(given)) {
+      const at = Date.parse(given + 'T00:00:00Z'), utc = Date.parse(new Date(t).toISOString().slice(0, 10) + 'T00:00:00Z');
+      if (!isNaN(at) && new Date(at).toISOString().slice(0, 10) === given && Math.abs(at - utc) <= DAY_MS) return given;
+    }
+    return localDay.format(new Date(t));
+  }
   const liveSet = () => { const ids = liveIds(); return ids ? new Set(ids) : null; };    /* null: every device counts */
   const liveOf = (m, live) => (live ? m.devices.filter(d => live.has(d)) : m.devices.slice());
   const self = (key) => { const f = mine(key); return f && { ...f, me: f.fam.members.find(m => m.key === key) }; };
@@ -142,8 +156,9 @@ function init(dataDir, opts) {
     if (!hasScore && !hasTop) return { error: 'snap' };
     if ((hasScore && !goodScore(vals.score)) || (hasTop && !goodTop(vals.top))) return { error: 'snap' };
     if ((hasScore && !f.me.items.score) || (hasTop && !f.me.items.top)) return { error: 'off' };
-    if (hasScore) f.me.snap.score = { idx: vals.score, band: gradeOf(vals.score), day: day() };
-    if (hasTop) f.me.snap.top = { mods: vals.top.slice(), day: day() };
+    const on = day(vals.day);
+    if (hasScore) f.me.snap.score = { idx: vals.score, band: gradeOf(vals.score), day: on };
+    if (hasTop) f.me.snap.top = { mods: vals.top.slice(), day: on };
     file.save();
     return { ok: true };
   }
@@ -178,6 +193,10 @@ function init(dataDir, opts) {
     return { family: { members, invites: liveInvites(f.fam).length, max: MAX_MEMBERS, device: { on: !!pushId && f.me.devices.includes(pushId) } } };
   }
 
+  /* a device taken off the account: which push id was its is not known here, so all of that member's family alert devices go;
+     the alerts item stays on, and the member turns this on again on the devices they keep */
+  function dropDevices(key) { const f = self(key); if (!f || !f.me.devices.length) return; f.me.devices = []; file.save(); }
+
   const alertPeers = (fam) => fam.members.filter(m => m.items.alerts);
 
   function alertSources() {
@@ -196,7 +215,7 @@ function init(dataDir, opts) {
     return [...ids];
   }
 
-  return { create, invite, peek, join, leave, remove, forget, setItems, setSnap, setDevice, view, alertSources, alertTargets, flush: () => file.flush() };
+  return { create, invite, peek, join, leave, remove, forget, setItems, setSnap, setDevice, dropDevices, view, alertSources, alertTargets, flush: () => file.flush() };
 }
 
 module.exports = { init, MAX_MEMBERS, MAX_INVITES, INVITE_MS, CODE_LEN, CODE_CHARS };
