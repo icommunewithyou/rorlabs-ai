@@ -2,6 +2,7 @@
 /* Family groups (2026-12-08): a family of up to 6 accounts, joined with a single-use invite code. */
 const test = require('node:test');
 const assert = require('node:assert');
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -78,7 +79,11 @@ test('cannot join twice or a full family', () => {
   const dFam = Object.values(saved(dir).families).find(x => x.members.some(m => m.key === D.key));
   assert.strictEqual(dFam.invites.length, 0);
   const aFam = Object.values(saved(dir).families).find(x => x.members.some(m => m.key === A.key));
-  assert.ok(aFam.invites.length >= 1);              /* the code refused for D stays open */
+  const hashes = aFam.invites.map(i => i.hash);
+  const hashOf = (c) => crypto.createHash('sha256').update(c).digest('hex');
+  assert.ok(hashes.includes(hashOf(code)));         /* the code refused for D (already) stays open */
+  assert.ok(hashes.includes(hashOf(pending)));      /* a full-refused code stays open too */
+  assert.strictEqual(hashes.length, 2);
 });
 
 test('at most 3 open invites', () => {
