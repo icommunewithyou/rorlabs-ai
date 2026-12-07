@@ -23,7 +23,7 @@
 - Example cards appear only when the visitor has no score, and the first example card says "예시예요. 질문에 답하면 내 요약이 돼요".
 - Server keeps per subscription id: sent warnings of the last **14 days**, at most **40**, entry `{at, k, a, fam, t}` (`k` warning name, `a` place name, `fam` boolean, `t` the title as sent); plus `sentWk`. Dropped on unsubscribe and when the subscription no longer exists.
 - Weekly push: once per ISO week per subscription, at or after Monday 08:00 local time of the site (`Asia/Seoul` on rorlabs.ai, `America/New_York` on staywith.tech), only between 08:00 and 21:00 local; only if last ISO week (Mon–Sun) had a sent warning for that subscription or the engine/model version changed (`changedAt`) inside last week. Title "지난주 요약" / "Last week"; body joins only what exists: "우리 동네 특보 N건", "가족 특보 N건", "계산 기준이 새로워졌어요" with " · ". URL `/ko/#week` (Korean), `/#week` (English). Tag `week`, topic `week`. Not marked as advertising.
-- Hotspot points: 국토교통부 사고누적지점 2024, all 671 points, file `site/assets/hotspot-points.js`, point `[id, name, lat, lon, accidents, deaths, "시도|시군구"]`, `meta.radius = 100`. staywith: FARS-derived points in the same shape (`key` = "County, ST"), `meta.radius = 150`. The visit radius always comes from `meta.radius`.
+- Hotspot points: 국토교통부 사고누적지점 2024, all 671 points, file `site/assets/hotspot-points.js`, point `[id, name, lat, lon, accidents, deaths, "시도|시군구"]`, `meta.radius = 100`; points may carry two more fields `[…, kind, radius]` — kind `'molit'` (국토교통부, radius from meta) or KoROAD `'child' | 'old' | 'bike' | 'ice' | 'lg'` (radius 150). staywith: FARS-derived points in the same shape (`key` = "County, ST"), `meta.radius = 150`. The visit radius is the point's own radius when present, else `meta.radius`.
 - Copy for the visit switch: "위치는 이 기기에서만 다루고, 지난 지점 이름과 시각만 기기에 남아요. 앱을 열어 둔 동안만 기록돼요."
 - Privacy row (3번 표): "보낸 특보 기록 — 기기별로 최근 14일 동안 보낸 특보의 날짜·종류·지역(요약과 주간 알림에 씀) — 14일 뒤, 또는 알림을 끄면 바로 삭제"; the on-device list adds "지수 기록, 위험한 곳 방문 기록(켠 경우)"; one dated notice for 2026년 12월 8일.
 - Versions: rorlabs `20261208a` → `20261208b`, cache `rorlabs-ko-v43` → `rorlabs-ko-v44`; staywith `20261208a` → `20261208b`, cache `staywith-v41` → `staywith-v42`.
@@ -44,6 +44,7 @@
 **Files:**
 - Create: `배포/tools/hotspot-geo.js` (move `tm2ll`, `place`, and the `SIDO`/`RENAMED` tables it needs out of `build-hotspots.js`; `build-hotspots.js` requires them, its output unchanged)
 - Create: `배포/tools/build-hotspot-points.js`
+- Create: `배포/tools/fetch-koroad-hotspots.js` (KoROAD `https://apis.data.go.kr/B552061/<svc>/<op>` for `frequentzoneChild/getRestFrequentzoneChild`, `frequentzoneOldman/getRestFrequentzoneOldman`, `frequentzoneBicycle/getRestFrequentzoneBicycle`, `frequentzoneFreezing/getRestFrequentzoneFreezing`, `frequentzoneLg/getRestFrequentzoneLg`; key from `tools/.env` the way `fetch-hotspots.js` reads it; every 시·도/시·군·구 code; newest `searchYearCd` that answers; saves raw JSON under `tools/data/koroad/zones-<kind>-<year>.json`. Uses fields `spot_nm`, `la_crd`, `lo_crd`, `occrrnc_cnt`, `dth_dnv_cnt` — confirm the names against the first response and stop with a clear message on a key error. Needs the operator's 활용신청 for each of the five APIs on data.go.kr; until then the build uses MOLIT points only and says so.)
 - Create (generated): `배포/site/assets/hotspot-points.js`
 - Test: `배포/tools/test/hotspot-points.test.js`
 
@@ -51,13 +52,15 @@
 - Produces: browser global `RORHotspotPoints = {meta:{year, source, built, radius: 100}, p:[[id, name, lat, lon, accidents, deaths, key], …]}`; `module.exports` the same object in node. `id` = 1-based position after sorting by `key` then `name`.
 
 - [ ] **Step 1: Write the failing test** `hotspot-points.test.js`:
-  - `points file has every 2024 point`: `p.length === 671`, `meta.year === 2024`, `meta.source` contains `국토교통부`.
-  - `ids are 1..671 and unique`.
+  - `points file has every 2024 MOLIT point`: 671 points with kind `'molit'`, `meta.year === 2024`, `meta.source` contains `국토교통부`.
+  - `ids are unique and the first 671 are the MOLIT points`.
+  - `KoROAD zones, when present, carry a kind from the five and radius 150` (skipped with a note when `tools/data/koroad/zones-*.json` are absent).
+  - `fetch-koroad-hotspots` parses a fixture response into points (fixture in `tools/test/fixtures/`).
   - `coordinates are in Korea`: every lat in [33, 39], lon in [124, 132].
   - `the district top-5 file agrees`: for `서울특별시|종로구`, the point named `원남동사거리` exists with accidents 17, deaths 1, and lat/lon equal to the entry in `hotspot-data.js`.
   - `building the district file still gives the same data` (compare `require('../hotspot-geo.js').tm2ll(197952, 452852)` with the `광화문 앞 삼거리` coordinates in `hotspot-data.js`).
 - [ ] **Step 2: Run** `cd 배포/tools && node --test test/hotspot-points.test.js` → FAIL (file missing).
-- [ ] **Step 3: Implement** the move and `build-hotspot-points.js` (reads `tools/data/molit/cmpnt-<latest>.json`, writes the UMD file with header comment "Generated by tools/build-hotspot-points.js … Do not edit by hand."). Run it to generate the file. Do not re-run `build-hotspots.js` (it would change the built date of `hotspot-data.js`).
+- [ ] **Step 3: Implement** the move, `fetch-koroad-hotspots.js`, and `build-hotspot-points.js` (MOLIT points get kind `'molit'`; KoROAD zones are appended with their kind and radius 150, name `spot_nm`, key from the zone's 시·도/시·군·구; ids continue after the MOLIT ones) (reads `tools/data/molit/cmpnt-<latest>.json`, writes the UMD file with header comment "Generated by tools/build-hotspot-points.js … Do not edit by hand."). Run it to generate the file. Do not re-run `build-hotspots.js` (it would change the built date of `hotspot-data.js`).
 - [ ] **Step 4: Run** the test file → PASS; full suite `node --test test/` → PASS.
 - [ ] **Step 5: Commit** `feat: every accident hotspot point for on-device visit checks`.
 
@@ -161,7 +164,7 @@
   - `addDay(hist, entry) → hist'` (new array: replace same `d`, sort by `d`, drop entries older than 400 days before `entry.d`).
   - `baseline(hist) → entry|null` (rule in Global Constraints).
   - `indexCard(hist, ko) → {k, v, t, d}` (`k` card label, `v` big value, `t` title, `d` detail) — changed: `t` like "지수가 3.0 올랐어요", `d` names the base date ("11월 30일 512.0 → 오늘 515.0"), the area that moved most, and the reason; unchanged: `t` "지수 512.0, 그대로예요"; no baseline: `t` "기록을 시작했어요. 다음 주부터 비교해요".
-  - `near(lat, lon, points, radiusM) → point|null` (equirectangular approximation; nearest within radius; callers pass `meta.radius`).
+  - `near(lat, lon, points, radiusM) → point|null` (equirectangular approximation; a point's own radius `p[8]` wins over `radiusM`; nearest qualifying point).
   - `addVisit(visits, point, at) → visits'` (skip if the same `id` was added less than 1 h before; drop older than 90 days).
   - `buildCards({hist, visits, visitsOn, alerts, list, top, checks, now, ko, hasScore}) → [{k, v, t, d, add?}]` — order and omission rules from Global Constraints; `alerts` are server items `{at, k, a, fam, t}`; `list` is the `ror-actions` list (`added`, `done`, `doneAt`); `top` is `r.top`; `checks` is `RORActions.CHECKS`; the "해 볼 일" card picks the first check whose `area` is in `top` order and whose title is not already in `list`, and carries `add: {title, area}`; when `!visitsOn` the 위험한 곳 card is an offer `{k, t, d, offer: 'visits'}`; when `!hasScore` returns the example cards with the first card's `d` starting "예시예요. 질문에 답하면 내 요약이 돼요".
   - `WORDS = {ko: {...}, en: {...}}` all copy.
