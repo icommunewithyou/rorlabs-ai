@@ -1,0 +1,224 @@
+/* ROR Labs — family: a small group of accounts that choose, item by item, what each shows the others.
+   Opened from the account card. A member sees another's value only when both turned that item on; the server decides that.
+   Nicknames stay on this device. Every word goes on the page as text. */
+(function (root) {
+  'use strict';
+  var NAMES_KEY = 'ror-family-names', SENT_KEY = 'ror-family-sent', SNAP_WAIT_MS = 3000;
+  var ITEMS = ['alerts', 'score', 'top'], SNAP_ITEMS = ['score', 'top'];
+
+  var WORDS = {
+    ko: {
+      title: '우리 가족', count: '{n}명', invite: '초대 코드 만들기', inviteHas: '초대 코드', inviteExp: '15분 안에 가족이 이 코드를 넣어야 해요.',
+      create: '가족 만들기', lead: '가족과 묶으면, 서로 켠 항목만 볼 수 있어요. 켜지 않은 항목은 아무도 못 봐요.',
+      joinHead: '초대 코드가 있나요?', code: '초대 코드', join: '합류하기', joinAsk: '{by}님의 가족({size}명)에 들어갈까요?', joinYes: '들어가기',
+      me: '나', alerts: '동네 특보·재난 알림 같이 받기', score: '종합 지수와 단계', top: '가장 큰 위험 3가지', on: '켬', off: '끔',
+      short: { alerts: '동네 특보·재난 알림', score: '종합 지수', top: '가장 큰 위험' }, lockSync: '점수를 서버에 남기면 켤 수 있어요', needAccount: '계정을 만들면 가족과 묶을 수 있어요',
+      risk: '큰 위험: ', idx: '지수 ', offer: "{who}가 '{item}'을 켰어요. 켜면 서로 봐요.", turnOn: '켜기', nick: '별명',
+      device: '이 기기를 가족 알림에 쓰기', needPush: '내 장소·알림에서 알림을 켜 주세요', leave: '가족에서 나가기', leaveSure: '한 번 더 누르면 나가요',
+      remove: '내보내기', removeSure: '한 번 더 누르면 내보내요', left: '가족에서 나왔어요.', removed: '내보냈어요.', joined: '가족에 들어왔어요.',
+      made: '가족을 만들었어요.', loading: '불러오는 중…', day: function (m, d) { return m + '월 ' + d + '일'; },
+      grades: { 'safe+': '매우 안전', safe: '안전', ok: '양호', watch: '주의', risk: '위험', 'risk+': '매우 위험' },
+      mods: { M1: '건강', M2: '사고', M3: '교통', M4: '돈', M5: '집', M6: '범죄·보안', M7: '재해·환경', M8: '마음·관계', M9: '법·제도' },
+      err: { auth: '이 기기는 이 계정에 연결돼 있지 않아요.', code: '코드가 맞지 않거나 시간이 지났어요.', creator: '가족을 만든 사람만 할 수 있어요.',
+        rate: '시도가 너무 많아요. 잠시 뒤에 다시 해 주세요.', full: '가족이 가득 찼어요.', already: '이미 가족에 들어 있어요.',
+        invites: '지금 열려 있는 초대 코드가 너무 많아요. 시간이 지난 뒤에 다시 해 주세요.', devices: '가족 알림에 쓸 수 있는 기기가 가득 찼어요.',
+        net: '서버에 연결하지 못했어요. 잠시 뒤에 다시 해 주세요.' }
+    },
+    en: {
+      title: 'Our family', count: '{n} people', invite: 'Make an invite code', inviteHas: 'Invite code', inviteExp: 'Your family member must enter this within 15 minutes.',
+      create: 'Start a family', lead: 'Link up, and each of you sees only what you both turned on. Anything left off stays private.',
+      joinHead: 'Have an invite code?', code: 'Invite code', join: 'Join', joinAsk: 'Join {by}’s family ({size} people)?', joinYes: 'Join',
+      me: 'Me', alerts: 'Share local warnings and disaster alerts', score: 'Overall index and level', top: 'Top 3 risks', on: 'On', off: 'Off',
+      short: { alerts: 'local warnings', score: 'overall index', top: 'top risks' }, lockSync: 'Keep your score on the server to turn this on', needAccount: 'Create an account to link up with family',
+      risk: 'Top risks: ', idx: 'Index ', offer: '{who} turned on “{item}”. Turn it on and you see each other.', turnOn: 'Turn on', nick: 'Nickname',
+      device: 'Use this device for family alerts', needPush: 'Turn on alerts in My places and alerts first', leave: 'Leave the family', leaveSure: 'Tap again to leave',
+      remove: 'Remove', removeSure: 'Tap again to remove', left: 'You left the family.', removed: 'Removed.', joined: 'You joined the family.',
+      made: 'Your family is made.', loading: 'Loading…', day: function (m, d) { return MONTHS[m - 1] + ' ' + d; },
+      grades: { 'safe+': 'Very safe', safe: 'Safe', ok: 'OK', watch: 'Watch', risk: 'At risk', 'risk+': 'High risk' },
+      mods: { M1: 'Health', M2: 'Accidents', M3: 'Transport', M4: 'Money', M5: 'Home', M6: 'Crime', M7: 'Disaster', M8: 'Mind', M9: 'Legal' },
+      err: { auth: 'This device isn’t connected to this account.', code: 'That code is wrong or has expired.', creator: 'Only the person who started the family can do that.',
+        rate: 'Too many tries. Try again in a moment.', full: 'This family is full.', already: 'You’re already in a family.',
+        invites: 'Too many invite codes are open. Try again later.', devices: 'No more devices can be used for family alerts.',
+        net: 'Couldn’t reach the server. Try again in a moment.' }
+    }
+  };
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function langOf(lang) { return /^ko/i.test(lang || '') ? 'ko' : 'en'; }
+  function modsOf(w, T) { var site = w && w.RORLabs && w.RORLabs._ && w.RORLabs._.T; return { mods: (site && site.mods) || T.mods, grades: (site && site.grades) || T.grades }; }
+
+  /* ---- what is sent: only a score kept on the server, and only the pieces that changed ---- */
+  function snapOf(state) {
+    var r = state && state.synced ? (state.r2 || state.r1) : null;
+    if (!r) return null;
+    var out = {};
+    if (typeof r.idx === 'number' && isFinite(r.idx)) out.score = Math.round(r.idx);
+    if (Array.isArray(r.top) && r.top.length) out.top = r.top.slice(0, 3);
+    return out.score === undefined && !out.top ? null : out;
+  }
+  function needsSnap(sent, snap, items) {
+    if (!snap || !items) return false;
+    return SNAP_ITEMS.some(function (k) {
+      return items[k] === true && snap[k] !== undefined && JSON.stringify((sent || {})[k]) !== JSON.stringify(snap[k]);
+    });
+  }
+
+  /* ---- what is shown: the other members, in the server's own shape ---- */
+  function dayWords(day, T) { var m = /^\d{4}-(\d\d)-(\d\d)$/.exec(day || ''); return m ? T.day(+m[1], +m[2]) : ''; }
+  function rowsOf(view, names, lang, w) {
+    var T = WORDS[langOf(lang)], f = view && view.family;
+    if (!f || !f.members) return [];
+    var look = modsOf(w, T), mine = {}, rows = [];
+    f.members.forEach(function (m) { if (m.me) mine = m.items || {}; });
+    f.members.forEach(function (m) {
+      if (m.me) return;
+      var who = (names && names[m.id]) || m.id, theirs = m.items || {};
+      var parts = [];
+      if (mine.score && theirs.score && m.score) parts.push(T.idx + m.score.idx + (look.grades[m.score.band] ? ' (' + look.grades[m.score.band] + ')' : '') + (dayWords(m.score.day, T) ? ' · ' + dayWords(m.score.day, T) : ''));
+      if (mine.top && theirs.top && m.top && m.top.mods) parts.push(T.risk + m.top.mods.map(function (k) { return look.mods[k] || k; }).join(', '));
+      parts.forEach(function (line) { rows.push({ who: who, line: line }); });
+      ITEMS.forEach(function (k) {
+        if (theirs[k] && !mine[k]) rows.push({ who: who, offer: k, line: T.offer.replace('{who}', who).replace('{item}', T.short[k]) });
+      });
+    });
+    return rows;
+  }
+
+  if (typeof module === 'object' && module.exports) { module.exports = { rowsOf: rowsOf, snapOf: snapOf, needsSnap: needsSnap, WORDS: WORDS }; return; }
+  if (!root || !root.RORLabs || !root.RORLabs._) return;
+
+  var I = root.RORLabs._, state = I.state, ls = I.ls, doc = root.document;
+  var KO = /^ko/i.test(doc.documentElement.lang || ''), T = WORDS[KO ? 'ko' : 'en'];
+
+  function account() { var a = root.RORAccount ? root.RORAccount.account() : null; return a && a.id && a.token ? a : null; }
+  function post(path, extra) {
+    var a = account();
+    return I.api('/family/' + path, Object.assign({ id: a.id, token: a.token }, extra || {}), 'POST', true).then(function (r) { return r || { error: 'net' }; }, function () { return { error: 'net' }; });
+  }
+  function refusal(r) { return T.err[r && r.error] || T.err.net; }
+  function nicknames() { return ls(NAMES_KEY) || {}; }
+  function rememberName(id, value) { var n = Object.assign({}, nicknames()); if (value) n[id] = value; else delete n[id]; ls(NAMES_KEY, n); }
+
+  /* ---- sending this device's score, when the person turned it on and it changed ---- */
+  var sending = false;
+  function sendSnap() {
+    if (sending || !account() || ls(SENT_KEY) === null || ls(SENT_KEY) === undefined) return Promise.resolve(false);
+    var snap = snapOf(state);
+    if (!snap) return Promise.resolve(false);
+    sending = true;
+    return post('view').then(function (v) {
+      var me = v.family && v.family.members.filter(function (m) { return m.me; })[0];
+      if (!me || !needsSnap(ls(SENT_KEY), snap, me.items)) return false;
+      var body = {}, sent = Object.assign({}, ls(SENT_KEY));
+      SNAP_ITEMS.forEach(function (k) { if (me.items[k] && snap[k] !== undefined) { body[k] = snap[k]; sent[k] = snap[k]; } });
+      return post('snap', { snap: body }).then(function (r) { if (r.error) return false; ls(SENT_KEY, sent); return true; });
+    }).then(function (x) { sending = false; return x; }, function () { sending = false; return false; });
+  }
+
+  /* ---- screen ---- */
+  function mk(tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function button(cls, text, onTap) { var b = mk('button', cls, text); b.type = 'button'; b.addEventListener('click', onTap); return b; }
+  function pushSub() {
+    if (!root.navigator.serviceWorker || !root.navigator.serviceWorker.ready) return Promise.resolve(null);
+    return root.navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(null, function () { return null; });
+  }
+  function openPanel() {
+    sendSnap();
+    I.open(function (m) {
+      var body = mk('div', 'ob-body'), stage = mk('div', ''), err = mk('div', 'ob-note warn', '');
+      err.hidden = true; err.setAttribute('role', 'alert');
+      body.appendChild(mk('div', 'ob-eb', T.title)); body.appendChild(stage); body.appendChild(err);
+      m.appendChild(body);
+      var codeShown = null;
+      function fail(r) { err.textContent = refusal(r); err.hidden = false; }
+      function reload() { err.hidden = true; stage.textContent = T.loading; post('view').then(function (v) { if (v.error) { stage.textContent = ''; return fail(v); } draw(v); }); }
+      function act(path, extra, done) { err.hidden = true; return post(path, extra).then(function (r) { if (r.error) { fail(r); return r; } if (done) done(r); return r; }); }
+      function draw(v) {
+        stage.textContent = '';
+        if (!v.family) { ls(SENT_KEY, null); return drawNone(); }
+        if (ls(SENT_KEY) == null) ls(SENT_KEY, {});
+        drawFamily(v.family);
+      }
+      function drawNone() {
+        stage.appendChild(mk('p', 'ob-h', T.lead));
+        stage.appendChild(button('ob-b pri', T.create, function () { act('create', {}, function () { I.toast(T.made); reload(); }); }));
+        stage.appendChild(mk('p', 'ob-h', T.joinHead));
+        var code = mk('input', 'ob-num'); code.type = 'text'; code.style.fontSize = '16px'; code.placeholder = T.code; code.setAttribute('aria-label', T.code); code.autocomplete = 'off';
+        var ask = mk('div', 'ob-note', ''); ask.hidden = true;
+        var go = button('ob-b gh', T.join, function () {
+          var c = code.value.replace(/\s+/g, '');
+          if (!c) return;
+          act('peek', { code: c }, function (r) {
+            ask.textContent = T.joinAsk.replace('{by}', r.by).replace('{size}', r.size); ask.hidden = false;
+            ask.appendChild(button('ob-b pri sm', T.joinYes, function () { act('join', { code: c }, function () { I.toast(T.joined); reload(); }); }));
+          });
+        });
+        stage.appendChild(code); stage.appendChild(go); stage.appendChild(ask);
+      }
+      function toggleRow(f, k, me, others) {
+        var row = mk('div', 'ob-note', ''), label = mk('span', '', T[k] + ' '), locked = k !== 'alerts' && !state.synced && !me.items[k];
+        row.appendChild(label);
+        if (locked) { row.appendChild(mk('em', '', T.lockSync)); return row; }
+        row.appendChild(button('ob-b gh sm', (me.items[k] ? T.on : T.off), function () {
+          var next = {}; next[k] = !me.items[k];
+          act('items', { items: next }, function () { if (next[k] && k !== 'alerts') { var s = ls(SENT_KEY) || {}; delete s[k]; ls(SENT_KEY, s); } reload(); sendSnap(); });
+        }));
+        row.appendChild(mk('span', '', ' · ' + others.map(function (o) { return (nicknames()[o.id] || o.id) + ' ' + (o.items[k] ? T.on : T.off); }).join(', ')));
+        return row;
+      }
+      function drawFamily(f) {
+        var me = f.members.filter(function (x) { return x.me; })[0] || { items: {} }, others = f.members.filter(function (x) { return !x.me; });
+        stage.appendChild(mk('div', 'ob-h', T.count.replace('{n}', f.members.length)));
+        ITEMS.forEach(function (k) { stage.appendChild(toggleRow(f, k, me, others)); });
+        rowsOf({ family: f }, nicknames(), KO ? 'ko' : 'en', root).forEach(function (r) {
+          var line = mk('div', 'ob-h', r.offer ? r.line : r.who + ' · ' + r.line);
+          if (r.offer) line.appendChild(button('ob-b gh sm', T.turnOn, function () { var n = {}; n[r.offer] = true; act('items', { items: n }, function () { reload(); sendSnap(); }); }));
+          stage.appendChild(line);
+        });
+        others.forEach(function (o) { stage.appendChild(memberRow(o, me)); });
+        if (f.members.length < f.max) {
+          stage.appendChild(button('ob-b pri sm', T.invite, function () { act('invite', {}, function (r) { codeShown.textContent = T.inviteHas + ': ' + r.code + ' · ' + T.inviteExp; codeShown.hidden = false; }); }));
+        }
+        codeShown = mk('div', 'ob-note ok', ''); codeShown.hidden = true; stage.appendChild(codeShown);
+        drawDevice(f);
+        var sure = false, leave = button('ob-b gh sm', T.leave, function () {
+          if (!sure) { sure = true; leave.textContent = T.leaveSure; return; }
+          act('leave', {}, function () { ls(SENT_KEY, null); I.toast(T.left); reload(); });
+        });
+        stage.appendChild(leave);
+      }
+      function memberRow(o, me) {
+        var row = mk('div', 'ob-h', ''), nick = mk('input', 'ob-num');
+        nick.type = 'text'; nick.maxLength = 12; nick.style.fontSize = '16px'; nick.placeholder = T.nick + ' (' + o.id + ')'; nick.value = nicknames()[o.id] || ''; nick.setAttribute('aria-label', T.nick + ' ' + o.id);
+        nick.addEventListener('change', function () { rememberName(o.id, nick.value.trim()); });
+        row.appendChild(nick);
+        if (me.creator) {
+          var sure = false, rm = button('ob-b gh sm', T.remove, function () {
+            if (!sure) { sure = true; rm.textContent = T.removeSure; return; }
+            act('remove', { member: o.id }, function () { rememberName(o.id, ''); I.toast(T.removed); reload(); });
+          });
+          row.appendChild(rm);
+        }
+        return row;
+      }
+      function drawDevice(f) {
+        var box = mk('div', 'ob-h', '');
+        stage.appendChild(box);
+        pushSub().then(function (sub) {
+          if (!sub) { box.textContent = T.needPush; return; }
+          box.appendChild(mk('span', '', T.device + ' '));
+          box.appendChild(button('ob-b gh sm', f.device && f.device.on ? T.on : T.off, function () {
+            act('device', { endpoint: sub.endpoint, on: !(f.device && f.device.on) }, reload);
+          }));
+        });
+      }
+      reload();
+    });
+  }
+  function panel() {
+    if (!account()) { I.toast(T.needAccount); return; }
+    openPanel();
+  }
+
+  root.RORFamily = { panel: panel, sendSnap: sendSnap };
+  root.setTimeout(sendSnap, SNAP_WAIT_MS);
+})(typeof window !== 'undefined' ? window : null);
