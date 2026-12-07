@@ -8,12 +8,12 @@
 
   var WORDS = {
     ko: {
-      title: '우리 가족', count: '{n}명', invite: '초대 코드 만들기', inviteHas: '초대 코드', inviteExp: '15분 안에 가족이 이 코드를 넣어야 해요.',
+      title: '우리 가족', count: function (n) { return n + '명'; }, invite: '초대 코드 만들기', inviteHas: '초대 코드', until: function (d) { return d.getMonth() + 1 + '월 ' + d.getDate() + '일 ' + (d.getHours() < 12 ? '오전 ' : '오후 ') + (d.getHours() % 12 || 12) + '시까지, 한 번만 쓸 수 있어요.'; },
       create: '가족 만들기', lead: '가족과 묶으면, 서로 켠 항목만 볼 수 있어요. 켜지 않은 항목은 아무도 못 봐요.',
-      joinHead: '초대 코드가 있나요?', code: '초대 코드', join: '합류하기', joinAsk: '{by}님의 가족({size}명)에 들어갈까요?', joinYes: '들어가기',
+      joinHead: '초대 코드가 있나요?', code: '초대 코드', join: '합류하기', joinAsk: function (by, size) { return by ? by + '님의 가족(' + size + '명)에 들어갈까요?' : '이 가족(' + size + '명)에 들어갈까요?'; }, joinNote: '들어가도 아무것도 자동으로 보이지 않아요. 같이 볼 항목은 각자 켜요.', joinYes: '들어가기',
       me: '나', alerts: '동네 특보·재난 알림 같이 받기', score: '종합 지수와 단계', top: '가장 큰 위험 3가지', on: '켬', off: '끔',
-      short: { alerts: '동네 특보·재난 알림', score: '종합 지수', top: '가장 큰 위험' }, lockSync: '점수를 서버에 남기면 켤 수 있어요', needAccount: '계정을 만들면 가족과 묶을 수 있어요',
-      risk: '큰 위험: ', idx: '지수 ', offer: "{who}가 '{item}'을 켰어요. 켜면 서로 봐요.", turnOn: '켜기', nick: '별명',
+      short: { alerts: '동네 특보·재난 알림', score: '종합 지수', top: '큰 위험 3가지' }, lockSync: '점수를 서버에 남기면 켤 수 있어요', needAccount: '계정을 만들면 가족과 묶을 수 있어요',
+      risk: '큰 위험: ', idx: '지수 ', offer: function (who, item) { return who + subject(who) + " '" + item + "'" + objectOf(item) + ' 켰어요. 켜면 서로 봐요.'; }, homeAt: function (p) { return '(집: ' + p + ')'; }, noHome: '이 기기에 집이 등록돼 있지 않아요', needAlerts: '동네 특보·재난 알림을 켜면 쓸 수 있어요', turnOn: '켜기', nick: '별명',
       device: '이 기기를 가족 알림에 쓰기', needPush: '내 장소·알림에서 알림을 켜 주세요', leave: '가족에서 나가기', leaveSure: '한 번 더 누르면 나가요',
       remove: '내보내기', removeSure: '한 번 더 누르면 내보내요', left: '가족에서 나왔어요.', removed: '내보냈어요.', joined: '가족에 들어왔어요.',
       made: '가족을 만들었어요.', loading: '불러오는 중…', day: function (m, d) { return m + '월 ' + d + '일'; },
@@ -22,15 +22,15 @@
       err: { auth: '이 기기는 이 계정에 연결돼 있지 않아요.', code: '코드가 맞지 않거나 시간이 지났어요.', creator: '가족을 만든 사람만 할 수 있어요.',
         rate: '시도가 너무 많아요. 잠시 뒤에 다시 해 주세요.', full: '가족이 가득 찼어요.', already: '이미 가족에 들어 있어요.',
         invites: '지금 열려 있는 초대 코드가 너무 많아요. 시간이 지난 뒤에 다시 해 주세요.', devices: '가족 알림에 쓸 수 있는 기기가 가득 찼어요.',
-        net: '서버에 연결하지 못했어요. 잠시 뒤에 다시 해 주세요.' }
+        net: '서버에 연결하지 못했어요. 잠시 뒤에 다시 해 주세요.', none: '이제 가족에 들어 있지 않아요.', off: '상대가 그 항목을 꺼서 지금은 할 수 없어요.', other: '지금은 할 수 없어요. 잠시 뒤에 다시 해 주세요.' }
     },
     en: {
-      title: 'Our family', count: '{n} people', invite: 'Make an invite code', inviteHas: 'Invite code', inviteExp: 'Your family member must enter this within 15 minutes.',
+      title: 'Our family', count: function (n) { return n === 1 ? '1 person' : n + ' people'; }, invite: 'Make an invite code', inviteHas: 'Invite code', until: function (d) { return 'Works once, until ' + MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + (d.getHours() % 12 || 12) + ' ' + (d.getHours() < 12 ? 'AM' : 'PM') + '.'; },
       create: 'Start a family', lead: 'Link up, and each of you sees only what you both turned on. Anything left off stays private.',
-      joinHead: 'Have an invite code?', code: 'Invite code', join: 'Join', joinAsk: 'Join {by}’s family ({size} people)?', joinYes: 'Join',
+      joinHead: 'Have an invite code?', code: 'Invite code', join: 'Join', joinAsk: function (by, size) { return 'Join ' + (by ? by + '’s family' : 'this family') + ' (' + (size === 1 ? '1 person' : size + ' people') + ')?'; }, joinNote: 'Joining shows nothing by itself — each of you turns on what to share.', joinYes: 'Join',
       me: 'Me', alerts: 'Share local warnings and disaster alerts', score: 'Overall index and level', top: 'Top 3 risks', on: 'On', off: 'Off',
       short: { alerts: 'local warnings', score: 'overall index', top: 'top risks' }, lockSync: 'Keep your score on the server to turn this on', needAccount: 'Create an account to link up with family',
-      risk: 'Top risks: ', idx: 'Index ', offer: '{who} turned on “{item}”. Turn it on and you see each other.', turnOn: 'Turn on', nick: 'Nickname',
+      risk: 'Top risks: ', idx: 'Index ', offer: function (who, item) { return who + ' turned on “' + item + '”. Turn it on and you see each other.'; }, homeAt: function (p) { return '(home: ' + p + ')'; }, noHome: 'No home is set on this device', needAlerts: 'Turn on local warnings and alerts to use this', turnOn: 'Turn on', nick: 'Nickname',
       device: 'Use this device for family alerts', needPush: 'Turn on alerts in My places and alerts first', leave: 'Leave the family', leaveSure: 'Tap again to leave',
       remove: 'Remove', removeSure: 'Tap again to remove', left: 'You left the family.', removed: 'Removed.', joined: 'You joined the family.',
       made: 'Your family is made.', loading: 'Loading…', day: function (m, d) { return MONTHS[m - 1] + ' ' + d; },
@@ -39,10 +39,16 @@
       err: { auth: 'This device isn’t connected to this account.', code: 'That code is wrong or has expired.', creator: 'Only the person who started the family can do that.',
         rate: 'Too many tries. Try again in a moment.', full: 'This family is full.', already: 'You’re already in a family.',
         invites: 'Too many invite codes are open. Try again later.', devices: 'No more devices can be used for family alerts.',
-        net: 'Couldn’t reach the server. Try again in a moment.' }
+        net: 'Couldn’t reach the server. Try again in a moment.', none: 'You’re no longer in a family.', off: 'The other person turned that off, so it can’t be done now.', other: 'Couldn’t do that. Try again in a moment.' }
     }
   };
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  /* Korean particles follow the last syllable: a final consonant takes 이/을, none takes 가/를; an ID in Latin letters gets 님 */
+  function hasFinal(ch) { var c = ch.charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; }
+  function subject(who) { var ch = who.slice(-1); return /[가-힣]/.test(ch) ? (hasFinal(ch) ? '이' : '가') : '님이'; }
+  function objectOf(item) { return hasFinal(item.slice(-1)) ? '을' : '를'; }
+  /* score and top can only be turned on by someone who keeps a score on the server; the server does not check, so the device does */
+  function canTurnOn(item, synced) { return item === 'alerts' || !!synced; }
   function langOf(lang) { return /^ko/i.test(lang || '') ? 'ko' : 'en'; }
   function modsOf(w, T) { var site = w && w.RORLabs && w.RORLabs._ && w.RORLabs._.T; return { mods: (site && site.mods) || T.mods, grades: (site && site.grades) || T.grades }; }
 
@@ -77,13 +83,13 @@
       if (mine.top && theirs.top && m.top && m.top.mods) parts.push(T.risk + m.top.mods.map(function (k) { return look.mods[k] || k; }).join(', '));
       parts.forEach(function (line) { rows.push({ who: who, line: line }); });
       ITEMS.forEach(function (k) {
-        if (theirs[k] && !mine[k]) rows.push({ who: who, offer: k, line: T.offer.replace('{who}', who).replace('{item}', T.short[k]) });
+        if (theirs[k] && !mine[k]) rows.push({ who: who, offer: k, line: T.offer(who, T.short[k]) });
       });
     });
     return rows;
   }
 
-  if (typeof module === 'object' && module.exports) { module.exports = { rowsOf: rowsOf, snapOf: snapOf, needsSnap: needsSnap, WORDS: WORDS }; return; }
+  if (typeof module === 'object' && module.exports) { module.exports = { canTurnOn: canTurnOn, rowsOf: rowsOf, snapOf: snapOf, needsSnap: needsSnap, WORDS: WORDS }; return; }
   if (!root || !root.RORLabs || !root.RORLabs._) return;
 
   var I = root.RORLabs._, state = I.state, ls = I.ls, doc = root.document;
@@ -94,7 +100,16 @@
     var a = account();
     return I.api('/family/' + path, Object.assign({ id: a.id, token: a.token }, extra || {}), 'POST', true).then(function (r) { return r || { error: 'net' }; }, function () { return { error: 'net' }; });
   }
-  function refusal(r) { return T.err[r && r.error] || T.err.net; }
+  function refusal(r) { return T.err[r && r.error] || T.err.other; }
+  /* the view carries this device's push address, so the server can say whether this device is the one used for family alerts */
+  function viewCall() {
+    return pushSub().then(function (sub) { return post('view', sub ? { endpoint: sub.endpoint } : {}).then(function (v) { v.sub = sub; return v; }); });
+  }
+  /* the home this device keeps, read as the places page reads it */
+  function homeLabel() {
+    var p = state.places || (!state.vault ? ls('ror-places') : null) || {}, h = p.home && p.home.sido ? p.home : (state.s1 && state.s1.sido ? state.s1 : null);
+    return h ? h.sido + (h.sgg ? ' ' + h.sgg : '') : null;
+  }
   function nicknames() { return ls(NAMES_KEY) || {}; }
   function rememberName(id, value) { var n = Object.assign({}, nicknames()); if (value) n[id] = value; else delete n[id]; ls(NAMES_KEY, n); }
 
@@ -105,7 +120,7 @@
     var snap = snapOf(state);
     if (!snap) return Promise.resolve(false);
     sending = true;
-    return post('view').then(function (v) {
+    return viewCall().then(function (v) {
       var me = v.family && v.family.members.filter(function (m) { return m.me; })[0];
       if (!me || !needsSnap(ls(SENT_KEY), snap, me.items)) return false;
       var body = {}, sent = Object.assign({}, ls(SENT_KEY));
@@ -128,11 +143,12 @@
       err.hidden = true; err.setAttribute('role', 'alert');
       body.appendChild(mk('div', 'ob-eb', T.title)); body.appendChild(stage); body.appendChild(err);
       m.appendChild(body);
-      var codeShown = null;
+      var codeShown = null, sub = null;
       function fail(r) { err.textContent = refusal(r); err.hidden = false; }
-      function reload() { err.hidden = true; stage.textContent = T.loading; post('view').then(function (v) { if (v.error) { stage.textContent = ''; return fail(v); } draw(v); }); }
-      function act(path, extra, done) { err.hidden = true; return post(path, extra).then(function (r) { if (r.error) { fail(r); return r; } if (done) done(r); return r; }); }
+      function reload(keep) { if (keep !== true) err.hidden = true; stage.textContent = T.loading; viewCall().then(function (v) { if (v.error) { stage.textContent = ''; return fail(v); } draw(v); }); }
+      function act(path, extra, done) { err.hidden = true; return post(path, extra).then(function (r) { if (r.error) { fail(r); if (r.error === 'none') reload(true); return r; } if (done) done(r); return r; }); }
       function draw(v) {
+        sub = v.sub;
         stage.textContent = '';
         if (!v.family) { ls(SENT_KEY, null); return drawNone(); }
         if (ls(SENT_KEY) == null) ls(SENT_KEY, {});
@@ -148,7 +164,7 @@
           var c = code.value.replace(/\s+/g, '');
           if (!c) return;
           act('peek', { code: c }, function (r) {
-            ask.textContent = T.joinAsk.replace('{by}', r.by).replace('{size}', r.size); ask.hidden = false;
+            ask.textContent = T.joinAsk(r.by, r.size) + ' ' + T.joinNote; ask.hidden = false;
             ask.appendChild(button('ob-b pri sm', T.joinYes, function () { act('join', { code: c }, function () { I.toast(T.joined); reload(); }); }));
           });
         });
@@ -167,19 +183,20 @@
       }
       function drawFamily(f) {
         var me = f.members.filter(function (x) { return x.me; })[0] || { items: {} }, others = f.members.filter(function (x) { return !x.me; });
-        stage.appendChild(mk('div', 'ob-h', T.count.replace('{n}', f.members.length)));
+        stage.appendChild(mk('div', 'ob-h', T.count(f.members.length)));
         ITEMS.forEach(function (k) { stage.appendChild(toggleRow(f, k, me, others)); });
         rowsOf({ family: f }, nicknames(), KO ? 'ko' : 'en', root).forEach(function (r) {
           var line = mk('div', 'ob-h', r.offer ? r.line : r.who + ' · ' + r.line);
-          if (r.offer) line.appendChild(button('ob-b gh sm', T.turnOn, function () { var n = {}; n[r.offer] = true; act('items', { items: n }, function () { reload(); sendSnap(); }); }));
+          if (r.offer && !canTurnOn(r.offer, state.synced)) line.appendChild(mk('em', '', ' ' + T.lockSync));
+          else if (r.offer) line.appendChild(button('ob-b gh sm', T.turnOn, function () { var n = {}; n[r.offer] = true; act('items', { items: n }, function () { reload(); sendSnap(); }); }));
           stage.appendChild(line);
         });
         others.forEach(function (o) { stage.appendChild(memberRow(o, me)); });
         if (f.members.length < f.max) {
-          stage.appendChild(button('ob-b pri sm', T.invite, function () { act('invite', {}, function (r) { codeShown.textContent = T.inviteHas + ': ' + r.code + ' · ' + T.inviteExp; codeShown.hidden = false; }); }));
+          stage.appendChild(button('ob-b pri sm', T.invite, function () { act('invite', {}, function (r) { codeShown.textContent = T.inviteHas + ': ' + r.code + ' · ' + T.until(new Date(r.exp)); codeShown.hidden = false; }); }));
         }
         codeShown = mk('div', 'ob-note ok', ''); codeShown.hidden = true; stage.appendChild(codeShown);
-        drawDevice(f);
+        drawDevice(f, me, sub);
         var sure = false, leave = button('ob-b gh sm', T.leave, function () {
           if (!sure) { sure = true; leave.textContent = T.leaveSure; return; }
           act('leave', {}, function () { ls(SENT_KEY, null); I.toast(T.left); reload(); });
@@ -200,16 +217,14 @@
         }
         return row;
       }
-      function drawDevice(f) {
-        var box = mk('div', 'ob-h', '');
+      function drawDevice(f, me, sub) {
+        var box = mk('div', 'ob-h', ''), on = !!(f.device && f.device.on), home = homeLabel();
         stage.appendChild(box);
-        pushSub().then(function (sub) {
-          if (!sub) { box.textContent = T.needPush; return; }
-          box.appendChild(mk('span', '', T.device + ' '));
-          box.appendChild(button('ob-b gh sm', f.device && f.device.on ? T.on : T.off, function () {
-            act('device', { endpoint: sub.endpoint, on: !(f.device && f.device.on) }, reload);
-          }));
-        });
+        if (!me.items.alerts) { box.textContent = T.needAlerts; return; }
+        if (!sub) { box.textContent = T.needPush; return; }
+        box.appendChild(mk('span', '', T.device + ' '));
+        box.appendChild(button('ob-b gh sm', on ? T.on : T.off, function () { act('device', { endpoint: sub.endpoint, on: !on }, reload); }));
+        box.appendChild(mk('span', '', ' ' + (home ? T.homeAt(home) : T.noHome)));
       }
       reload();
     });

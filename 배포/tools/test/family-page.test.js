@@ -50,7 +50,7 @@ test('rows show only what came back, and what a member turned on', () => {
   assert.ok(!/bro\|.*지수/.test(text), 'no score line for a member without one');
   assert.ok(rows.some((r) => r.who === 'bro' && /큰 위험: 건강/.test(r.line)));
   assert.ok(!rows.some((r) => /지수/.test(r.line) && r.who === 'mom'), 'my score is off, so mom\'s is not shown');
-  assert.ok(rows.some((r) => r.who === '엄마' && r.line === "엄마가 '종합 지수'을 켰어요. 켜면 서로 봐요." && r.offer === 'score'));
+  assert.ok(rows.some((r) => r.who === '엄마' && r.line === "엄마가 '종합 지수'를 켰어요. 켜면 서로 봐요." && r.offer === 'score'));
   const shown = rowsOf({ family: { members: [view.family.members[0], Object.assign({}, view.family.members[1], { items: { alerts: false, score: true, top: false } })] } }, {}, 'ko');
   assert.ok(shown.every((r) => !/큰 위험/.test(r.line)));
   const mine = JSON.parse(JSON.stringify(view)); mine.family.members[0].items.score = true;
@@ -63,4 +63,38 @@ test('every word is text', () => {
   assert.ok(!/innerHTML/.test(src));
   assert.ok(!/<script/i.test(src));
   assert.ok(src.split('\n').length < 450);
+});
+
+test('score and top offers stay locked until the score is kept on the server', () => {
+  const { canTurnOn } = load();
+  assert.strictEqual(canTurnOn('alerts', null), true);
+  assert.strictEqual(canTurnOn('score', null), false);
+  assert.strictEqual(canTurnOn('top', null), false);
+  assert.strictEqual(canTurnOn('score', { t: 1 }), true);
+  assert.strictEqual(canTurnOn('top', { t: 1 }), true);
+});
+
+test('the offer sentence takes the right particles for each name and item', () => {
+  const { rowsOf } = load();
+  const view = (id, items) => ({ family: { members: [{ id: 'me1', me: true, items: {} }, { id, me: false, items }] } });
+  const line = (id, k) => rowsOf(view(id, { [k]: true }), {}, 'ko')[0].line;
+  assert.strictEqual(line('엄마', 'score'), "엄마가 '종합 지수'를 켰어요. 켜면 서로 봐요.");
+  assert.strictEqual(line('동생', 'alerts'), "동생이 '동네 특보·재난 알림'을 켰어요. 켜면 서로 봐요.");
+  assert.strictEqual(line('mom', 'top'), "mom님이 '큰 위험 3가지'를 켰어요. 켜면 서로 봐요.");
+  assert.match(rowsOf(view('mom', { score: true }), {}, 'en')[0].line, /^mom turned on “overall index”/);
+});
+
+test('counts, invite time and the join question read naturally', () => {
+  const { WORDS } = load();
+  assert.strictEqual(WORDS.en.count(1), '1 person');
+  assert.strictEqual(WORDS.en.count(3), '3 people');
+  assert.strictEqual(WORDS.ko.count(3), '3명');
+  assert.strictEqual(WORDS.ko.joinAsk('', 2), '이 가족(2명)에 들어갈까요?');
+  assert.strictEqual(WORDS.en.joinAsk('', 1), 'Join this family (1 person)?');
+  assert.strictEqual(WORDS.ko.joinAsk('엄마', 2), '엄마님의 가족(2명)에 들어갈까요?');
+  const d = new Date(2026, 11, 11, 15, 0);
+  assert.strictEqual(WORDS.ko.until(d), '12월 11일 오후 3시까지, 한 번만 쓸 수 있어요.');
+  assert.strictEqual(WORDS.en.until(d), 'Works once, until Dec 11, 3 PM.');
+  assert.ok(WORDS.ko.joinNote && WORDS.en.joinNote);
+  for (const k of ['none', 'off', 'other', 'net']) assert.ok(WORDS.ko.err[k] && WORDS.en.err[k], k);
 });
