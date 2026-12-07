@@ -6,6 +6,7 @@
    State (api_data/wrn-state.json): per subscription id → {day, n, sent:{eventKey: ts}}; nothing else. */
 'use strict';
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 
 const MAX_PER_DAY = 2, FAMILY_MAX_PER_DAY = 3, EVERY_MS = 10 * 60 * 1000;
@@ -43,7 +44,17 @@ const TIPS = {
 const SHORT = { 서울특별시: '서울', 부산광역시: '부산', 대구광역시: '대구', 인천광역시: '인천', 광주광역시: '광주', 대전광역시: '대전', 울산광역시: '울산', 세종특별자치시: '세종',
   경기도: '경기', 강원특별자치도: '강원', 충청북도: '충북', 충청남도: '충남', 전북특별자치도: '전북', 전라남도: '전남', 경상북도: '경북', 경상남도: '경남', 제주특별자치도: '제주' };
 
+/* English names for the kinds parse() keeps (풍랑 is sea only, kept for completeness); another kind keeps its Korean name */
+const KIND_EN = { 호우: 'Heavy rain', 대설: 'Heavy snow', 강풍: 'Strong wind', 풍랑: 'High seas', 태풍: 'Typhoon', 폭염: 'Heat wave', 한파: 'Cold wave',
+  건조: 'Dry air', 황사: 'Yellow dust', 폭풍해일: 'Storm surge', 지진해일: 'Tsunami' };
+
 const tipOf = (kind, en) => (TIPS[kind] || ['', ''])[en ? 1 : 0];
+const kindEn = kind => KIND_EN[kind] || kind;
+/* the notification tag: a later push with the same tag replaces the earlier one on the device, so a family push carries
+   its sender (a short hash, not the account key) and never replaces an own-place push or another member's */
+const ownTag = p => 'wrn-' + p.w.kind;
+const familyTag = p => 'wrn-fam-' + p.w.kind + '-' + (p.src || '');
+const shortHash = text => crypto.createHash('sha256').update(String(text)).digest('hex').slice(0, 8);
 const placeName = pl => pl.sgg ? SHORT[pl.sido] + ' ' + pl.sgg : SHORT[pl.sido];
 
 /* split "a, b(c, d), e" at top-level commas */
@@ -100,18 +111,32 @@ function planFamily(warnings, subs, family) {
     if (!targets.length) return;
     const homes = [];
     src.pushIds.forEach(id => { const s = byId.get(id); if (s) (s.places || []).forEach(pl => { if (pl.role === 'home') homes.push(pl); }); });
+    const srcTag = shortHash(src.key);
     warnings.forEach(w => w.areas.forEach(a => homes.forEach(pl => {
-      if (!covers(a, pl)) return;
+      const c = covers(a, pl); if (!c) return;
       const key = 'fam|' + w.name + '|' + (a.sido || '') + '|' + (a.parts || []).join(',') + '|' + src.key;
-      targets.forEach(t => { if (!out.some(o => o.id === t.id && o.key === key)) out.push({ id: t.id, lang: t.lang, key: key, w: w, place: pl, from: src.name, fam: true }); });
+      targets.forEach(t => { if (!out.some(o => o.id === t.id && o.key === key)) out.push({ id: t.id, lang: t.lang, key: key, w: w, place: pl, exact: c.exact, from: src.name, src: srcTag, fam: true }); });
     })));
   });
   return out;
 }
+/* not exact: the warning is on a zone of the province that could not be mapped, so it may not reach the home itself */
 function familyMessage(p) {
-  const en = p.lang === 'en', tip = tipOf(p.w.kind, en), where = placeName(p.place);
-  return en ? { t: p.w.kind + ' warning · family ' + p.from, b: 'A ' + p.w.kind + ' warning is in effect at your family member ' + p.from + "'s home (" + where + '). ' + tip }
-    : { t: p.w.name + ' · 가족 ' + p.from, b: '가족 ' + p.from + '의 집(' + where + ')에 ' + p.w.name + '가 발효 중이에요. ' + tip };
+  const en = p.lang === 'en', tip = tipOf(p.w.kind, en), where = placeName(p.place), exact = p.exact !== false, area = SHORT[p.place.sido], at = p.place.sgg ? where : '';
+  if (en) {
+    const k = kindEn(p.w.kind), a = k.toLowerCase();
+    return { t: k + ' warning · family ' + p.from, b: exact ? 'A ' + a + ' warning is in effect at your family member ' + p.from + "'s home (" + where + '). ' + tip
+      : 'A ' + a + ' warning is in effect in parts of ' + area + ', where your family member ' + p.from + "'s home is" + (at ? ' (' + at + ')' : '') + '. ' + tip };
+  }
+  return { t: p.w.name + ' · 가족 ' + p.from, b: exact ? '가족 ' + p.from + '의 집(' + where + ')에 ' + p.w.name + '가 발효 중이에요. ' + tip
+    : '가족 ' + p.from + '의 집' + (at ? '(' + at + ')' : '') + '이 있는 ' + area + ' 일부 지역에 ' + p.w.name + '가 발효 중이에요. ' + tip };
+}
+function message(p) {
+  const en = p.lang === 'en', tip = tipOf(p.w.kind, en);
+  const where = placeName(p.place) + (p.exact ? '' : (en ? ' (parts)' : ' 일부'));
+  const role = { home: en ? 'home' : '집', work: en ? 'work' : '직장' }[p.place.role] || (en ? 'saved place' : '등록한 장소');
+  return en ? { t: kindEn(p.w.kind) + ' warning · ' + where, b: 'A ' + kindEn(p.w.kind).toLowerCase() + ' warning is in effect where your ' + role + ' is. ' + tip }
+    : { t: p.w.name + ' · ' + where, b: '등록한 ' + role + ' 지역에 ' + p.w.name + '가 발효 중이에요. ' + tip };
 }
 
 function init(dataDir, push, key, log, family) {
@@ -135,15 +160,8 @@ function init(dataDir, push, key, log, family) {
     });
     return out;
   }
-  function message(p) {
-    const en = p.lang === 'en', tip = tipOf(p.w.kind, en);
-    const where = placeName(p.place) + (p.exact ? '' : (en ? ' (parts)' : ' 일부'));
-    const role = { home: en ? 'home' : '집', work: en ? 'work' : '직장' }[p.place.role] || (en ? 'saved place' : '등록한 장소');
-    return en ? { t: p.w.kind + ' warning · ' + where, b: 'A ' + p.w.kind + ' warning is in effect where your ' + role + ' is. ' + tip }
-      : { t: p.w.name + ' · ' + where, b: '등록한 ' + role + ' 지역에 ' + p.w.name + '가 발효 중이에요. ' + tip };
-  }
   /* shared by both: one state entry per device (prefix keeps own-place and family counts apart) */
-  async function deliverWith(items, dry, prefix, cap, compose) {
+  async function deliverWith(items, dry, prefix, cap, compose, tagOf) {
     const now = Date.now(), day = kstDay(now), res = { matched: items.length, sent: 0, dup: 0, cap: 0, failed: 0 };
     for (const p of items) {
       const sk = prefix + p.id;
@@ -153,14 +171,14 @@ function init(dataDir, push, key, log, family) {
       if (st.sent[p.key]) { res.dup++; continue; }
       if (st.n >= cap) { res.cap++; status.skippedCap++; continue; }
       if (dry) { res.sent++; continue; }
-      const m = compose(p), r = await push.deliver(p.id, { t: m.t, b: m.b, u: p.lang === 'en' ? '/' : '/ko/', tag: 'wrn-' + p.w.kind, topic: 'risk' }, 6 * 3600);
+      const m = compose(p), r = await push.deliver(p.id, { t: m.t, b: m.b, u: p.lang === 'en' ? '/' : '/ko/', tag: tagOf(p), topic: 'risk' }, 6 * 3600);
       if (r === 'sent') { st.n++; st.sent[p.key] = now; res.sent++; status.sent++; } else res.failed++;
     }
     if (!dry) save();
     return res;
   }
-  const deliverPlan = (items, dry) => deliverWith(items, dry, '', MAX_PER_DAY, message);
-  const deliverFamily = (items, dry) => deliverWith(items, dry, 'fam:', FAMILY_MAX_PER_DAY, familyMessage);
+  const deliverPlan = (items, dry) => deliverWith(items, dry, '', MAX_PER_DAY, message, ownTag);
+  const deliverFamily = (items, dry) => deliverWith(items, dry, 'fam:', FAMILY_MAX_PER_DAY, familyMessage, familyTag);
   async function poll() {
     if (!key) return;
     try {
@@ -188,4 +206,4 @@ function init(dataDir, push, key, log, family) {
   return { status: () => status, poll: poll, dryRun: dryRun, deliverFamily: deliverFamily };
 }
 
-module.exports = { init: init, parse: parse, covers: covers, planFamily: planFamily, familyMessage: familyMessage };
+module.exports = { init: init, parse: parse, covers: covers, planFamily: planFamily, familyMessage: familyMessage, message: message, ownTag: ownTag, familyTag: familyTag };
