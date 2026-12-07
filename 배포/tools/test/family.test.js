@@ -12,9 +12,10 @@ const HOUR = 3600000;
 const person = (n) => ({ key: 'key-' + n, name: n + '이름' });
 const [A, B, C, D] = ['A', 'B', 'C', 'D'].map(person);
 function fresh(dir) {
-  const clock = { t: Date.parse('2026-12-08T03:00:00Z') };
+  const clock = { t: Date.parse('2026-12-08T03:00:00Z') }, live = { ids: null };
   dir = dir || fs.mkdtempSync(path.join(os.tmpdir(), 'family-'));
-  return { dir, clock, f: FAMILY.init(dir, { now: () => clock.t }) };
+  const gradeOf = (idx) => 'g' + idx;
+  return { dir, clock, live, f: FAMILY.init(dir, { now: () => clock.t, gradeOf, liveIds: () => live.ids }) };
 }
 const saved = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'family.json'), 'utf8'));
 const sizeOf = (dir, who) => { const fam = Object.values(saved(dir).families).find(x => x.members.some(m => m.key === who.key)); return fam ? fam.members.length : 0; };
@@ -67,7 +68,17 @@ test('cannot join twice or a full family', () => {
   const pending = f.invite(A).code;
   for (let i = 0; i < FAMILY.MAX_MEMBERS - 1; i++) assert.strictEqual(f.join(person('m' + i), f.invite(A).code, 'ip').ok, true);
   assert.deepStrictEqual(f.invite(A), { error: 'full' });
-  assert.deepStrictEqual(f.join(person('late'), pending, 'ip'), { error: 'full' });
+  const late = person('late');
+  assert.deepStrictEqual(f.join(late, pending, 'ip'), { error: 'full' });
+  assert.deepStrictEqual(f.view(late), { family: null });
+  f.flush();
+  assert.strictEqual(sizeOf(dir, A), FAMILY.MAX_MEMBERS);
+  assert.strictEqual(sizeOf(dir, late), 0);
+  assert.strictEqual(sizeOf(dir, D), 1);
+  const dFam = Object.values(saved(dir).families).find(x => x.members.some(m => m.key === D.key));
+  assert.strictEqual(dFam.invites.length, 0);
+  const aFam = Object.values(saved(dir).families).find(x => x.members.some(m => m.key === A.key));
+  assert.ok(aFam.invites.length >= 1);              /* the code refused for D stays open */
 });
 
 test('at most 3 open invites', () => {
@@ -145,4 +156,119 @@ test('kept across a restart', () => {
   assert.deepStrictEqual(g.leave(A), { ok: true });
   g.flush();
   assert.strictEqual(Object.values(saved(dir).families)[0].by, B.key);
+});
+
+const ID1 = 'a'.repeat(32), ID2 = 'b'.repeat(32);
+function pair(...who) {
+  const r = fresh();
+  r.f.create(A);
+  for (const w of who) r.f.join(w, r.f.invite(A).code, 'ip');
+  return r;
+}
+const rowOf = (view, who) => view.family.members.find(m => m.id === who.name);
+
+test('one side on shows nothing', () => {
+  const { f } = pair(B);
+  f.setItems(A, { score: true });
+  assert.deepStrictEqual(f.setSnap(A, { score: 61 }), { ok: true });
+  assert.strictEqual(rowOf(f.view(B), A).score, undefined);
+  assert.strictEqual(rowOf(f.view(A), B).score, undefined);
+  f.setItems(B, { score: true });
+  assert.strictEqual(rowOf(f.view(B), A).score.idx, 61);
+  assert.strictEqual(rowOf(f.view(B), A).key, undefined);
+});
+
+test('both on: each sees the other', () => {
+  const { f } = pair(B);
+  for (const w of [A, B]) f.setItems(w, { score: true, top: true });
+  f.setSnap(A, { score: 61, top: ['M1', 'M4'] });
+  f.setSnap(B, { score: 20, top: ['M9'] });
+  const b = rowOf(f.view(A), B);
+  assert.deepStrictEqual(b.score, { idx: 20, band: 'g20', day: '2026-12-08' });
+  assert.deepStrictEqual(b.top.mods, ['M9']);
+  assert.deepStrictEqual(rowOf(f.view(B), A).top.mods, ['M1', 'M4']);
+  assert.deepStrictEqual(rowOf(f.view(A), B).items, { alerts: false, score: true, top: true });
+});
+
+test('turning off clears the value at once', () => {
+  const { f, dir } = pair(B);
+  for (const w of [A, B]) f.setItems(w, { score: true });
+  f.setSnap(B, { score: 40 });
+  f.setItems(B, { score: false });
+  f.flush();
+  const savedB = Object.values(saved(dir).families)[0].members.find(m => m.key === B.key);
+  assert.strictEqual(savedB.snap.score, null);
+  assert.strictEqual(rowOf(f.view(A), B).score, undefined);
+  f.setItems(B, { score: true });
+  assert.strictEqual(rowOf(f.view(A), B).score, undefined);
+});
+
+test('leaving clears', () => {
+  const { f } = pair(B);
+  for (const w of [A, B]) f.setItems(w, { alerts: true });
+  f.setDevice(B, ID2, true);
+  assert.deepStrictEqual(f.alertTargets(A.key), [ID2]);
+  f.leave(B);
+  assert.strictEqual(rowOf(f.view(A), B), undefined);
+  assert.deepStrictEqual(f.alertTargets(A.key), []);
+  assert.deepStrictEqual(f.setItems(B, { score: true }), { error: 'none' });
+});
+
+test('values are checked', () => {
+  const { f } = pair();
+  f.setItems(A, { score: true, top: true });
+  for (const bad of [61.5, -1, '61', 100001, NaN]) assert.deepStrictEqual(f.setSnap(A, { score: bad }), { error: 'snap' });
+  for (const bad of [['M0'], ['M1', 'M1'], ['M1', 'M2', 'M3', 'M4'], [], 'M1', ['m1']]) assert.deepStrictEqual(f.setSnap(A, { top: bad }), { error: 'snap' });
+  assert.deepStrictEqual(f.setSnap(A, {}), { error: 'snap' });
+  assert.deepStrictEqual(f.setSnap(A, { score: 0 }), { ok: true });
+  assert.deepStrictEqual(f.setSnap(A, { score: 100000, top: ['M1', 'M2', 'M3'] }), { ok: true });
+  f.setItems(A, { top: false });
+  assert.deepStrictEqual(f.setSnap(A, { top: ['M1'] }), { error: 'off' });
+  assert.deepStrictEqual(f.setItems(A, { score: 'yes' }), { error: 'items' });
+  assert.deepStrictEqual(f.setItems(A, { other: true }), { error: 'items' });
+  assert.deepStrictEqual(f.setSnap(D, { score: 1 }), { error: 'none' });
+});
+
+test('family alert devices', () => {
+  const { f } = pair(B);
+  assert.deepStrictEqual(f.setDevice(A, ID1, true), { error: 'off' });
+  f.setItems(A, { alerts: true });
+  assert.deepStrictEqual(f.setDevice(A, ID1, true), { ok: true });
+  assert.deepStrictEqual(f.setDevice(A, ID1, true), { ok: true });
+  assert.deepStrictEqual(f.view(A, ID1).family.device, { on: true });
+  assert.deepStrictEqual(f.view(A, ID2).family.device, { on: false });
+  for (const c of 'cdef') assert.deepStrictEqual(f.setDevice(A, c.repeat(32), true), { ok: true });
+  assert.deepStrictEqual(f.setDevice(A, '0'.repeat(32), true), { error: 'devices' });
+  assert.deepStrictEqual(f.setDevice(A, 'xyz', true), { error: 'device' });
+  assert.deepStrictEqual(f.setDevice(A, ID1, false), { ok: true });
+  assert.deepStrictEqual(f.setDevice(A, '0'.repeat(32), true), { ok: true });
+  f.setItems(A, { alerts: false });
+  f.setItems(A, { alerts: true });
+  assert.deepStrictEqual(f.view(A, '0'.repeat(32)).family.device, { on: false });
+  assert.deepStrictEqual(f.setDevice(D, ID1, true), { error: 'none' });
+});
+
+test('alert sources and targets need both sides', () => {
+  const { f, live } = pair(B, C);
+  const ID3 = 'c'.repeat(32);
+  f.setItems(A, { alerts: true }); f.setItems(B, { alerts: true });
+  f.setDevice(A, ID1, true); f.setDevice(B, ID2, true);
+  assert.deepStrictEqual(f.alertSources().map(s => s.key).sort(), [A.key, B.key]);
+  assert.deepStrictEqual(f.alertTargets(A.key), [ID2]);
+  assert.deepStrictEqual(f.alertTargets(C.key), []);
+  f.setItems(C, { alerts: true }); f.setDevice(C, ID3, true);
+  assert.deepStrictEqual(f.alertTargets(A.key).sort(), [ID2, ID3]);
+  live.ids = new Set([ID1, ID3]);
+  assert.deepStrictEqual(f.alertTargets(A.key), [ID3]);
+  assert.deepStrictEqual(f.alertSources().find(s => s.key === B.key).pushIds, []);
+  f.view(B);                                    /* reading drops dead ids and saves */
+  f.flush();
+  live.ids = null;
+  assert.deepStrictEqual(f.alertTargets(A.key), [ID3]);
+});
+
+test('alone, alerts have no source', () => {
+  const { f } = pair();
+  f.setItems(A, { alerts: true });
+  assert.deepStrictEqual(f.alertSources(), []);
 });

@@ -10,6 +10,7 @@ const { mapStore } = require('./store.js');
 const MAX_MEMBERS = 6, MAX_INVITES = 3, INVITE_MS = 72 * 3600000, CODE_LEN = 8;
 const CODE_CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const HOUR_MS = 3600000, DAY_MS = 24 * HOUR_MS;
+const ITEM_KEYS = ['alerts', 'score', 'top'], MAX_DEVICES = 5, SCORE_MAX = 100000, PUSH_ID = /^[0-9a-f]{32}$/i, MOD_ID = /^M[1-9]$/;
 const MISS_PER_ADDRESS = 10, MISS_PER_ACCOUNT = 20, ADDRESS_MAX = 64, MISS_KEYS_MAX = 20000;
 
 const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
@@ -19,6 +20,7 @@ function newCode() { let s = ''; for (let i = 0; i < CODE_LEN; i++) s += CODE_CH
 function init(dataDir, opts) {
   opts = opts || {};
   const clock = opts.now || Date.now;
+  const gradeOf = opts.gradeOf || (() => null), liveIds = opts.liveIds || (() => null);
   const file = mapStore(path.join(dataDir, 'family.json'), 'family'), data = file.data;
   if (!data.families || typeof data.families !== 'object') data.families = {};
   const families = data.families;
@@ -112,7 +114,89 @@ function init(dataDir, opts) {
 
   function forget(key) { const f = mine(key); if (f) drop(f.fid, key); }
 
-  return { create, invite, peek, join, leave, remove, forget, flush: () => file.flush() };
+  /* ---- items, values, alert devices ---- */
+  const day = () => new Date(clock()).toISOString().slice(0, 10);
+  const liveSet = () => { const ids = liveIds(); return ids ? new Set(ids) : null; };    /* null: every device counts */
+  const liveOf = (m, live) => (live ? m.devices.filter(d => live.has(d)) : m.devices.slice());
+  const self = (key) => { const f = mine(key); return f && { ...f, me: f.fam.members.find(m => m.key === key) }; };
+
+  function setItems(me, want) {
+    const f = self(me.key); if (!f) return { error: 'none' };
+    const keys = want && typeof want === 'object' ? Object.keys(want) : [];
+    if (!keys.length || keys.some(k => !ITEM_KEYS.includes(k) || typeof want[k] !== 'boolean')) return { error: 'items' };
+    for (const k of keys) {
+      f.me.items[k] = want[k];
+      if (!want[k] && k !== 'alerts') f.me.snap[k] = null;
+      if (!want[k] && k === 'alerts') f.me.devices = [];
+    }
+    file.save();
+    return { ok: true, items: { ...f.me.items } };
+  }
+
+  const goodScore = (v) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= SCORE_MAX;
+  const goodTop = (v) => Array.isArray(v) && v.length >= 1 && v.length <= 3 && v.every(x => typeof x === 'string' && MOD_ID.test(x)) && new Set(v).size === v.length;
+
+  function setSnap(me, vals) {
+    const f = self(me.key); if (!f) return { error: 'none' };
+    const hasScore = !!vals && vals.score !== undefined, hasTop = !!vals && vals.top !== undefined;
+    if (!hasScore && !hasTop) return { error: 'snap' };
+    if ((hasScore && !goodScore(vals.score)) || (hasTop && !goodTop(vals.top))) return { error: 'snap' };
+    if ((hasScore && !f.me.items.score) || (hasTop && !f.me.items.top)) return { error: 'off' };
+    if (hasScore) f.me.snap.score = { idx: vals.score, band: gradeOf(vals.score), day: day() };
+    if (hasTop) f.me.snap.top = { mods: vals.top.slice(), day: day() };
+    file.save();
+    return { ok: true };
+  }
+
+  function setDevice(me, pushId, on) {
+    const f = self(me.key); if (!f) return { error: 'none' };
+    if (typeof pushId !== 'string' || !PUSH_ID.test(pushId)) return { error: 'device' };
+    const list = f.me.devices;
+    if (!on) { f.me.devices = list.filter(d => d !== pushId); file.save(); return { ok: true }; }
+    if (!f.me.items.alerts) return { error: 'off' };
+    if (!list.includes(pushId)) {
+      if (list.length >= MAX_DEVICES) return { error: 'devices' };
+      list.push(pushId); file.save();
+    }
+    return { ok: true };
+  }
+
+  /* what one person sees: another's value only when both turned that item on */
+  function row(viewer, m) {
+    const out = { id: m.name, me: m === viewer, creator: false, joined: m.joined, items: { ...m.items } };
+    for (const k of ['score', 'top']) if (viewer.items[k] && m.items[k] && m.snap[k]) out[k] = { ...m.snap[k] };
+    return out;
+  }
+
+  function view(me, pushId) {
+    const f = self(me.key); if (!f) return { family: null };
+    const live = liveSet();
+    let changed = false;
+    if (live) for (const m of f.fam.members) { const kept = liveOf(m, live); if (kept.length !== m.devices.length) { m.devices = kept; changed = true; } }
+    if (changed) file.save();
+    const members = f.fam.members.map(m => ({ ...row(f.me, m), creator: m.key === f.fam.by }));
+    return { family: { members, invites: liveInvites(f.fam).length, max: MAX_MEMBERS, device: { on: !!pushId && f.me.devices.includes(pushId) } } };
+  }
+
+  const alertPeers = (fam) => fam.members.filter(m => m.items.alerts);
+
+  function alertSources() {
+    const live = liveSet(), out = [];
+    for (const fam of Object.values(families)) {
+      const peers = alertPeers(fam);
+      if (peers.length >= 2) for (const m of peers) out.push({ key: m.key, name: m.name, pushIds: liveOf(m, live) });
+    }
+    return out;
+  }
+
+  function alertTargets(key) {
+    const f = self(key); if (!f || !f.me.items.alerts) return [];                   /* both sides must have alerts on */
+    const live = liveSet(), ids = new Set();
+    for (const m of alertPeers(f.fam)) if (m.key !== key) for (const d of liveOf(m, live)) ids.add(d);
+    return [...ids];
+  }
+
+  return { create, invite, peek, join, leave, remove, forget, setItems, setSnap, setDevice, view, alertSources, alertTargets, flush: () => file.flush() };
 }
 
 module.exports = { init, MAX_MEMBERS, MAX_INVITES, INVITE_MS, CODE_LEN, CODE_CHARS };
