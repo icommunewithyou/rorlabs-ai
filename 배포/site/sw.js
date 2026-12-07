@@ -1,4 +1,4 @@
-const CACHE = 'rorlabs-ko-v36';
+const CACHE = 'rorlabs-ko-v37';
 const SHELL = ['/', '/ko/', '/manifest.json'];
 
 self.addEventListener('install', (e) => {
