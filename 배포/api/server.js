@@ -49,7 +49,7 @@ const places = PLACES.init(DATA_DIR, push.cleanPlaces);
 /* families (family.js): small groups of accounts that share what each turned on */
 const family = require('./family.js').init(DATA_DIR, { gradeOf: E.gradeOf, liveIds: () => new Set(push.list().map(x => x.id)) });
 /* 기상특보(경보) → push to people whose registered places are in the warned area; off without DATA_GO_KR_KEY */
-const wrn = require('./wrn.js').init(DATA_DIR, push, process.env.DATA_GO_KR_KEY || '');
+const wrn = require('./wrn.js').init(DATA_DIR, push, process.env.DATA_GO_KR_KEY || '', undefined, family);
 const roadwx = require('./roadwx.js').init(process.env.DATA_GO_KR_KEY || '');
 const building = require('./building.js').init(process.env.JUSO_KEY || '', process.env.DATA_GO_KR_KEY || '');
 const mail = MAIL.init();
