@@ -99,7 +99,7 @@ const offers = require('./offers.js').init(DATA_DIR);
 const inquiry = require('./inquiry.js').init(DATA_DIR);
 /* visit counts with nobody in them: day and month totals only (visits.js) */
 /* visitors by group use the engine's score bands and weights, and can also group the saved scores */
-const visits = require('./visits.js').init(DATA_DIR, { tz: process.env.VISITS_TZ || 'Asia/Seoul', gradeOf: E.gradeOf, weightsOf: () => E.W, regions: Object.keys(E.KR_REGIONS), scores: () => Object.values(store) });
+const visits = require('./visits.js').init(DATA_DIR, { tz: process.env.VISITS_TZ || 'Asia/Seoul', gradeOf: E.gradeOf, weightsOf: () => E.W, places: { KR: require('./visit-groups.js').koreaPlaces(E) }, scores: () => Object.values(store) });
 /* who is writing, when a signed-in browser names its account: the account's lookup key if its token checks out */
 function senderOf(b) {
   const a = b && b.account;
