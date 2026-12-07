@@ -135,7 +135,7 @@ function init(dataDir, mail, opts) {
   }
   function marketingPush() { return Array.from(new Set(Object.values(store).filter(r => isOn(r) && r.mk.push).map(r => r.mk.push))); }
   function dropPush(pushId) { let changed = false; Object.values(store).forEach(r => { if (r.mk && r.mk.push === pushId) { r.mk.push = null; changed = true; } }); if (changed) persist(); }
-  function status(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; const on = isOn(r), until = on ? r.mk.at + CONSENT_MS : null; return { ok: true, recovery: !!r.rec, marketing: on, marketingAt: r.mk ? r.mk.at : null, marketingUntil: until, confirmDue: on && until - clock() < REMIND_MS, termsAt: r.tos || null, keep: !!r.keep, keepAt: r.keep ? r.keep.at : null }; }
+  function status(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; const on = isOn(r), until = on ? r.mk.at + CONSENT_MS : null; return { ok: true, recovery: !!r.rec, marketing: on, marketingAt: r.mk ? r.mk.at : null, marketingUntil: until, confirmDue: on && until - clock() < REMIND_MS, termsAt: r.tos || null, devices: devicesOf(r).length, keep: !!r.keep, keepAt: r.keep ? r.keep.at : null }; }
   const links = new Map();
   function remove(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; const k = h(normId(b.id)); delete store[k]; links.delete(k); /* a waiting code ends with its account */ file.saveNow(); return { ok: true }; }
 

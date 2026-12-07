@@ -32,9 +32,9 @@
     mkTitle:'기업 제안 받기 (광고성 정보 수신 동의)', mkYes:'만 14세 이상이며 동의해요', mkNo:'동의하지 않아요', mkKeep:'계속 받기', mkStop:'그만 받기',
     mkAgain:function(d){return 'ROR Labs에서 알려 드려요. '+d+'에 기업 제안(광고성 정보) 수신에 동의하셨어요. 동의는 2년마다 다시 확인해요. 계속 받으려면 「계속 받기」, 그만 받으려면 「그만 받기」를 눌러 주세요. 답이 없으면 동의한 날부터 2년이 되는 날 자동으로 꺼져요.';},
     mkOn:function(d){return d+'에 기업 제안 수신에 동의하셨어요.';}, mkOff:function(d){return d+'에 기업 제안 수신 동의를 철회하셨어요. 더 보내지 않아요.';},
-    mkSince:function(d,u){return '수신 동의: '+d+' ('+u+'까지 유효, 그 전에 다시 여쭤요)';}, mkStopped:function(d){return '수신 거부(철회): '+d;},
+   
     mkExpired:'기업 제안 수신 동의 기간(2년)이 끝나서 꺼졌어요. 다시 받으려면 켜 주세요.', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.', have:'이미 계정이 있어요', other:'다른 기기에서 쓰기', cpOther:'다른 기기의 비밀구절은 바뀌지 않아요. 기기마다 따로 잠겨 있어요.',
-    cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 받지 않아요.', cardPw:'비밀구절', cardGo:'가입하기', cardIn:'가입한 아이디', cardMk:'기업 제안 받기 (광고성 정보 수신 동의)',
+    cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 받지 않아요.', cardPw:'비밀구절', cardGo:'가입하기', cardIn:'가입한 아이디', cardPv:'내 개인정보', pvTerms:'이용약관·개인정보 처리방침 동의', pvAgreed:function(d){return '동의함 · '+d;}, pvAgreedPlain:'동의함', pvMk:'기업 제안 받기 (광고성 정보 수신)', pvMkOn:function(d,u){return '동의함 · '+d+' ('+u+'까지)';}, pvMkOff:'동의 안 함', pvMkOffAt:function(d){return '거부(철회) · '+d;}, pvMkStop:'기업 제안 그만 받기', pvMkStart:'기업 제안 받기', pvId:'아이디 (암호화해서 보관)', pvDev:'기기 확인용 값 (기기마다 하나. 기기가 둘 이상이면 기기 종류와 마지막으로 쓴 날도)', pvDevN:function(n){return '기기 '+n+'대';}, pvRec:'비밀구절 복구용 자료 (보안 질문의 답으로 잠근 것)', pvWhen:'가입한 날·약관에 동의한 날', pvMkRec:'기업 제안 동의·철회 기록', pvPush:'기업 제안 알림을 받는 브라우저 정보', pvYes:'있음', pvNo:'없음', pvAsk:'서버에 확인 중',
     tabIn:'로그인', tabUp:'가입하기', inGo:'로그인', inCode:'코드 6자리 (예전 기기가 있을 때)', inD:'다른 기기에서 가입했다면, 그 기기의 “다른 기기에서 쓰기”에서 만든 코드 6자리와 같은 비밀구절을 넣어 주세요. 예전 기기가 없고 잠근 사본을 맡겨 두었다면 코드 칸을 비워 두세요.',
     keep:'잠근 사본을 서버에 맡겨 두기 (선택). 휴대폰을 바꾸거나 잃어버려도 아이디와 비밀구절로 답을 되찾아요. 사본은 이 기기에서 비밀구절로 잠가서 보내고, 우리는 열 수 없어요. 이걸 켜려면 비밀구절이 10자 이상이어야 해요.', keepOff:'잠근 사본 맡겨 두기 (기기 변경) · 꺼짐', keepOn:'잠근 사본 맡겨 두기 (기기 변경) · 켜짐', keepStale:'잠근 사본 · 비밀구절을 다시 넣어 주세요'
   }:{
@@ -58,9 +58,9 @@
     mkTitle:'Offers from businesses (consent to advertising)', mkYes:'I am 14 or older and I agree', mkNo:'I do not agree', mkKeep:'Keep receiving', mkStop:'Stop',
     mkAgain:function(d){return 'A note from ROR Labs. On '+d+' you agreed to receive offers (advertising) from businesses. We ask again every two years. Choose “Keep receiving” to continue or “Stop” to end it. Without an answer it turns off two years after the day you agreed.';},
     mkOn:function(d){return 'You agreed to offers from businesses on '+d+'.';}, mkOff:function(d){return 'You withdrew your consent to offers on '+d+'. We will send no more.';},
-    mkSince:function(d,u){return 'Agreed on '+d+' (valid until '+u+'; we ask again before then)';}, mkStopped:function(d){return 'Withdrawn on '+d;},
+   
     mkExpired:'Your two-year consent to offers has ended, so it is now off. Turn it on again to keep receiving them.', mkFail:'Couldn’t change that right now. Try again in a moment.', have:'I already have an account', other:'Use on another device', cpOther:'This changes the passphrase on this device only. Your other devices keep theirs.',
-    cardT:'Sign up', cardD:'Just an ID and a passphrase. No email, no phone number.', cardPw:'Passphrase', cardGo:'Sign up', cardIn:'Signed up as', cardMk:'Offers from businesses (consent to advertising)',
+    cardT:'Sign up', cardD:'Just an ID and a passphrase. No email, no phone number.', cardPw:'Passphrase', cardGo:'Sign up', cardIn:'Signed up as', cardPv:'My privacy', pvTerms:'Terms and Privacy Policy', pvAgreed:function(d){return 'Agreed on '+d;}, pvAgreedPlain:'Agreed', pvMk:'Offers from businesses (advertising)', pvMkOn:function(d,u){return 'Agreed on '+d+' (until '+u+')';}, pvMkOff:'Not agreed', pvMkOffAt:function(d){return 'Withdrawn on '+d;}, pvMkStop:'Stop offers from businesses', pvMkStart:'Get offers from businesses', pvId:'ID (stored encrypted)', pvDev:'A value that recognizes each device (with two or more devices, also the kind of device and the day it was last used)', pvDevN:function(n){return n+(n===1?' device':' devices');}, pvRec:'Passphrase recovery data (locked with your security answers)', pvWhen:'The day you signed up and accepted the terms', pvMkRec:'Record of your choice about offers', pvPush:'The browser that gets the offer alerts', pvYes:'Yes', pvNo:'None', pvAsk:'Checking with the server',
     tabIn:'Log in', tabUp:'Sign up', inGo:'Log in', inCode:'6-digit code (if you have your old device)', inD:'Signed up on another device? Make a 6-digit code there under “Use on another device”, then enter it here with the same passphrase. No old device, and you kept a locked copy? Leave the code empty.',
     keep:'Keep a locked copy on our server (optional). If you replace or lose your phone, your ID and passphrase bring your answers back. The copy is locked on this device with your passphrase before it is sent, and we can’t open it. This needs a passphrase of 10 or more characters.', keepOff:'Keep a locked copy (new device) · off', keepOn:'Keep a locked copy (new device) · on', keepStale:'Locked copy · type your passphrase again'
   };
@@ -95,7 +95,7 @@
   function check(label){var l=el('label','ac-ck');var c=document.createElement('input');c.type='checkbox';c.checked=false;l.appendChild(c);l.appendChild(el('span','',label));l.box=c;return l;}
   /* consent to offers holds for two years from the day it was given (the server decides; this is for showing the date) */
   var CONSENT_MS=730*86400000;
-  function ymd(ms){var d=new Date(ms);return KO?d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일':d.toISOString().slice(0,10);}
+  function ymd(ms){var d=new Date(ms),two=function(n){return (n<10?'0':'')+n;};return KO?d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일':d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());}
   /* this browser's alert address, when alerts are on here: sent with the choice so an offer alert can reach it */
   function pushEndpoint(){var p=ls('ror-push');return p&&typeof p.endpoint==='string'?p.endpoint:null;}
   function offersRefresh(){if(window.ROROffers)window.ROROffers.refresh();}
@@ -151,7 +151,23 @@
     box.appendChild(f);
     if(login)box.appendChild(linkButton('su-link',T.forgotPass,function(){recoverPass(null);}));
   }
-  /* ---- the box on the first screen: log in or sign up, or the signed-up state with the choice about offers ---- */
+  /* ---- "My privacy": the account's part of that window. Dates and counts are the server's; this device remembers the last answer. ---- */
+  function privacy(){var a=account();if(!a||!a.id)return null;var on=a.mk===true,at=typeof a.mkAt==='number'?ymd(a.mkAt):null;
+    var rec=a.hasRec===true?T.pvYes:a.hasRec===false?T.pvNo:T.pvAsk;
+    return {label:on?T.pvMkStop:T.pvMkStart,
+      consents:[[T.pvTerms,typeof a.tosAt==='number'?T.pvAgreed(ymd(a.tosAt)):T.pvAgreedPlain],
+        [T.pvMk,on?(at?T.pvMkOn(at,ymd(a.mkUntil||a.mkAt+CONSENT_MS)):T.pvAgreedPlain):(at?T.pvMkOffAt(at):T.pvMkOff)]],
+      /* an account that has not reached the server yet has nothing there */
+      server:a.registered===true?[[T.pvId,a.id],[T.pvDev,T.pvDevN(a.devN||1)],[T.pvRec,rec],[T.pvWhen,T.pvYes],[T.pvMkRec,(on||at)?T.pvYes:T.pvNo]].concat(on&&a.mkPush?[[T.pvPush,T.pvYes]]:[]):[],
+      /* turning it off takes one tap; turning it on asks for the consent in full words first */
+      toggle:function(){if(on)setMarketing(false);else askMarketing(function(){setMarketing(true);},null,null);}};}
+  function privacyRefresh(cb){var a=account();if(!a||a.registered!==true)return;
+    I.api('/account/status',{id:a.id,token:a.token},'POST',true).then(function(r){if(!r||r.error)return;var b=account();if(!b)return;
+      b.tosAt=r.termsAt;b.devN=r.devices;b.hasRec=r.recovery===true;
+      /* the date is taken only when the server and this device agree on the choice itself */
+      if(typeof r.marketingAt==='number'&&(r.marketing===true)===(b.mk===true)){b.mkAt=r.marketingAt;b.mkUntil=r.marketingUntil;}
+      ls('ror-account',b);if(cb)cb();},function(){/* offline: the window shows what this device remembers */});}
+  /* ---- the box on the first screen: log in or sign up, or the signed-up state with its links ---- */
   function renderCard(){
     var box=document.getElementById('signup');if(!box)return;box.textContent='';var acc=account();
     if(!acc||!acc.id){
@@ -160,14 +176,11 @@
       authBox(box);return;
     }
     var who=el('p','su-in');who.appendChild(document.createTextNode(T.cardIn+' '));var b=el('b','');b.textContent=acc.id;who.appendChild(b);box.appendChild(who);
-    var l=el('label','su-mk');var c=document.createElement('input');c.type='checkbox';c.checked=acc.mk===true;l.appendChild(c);var w=el('span','');w.textContent=T.cardMk;l.appendChild(w);box.appendChild(l);
-    if(typeof acc.mkAt==='number'){var when=el('p','su-when');when.textContent=acc.mk===true?T.mkSince(ymd(acc.mkAt),ymd(acc.mkUntil||acc.mkAt+CONSENT_MS)):T.mkStopped(ymd(acc.mkAt));box.appendChild(when);}
-    /* the two ways to have the answers on another device sit side by side */
+    /* two ways to have the answers on another device, and the window that says what was agreed to and what is kept where */
     var links=el('div','su-links');box.appendChild(links);
     links.appendChild(linkButton('su-link',T.other,function(){if(window.RORLink)window.RORLink.share(null);}));
     if(window.RORKeep)links.appendChild(linkButton('su-link',window.RORKeep.stale()?T.keepStale:window.RORKeep.isOn()?T.keepOn:T.keepOff,function(){if(state.vault&&state.locked)return unlock(function(){window.RORKeep.panel();});window.RORKeep.panel();}));
-    /* turning it on asks for the consent in full words first; turning it off takes one tap */
-    c.onchange=function(){if(c.checked){c.checked=false;askMarketing(function(){setMarketing(true);},null,null);}else setMarketing(false);};
+    links.appendChild(linkButton('su-link',T.cardPv,function(){I.receipt();}));
   }
   function registerNow(idv,rec,tok){var a0=ls('ror-account')||{};var body={id:idv,rec:rec,token:tok,terms:true};if(a0.mk===true){body.marketing=true;body.age14=true;if(pushEndpoint())body.endpoint=pushEndpoint();}return I.api('/account/register',body,'POST',true).then(function(r){if(r&&r.error==='taken')throw 'taken';if(r&&r.error)throw new Error(r.error);var acc=ls('ror-account')||{};acc.registered=true;ls('ror-account',acc);return true;});}
 
@@ -284,5 +297,5 @@
 
   /* the browser is linked only after the server has confirmed the consent is still on (checkConsent) */
   renderCard();setTimeout(checkConsent,2500);
-  window.RORAccount={prove:proveAndOpen,checkConsent:checkConsent,renderCard:renderCard,syncPush:syncPush,setup:setup,unlock:unlock,changePass:changePass,recoverPass:recoverPass,ensureAccount:ensureAccount,id:id,account:account,sealPass:sealPass,unsealPass:unsealPass};
+  window.RORAccount={prove:proveAndOpen,checkConsent:checkConsent,renderCard:renderCard,privacy:privacy,privacyRefresh:privacyRefresh,syncPush:syncPush,setup:setup,unlock:unlock,changePass:changePass,recoverPass:recoverPass,ensureAccount:ensureAccount,id:id,account:account,sealPass:sealPass,unsealPass:unsealPass};
 })();
