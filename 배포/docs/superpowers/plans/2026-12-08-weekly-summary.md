@@ -23,7 +23,7 @@
 - Example cards appear only when the visitor has no score, and the first example card says "예시예요. 질문에 답하면 내 요약이 돼요".
 - Server keeps per subscription id: sent warnings of the last **14 days**, at most **40**, entry `{at, k, a, fam, t}` (`k` warning name, `a` place name, `fam` boolean, `t` the title as sent); plus `sentWk`. Dropped on unsubscribe and when the subscription no longer exists.
 - Weekly push: once per ISO week per subscription, at or after Monday 08:00 local time of the site (`Asia/Seoul` on rorlabs.ai, `America/New_York` on staywith.tech), only between 08:00 and 21:00 local; only if last ISO week (Mon–Sun) had a sent warning for that subscription or the engine/model version changed (`changedAt`) inside last week. Title "지난주 요약" / "Last week"; body joins only what exists: "우리 동네 특보 N건", "가족 특보 N건", "계산 기준이 새로워졌어요" with " · ". URL `/ko/#week` (Korean), `/#week` (English). Tag `week`, topic `week`. Not marked as advertising.
-- Hotspot points: 국토교통부 사고누적지점 2024, all 671 points, file `site/assets/hotspot-points.js`, point `[id, name, lat, lon, accidents, deaths, "시도|시군구"]`.
+- Hotspot points: 국토교통부 사고누적지점 2024, all 671 points, file `site/assets/hotspot-points.js`, point `[id, name, lat, lon, accidents, deaths, "시도|시군구"]`, `meta.radius = 100`. staywith: FARS-derived points in the same shape (`key` = "County, ST"), `meta.radius = 150`. The visit radius always comes from `meta.radius`.
 - Copy for the visit switch: "위치는 이 기기에서만 다루고, 지난 지점 이름과 시각만 기기에 남아요. 앱을 열어 둔 동안만 기록돼요."
 - Privacy row (3번 표): "보낸 특보 기록 — 기기별로 최근 14일 동안 보낸 특보의 날짜·종류·지역(요약과 주간 알림에 씀) — 14일 뒤, 또는 알림을 끄면 바로 삭제"; the on-device list adds "지수 기록, 위험한 곳 방문 기록(켠 경우)"; one dated notice for 2026년 12월 8일.
 - Versions: rorlabs `20261208a` → `20261208b`, cache `rorlabs-ko-v43` → `rorlabs-ko-v44`; staywith `20261208a` → `20261208b`, cache `staywith-v41` → `staywith-v42`.
@@ -48,7 +48,7 @@
 - Test: `배포/tools/test/hotspot-points.test.js`
 
 **Interfaces:**
-- Produces: browser global `RORHotspotPoints = {meta:{year, source, built}, p:[[id, name, lat, lon, accidents, deaths, key], …]}`; `module.exports` the same object in node. `id` = 1-based position after sorting by `key` then `name`.
+- Produces: browser global `RORHotspotPoints = {meta:{year, source, built, radius: 100}, p:[[id, name, lat, lon, accidents, deaths, key], …]}`; `module.exports` the same object in node. `id` = 1-based position after sorting by `key` then `name`.
 
 - [ ] **Step 1: Write the failing test** `hotspot-points.test.js`:
   - `points file has every 2024 point`: `p.length === 671`, `meta.year === 2024`, `meta.source` contains `국토교통부`.
@@ -161,7 +161,7 @@
   - `addDay(hist, entry) → hist'` (new array: replace same `d`, sort by `d`, drop entries older than 400 days before `entry.d`).
   - `baseline(hist) → entry|null` (rule in Global Constraints).
   - `indexCard(hist, ko) → {k, v, t, d}` (`k` card label, `v` big value, `t` title, `d` detail) — changed: `t` like "지수가 3.0 올랐어요", `d` names the base date ("11월 30일 512.0 → 오늘 515.0"), the area that moved most, and the reason; unchanged: `t` "지수 512.0, 그대로예요"; no baseline: `t` "기록을 시작했어요. 다음 주부터 비교해요".
-  - `near(lat, lon, points, radiusM = 100) → point|null` (equirectangular approximation; nearest within radius).
+  - `near(lat, lon, points, radiusM) → point|null` (equirectangular approximation; nearest within radius; callers pass `meta.radius`).
   - `addVisit(visits, point, at) → visits'` (skip if the same `id` was added less than 1 h before; drop older than 90 days).
   - `buildCards({hist, visits, visitsOn, alerts, list, top, checks, now, ko, hasScore}) → [{k, v, t, d, add?}]` — order and omission rules from Global Constraints; `alerts` are server items `{at, k, a, fam, t}`; `list` is the `ror-actions` list (`added`, `done`, `doneAt`); `top` is `r.top`; `checks` is `RORActions.CHECKS`; the "해 볼 일" card picks the first check whose `area` is in `top` order and whose title is not already in `list`, and carries `add: {title, area}`; when `!visitsOn` the 위험한 곳 card is an offer `{k, t, d, offer: 'visits'}`; when `!hasScore` returns the example cards with the first card's `d` starting "예시예요. 질문에 답하면 내 요약이 돼요".
   - `WORDS = {ko: {...}, en: {...}}` all copy.
@@ -218,9 +218,11 @@
 
 ### Task 8: Port to staywith.tech
 
-**Files (in `D:\Claude\staywith_tech`):** `api/week.js` (copy), `api/push.js`, `api/wrn.js`, `api/us-alerts.js` (record on sent: `{k: alert event name, a: 'County, ST', fam, t}`), `api/server.js` (tz `America/New_York` — use the same env var staywith already uses for its time zone), `site/assets/ror-sealed.js`, `site/assets/ror-week.js` (English only; no hotspot points → no visit card, offer or switch), `site/assets/ror-onboard.js`, `site/assets/ror-places.js`, `site/index.html`, `site/privacy.html` (English rows), versions per Global Constraints, `docs/2026-12-08-weekly-summary.md`; tests under `tools/us/` (port `week.test.js`, `week-routes.test.js`, `sealed.test.js`, `week-page.test.js`, plus a `us-alerts` record test).
+**US hotspot points (first, in staywith):** `tools/us/build-fars-hotspots.js` downloads `https://static.nhtsa.gov/nhtsa/downloads/FARS/<year>/National/FARS<year>NationalCSV.zip` for 2020–2024 into a git-ignored `tools/us/data/fars/` (add to `.gitignore`), reads each `accident.csv` (latin1; columns `LATITUDE`, `LONGITUD`, `FATALS`, `TWAY_ID`, `TWAY_ID2`, `COUNTYNAME`, `STATENAME`; drop rows outside lat 15–72, lon −180…−60, which removes the unknown-coordinate codes), and clusters: for every crash count crashes within 150 m (grid index, no dependencies); take crashes with ≥3 in descending count order; each takes its not-yet-used neighbours and becomes a hotspot if ≥3 remain. Point: `[id, name, lat, lon, crashes, deaths, \"County, ST\"]` with `name` = `TWAY_ID` (+ \" & \" + `TWAY_ID2` when present), title-cased, county name without the \"(code)\" suffix; `lat/lon` = mean of the hotspot's crashes, 5 decimals; `meta = {years: '2020–2024', source: 'NHTSA Fatality Analysis Reporting System (FARS)', built, radius: 150}`. Writes `site/assets/hotspot-points.js`. Tests (`tools/us/hotspot-points.test.js`, on a small fixture CSV, not the download): 3 crashes within 150 m → one hotspot; 2 → none; a crash 151 m away is not counted; unknown-coordinate rows ignored; name format; and on the generated file: 2,000–3,000 points, all inside U.S. bounds, ids unique. Commit the generated file, not the downloads.
+
+**Files (in `D:\Claude\staywith_tech`):** `api/week.js` (copy), `api/push.js`, `api/wrn.js`, `api/us-alerts.js` (record on sent: `{k: alert event name, a: 'County, ST', fam, t}`), `api/server.js` (tz `America/New_York` — use the same env var staywith already uses for its time zone), `site/assets/ror-sealed.js`, `site/assets/ror-week.js` (English; visit card, offer and switch on, using the FARS points; card text e.g. "Near a crash hotspot 3 times this week", place line "US-19 & Sea Ranch Dr · 3 fatal crashes 2020–2024"; switch copy "Your location is handled only on this device; only the hotspot name and time are kept here. Recorded only while the app is open."), `site/assets/ror-onboard.js`, `site/assets/ror-places.js`, `site/index.html`, `site/privacy.html` (English rows), versions per Global Constraints, `docs/2026-12-08-weekly-summary.md`; tests under `tools/us/` (port `week.test.js`, `week-routes.test.js`, `sealed.test.js`, `week-page.test.js`, plus a `us-alerts` record test).
 
 - [ ] **Step 1:** Port the tests with this site's paths, time zone and English copy → FAIL.
 - [ ] **Step 2:** Port the code → `node --test tools/us/` PASS.
-- [ ] **Step 3:** Preview check (`staywith-full`, port 8793): summary opens in English, no visit switch, no console errors.
+- [ ] **Step 3:** Preview check (`staywith-full`, port 8793): summary opens in English, the visit switch is there, no console errors.
 - [ ] **Step 4: Commit** `feat: weekly summary on staywith.tech (20261208b)`.
