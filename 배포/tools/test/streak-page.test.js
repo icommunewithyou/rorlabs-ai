@@ -62,7 +62,7 @@ const doneNow = (title) => ({ id: '', kind: 'note', title: title || 'x', note: '
 /* ---------------- RORStreak on the page */
 test('get(): a broken stored record reads as the empty one; nothing is written for it', () => {
   const p = setup({ stored: { 'ror-streak': 'x' }, keep: false });
-  assert.deepEqual(plain(p.St.get()), { weeks: [], best: 0, badges: [], goal: null, past: [] });
+  assert.deepEqual(plain(p.St.get()), { weeks: [], best: 0, badges: [], goal: null, past: [], kept: null });
 });
 
 test('onListChange: a list item done this week fills this week, saves it, and tells the locked copy once', () => {
@@ -141,6 +141,39 @@ test('markGoal and swapGoal: done fills the week, undone empties it again, swap 
   assert.deepEqual(p.store['ror-streak'].goal.skipped, [g.repeat.id]);
 });
 
+test('a page load that only rolls the week over saves quietly: the locked copy is not woken', () => {
+  const first = AREA_FIRST('M5');
+  const p = setup({ files: ['ror-streak.js', 'ror-actions.js'], stored: { 'ror-streak': { weeks: [back(1)], best: 1, goal: { wk: back(1), id: first.id, doneAt: 5, skipped: [] } } } });
+  assert.deepEqual(p.store['ror-streak'].past, [{ wk: back(1), id: first.id }], 'rolled over on load');
+  assert.equal(p.store['ror-streak'].goal, null);
+  assert.equal(p.keep.n, 0, 'no RORKeep.changed on load');
+  p.St.goal(['M5']);
+  assert.equal(p.store['ror-streak'].goal.wk, WK());
+  assert.equal(p.keep.n, 0, 'picking the goal for the summary is not a change by the visitor');
+  p.St.markGoal(true);
+  assert.equal(p.keep.n, 1, '"했어요" wakes it');
+});
+
+test('goal(): an open goal no longer offered is picked again; a done one shows as done, with no source', async () => {
+  const open = setup({ stored: { 'ror-streak': { goal: { wk: WK(), id: 'r-gone', doneAt: 0, skipped: [] } } } });
+  const g = open.St.goal(['M5']);
+  assert.ok(g && byId(g.repeat.id), 'a goal that is offered');
+  assert.equal(open.store['ror-streak'].goal.id, g.repeat.id);
+  const p = await summary({ state: { r1: SCORE(['M5']), plain: true }, stored: { 'ror-streak': { weeks: [WK()], best: 1, goal: { wk: WK(), id: 'r-gone', doneAt: Date.now() - 1000, skipped: [] } } } });
+  assert.equal(p.hold, true);
+  const t = text(p.bd);
+  assert.ok(t.includes('이번 주 목표를 했어요') && t.includes('이번 주 채웠어요') && t.includes('연속 1주'), t);
+  assert.ok(!t.includes('출처') && !html(p.bd).includes('href='), 'no source link');
+  assert.deepEqual(p.store['ror-streak'].weeks, [WK()]);
+  assert.deepEqual(buttons(p.bd).map(text), ['아직이에요']);
+  press(p.bd, '아직이에요');
+  assert.ok(byId(p.store['ror-streak'].goal.id), 'picked again from the offered goals');
+  assert.deepEqual(p.store['ror-streak'].weeks, []);
+  assert.deepEqual(buttons(p.bd).map(text), ['했어요', '다른 일로']);
+  const en = setup({ lang: 'en', stored: { 'ror-streak': { goal: { wk: WK(), id: 'r-gone', doneAt: Date.now() - 1000, skipped: [] } } } });
+  assert.equal(en.St.goal(['M5']).repeat.en, 'You did this week’s goal');
+});
+
 test('line(): streak, longest and badges in both languages', () => {
   const p = setup({ stored: { 'ror-streak': { weeks: [back(4), back(3), back(2), back(1)], best: 6, badges: [4] } } });
   assert.equal(p.St.line(true), '연속 4주 · 가장 길었던 기록 6주 · 4주 배지');
@@ -180,6 +213,51 @@ test('ticking a list item tells RORStreak, and this week is stored', () => {
   assert.match(text(p.last()), /연속 1주 · 가장 길었던 기록 1주/);
   press(p.last(), '아직이에요');
   assert.deepEqual(p.store['ror-streak'].weeks, []);
+});
+
+/* the list window's rows, by title: its buttons */
+const rowOf = (m, title) => all(m).find((x) => x.tag === 'li' && text(x).startsWith(title));
+const pressIn = (m, title, label) => { const li = rowOf(m, title); assert.ok(li, 'row ' + title + ' in: ' + text(m)); press(li, label); };
+
+test('deleting a done item keeps this week filled, even after another item is ticked and unticked', () => {
+  const p = setup({ files: ['ror-streak.js', 'ror-actions.js'] });
+  p.win.RORActions.addNote('첫째', '');
+  p.win.RORActions.addNote('둘째', '');
+  p.win.RORActions.openList();
+  pressIn(p.last(), '첫째', '했어요');
+  assert.deepEqual(p.store['ror-streak'].weeks, [WK()]);
+  const n = p.keep.n;
+  pressIn(p.last(), '첫째', '×');
+  assert.equal(p.state.list.length, 1);
+  assert.deepEqual(p.store['ror-streak'].weeks, [WK()], 'the deleted item still fills the week');
+  assert.deepEqual(p.store['ror-streak'].kept, { wk: WK(), n: 1 });
+  assert.equal(p.keep.n, n + 1, 'the locked copy hears of it');
+  pressIn(p.last(), '둘째', '했어요');
+  pressIn(p.last(), '둘째', '아직이에요');
+  assert.deepEqual(p.store['ror-streak'].weeks, [WK()]);
+  assert.match(text(p.last()), /연속 1주/);
+});
+
+test('deleting an open item, or one done in an earlier week, keeps nothing', () => {
+  const old = Object.assign(doneNow('지난주'), { doneAt: Date.parse(back(1) + 'T12:00:00Z') });
+  const p = setup({ files: ['ror-streak.js', 'ror-actions.js'], state: { list: [old] } });
+  p.win.RORActions.addNote('열린 일', '');
+  p.win.RORActions.openList();
+  pressIn(p.last(), '열린 일', '×');
+  pressIn(p.last(), '지난주', '×');
+  assert.equal(p.state.list.length, 0);
+  assert.deepEqual(plain(p.St.get()).kept, null);
+  assert.deepEqual(plain(p.St.get()).weeks, []);
+});
+
+test('unticking an item still on the list opens the week again when nothing else fills it', () => {
+  const p = setup({ files: ['ror-streak.js', 'ror-actions.js'] });
+  p.win.RORActions.addNote('하나', '');
+  p.win.RORActions.openList();
+  pressIn(p.last(), '하나', '했어요');
+  pressIn(p.last(), '하나', '아직이에요');
+  assert.deepEqual(p.store['ror-streak'].weeks, []);
+  assert.equal(p.store['ror-streak'].kept, null);
 });
 
 test('the list window shows the streak line first, escaped, in English on the English page', () => {
@@ -310,7 +388,7 @@ function withBackup(o) {
     '\nwindow.__ob={backupData:backupData,adoptBackup:adoptBackup,restoreBackup:restoreBackup};', w);
   return Object.assign(p, { ob: w.__ob, restore: (d) => { file.data = d; w.__ob.restoreBackup(); } });
 }
-const OLD = () => ({ weeks: [back(6), back(5)], best: 2, badges: [], goal: null, past: [] });
+const OLD = () => ({ weeks: [back(6), back(5)], best: 2, badges: [], goal: null, past: [], kept: null });
 
 test('backupData() carries the streak record', () => {
   const p = withBackup({ stored: { 'ror-streak': OLD() } });
@@ -340,6 +418,27 @@ test('restoreBackup (a plain backup file) merges a streak, and leaves it alone w
   const q = withBackup({ stored: { 'ror-streak': OLD() } });
   q.restore({ v: 3, vault: { ct: 'x', salt: 's', iv: 'i' }, streak: { weeks: [back(1)] } });
   assert.deepEqual(q.store['ror-streak'].weeks, [back(6), back(5), back(1)], 'a locked backup file goes through adoptBackup');
+});
+
+test('a restore never takes this week away: a list without this week’s done item keeps it, through later changes', () => {
+  const stored = { 'ror-streak': { weeks: [back(1), WK()], best: 2 } };
+  const p = withBackup({ files: ['ror-streak.js', 'ror-actions.js'], stored, state: { list: [doneNow('여기서 한 일')] } });
+  p.restore({ v: 3, token: 't', list: [] });
+  assert.equal(p.state.list.length, 0);
+  assert.deepEqual(p.store['ror-streak'].weeks, [back(1), WK()], 'an older backup (no streak) costs no streak');
+  p.restore({ v: 3, token: 't', list: [], streak: { weeks: [back(2)], best: 1 } });
+  assert.deepEqual(p.store['ror-streak'].weeks, [back(2), back(1), WK()]);
+  p.win.RORActions.addNote('새 일', '');
+  p.win.RORActions.openList();
+  pressIn(p.last(), '새 일', '했어요');
+  pressIn(p.last(), '새 일', '아직이에요');
+  assert.deepEqual(p.store['ror-streak'].weeks, [back(2), back(1), WK()]);
+  const q = withBackup({ files: ['ror-streak.js', 'ror-actions.js'], stored, state: { list: [doneNow('여기서 한 일')] } });
+  q.ob.adoptBackup({ vault: { ct: 'x', salt: 's', iv: 'i' }, token: 't', list: [], streak: { weeks: [back(1)] } });
+  assert.deepEqual(q.store['ror-streak'].weeks, [back(1), WK()], 'the locked copy and a device link keep it too');
+  const r = withBackup({ files: ['ror-streak.js', 'ror-actions.js'] });
+  r.restore({ v: 3, token: 't', list: [doneNow('백업에서 한 일')] });
+  assert.deepEqual(r.store['ror-streak'].weeks, [WK()], 'a restored item done this week still fills it');
 });
 
 test('delete-all removes ror-streak; the streak goes nowhere but the backup', () => {
