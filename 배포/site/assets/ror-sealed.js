@@ -44,12 +44,13 @@
       return seal(name,list,key,vault);
     }
     function set(name,arr){return enqueue(function(){return setNow(name,arr);});}
+    function update(name,fn){return enqueue(function(){return setNow(name,fn(get(name)));});}
     function loadOne(name){
       var vault=getVault(),key=getKey();
       if(!vault){var p=ls(PLAIN+name);mem[name]=isList(p)?p:[];return Promise.resolve();}
       if(!key){mem[name]=[];return Promise.resolve();}
       return open(name,key,vault).then(function(v){
-        if(getKey()!==key||getVault()!==vault)return;   /* locked or changed while decrypting: keep nothing */
+        if(!getKey())return;   /* locked while decrypting: keep nothing; a changed key is fine, the queued reseal re-seals it */
         if(v!==undefined){mem[name]=v;return;}
         var plain=ls(PLAIN+name);   /* kept plainly before the vault existed: seal it now */
         mem[name]=isList(plain)?plain:[];
@@ -67,7 +68,7 @@
     }
     function clear(){NAMES.forEach(function(n){mem[n]=[];});}
     function wipe(){NAMES.forEach(function(n){mem[n]=[];ls(PLAIN+n,null);ls(SEALED+n,null);});}
-    return {get:get,set:set,loadAll:loadAll,resealAll:resealAll,clear:clear,wipe:wipe};
+    return {get:get,set:set,update:update,loadAll:loadAll,resealAll:resealAll,clear:clear,wipe:wipe};
   }
   return {create:create};
 });

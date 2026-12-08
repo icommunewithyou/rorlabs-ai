@@ -213,3 +213,40 @@ test('account rollback reseals the lists', () => {
   const acct = fs.readFileSync(path.join(__dirname, '../../site/assets/ror-account.js'), 'utf8');
   assert.match(acct, /state\.vault=null;[^\n]*ror-recover',null\);if\(I\.sealed\)I\.sealed\.resealAll\(\)/);
 });
+
+test('resealAll during a load after the vault object was replaced (same salt) keeps the list', async () => {
+  const { ls, st, store, open, key } = await sealedRig();
+  const l = store.loadAll();
+  st.vault = { v: 1, salt: 'S1', iv: 'x', ct: 'y' };
+  const r = store.resealAll();
+  open(); await l; await r;
+  assert.deepStrictEqual(store.get('hist'), [{ a: 1 }]);
+  const fresh = create({ ls, subtle, getKey: () => key, getVault: () => st.vault });
+  await fresh.loadAll();
+  assert.deepStrictEqual(fresh.get('hist'), [{ a: 1 }]);
+});
+
+test('passphrase change during a load (new key, new salt) then resealAll keeps the list', async () => {
+  const { ls, st, store, open } = await sealedRig();
+  const l = store.loadAll();
+  const k2 = await newKey();
+  st.key = k2; st.vault = { salt: 'S2' };
+  const r = store.resealAll();
+  open(); await l; await r;
+  assert.deepStrictEqual(store.get('hist'), [{ a: 1 }]);
+  assert.strictEqual(ls('ror-sealed-hist').salt, 'S2');
+  const fresh = create({ ls, subtle, getKey: () => k2, getVault: () => st.vault });
+  await fresh.loadAll();
+  assert.deepStrictEqual(fresh.get('hist'), [{ a: 1 }]);
+});
+
+test('update during a load keeps the stored entries and the new one', async () => {
+  const { ls, st, store, open, key } = await sealedRig();
+  const l = store.loadAll();
+  const u = store.update('hist', (list) => list.concat([{ a: 2 }]));
+  open(); await l; await u;
+  assert.deepStrictEqual(store.get('hist'), [{ a: 1 }, { a: 2 }]);
+  const fresh = create({ ls, subtle, getKey: () => key, getVault: () => st.vault });
+  await fresh.loadAll();
+  assert.deepStrictEqual(fresh.get('hist'), [{ a: 1 }, { a: 2 }]);
+});
