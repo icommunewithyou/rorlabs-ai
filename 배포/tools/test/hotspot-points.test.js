@@ -89,3 +89,40 @@ test('fetch-koroad-hotspots stops on error codes and unknown shapes', () => {
   assert.throws(() => parseItems({ foo: 1 }), /예상하지 못한/);
   assert.deepStrictEqual(parseItems({ totalCount: 0 }), []);
 });
+
+/* Fix round 1: no-data code, truncation, guGun loop */
+const F = () => require('../fetch-koroad-hotspots.js');
+const okBody = (rows, total) => JSON.stringify({ totalCount: total === undefined ? rows.length : total, items: { item: rows } });
+const ROW = (n) => ({ spot_nm: n, la_crd: 37.5, lo_crd: 127, occrrnc_cnt: 3, dth_dnv_cnt: 0, sido_sgg_nm: '서울특별시 강남구' });
+
+test("fetch-koroad-hotspots: code '03' means zero rows, key codes stay fatal", () => {
+  const { parseItems, KeyError } = F();
+  assert.deepStrictEqual(parseItems({ cmmMsgHeader: { returnReasonCode: '03', errMsg: 'NODATA_ERROR' } }), []);
+  assert.deepStrictEqual(parseItems({ resultCode: '03' }), []);
+  for (const c of ['20', '22', '30', '31', '32']) {
+    assert.throws(() => parseItems({ cmmMsgHeader: { returnReasonCode: c } }), KeyError);
+  }
+});
+
+test('fetch-koroad-hotspots: a truncated page set throws', async () => {
+  const { allRows } = F();
+  const ep = F().ENDPOINTS[0];
+  const http = async u => ({ status: 200, text: okBody(new URL(u).searchParams.get('pageNo') === '1' ? [ROW('a')] : [], 3) });
+  await assert.rejects(allRows(http, 'k', ep, 2024, '11', '680'), /1행만|totalCount/);
+  const full = async () => ({ status: 200, text: okBody([ROW('a'), ROW('b')]) });
+  assert.strictEqual((await allRows(full, 'k', ep, 2024, '11', '680')).length, 2);
+});
+
+test('fetch-koroad-hotspots: the guGun loop requests every code and skips no-data years', async () => {
+  const { yearRows, GUGUN, SIDO_CODES } = F();
+  const ep = F().ENDPOINTS[0], urls = [];
+  const http = async u => { urls.push(new URL(u)); return { status: 200, text: JSON.stringify({ cmmMsgHeader: { returnReasonCode: '03' } }) }; };
+  assert.deepStrictEqual(await yearRows(http, 'k', ep, 2024), []);
+  const seoul = urls.filter(u => u.searchParams.get('siDo') === '11');
+  assert.deepStrictEqual(seoul.map(u => u.searchParams.get('guGun')), GUGUN['11']);
+  assert.ok(seoul.every(u => u.searchParams.get('searchYearCd') === '2024' && u.searchParams.get('type') === 'json'));
+  const other = urls.filter(u => u.searchParams.get('siDo') === '26');
+  assert.strictEqual(other.length, 1);
+  assert.strictEqual(other[0].searchParams.get('guGun'), null);
+  assert.strictEqual(urls.length, GUGUN['11'].length + SIDO_CODES.length - 1);
+});
