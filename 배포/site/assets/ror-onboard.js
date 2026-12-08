@@ -93,7 +93,7 @@
     saveDone:'저장했어요', saveUndo:'저장을 취소했어요', shareDone:'링크를 복사했어요', shareTitleEv:'ROR Labs · 근거 글',
     rcTitle:'내 개인정보 (데이터 영수증)', rcAgree:'동의한 내용', rcLeft:'서버가 보관하는 것', rcStay:'이 기기에만 있는 것', rcNone:'아직 없음',
     rcLeftRows:function(s){return s.synced?[['가명 토큰','····'+s.token.slice(-4)],['점수·오차 범위 ('+(s.stage2?'1·2단계':'1단계')+')','있음'],['영역 지수','9개'],['위험 구간 (금액 아님)','상위 3개'],['그룹 표시 (나라·나이대·시·도·직업군)','있음'],['소득·건강·상세 주소·입력값','없음'],['2단계 입력값','보내지 않음']]:[];},
-    rcStayRows:function(s){return [['1단계 답변',s.s1?'있음':'없음'],['2단계 연결·입력값',s.s2?'있음':'없음'],['계산된 점수',s.res?'있음':'없음'],['내 할 일',s.list+'개'],['저장한 글',s.saved+'개'],['공감·댓글',s.reacts+'개']];},
+    rcStayRows:function(s){return [['1단계 답변',s.s1?'있음':'없음'],['2단계 연결·입력값',s.s2?'있음':'없음'],['계산된 점수',s.res?'있음':'없음'],['내 할 일',s.list+'개'],['저장한 글',s.saved+'개'],['공감·댓글',s.reacts+'개'],['내 기준 가중치',s.myw?'있음':'없음']];},
     rcNote:'지수 기록은 무작위 익명 번호로만 저장하고, 아이디는 함께 저장하지 않아요. 알림을 켜면 알림 받는 브라우저 정보 옆에 이 번호가 함께 저장돼요. 알림과 기업 제안을 둘 다 켜면 그 브라우저를 통해 계정과 이 번호가 서버에서 이어질 수 있어요. 소득·건강 정보와 상세 주소는 서버에 저장하지 않아요. 알림이나 장소 연결을 켜면 시·군·구 이름까지 저장돼요.',
     delTitle:'전부 삭제할까요?', delBody:'답변, 연결한 정보와 파일, 지수 결과, 할 일, 저장한 글, 공감·댓글을 이 브라우저에서 지워요. 서버에 있는 내 지수 기록, 계정(복구 봉인 포함), 맡겨 둔 잠근 사본, 알림 등록, 장소 목록도 함께 지워요. 이 계정을 다른 기기에서도 쓰고 있다면 그 기기에서도 계정을 쓸 수 없게 돼요. 이 컴퓨터에서 직접 고른 폴더(ROR-vault)의 파일은 남으니 직접 지워 주세요.', delYes:'네, 전부 삭제', delNo:'취소', delDone:'전부 지웠어요.', delFail:'서버에 연결하지 못해서 아무것도 지우지 않았어요. 잠시 뒤 다시 해 주세요.', delLocked:'내 정보가 잠겨 있어요. 폰과 PC의 장소를 연결해 뒀다면, 먼저 잠금을 풀어야 서버의 장소 목록까지 지울 수 있어요.',
     vTitle:'내 정보 잠그기', vLead:'1단계 답변과 2단계 정보를 이 기기에 암호화해 저장해요. 비밀구절은 서버에 없고 우리도 모르기 때문에, 잊으면 복구할 수 없어요.', vMigrate:'이전에 저장한 정보가 아직 암호화되지 않았어요. 비밀구절을 만들면 지금 바로 잠급니다.',
@@ -168,7 +168,7 @@
     saveDone:'Saved', saveUndo:'Unsaved', shareDone:'Link copied', shareTitleEv:'ROR Labs · Evidence',
     rcTitle:'My privacy (data receipt)', rcAgree:'What you agreed to', rcLeft:'Kept on our server', rcStay:'Only on this device', rcNone:'Nothing yet',
     rcLeftRows:function(s){return s.synced?[['Pseudonymous token','····'+s.token.slice(-4)],['Score & range ('+(s.stage2?'stages 1·2':'stage 1')+')','yes'],['Area indexes','9'],['Risk buckets (no amounts)','top 3'],['Group label (country, age band, region, job group)','yes'],['Income, health, street address, inputs','never'],['Stage-2 inputs','not sent']]:[];},
-    rcStayRows:function(s){return [['Stage-1 answers',s.s1?'yes':'none'],['Stage-2 data',s.s2?'yes':'none'],['Computed scores',s.res?'yes':'none'],['My list',s.list],['Saved posts',s.saved],['Upvotes & comments',s.reacts]];},
+    rcStayRows:function(s){return [['Stage-1 answers',s.s1?'yes':'none'],['Stage-2 data',s.s2?'yes':'none'],['Computed scores',s.res?'yes':'none'],['My list',s.list],['Saved posts',s.saved],['Upvotes & comments',s.reacts],['My own weights',s.myw?'yes':'none']];},
     rcNote:'The index record is stored under a random anonymous number only, without your ID. If you turn alerts on, this number is stored next to the browser that gets them. With both alerts and business offers on, through that browser the server can connect your account and this number. Income, health details and your street address are not stored on the server. With alerts or place pairing on, district names are stored.',
     delTitle:'Delete everything?', delBody:'This removes your answers, connected data and files, index results, list, saved posts and reactions from this browser, and deletes your index, your account, any locked copy you kept and your alert subscription from the server. If you use this account on other devices, it stops working there too. Files in a folder you chose on this computer stay there; delete that folder yourself.', delYes:'Yes, delete everything', delNo:'Cancel', delDone:'Deleted.', delFail:'Couldn’t reach the server, so nothing was deleted. Please try again.', delLocked:'Your data is locked. If you linked your places between devices, unlock first so that list can be deleted from the server too.',
     vTitle:'Lock my data', vLead:'Your stage-1 answers and stage-2 data are encrypted on this device. The passphrase never reaches the server and we cannot recover it.', vMigrate:'Data saved earlier is not encrypted yet. Create a passphrase to lock it now.',
@@ -674,7 +674,7 @@
       function draw(){
         body.textContent='';body.appendChild(el('div','ob-eb',T.rcTitle));
         var pv=window.RORAccount&&window.RORAccount.privacy?window.RORAccount.privacy():null;
-        var s={synced:!!state.synced,token:state.token,stage2:!!state.r2,s1:!!state.s1||state.locked,s2:!!state.s2||state.locked,res:!!(state.r1||state.r2),list:state.list.length,saved:Object.keys(state.saved).length,reacts:Object.keys(state.ups).length+Object.keys(state.cm).reduce(function(a,k){return a+state.cm[k].length;},0)};
+        var s={synced:!!state.synced,token:state.token,stage2:!!state.r2,s1:!!state.s1||state.locked,s2:!!state.s2||state.locked,res:!!(state.r1||state.r2),myw:!!ls('ror-myw'),list:state.list.length,saved:Object.keys(state.saved).length,reacts:Object.keys(state.ups).length+Object.keys(state.cm).reduce(function(a,k){return a+state.cm[k].length;},0)};
         /* 1. what was agreed to */
         var agreed=pv?pv.consents.slice():[];
         if(agreed.length){body.appendChild(el('h3','ob-q',T.rcAgree));body.appendChild(tbl(agreed));}
@@ -733,7 +733,7 @@
     open(function(m){
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.rcTitle));body.appendChild(el('h3','ob-q',T.delTitle));body.appendChild(el('p','ob-h',T.delBody));if(state.locked)body.appendChild(el('div','ob-note',T.delLocked));
       var ft=el('div','ob-ft');ft.style.justifyContent='center';
-      var y=el('button','ob-b bad',T.delYes);y.type='button';y.onclick=function(){y.disabled=true;var done=function(){if(sealed)sealed.wipe();['ror-vault','ror-s1','ror-s2','ror-list','ror-saved','ror-ups','ror-cm','ror-token','ror-synced','ror-onboard','ror-account','ror-recover','ror-places','ror-files','ror-family-names','ror-family-in','ror-family-sent','ror-push','ror-keep','ror-visits-on','ror-visits-offer-closed'].forEach(function(k){ls(k,null);});toast(T.delDone);setTimeout(function(){location.reload();},900);};wipeRemote().then(function(){return wipeLocalStores();}).then(done,function(){y.disabled=false;toast(T.delFail);});};
+      var y=el('button','ob-b bad',T.delYes);y.type='button';y.onclick=function(){y.disabled=true;var done=function(){if(sealed)sealed.wipe();['ror-vault','ror-s1','ror-s2','ror-list','ror-saved','ror-ups','ror-cm','ror-token','ror-synced','ror-onboard','ror-account','ror-recover','ror-places','ror-files','ror-family-names','ror-family-in','ror-family-sent','ror-myw','ror-push','ror-keep','ror-visits-on','ror-visits-offer-closed'].forEach(function(k){ls(k,null);});toast(T.delDone);setTimeout(function(){location.reload();},900);};wipeRemote().then(function(){return wipeLocalStores();}).then(done,function(){y.disabled=false;toast(T.delFail);});};
       var n=el('button','ob-b gh',T.delNo);n.type='button';n.onclick=function(){close();};ft.appendChild(y);ft.appendChild(n);body.appendChild(ft);m.appendChild(body);
     });
   }
