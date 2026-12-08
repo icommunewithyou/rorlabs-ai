@@ -70,3 +70,11 @@ A를 고른 이유: 사이트 원칙(기기 안에서 처리)과 맞고, 심사 
 - 올린 파일(`git archive`, LF, 권한 644): `assets/ror-feed.js`·`ror-onboard.js`·`ror-site.css`·`ror-week.js`, 페이지 10개(`biz-admin`, `business`, `feed-admin`, `ideas-admin`, `ko/index`, `privacy`, `terms`, `visits-admin`, `sw.js`) + `ko/index.html`을 `index.html`로 복사. 서버 해시 14개가 커밋과 같아요.
 - 확인: `/api/health` 200, 캐시 `rorlabs-ko-v48`, 첫 화면의 `?v=` 28곳이 모두 `20261208f`. 서비스 워커·캐시를 지우고 다시 열어 `ror-feed.js?v=20261208f`가 실렸고 콘솔 오류 없음. 실제 피드에 아직 글이 없어 빈 목록 문구가 보여요. 차단 버튼·풀기 줄은 미리보기(가짜 글)에서만 눌러 봤어요. 실제 휴대폰은 미확인.
 - 되돌리기: `cd /root/rorlabs_site/site && tar xzf /root/backup/rorlabs-pre-20261208f-20261208-151949.tgz --no-same-owner`.
+
+## 이어서 올린 기록: 이름이 없는 글에는 차단 버튼 숨기기 (2026-12-08, 20261208i)
+
+- 내용: 이름이 빈 글·답글에는 "차단" 버튼을 만들지 않고, 빈 이름은 차단 목록에 넣지 않아요(커밋 b4f47aa). 버전 `20261208i`, 캐시 `rorlabs-ko-v51`. 바로 위 커밋 8ec5933(광주·전남 통합, `20261208j`)은 올리지 않았어요.
+- 서버 KVM2(187.52.118.77), `/root/rorlabs_site`. 올리기 전 바뀔 파일 13개가 커밋 d6318a4(바로 앞 배포 내용)와 같았어요(`site/index.html`은 `ko/index.html` 사본과 같음). 백업 `/root/backup/rorlabs-pre-20261208i-20261208-211242.tgz`(600, `/root/rorlabs_site` 기준 경로).
+- 올린 파일(`git archive`, LF, 권한 644): `site/assets/ror-feed.js`·`ror-places.js`·`ror-week.js`, 페이지 9개(`biz-admin`, `business`, `feed-admin`, `ideas-admin`, `ko/index`, `privacy`, `terms`, `visits-admin`, `sw.js`) + `ko/index.html`을 `index.html`로 복사. 서버 해시 13개가 커밋과 같아요. API는 바뀌지 않아 다시 시작하지 않았어요.
+- 확인: `/api/health` 200, 첫 화면(`/`, `/ko/`)의 `?v=` 28곳이 모두 `20261208i`, 캐시 `rorlabs-ko-v51`, 공개 주소의 `ror-feed.js`가 커밋과 같아요. 서비스 워커·캐시를 지우고 다시 열어 `ror-feed.js?v=20261208i`가 실렸고 콘솔 오류 없음. 실제 피드에 글이 없어 버튼 숨김은 테스트로만 확인. 실제 휴대폰은 미확인.
+- 되돌리기: `cd /root/rorlabs_site && tar xzf /root/backup/rorlabs-pre-20261208i-20261208-211242.tgz --no-same-owner`.
