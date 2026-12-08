@@ -473,3 +473,11 @@ test('both pages load ror-streak.js right before ror-actions.js, at the current 
     assert.match(page, /ror-onboard\.js\?v=\w+\|.*ror-streak\.js/, f);
   }
 });
+
+/* ---------------- consent text for the locked copy (2026-12-08) */
+test('turning on the locked copy says the weekly goal and streak are inside it', () => {
+  const keep = read('assets/ror-keep.js');
+  assert.ok(keep.includes('your to-do list, your weekly goal and streak, and your anonymous score number'), 'English');
+  assert.ok(keep.includes('할 일 목록, 이번 주 목표와 연속 기록, 익명 지수 번호'), 'Korean');
+  assert.ok(!keep.includes('your to-do list and your anonymous score number'), 'old English wording gone');
+});
