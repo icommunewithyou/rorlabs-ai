@@ -224,3 +224,52 @@ test('every example card is flagged ex, real cards are not', () => {
   assert.ok(W.buildCards({ hasScore: false, ko: true, now: NOW }).every((c) => c.ex === true));
   assert.ok(W.buildCards(SCORED).every((c) => !c.ex));
 });
+
+/* ---- the page part: source checks ---- */
+const fs = require('fs');
+const SITE = path.join(__dirname, '..', '..', 'site');
+const src = (f) => fs.readFileSync(path.join(SITE, f), 'utf8').replace(/\r\n/g, '\n');
+
+test('both pages load ror-week.js right after ror-actions.js', () => {
+  for (const f of ['ko/index.html', 'index.html']) {
+    assert.match(src(f), /\/assets\/ror-actions\.js\?v=[^|"]+\|\/assets\/ror-week\.js\?v=[^|"]+\|/, f);
+  }
+});
+
+test('the story tile is built: no "soon" tag, and it offers the weekly summary', () => {
+  const page = src('ko/index.html');
+  const i = page.indexOf('class="tile t-story');
+  const tile = page.slice(i, page.indexOf('<div class="tile', i + 10));
+  assert.ok(!/tag soon/.test(tile));
+  assert.ok(!/곧 개발 예정/.test(tile));
+});
+
+test('ror-places keeps week in the topics and has the Monday checkbox, off by default', () => {
+  const p = src('assets/ror-places.js');
+  assert.match(p, /\{risk:true,news:false,week:false\}/);
+  assert.match(p, /이번 주 요약 받기 \(월요일 아침\)/);
+  assert.match(p, /week:!!\(pushRec\.topics&&pushRec\.topics\.week\)/);
+  assert.match(p, /RORPlaces=\{[^}]*setTopic:/);
+});
+
+test('ror-onboard records from the result paths and opens the summary', () => {
+  const o = src('assets/ror-onboard.js');
+  assert.ok((o.match(/RORWeek\.record\(\)/g) || []).length >= 3);
+  assert.match(o, /function openStories\(start,cards,opts\)/);
+  assert.match(o, /\.t-story \.foot[\s\S]{0,120}RORWeek\.open/);
+  assert.match(o, /window\.RORWeek[\s\S]{0,80}RORWeek\.open\(\)/);
+});
+
+test('the page part records through sealed.update, asks the server for alerts, and marks examples', () => {
+  const w = src('assets/ror-week.js');
+  assert.match(w, /sealed\.update\('hist'/);
+  assert.match(w, /'\/push\/week'/);
+  assert.match(w, /ex-mark|c\.ex/);
+  assert.match(w, /#week|location\.hash/);
+  assert.ok(!/localStorage|navigator\.sendBeacon/.test(w));
+});
+
+test('RORWeek exposes open and record on the page', () => {
+  assert.strictEqual(typeof W.fingerprint, 'function');
+  assert.strictEqual(W.open, undefined, 'node has no page: the page part stays off');
+});

@@ -236,5 +236,99 @@
     return cards.filter(Boolean).slice(0,MAX_CARDS);
   }
 
-  return {fingerprint:fingerprint,dayEntry:dayEntry,addDay:addDay,baseline:baseline,indexCard:indexCard,near:near,addVisit:addVisit,buildCards:buildCards,WORDS:WORDS};
+  var pure={fingerprint:fingerprint,dayEntry:dayEntry,addDay:addDay,baseline:baseline,indexCard:indexCard,near:near,addVisit:addVisit,buildCards:buildCards,WORDS:WORDS};
+
+  /* ================= page part =================
+     Runs only in the browser, after ror-onboard.js. Reads this device's own records; the one request it makes
+     asks the server for the alerts it sent this device (POST /push/week, the push address only). */
+  var PAGE={
+    ko:{title:'이번 주 요약',example:'예시',add:'담기',on:'켜기',weekly:'매주 월요일 받기',weeklyOn:'월요일 아침에 보내 드려요',err:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',tile:'이번 주 요약 보기'},
+    en:{title:'Your week',example:'Example',add:'Add',on:'Turn on',weekly:'Get it every Monday',weeklyOn:'We will send it on Monday morning',err:'Could not reach the server. Try again in a moment.',tile:'See this week\u2019s summary'}
+  };
+  function page(){
+    var win=typeof window!=='undefined'?window:null;
+    if(!win||!win.RORLabs||!win.RORLabs._||!win.RORLabs._.sealed)return pure;
+    var I=win.RORLabs._,state=I.state,sealed=I.sealed,ls=I.ls,doc=win.document;
+    var KO=/^ko/i.test(doc.documentElement.lang||'')||/[가-힣]/.test((doc.querySelector('.hero h1')||{}).textContent||'');
+    var P=KO?PAGE.ko:PAGE.en;
+
+    function pad(n){return (n<10?'0':'')+n;}
+    function today(){var t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());}   /* the device's own date */
+    function result(){return state.locked?null:(state.r2||state.r1||null);}
+
+    /* record: at most once per page load per day unless the value changed; never while locked */
+    var lastKey='',pending=Promise.resolve(false);
+    function record(){
+      var r=result();
+      if(!r)return pending;
+      var entry=dayEntry(r,fingerprint(state.s1,state.s2),today()),key=JSON.stringify(entry);
+      if(key===lastKey)return pending;
+      lastKey=key;
+      pending=Promise.resolve(sealed.update('hist',function(h){return addDay(h,entry);})).then(function(){return true;},function(){lastKey='';return false;});
+      return pending;
+    }
+
+    function pushRec(){var p=ls('ror-push');return p&&p.endpoint?p:null;}
+    function permissionOff(){return !win.RORNative&&typeof win.Notification!=='undefined'&&win.Notification.permission!=='granted';}
+    function fetchAlerts(){
+      var p=pushRec();
+      if(!p||permissionOff())return Promise.resolve([]);
+      return I.api('/push/week',{endpoint:p.endpoint}).then(function(r){return r&&Array.isArray(r.items)?r.items:[];},function(){return [];});
+    }
+
+    function hasScore(){return !!result();}
+    function visitsIsOn(){return !!(win.RORWeek&&typeof win.RORWeek.isVisitsOn==='function'&&win.RORWeek.isVisitsOn());}
+    function cards(alerts){
+      var r=result(),A=win.RORActions;
+      return buildCards({hist:sealed.get('hist'),visits:sealed.get('visits'),visitsOn:visitsIsOn(),alerts:alerts||[],list:state.list||[],
+        top:(r&&r.top)||[],checks:(A&&A.CHECKS)||[],now:Date.now(),ko:KO,hasScore:hasScore()});
+    }
+
+    /* what the story viewer shows: text only, escaped (alert words come from the server) */
+    function view(c,i,n){
+      return {k:I.esc(c.k||''),v:I.esc(c.v||''),t:I.esc(c.t||''),d:I.esc(c.d||''),card:c,last:i===n-1};
+    }
+    function button(label,fn){var b=I.el('button','ob-b pri',I.esc(label));b.type='button';b.onclick=function(){b.disabled=true;fn(b);};return b;}
+    function decorate(s,bd,next){
+      var c=s.card,row=I.el('div','ob-ft'),hold=false;
+      row.style.justifyContent='flex-start';
+      if(c.ex){
+        var mark=I.el('span','ex-mark',I.esc(P.example));
+        mark.style.cssText='display:inline-block;border:1px solid currentColor;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-bottom:6px';
+        bd.insertBefore(mark,bd.firstChild);
+        return false;   /* examples carry no buttons */
+      }
+      if(c.add&&win.RORActions&&win.RORActions.addItem){hold=true;row.appendChild(button(P.add,function(b){win.RORActions.addItem({id:c.add.id,kind:'check',title:c.add.title,area:c.add.area});next();}));}
+      if(c.offer==='visits'&&win.RORWeek&&typeof win.RORWeek.visitsOn==='function'){hold=true;row.appendChild(button(P.on,function(b){Promise.resolve(win.RORWeek.visitsOn()).then(function(){next();},function(){b.disabled=false;I.toast(P.err);});}));}
+      var p=pushRec(),topics=(p&&p.topics)||{};
+      if(s.last&&p&&!topics.week&&win.RORPlaces&&win.RORPlaces.setTopic){hold=true;row.appendChild(button(P.weekly,function(b){win.RORPlaces.setTopic('week',true).then(function(ok){if(ok){I.toast(P.weeklyOn);b.remove();}else{b.disabled=false;I.toast(P.err);}},function(){b.disabled=false;I.toast(P.err);});}));}
+      if(row.children.length)bd.appendChild(row);
+      return hold;
+    }
+
+    function openSummary(){
+      return record().then(fetchAlerts).then(function(al){
+        var cs=cards(al),vs=cs.map(function(c,i){return view(c,i,cs.length);});
+        win.RORLabs.openStories(0,vs,{title:P.title,decorate:decorate});
+      });
+    }
+
+    /* home tile: with a score, the first card's title and "see this week's summary" */
+    function paintTile(){
+      var tile=doc.querySelector('.t-story');
+      if(!tile||!hasScore())return;
+      var first=cards([])[0],h=tile.querySelector('h3'),foot=tile.querySelector('.foot');
+      if(first&&h)h.textContent=first.t;
+      if(foot)foot.textContent=P.tile;
+    }
+
+    pure.open=openSummary;
+    pure.record=record;
+    record().then(paintTile);
+    doc.addEventListener('ror:score',function(){record().then(paintTile);});
+    if(/(^|[#&])week($|&)/.test(win.location.hash||'')){setTimeout(function(){openSummary();try{win.history.replaceState(null,'',win.location.pathname+win.location.search);}catch(e){}},0);}
+    return pure;
+  }
+
+  return page();
 });

@@ -15,7 +15,7 @@ function tile(cls) {
 }
 
 test('each unbuilt feature is marked', () => {
-  for (const cls of ['t-story', 't-pulse', 't-mind']) assert.match(tile(cls), /class="tag soon">[^<]*곧 개발 예정/, cls);
+  for (const cls of ['t-pulse', 't-mind']) assert.match(tile(cls), /class="tag soon">[^<]*곧 개발 예정/, cls);
   assert.match(tile('t-score'), /class="tag soon">곧 개발 예정<\/span> 내 12개월 추이/);
   assert.match(page, /class="tag soon">모바일 앱 · 곧 출시 예정/);
   assert.match(page, /class="tag soon">읽을거리 · 곧 개발 예정/);
@@ -23,7 +23,7 @@ test('each unbuilt feature is marked', () => {
 });
 
 test('built features are not marked', () => {
-  for (const cls of ['t-ask', 't-share', 't-future']) assert.ok(!/tag soon/.test(tile(cls)), cls);
+  for (const cls of ['t-ask', 't-share', 't-future', 't-story']) assert.ok(!/tag soon/.test(tile(cls)), cls);
 });
 
 test('the sample group trends no longer look live, and the sample article cannot be saved', () => {
@@ -32,8 +32,7 @@ test('the sample group trends no longer look live, and the sample article cannot
   assert.strictEqual((art.match(/<button type="button" disabled>/g) || []).length, 3);
 });
 
-test('the weekly recap tile and its story tell the same number', () => {
-  assert.match(tile('t-story'), /1년에 ₩33,000/);
+test('the example stories stay in the page script for people without a score', () => {
   assert.match(onboard, /t:'교통이 1년에 ₩33,000 더 나가요'/);
 });
 
