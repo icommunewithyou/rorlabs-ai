@@ -98,23 +98,24 @@ test('addVisit: 59 min skipped, 61 min added, 91-day-old dropped', () => {
   assert.deepStrictEqual(W.addVisit(old, pt, t0).map((x) => x.id), [2, 7]);
 });
 
+const REP = { id: 'r-smoke-alarm', area: 'M5', ko: '화재경보기 배터리 점검하기', en: 'Check the battery in your smoke alarm', org: '소방청', url: 'https://www.nfa.go.kr/' };
 const SCORED = {
   hasScore: true, ko: true, now: NOW, visitsOn: true, top: ['M4', 'M1'],
   hist: [E('2026-11-30', 512), E('2026-12-08', 515)],
   visits: [], alerts: [], list: [],
-  checks: [{ id: 'a', area: 'M1', ko: '건강검진', en: 'Screening' }, { id: 'b', area: 'M4', ko: '신용 확인', en: 'Credit' }],
+  goal: { repeat: REP, done: false, filled: false, count: 2 },
 };
 
 test('buildCards: omits empty cards, keeps order', () => {
   const cards = W.buildCards(SCORED);
-  assert.deepStrictEqual(cards.map((c) => c.k), [W.WORDS.ko.k.index, W.WORDS.ko.k.tryOne]);
+  assert.deepStrictEqual(cards.map((c) => c.k), [W.WORDS.ko.k.index, W.WORDS.ko.k.goal]);
   const full = W.buildCards(Object.assign({}, SCORED, {
     visits: [{ id: 1, n: '가', at: NOW - DAY }],
     alerts: [{ at: NOW - DAY, k: '호우', a: '강남구', fam: false, t: 'x' }, { at: NOW - DAY, k: '폭염', a: '부산', fam: true, t: 'y' }],
     list: [{ title: 'z', added: NOW - DAY, done: false, doneAt: 0 }],
   }));
   assert.strictEqual(full.length, 6);
-  assert.deepStrictEqual(full.map((c) => c.k), ['index', 'risky', 'local', 'family', 'mine', 'tryOne'].map((k) => W.WORDS.ko.k[k]));
+  assert.deepStrictEqual(full.map((c) => c.k), ['index', 'risky', 'local', 'family', 'mine', 'goal'].map((k) => W.WORDS.ko.k[k]));
 });
 
 test('buildCards: own and family alerts split by fam, only last 7 days', () => {
@@ -160,15 +161,36 @@ test('buildCards: my list counts added and done in the last 7 days', () => {
   assert.ok(c.d.includes('담은 일 1개') && c.d.includes('한 일 2개'));
 });
 
-test('buildCards: try-one picks first check in top order not already in the list', () => {
-  let c = W.buildCards(SCORED).find((x) => x.add);
-  assert.deepStrictEqual(c.add, { id: 'b', kind: 'check', title: '신용 확인', area: 'M4' });
-  c = W.buildCards(Object.assign({}, SCORED, { list: [{ title: '신용 확인', added: 0, done: false, doneAt: 0 }] })).find((x) => x.add);
-  assert.deepStrictEqual(c.add, { id: 'a', kind: 'check', title: '건강검진', area: 'M1' });
-  const en = W.buildCards(Object.assign({}, SCORED, { ko: false })).find((x) => x.add);
-  assert.strictEqual(en.add.title, 'Credit');
-  const none = W.buildCards(Object.assign({}, SCORED, { top: ['M9'] }));
-  assert.ok(!none.some((x) => x.add));
+test('buildCards: the goal card shows the streak, the goal and its source; no goal, no card', () => {
+  const c = W.buildCards(SCORED).find((x) => x.goal);
+  assert.strictEqual(c.k, '이번 주 목표');
+  assert.strictEqual(c.v, '연속 2주');
+  assert.strictEqual(c.t, REP.ko);
+  assert.strictEqual(c.d, REP.org);
+  assert.deepStrictEqual(c.goal, { id: REP.id, done: false });
+  const done = W.buildCards(Object.assign({}, SCORED, { goal: { repeat: REP, done: true, filled: true, count: 3 } })).find((x) => x.goal);
+  assert.deepStrictEqual(done.goal, { id: REP.id, done: true });
+  assert.strictEqual(done.v, '연속 3주');
+  const en = W.buildCards(Object.assign({}, SCORED, { ko: false })).find((x) => x.goal);
+  assert.strictEqual(en.k, 'This week’s goal');
+  assert.strictEqual(en.v, '2-week streak');
+  assert.strictEqual(en.t, REP.en);
+  const none = W.buildCards(Object.assign({}, SCORED, { goal: null }));
+  assert.ok(!none.some((x) => x.goal || x.k === W.WORDS.ko.k.goal));
+  assert.ok(!W.buildCards(Object.assign({}, SCORED, { goal: undefined })).some((x) => x.goal));
+  assert.ok(!W.buildCards(SCORED).some((x) => x.add), 'the one-off check offer is gone from the summary');
+});
+
+test('goalCard: null without a goal or its repeat, otherwise the card', () => {
+  assert.strictEqual(W.goalCard(null, true, W.WORDS.ko), null);
+  assert.strictEqual(W.goalCard({ repeat: null, done: false, count: 1 }, true, W.WORDS.ko), null);
+  assert.deepStrictEqual(W.goalCard({ repeat: REP, done: false, filled: false, count: 0 }, true, W.WORDS.ko),
+    { k: '이번 주 목표', v: '연속 0주', t: REP.ko, d: REP.org, goal: { id: REP.id, done: false } });
+});
+
+test('the try card and its words are gone', () => {
+  const w = require('fs').readFileSync(path.join(__dirname, '..', '..', 'site', 'assets', 'ror-week.js'), 'utf8');
+  assert.ok(!/tryCard|tryOne|tryTitle|tryBody|o\.checks/.test(w));
 });
 
 test('buildCards: offer card when visits are off', () => {
@@ -187,7 +209,7 @@ test('buildCards: examples only without a score, with the notice first', () => {
   const ex = W.buildCards({ hasScore: false, ko: true, now: NOW });
   assert.strictEqual(ex.length, 6);
   assert.ok(ex[0].d.startsWith('예시예요. 질문에 답하면 내 요약이 돼요'));
-  assert.deepStrictEqual(ex.map((c) => c.k), ['index', 'risky', 'local', 'family', 'mine', 'tryOne'].map((k) => W.WORDS.ko.k[k]));
+  assert.deepStrictEqual(ex.map((c) => c.k), ['index', 'risky', 'local', 'family', 'mine', 'goal'].map((k) => W.WORDS.ko.k[k]));
   const en = W.buildCards({ hasScore: false, ko: false, now: NOW });
   assert.ok(en[0].d.startsWith('This is an example. Answer the questions to make it yours.'));
   assert.ok(!W.buildCards(SCORED).some((c) => /예시예요/.test(c.d)));
@@ -200,11 +222,16 @@ test('WORDS: en has every key ko has', () => {
   assert.strictEqual(W.WORDS.en.area.M9, 'Legal');
 });
 
-test('try-one skips a check already listed by id under another title', () => {
-  const list = [{ id: 'b', title: 'Credit (added in English)', added: 0, done: false, doneAt: 0 }];
-  const c = W.buildCards(Object.assign({}, SCORED, { list })).find((x) => x.add);
-  assert.strictEqual(c.add.id, 'a');
-  assert.strictEqual(c.add.kind, 'check');
+test('example goal card: flagged, with a sample streak of 3 weeks', () => {
+  const ko = W.buildCards({ hasScore: false, ko: true, now: NOW }).find((x) => x.k === '이번 주 목표');
+  assert.strictEqual(ko.ex, true);
+  assert.strictEqual(ko.v, '연속 3주');
+  assert.ok(ko.t && ko.d);
+  const en = W.buildCards({ hasScore: false, ko: false, now: NOW }).find((x) => x.k === 'This week’s goal');
+  assert.strictEqual(en.ex, true);
+  assert.strictEqual(en.v, '3-week streak');
+  assert.ok(!/[가-힣]/.test(en.t + en.d));
+  assert.ok(!W.buildCards({ hasScore: false, ko: true, now: NOW }).some((x) => x.goal), 'an example has no goal to tick');
 });
 
 test('English uses the singular for 1', () => {
