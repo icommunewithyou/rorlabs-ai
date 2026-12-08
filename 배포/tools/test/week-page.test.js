@@ -281,3 +281,97 @@ test('a locked vault is asked to unlock before the summary, setTopic is guarded,
   assert.match(p, /function setTopic\(name,on\)\{if\(state\.locked\|\|!pushOn\(\)\)/);
   assert.match(o, /state\.needsMigration&&!\/\(\^\|\[#&\]\)week/);
 });
+
+/* ---- Task 7: danger-place visits, privacy, version ---- */
+const VISIT_COPY = '위치는 이 기기에서만 다루고, 지난 지점 이름과 시각만 기기에 남아요. 앱을 열어 둔 동안만 기록돼요.';
+const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]));
+
+test('the visit watcher: watchPosition while visible, clearWatch on hidden, 100 m accuracy, queued update', () => {
+  const w = src('assets/ror-week.js');
+  assert.match(w, /watchPosition/);
+  assert.match(w, /clearWatch/);
+  assert.match(w, /visibilitychange/);
+  assert.match(w, /visibilityState/);
+  assert.match(w, /accuracy/);
+  assert.match(w, /sealed\.update\('visits'/);
+  assert.ok(!/sealed\.set\('visits'/.test(w));
+  assert.match(w, /pure\.visitsOn=visitsOn/);
+  assert.match(w, /pure\.visitsOff=visitsOff/);
+  assert.match(w, /pure\.isVisitsOn=/);
+});
+
+test('hotspot-points.js is loaded on demand, never in the pages\' load lists', () => {
+  for (const f of ['ko/index.html', 'index.html']) assert.ok(!/hotspot-points/.test(src(f)), f);
+  const w = src('assets/ror-week.js');
+  assert.match(w, /POINTS_URL\s*=\s*'\/assets\/hotspot-points\.js\?v=20261208b'/);
+  assert.match(w, /createElement\('script'\)/);
+});
+
+test('the switch copy and label are in ror-places, in both languages', () => {
+  const p = src('assets/ror-places.js');
+  assert.ok(p.includes(VISIT_COPY));
+  assert.ok(p.includes('위험한 곳 방문 기록'));
+  assert.match(p, /RORWeek\.visitsOn\(\)/);
+  assert.match(p, /RORWeek\.visitsOff\(\)/);
+  assert.match(p, /visNote:'Location stays on this device/);
+});
+
+test('the switch is off by default and the offer-closed key exists', () => {
+  const w = src('assets/ror-week.js');
+  assert.match(w, /VISIT_KEY='ror-visits-on'/);
+  assert.match(w, /ls\(VISIT_KEY\)===true/);
+  assert.match(w, /ror-visits-offer-closed/);
+});
+
+test('wipe-all clears the switch and the offer-closed key; lock stops watching, unlock restarts', () => {
+  const o = src('assets/ror-onboard.js');
+  const i = o.indexOf("['ror-vault','ror-s1'");
+  const list = o.slice(i, o.indexOf(']', i));
+  assert.ok(list.includes("'ror-visits-on'") && list.includes("'ror-visits-offer-closed'"));
+  const lock = o.slice(o.indexOf('function vaultLock()'), o.indexOf('function vaultLock()') + 400);
+  assert.match(lock, /RORWeek\.watchStop/);
+  assert.ok(!/visitsOff/.test(lock), 'locking keeps the switch');
+  const open = o.slice(o.indexOf('function vaultOpen('), o.indexOf('function vaultOpen(') + 700);
+  assert.match(open, /RORWeek\.watchStart/);
+});
+
+test('visits and coordinates never go into a request, the backup, the vault or the pairing payload', () => {
+  const o = src('assets/ror-onboard.js'), p = src('assets/ror-places.js'), w = src('assets/ror-week.js');
+  for (const name of ['function backupData', 'function vaultWrite']) {
+    const j = o.indexOf(name);
+    assert.ok(j >= 0, name);
+    assert.ok(!/visits|ror-hist/.test(o.slice(j, o.indexOf('\n', j))), name);
+  }
+  assert.ok(!p.split('\n').some((l) => /\bapi\(/.test(l) && /visit/i.test(l)));
+  const calls = w.match(/I\.api\([^)]*\)/g) || [];
+  assert.deepStrictEqual(calls, ["I.api('/push/week',{endpoint:p.endpoint})"]);
+});
+
+test('filterOffer drops the offer card when closed or when the site has no points file', () => {
+  const cards = W.buildCards(Object.assign({}, SCORED, { visitsOn: false }));
+  assert.ok(cards.some((c) => c.offer));
+  assert.ok(W.filterOffer(cards, { pointsOk: true, closed: false }).some((c) => c.offer));
+  assert.ok(!W.filterOffer(cards, { pointsOk: true, closed: true }).some((c) => c.offer));
+  assert.ok(!W.filterOffer(cards, { pointsOk: false, closed: false }).some((c) => c.offer));
+  assert.strictEqual(W.filterOffer(cards, { pointsOk: true, closed: true }).length, cards.length - 1);
+  assert.match(src('assets/ror-week.js'), /ls\(OFFER_KEY,true\)/);
+});
+
+test('privacy page: sent-warning row, on-device visit log, dated notice', () => {
+  const pr = src('privacy.html');
+  assert.ok(pr.includes('보낸 특보 기록'));
+  assert.ok(pr.includes('기기별로 최근 14일 동안 보낸 특보의 날짜·종류·지역'));
+  assert.ok(pr.includes('요약과 주간 알림에 씀'));
+  assert.ok(pr.includes('14일 뒤, 또는 알림을 끄면 바로 삭제'));
+  assert.ok(pr.includes('지수 기록, 위험한 곳 방문 기록(켠 경우)'));
+  assert.match(pr, /class="eff">[^<]*이번 주 요약[^<]*2026년 12월 8일|class="eff">[^<]*2026년 12월 8일[^<]*이번 주 요약/);
+});
+
+test('every ?v= in site/ is 20261208b and the cache is rorlabs-ko-v44', () => {
+  const vs = new Set();
+  for (const f of walk(SITE).filter((x) => /\.(html|js)$/.test(x))) {
+    for (const m of fs.readFileSync(f, 'utf8').matchAll(/\?v=([0-9a-z]{9,})/g)) vs.add(m[1]);
+  }
+  assert.deepStrictEqual([...vs], ['20261208b']);
+  assert.ok(src('sw.js').includes("'rorlabs-ko-v44'"));
+});

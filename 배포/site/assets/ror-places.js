@@ -31,7 +31,7 @@
     noS1:'1단계 답변이 없어 기준 인물(40세)로 비교해요. 질문 8개에 답하면 내 기준으로 바뀌어요.',
     alTitle:'알림', alLead:'앱을 열지 않아도 알림을 받으려면 켜 두세요. 서버에는 알림 주소와 동네 이름(시·군·구)만 저장돼요. 이름·좌표·입력값은 안 가요.',
     alOn:'위험 알림 켜기', alOff:'알림 끄기', alOnNow:'알림이 켜졌어요', alOffNow:'알림을 껐어요', alTest:'테스트 알림 보내기', alTestSent:'보냈어요. 잠시 뒤 알림이 와요.',
-    alRisk:'내 장소에 기상 경보가 나면 알림 (하루 최대 2번)', alNews:'참여·혜택 소식도 받기 (선택)', alWeek:'이번 주 요약 받기 (월요일 아침)', alNA:'이 브라우저는 알림을 지원하지 않아요.', alIOS:'아이폰은 공유 → 홈 화면에 추가한 뒤 앱에서 켜야 알림이 와요.',
+    alRisk:'내 장소에 기상 경보가 나면 알림 (하루 최대 2번)', alNews:'참여·혜택 소식도 받기 (선택)', alWeek:'이번 주 요약 받기 (월요일 아침)', visTitle:'위험한 곳 방문 기록', visNote:'위치는 이 기기에서만 다루고, 지난 지점 이름과 시각만 기기에 남아요. 앱을 열어 둔 동안만 기록돼요.', visDenied:'위치를 확인하지 못했어요. 위치 권한을 허용했는지 확인해 주세요.', alNA:'이 브라우저는 알림을 지원하지 않아요.', alIOS:'아이폰은 공유 → 홈 화면에 추가한 뒤 앱에서 켜야 알림이 와요.',
     alDenied:'알림이 차단돼 있어요. 브라우저 설정에서 허용해 주세요.', alErr:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
     alStatusOn:'켜짐', alStatusOff:'꺼짐', save:'저장', saved:'저장했어요', localAlert:function(n){return '지금 있는 곳은 집보다 위험 지수가 '+n+' 높아요.';}
   }:{
@@ -53,7 +53,7 @@
     noS1:'No stage-1 answers yet, so this compares a reference person (40). Answer the 8 questions to make it yours.',
     alTitle:'Alerts', alLead:'Turn this on to be notified without opening the app. The server keeps only the push address and district names. No name, coordinates or inputs.',
     alOn:'Turn on risk alerts', alOff:'Turn off', alOnNow:'Alerts are on', alOffNow:'Alerts are off', alTest:'Send a test alert', alTestSent:'Sent. It should arrive shortly.',
-    alRisk:'Weather warnings for my places (up to 2 a day)', alNews:'Also send participation and offers (optional)', alWeek:'Weekly summary (Monday morning)', alNA:'This browser does not support notifications.', alIOS:'On iPhone, add to Home Screen first (Share → Add to Home Screen), then turn alerts on from the app.',
+    alRisk:'Weather warnings for my places (up to 2 a day)', alNews:'Also send participation and offers (optional)', alWeek:'Weekly summary (Monday morning)', visTitle:'Log risky places I pass', visNote:'Location stays on this device. Only the place name and time are kept, and only while the app is open.', visDenied:'Could not get your location. Check that location is allowed.', alNA:'This browser does not support notifications.', alIOS:'On iPhone, add to Home Screen first (Share → Add to Home Screen), then turn alerts on from the app.',
     alDenied:'Notifications are blocked. Allow them in the browser settings.', alErr:'Could not reach the server. Try again later.',
     alStatusOn:'on', alStatusOff:'off', save:'Save', saved:'Saved', localAlert:function(n){return 'Where you are now, your risk index is '+n+' higher than at home.';}
   };
@@ -256,6 +256,14 @@
         row.appendChild(tb);row.appendChild(on);al.appendChild(row);
       }
       body.appendChild(al);
+      /* danger-place visit log: off by default; the points file and the readings stay on this device */
+      var RW=window.RORWeek;
+      if(RW&&RW.visitsAvailable&&RW.visitsAvailable()){
+        var vl=el('label','pl-vis');vl.style.cssText='display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700';
+        var vc=document.createElement('input');vc.type='checkbox';vc.checked=RW.isVisitsOn();
+        vc.onchange=function(){if(vc.checked){vc.disabled=true;Promise.resolve(window.RORWeek.visitsOn()).then(function(ok){vc.checked=!!ok;vc.disabled=false;});}else{window.RORWeek.visitsOff();}};
+        vl.appendChild(vc);vl.appendChild(document.createTextNode(T.visTitle));body.appendChild(vl);body.appendChild(el('p','ob-h',T.visNote));
+      }
       var ft=el('div','ob-ft');ft.style.justifyContent='flex-end';var sv=el('button','ob-b pri',T.save);sv.type='button';sv.onclick=function(){setPlaces(p);toast(T.saved);close();};ft.appendChild(sv);body.appendChild(ft);
       m.appendChild(body);
     });

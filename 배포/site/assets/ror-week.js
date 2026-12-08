@@ -2,6 +2,8 @@
    Everything here runs on this device from its own records; nothing in this file sends anything anywhere. */
 (function(root,factory){if(typeof module==='object'&&module.exports){module.exports=factory();}else{root.RORWeek=factory();}})(typeof self!=='undefined'?self:this,function(){
   var DAY=86400000,HOUR=3600000;
+  var POINTS_URL='/assets/hotspot-points.js?v=20261208b';   /* this site's points file; '' on a site without one: then no switch and no offer card */
+  var VISIT_MAX_ACCURACY=100,GEO_OPTS={enableHighAccuracy:true,maximumAge:30000,timeout:60000};
   var HIST_DAYS=400,VISIT_DAYS=90,WEEK_DAYS=7,BASE_MAX_DAYS=60,MAX_CARDS=6,MAX_PLACES=3,R_EARTH=6371000;
 
   var WORDS={
@@ -236,14 +238,19 @@
     return cards.filter(Boolean).slice(0,MAX_CARDS);
   }
 
-  var pure={fingerprint:fingerprint,dayEntry:dayEntry,addDay:addDay,baseline:baseline,indexCard:indexCard,near:near,addVisit:addVisit,buildCards:buildCards,WORDS:WORDS};
+  /* the offer card shows only on a site that has a points file and only until it was closed */
+  function filterOffer(cards,o){
+    return (cards||[]).filter(function(c){return c.offer!=='visits'||(o.pointsOk&&!o.closed);});
+  }
+
+  var pure={filterOffer:filterOffer,fingerprint:fingerprint,dayEntry:dayEntry,addDay:addDay,baseline:baseline,indexCard:indexCard,near:near,addVisit:addVisit,buildCards:buildCards,WORDS:WORDS};
 
   /* ================= page part =================
      Runs only in the browser, after ror-onboard.js. Reads this device's own records; the one request it makes
      asks the server for the alerts it sent this device (POST /push/week, the push address only). */
   var PAGE={
-    ko:{title:'이번 주 요약',example:'예시',add:'담기',on:'켜기',weekly:'매주 월요일 받기',weeklyOn:'월요일 아침에 보내 드려요',err:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',tile:'이번 주 요약 보기',tileBody:'지난 7일 내 기록으로 만든 요약이에요. 카드를 넘겨 보세요.'},
-    en:{title:'Your week',example:'Example',add:'Add',on:'Turn on',weekly:'Get it every Monday',weeklyOn:'We will send it on Monday morning',err:'Could not reach the server. Try again in a moment.',tile:'See this week\u2019s summary',tileBody:'A summary made from your own records of the last 7 days.'}
+    ko:{title:'이번 주 요약',example:'예시',add:'담기',on:'켜기',weekly:'매주 월요일 받기',weeklyOn:'월요일 아침에 보내 드려요',err:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',no:'괜찮아요',noPos:'위치를 확인하지 못했어요. 위치 권한을 허용했는지 확인해 주세요.',tile:'이번 주 요약 보기',tileBody:'지난 7일 내 기록으로 만든 요약이에요. 카드를 넘겨 보세요.'},
+    en:{title:'Your week',example:'Example',add:'Add',on:'Turn on',weekly:'Get it every Monday',weeklyOn:'We will send it on Monday morning',err:'Could not reach the server. Try again in a moment.',no:'No thanks',noPos:'Could not get your location. Check that location is allowed.',tile:'See this week\u2019s summary',tileBody:'A summary made from your own records of the last 7 days.'}
   };
   function page(){
     var win=typeof window!=='undefined'?window:null;
@@ -268,6 +275,7 @@
       return pending;
     }
 
+    var VISIT_KEY='ror-visits-on',OFFER_KEY='ror-visits-offer-closed';
     function pushRec(){var p=ls('ror-push');return p&&p.endpoint?p:null;}
     function permissionOff(){return !win.RORNative&&typeof win.Notification!=='undefined'&&win.Notification.permission!=='granted';}
     function fetchAlerts(){
@@ -279,16 +287,17 @@
     function hasScore(){return !!result();}
     function visitsIsOn(){return !!(win.RORWeek&&typeof win.RORWeek.isVisitsOn==='function'&&win.RORWeek.isVisitsOn());}
     function cards(alerts){
-      var r=result(),A=win.RORActions;
-      return buildCards({hist:sealed.get('hist'),visits:sealed.get('visits'),visitsOn:visitsIsOn(),alerts:alerts||[],list:state.list||[],
+      var r=result(),A=win.RORActions,pts=win.RORHotspotPoints;
+      var cs=buildCards({hist:sealed.get('hist'),visits:sealed.get('visits'),visitsOn:visitsIsOn(),points:(pts&&pts.p)||null,alerts:alerts||[],list:state.list||[],
         top:(r&&r.top)||[],checks:(A&&A.CHECKS)||[],now:Date.now(),ko:KO,hasScore:hasScore()});
+      return cs.some(function(c){return c.ex;})?cs:filterOffer(cs,{pointsOk:!!POINTS_URL,closed:ls(OFFER_KEY)===true});
     }
 
     /* what the story viewer shows: text only, escaped (alert words come from the server) */
     function view(c,i,n){
       return {k:I.esc(c.k||''),v:I.esc(c.v||''),t:I.esc(c.t||''),d:I.esc(c.d||''),card:c,last:i===n-1};
     }
-    function button(label,fn){var b=I.el('button','ob-b pri',I.esc(label));b.type='button';b.onclick=function(){b.disabled=true;fn(b);};return b;}
+    function button(label,fn,cls){var b=I.el('button',cls||'ob-b pri',I.esc(label));b.type='button';b.onclick=function(){b.disabled=true;fn(b);};return b;}
     function decorate(s,bd,next){
       var c=s.card,row=I.el('div','ob-ft'),hold=false;
       row.style.justifyContent='flex-start';
@@ -299,7 +308,8 @@
         return false;   /* examples carry no buttons */
       }
       if(c.add&&win.RORActions&&win.RORActions.addItem){hold=true;row.appendChild(button(P.add,function(b){win.RORActions.addItem({id:c.add.id,kind:'check',title:c.add.title,area:c.add.area});next();}));}
-      if(c.offer==='visits'&&win.RORWeek&&typeof win.RORWeek.visitsOn==='function'){hold=true;row.appendChild(button(P.on,function(b){Promise.resolve(win.RORWeek.visitsOn()).then(function(){next();},function(){b.disabled=false;I.toast(P.err);});}));}
+      if(c.offer==='visits'&&win.RORWeek&&typeof win.RORWeek.visitsOn==='function'){hold=true;row.appendChild(button(P.on,function(b){Promise.resolve(win.RORWeek.visitsOn()).then(function(ok){if(ok)next();else b.disabled=false;},function(){b.disabled=false;I.toast(P.err);});}));
+        row.appendChild(button(P.no,function(){ls(OFFER_KEY,true);next();},'ob-b gh'));}
       var p=pushRec(),topics=(p&&p.topics)||{};
       if(s.last&&p&&!topics.week&&win.RORPlaces&&win.RORPlaces.setTopic){hold=true;row.appendChild(button(P.weekly,function(b){win.RORPlaces.setTopic('week',true).then(function(ok){if(ok){I.toast(P.weeklyOn);b.remove();}else{b.disabled=false;I.toast(P.err);}},function(){b.disabled=false;I.toast(P.err);});}));}
       if(row.children.length)bd.appendChild(row);
@@ -308,8 +318,8 @@
 
     function openSummary(){
       if(state.locked&&win.RORLabs.openUnlock){win.RORLabs.openUnlock(openSummary);return Promise.resolve();}
-      return record().then(fetchAlerts).then(function(al){
-        var cs=cards(al),vs=cs.map(function(c,i){return view(c,i,cs.length);});
+      return record().then(function(){return Promise.all([fetchAlerts(),visitsFlag()?loadPoints():null]);}).then(function(r){
+        var al=r[0],cs=cards(al),vs=cs.map(function(c,i){return view(c,i,cs.length);});
         win.RORLabs.openStories(0,vs,{title:P.title,decorate:decorate});
       });
     }
@@ -324,6 +334,54 @@
       if(foot)foot.textContent=P.tile;
     }
 
+    /* ---- danger-place visits: only while the switch is on, the page is visible and the vault is open.
+       Positions are read here and compared with the points file here; only {id, name, time} is kept, sealed on this device. */
+    var geo=win.navigator&&win.navigator.geolocation,watchId=null,pointsP=null,lastHit={id:null,at:0};
+    function visitsFlag(){return ls(VISIT_KEY)===true;}
+    function canWatch(){return !!(geo&&POINTS_URL&&visitsFlag()&&doc.visibilityState==='visible'&&!state.locked);}
+    function loadPoints(){
+      if(win.RORHotspotPoints)return Promise.resolve(win.RORHotspotPoints);
+      if(!POINTS_URL)return Promise.resolve(null);
+      if(!pointsP)pointsP=new Promise(function(res){
+        var s=doc.createElement('script');s.src=POINTS_URL;
+        s.onload=function(){res(win.RORHotspotPoints||null);};
+        s.onerror=function(){pointsP=null;res(null);};
+        doc.head.appendChild(s);
+      });
+      return pointsP;
+    }
+    function onPosition(pos){
+      var c=pos&&pos.coords,pts=win.RORHotspotPoints;
+      if(!c||!(c.accuracy<=VISIT_MAX_ACCURACY)||!pts||!canWatch())return;
+      var hit=near(c.latitude,c.longitude,pts.p,(pts.meta&&pts.meta.radius)||100),at=Date.now();
+      if(!hit||(lastHit.id===hit[0]&&at-lastHit.at<HOUR))return;
+      lastHit={id:hit[0],at:at};
+      sealed.update('visits',function(v){return addVisit(v,hit,at);});
+    }
+    function watchStop(){if(watchId!==null&&geo){geo.clearWatch(watchId);}watchId=null;}
+    function watchStart(){
+      if(watchId!==null||!canWatch())return Promise.resolve();
+      return loadPoints().then(function(pts){
+        if(!pts||watchId!==null||!canWatch())return;
+        watchId=geo.watchPosition(onPosition,function(){},GEO_OPTS);
+      });
+    }
+    function visitsOn(){
+      if(!POINTS_URL||!geo)return Promise.resolve(false);
+      return new Promise(function(res){
+        geo.getCurrentPosition(function(){ls(VISIT_KEY,true);watchStart();res(true);},function(){I.toast(P.noPos);res(false);},{maximumAge:60000,timeout:20000});
+      });
+    }
+    function visitsOff(){ls(VISIT_KEY,null);watchStop();}
+    doc.addEventListener('visibilitychange',function(){if(doc.visibilityState==='visible')watchStart();else watchStop();});
+    watchStart();
+
+    pure.visitsOn=visitsOn;
+    pure.visitsOff=visitsOff;
+    pure.isVisitsOn=function(){return !!POINTS_URL&&visitsFlag();};
+    pure.visitsAvailable=function(){return !!(POINTS_URL&&geo);};
+    pure.watchStart=watchStart;
+    pure.watchStop=watchStop;
     pure.open=openSummary;
     pure.record=record;
     record().then(paintTile);
