@@ -18,6 +18,7 @@ function init(dataDir, opts) {
   const native = require("./push-native.js").init(dataDir, opts.env);
   const VFILE = path.join(dataDir, 'vapid.json');
   const PFILE = path.join(dataDir, 'push.json');
+  const SEND_TIMEOUT_MS = Number.isInteger(opts.sendTimeoutMs) && opts.sendTimeoutMs > 0 ? opts.sendTimeoutMs : 10000;
   const SUBJECT = opts.subject || 'https://rorlabs.ai';
 
   /* ---- VAPID key pair, generated once and kept next to the data ---- */
@@ -100,7 +101,11 @@ function init(dataDir, opts) {
         headers: { 'Content-Type': 'application/octet-stream', 'Content-Encoding': 'aes128gcm', 'Content-Length': body.length, 'TTL': String(ttl || 86400), 'Urgency': 'normal', 'Authorization': vapidAuth(sub.endpoint) }
       }, res => { res.resume(); res.on('end', () => resolve(res.statusCode || 0)); });
       req.on('error', () => resolve(0));
-      req.setTimeout(10000, () => { req.destroy(); resolve(-1); });   /* -1: no answer in time, the push service may still have accepted it */
+      req.setTimeout(SEND_TIMEOUT_MS, () => {
+        /* -1: connected but no answer in time, so the push service may have accepted it. Still connecting (DNS or TCP hang): 0, nothing was sent, retry */
+        const connected = !!req.socket && !req.socket.connecting;
+        req.destroy(); resolve(connected ? -1 : 0);
+      });
       req.end(body);
     });
   }
@@ -111,6 +116,7 @@ function init(dataDir, opts) {
     if (rec.native) { const r = await native.send(rec.native.platform, rec.native.token, data); if (r === "removed") { delete subs[id]; persist(); } return r; }
     const code = await send(rec.sub, data, ttl);
     if (code === 404 || code === 410) { delete subs[id]; persist(); return 'removed'; }
+    if (code === -1) return 'timeout';
     return code >= 200 && code < 300 ? 'sent' : 'failed';
   }
 
