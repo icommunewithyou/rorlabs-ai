@@ -9,6 +9,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { mapStore, readOrCreateJson } = require('./store.js');
+const { KR_ALIAS } = require('./engine.js');
 
 function b64u(buf) { return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function ub64u(s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Buffer.from(s, 'base64'); }
@@ -120,13 +121,19 @@ function init(dataDir, opts) {
     return code >= 200 && code < 300 ? 'sent' : 'failed';
   }
 
+  /* same 구, or one that borrows the other's statistics (인천 2026-07-01: 서구 ↔ 서해구·검단구), either way round */
+  function sameDistrict(sido, want, have) {
+    if (have === want) return true;
+    return KR_ALIAS[sido + '|' + want] === have || KR_ALIAS[sido + '|' + have] === want;
+  }
+
   /* topic + place targeted broadcast. sido/sgg narrow to users who registered such a place. */
   async function broadcast(q) {
     const topic = q.topic === 'news' ? 'news' : 'risk';
     const ids = Object.keys(subs).filter(id => {
       const r = subs[id]; if (!r.topics || !r.topics[topic]) return false;
       if (!q.sido) return true;
-      return r.places.some(p => p.sido === q.sido && (!q.sgg || p.sgg === q.sgg));
+      return r.places.some(p => p.sido === q.sido && (!q.sgg || sameDistrict(q.sido, q.sgg, p.sgg)));
     });
     const out = { matched: ids.length, sent: 0, failed: 0, removed: 0 };
     const data = { t: q.title, b: q.body, u: q.url || '/', tag: q.tag || topic, topic };

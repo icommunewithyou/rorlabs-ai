@@ -65,6 +65,7 @@
             workT:function(n){return '일하다 다치면 · '+n;},
     workP:function(x){return x.year+'년 산재로 인정된 사람은 '+x.allInjured.toLocaleString('ko-KR')+'명, 일하는 사람 100명당 '+x.allRate+'명이에요.'+(x.pay?' 산재보험 급여를 받은 사람은 한 해 1명당 평균 '+man(x.pay.perHead)+'을 받았어요 ('+x.pay.cats.map(payName).join('·')+', 근로복지공단 '+x.payYear+').':'');},
     payN:{'기타의사업':'서비스업 등 기타의 사업','금융및보험업':'금융·보험업','운송창고및통신업':'운수·창고·통신업','제조업':'제조업','건설업':'건설업'},
+    aliasNote:function(n,o){return n+'의 지역 통계는 아직 옛 '+o+' 자료를 써요.';},
     hsT:function(a){return '사고 잦은 교차로 · '+a;},
     hsP:function(o,m,st,sa){return m.span+'년에 사망사고 3건 이상 또는 크게 다친 사고 10건 이상이 난 교차로가 '+o.n+'곳 있어요 ('+sa+' 전체 '+st.n+'곳).'+(m.prevYear&&typeof o.prev==='number'?' 한 해 전 기준으로는 '+o.prev+'곳이었어요.':'');},
     hsNone:function(a,m,st,sa){return m.span+'년 기준으로 '+a+'에는 국토교통부가 원인을 조사하는 사고 잦은 교차로가 없어요'+(st&&st.n?' ('+sa+' 전체 '+st.n+'곳).':'.');},
@@ -149,6 +150,7 @@
             workT:function(n){return 'If you get hurt at work · '+n;},
     workP:function(x){return x.allInjured.toLocaleString('en-US')+' people had a work injury recognised in '+x.year+', '+x.allRate+' per 100 workers.'+(x.pay?' People receiving workplace-injury benefits got '+man(x.pay.perHead)+' each on average that year (KCOMWEL '+x.payYear+').':'');},
     payN:{},
+    aliasNote:function(n,o){return 'Statistics for '+n+' still use the former '+o+' data.';},
     hsT:function(a){return 'Accident-prone junctions · '+a;},
     hsP:function(o,m,st,sa){return 'In '+m.span.replace('~','–')+', '+o.n+' junction'+(o.n>1?'s':'')+' here had 3+ fatal or 10+ serious-injury crashes ('+st.n+' in '+sa+').'+(m.prevYear&&typeof o.prev==='number'?' The year before it was '+o.prev+'.':'');},
     hsNone:function(a,m,st,sa){return 'No junction in '+a+' was on the transport ministry crash-investigation list for '+m.span.replace('~','–')+(st&&st.n?' ('+st.n+' in '+sa+').':'.');},
@@ -218,6 +220,12 @@
   function pct(v){return Math.round(v*1000)/10+'%';}
   function payName(c){return L.payN[c]||c;}
   /* each step says what it reflects in plain words — the coefficients stay inside the engine */
+  /* a district-level line for a 구 that borrows the former 구's statistics (인천 2026-07-01): say so, where the numbers are read */
+  function aliasNote(x){
+    if(!x||x.level!=='district'||!x.sido||!x.sgg||!E.KR_ALIAS)return '';
+    var old=E.KR_ALIAS[x.sido+'|'+x.sgg];
+    return old?L.aliasNote(x.sgg,old):'';
+  }
   function detail(k,s){
     var Q=L.qd||{};
     if(s.f==='occInj'&&s.x&&!s.x.work)return Q.occInj0||'';
@@ -346,7 +354,9 @@
         /* the base line is this area's starting index; every other line is what that step did to the loss */
         var v=s.f==='base'?fx1(startIdx(r,k)):L.mag(s.v),cls=s.f==='base'||Math.abs(s.v)<2?'':(s.v<0?' dn':' up');
         var d=detail(k,s);
-        ol.appendChild(el('li','','<b>'+esc(label)+'</b><span class="v'+cls+'">'+esc(v)+'</span>'+(d?'<small>'+esc(d)+'</small>':'')));
+        var li=el('li','','<b>'+esc(label)+'</b><span class="v'+cls+'">'+esc(v)+'</span>'+(d?'<small>'+esc(d)+'</small>':''));
+        var an=aliasNote(s.x);if(an){var sm=el('small','rk-alias','');sm.textContent=an;li.appendChild(sm);}   /* names go in as text, never as markup */
+        ol.appendChild(li);
       });
       var t2=r.stage===2&&r.trace2&&r.trace2[k];
       if(t2&&t2.length){ol.appendChild(el('li','sum','<b>'+esc(L.s2T)+'</b><span class="v"></span>'));
@@ -381,6 +391,7 @@
 
   /* the name of one step of the engine's record, as this page writes it; ror-ask.js uses it for its reasons */
   R.stepLabel=function(s){try{var x=s.x==null?{}:s.x,S2=(R._&&R._.T&&R._.T.s2Lbl)||{};return s.f==='base'?L.base:L[s.f]?L[s.f](x):S2[s.f]?S2[s.f](x):s.f;}catch(e){return s.f;}};
+  R._aliasNote=aliasNote;   /* test hook */
   R._hsP=function(o,m,st,sa){return L.hsP(o,m,st,sa);};   /* test hook: the hotspot sentence */
   R.openRisk=function(k){
     if(KEYS.indexOf(k)<0)k='M1';

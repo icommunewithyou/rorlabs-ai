@@ -125,7 +125,8 @@
   }
   function infer(samples){
     var slots={home:{},work:{}},seen={};
-    (samples||[]).forEach(function(x){var d=new Date(x.t),dow=d.getDay(),h=d.getHours();var key=x.s+'|'+(x.g||'');var slot=d.toDateString()+'|'+h;
+    (samples||[]).forEach(function(x){if(x.g&&E&&E.retiredDistricts&&E.retiredDistricts(x.s).indexOf(x.g)>=0)return;   /* saved before the 2026-07-01 인천 split: a retired 구 is never suggested */
+      var d=new Date(x.t),dow=d.getDay(),h=d.getHours();var key=x.s+'|'+(x.g||'');var slot=d.toDateString()+'|'+h;
       var bucket=null;if(h>=22||h<6||dow===0||dow===6)bucket='home';else if(dow>=1&&dow<=5&&h>=10&&h<17)bucket='work';if(!bucket)return;
       var sk=bucket+'|'+key+'|'+slot;if(seen[sk])return;seen[sk]=1;slots[bucket][key]=(slots[bucket][key]||0)+1;});
     function top(b){var o=slots[b],keys=Object.keys(o);if(!keys.length)return {n:0};var tot=0;keys.forEach(function(k){tot+=o[k];});keys.sort(function(a,c){return o[c]-o[a];});var k=keys[0].split('|');return {sido:k[0],sgg:k[1]||null,n:o[keys[0]],total:tot,share:o[keys[0]]/tot};}

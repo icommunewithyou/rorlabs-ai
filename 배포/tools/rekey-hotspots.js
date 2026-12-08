@@ -2,7 +2,9 @@
 /* 2026-07-01: 인천 중구·동구·서구 were split into 제물포·영종·서해·검단구. The MOLIT hotspot table is keyed by the old names,
    so each hotspot goes to the new 구 that holds its coordinates. The old keys stay (old saved places still read them); a new
    key has no last-year count (the old 구 did not map one to one), and the page then leaves that sentence out.
-   Usage: node tools/rekey-hotspots.js   (re-writes site/assets/hotspot-data.js)  ·  also called by tools/build-hotspots.js */
+   Normal path: node tools/build-hotspots.js (it calls rekeyIncheon itself).
+   Usage: node tools/rekey-hotspots.js is only for an already-built hotspot-data.js: it first drops every new-구 key and re-derives
+   them from the old keys, so rows a newer source carried natively under 서해구·검단구 would be lost. Rebuild with build-hotspots.js instead. */
 const fs = require('fs');
 const path = require('path');
 

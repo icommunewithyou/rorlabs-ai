@@ -236,3 +236,38 @@ test('the place picker says the same', () => {
     assert.ok(!t.includes('still use the former') && !t.includes('Please pick yours again'), sido + ' ' + sgg);
   }
 });
+
+/* ---- fix wave: learned samples, borrowed note on the result, rebuild guard ---- */
+test('learning never suggests a retired 구 from samples saved before the split', () => {
+  const s = loadScreens('ko');
+  const at = (day, g) => ({ s: SIDO, g, t: new Date(2026, 5, day, 23, 0).getTime() });
+  const days = [1, 2, 3, 4, 5, 6, 7, 8];
+  const retiredOnly = s.win.RORPlaces.infer(days.map((d) => at(d, '서구')));
+  assert.strictEqual(retiredOnly.homeOk, false, 'nothing to suggest from retired names alone');
+  const mixed = s.win.RORPlaces.infer(days.map((d) => at(d, '서구')).concat(days.map((d) => at(d + 8, '서해구'))));
+  assert.strictEqual(mixed.home.sgg, '서해구');
+  assert.strictEqual(mixed.homeOk, true, 'the retired samples no longer split the vote');
+  const other = s.win.RORPlaces.infer(days.map((d) => at(d, '미추홀구')));
+  assert.strictEqual(other.home.sgg, '미추홀구', 'a normal 구 is untouched');
+});
+
+test('the result notes borrowed statistics on a district-level line', () => {
+  const ko = loadRisk('ko'), en = loadRisk('en');
+  ko.engine.KR_ALIAS = en.engine.KR_ALIAS = E.KR_ALIAS;
+  assert.strictEqual(ko._aliasNote({ sido: SIDO, sgg: '서해구', level: 'district' }), '서해구의 지역 통계는 아직 옛 서구 자료를 써요.');
+  assert.strictEqual(en._aliasNote({ sido: SIDO, sgg: '제물포구', level: 'district' }), 'Statistics for 제물포구 still use the former 동구 data.');
+  for (const x of [{ sido: SIDO, sgg: '서해구', level: 'sido' }, { sido: SIDO, sgg: '서구', level: 'district' }, { sido: '서울특별시', sgg: '중구', level: 'district' }, null]) {
+    assert.strictEqual(ko._aliasNote(x), '', JSON.stringify(x));
+  }
+});
+
+test('the rebuild guard fails when an old 구 row is missing', () => {
+  const { assertAliasRows } = require('../alias-guard.js');
+  const all = {}; ['동구', '중구', '서구'].forEach((g) => { all[SIDO + '|' + g] = {}; });
+  assert.doesNotThrow(() => assertAliasRows(all, E.KR_ALIAS, 'x'));
+  const noSeo = Object.assign({}, all); delete noSeo[SIDO + '|서구'];
+  assert.throws(() => assertAliasRows(noSeo, E.KR_ALIAS, 'fire-data'), /fire-data.*인천광역시\|서구/);
+  assert.throws(() => assertAliasRows({}, E.KR_ALIAS), /동구.*중구.*서구|중구.*동구/);
+  assert.doesNotThrow(() => assertAliasRows({}, {}));
+  for (const f of ['region-data', 'fire-data', 'health-data']) assert.doesNotThrow(() => assertAliasRows(require('../../api/' + f + '.js').d, E.KR_ALIAS, f), f);
+});
