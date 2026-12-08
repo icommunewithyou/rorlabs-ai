@@ -61,3 +61,12 @@ A를 고른 이유: 사이트 원칙(기기 안에서 처리)과 맞고, 심사 
 ## 만든 사람에게 맡기는 것
 
 문구의 세부와 "차단한 사람" 줄의 정확한 모양은 지금 피드 스타일(`feed-note`, `btn btn-ghost`)에 맞춰 정해요.
+
+## 올린 기록 (2026-12-08, 20261208f)
+
+- 내용: 피드 차단(이 기기에만), 최종 리뷰 수정까지(커밋 0e48d78). 버전 `20261208f`, 캐시 `rorlabs-ko-v48`. API는 바뀌지 않아 다시 시작하지 않았어요.
+- 서버 KVM2(187.52.118.77), `/root/rorlabs_site/site`. 올리기 전 서버 파일 14개(`index.html` 포함)가 커밋 fbab2d6(바로 앞 배포)과 같았어요. `api/model.js`는 올리지 않았어요.
+- 서버 백업: `/root/backup/rorlabs-pre-20261208f-20261208-151949.tgz`(600, 바뀐 파일 14개).
+- 올린 파일(`git archive`, LF, 권한 644): `assets/ror-feed.js`·`ror-onboard.js`·`ror-site.css`·`ror-week.js`, 페이지 10개(`biz-admin`, `business`, `feed-admin`, `ideas-admin`, `ko/index`, `privacy`, `terms`, `visits-admin`, `sw.js`) + `ko/index.html`을 `index.html`로 복사. 서버 해시 14개가 커밋과 같아요.
+- 확인: `/api/health` 200, 캐시 `rorlabs-ko-v48`, 첫 화면의 `?v=` 28곳이 모두 `20261208f`. 서비스 워커·캐시를 지우고 다시 열어 `ror-feed.js?v=20261208f`가 실렸고 콘솔 오류 없음. 실제 피드에 아직 글이 없어 빈 목록 문구가 보여요. 차단 버튼·풀기 줄은 미리보기(가짜 글)에서만 눌러 봤어요. 실제 휴대폰은 미확인.
+- 되돌리기: `cd /root/rorlabs_site/site && tar xzf /root/backup/rorlabs-pre-20261208f-20261208-151949.tgz --no-same-owner`.
