@@ -100,7 +100,7 @@
   /* ------------------------------------------------------------------ device location → district name */
   function getPos(){return new Promise(function(res,rej){if(!navigator.geolocation)return rej('na');navigator.geolocation.getCurrentPosition(function(p){res(p.coords);},function(){rej('denied');},{timeout:12000,maximumAge:60000});});}
   /* the district boundaries are a file on this site, fetched on first use: the coordinates never leave the device */
-  var DISTRICTS_URL='/assets/kr-districts.js?v=20261208k', districtsP=null;
+  var DISTRICTS_URL='/assets/kr-districts.js?v=20261208l', districtsP=null;
   function loadDistricts(){
     if(window.RORDistricts)return Promise.resolve(window.RORDistricts);
     if(!districtsP)districtsP=new Promise(function(res,rej){

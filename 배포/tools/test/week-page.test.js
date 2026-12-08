@@ -333,7 +333,7 @@ test('the visit watcher: watchPosition while visible, clearWatch on hidden, 100 
 test('hotspot-points.js is loaded on demand, never in the pages\' load lists', () => {
   for (const f of ['ko/index.html', 'index.html']) assert.ok(!/hotspot-points/.test(src(f)), f);
   const w = src('assets/ror-week.js');
-  assert.match(w, /POINTS_URL\s*=\s*'\/assets\/hotspot-points\.js\?v=20261208k'/);
+  assert.match(w, /POINTS_URL\s*=\s*'\/assets\/hotspot-points\.js\?v=20261208l'/);
   assert.match(w, /createElement\('script'\)/);
 });
 
@@ -397,13 +397,13 @@ test('privacy page: sent-warning row, on-device visit log, dated notice', () => 
   assert.match(pr, /class="eff">[^<]*이번 주 요약[^<]*2026년 12월 8일|class="eff">[^<]*2026년 12월 8일[^<]*이번 주 요약/);
 });
 
-test('every ?v= in site/ is 20261208k and the cache is rorlabs-ko-v53', () => {
+test('every ?v= in site/ is 20261208l and the cache is rorlabs-ko-v54', () => {
   const vs = new Set();
   for (const f of walk(SITE).filter((x) => /\.(html|js)$/.test(x))) {
     for (const m of fs.readFileSync(f, 'utf8').matchAll(/\?v=([0-9a-z]{9,})/g)) vs.add(m[1]);
   }
-  assert.deepStrictEqual([...vs], ['20261208k']);
-  assert.ok(src('sw.js').includes("'rorlabs-ko-v53'"));
+  assert.deepStrictEqual([...vs], ['20261208l']);
+  assert.ok(src('sw.js').includes("'rorlabs-ko-v54'"));
 });
 
 /* the whole function bodies, not the first line: nothing about visits or the index history can leave the device through these */
