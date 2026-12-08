@@ -142,8 +142,22 @@ function validateScore(p) {
   for (const f of p.factors) { if (!/^M[1-9]$/.test(f.aru || '') || typeof f.share_bucket !== 'string' || f.share_bucket.length > 8) return 'factor'; for (const k of Object.keys(f)) if (FORBIDDEN.test(k) && k !== 'aru') return 'factor:' + k; }
   const c = p.cohort_key || {};
   for (const k of Object.keys(c)) { if (!['country', 'age_band', 'region', 'occ'].includes(k)) return 'cohort:' + k; if (typeof c[k] !== 'string' || c[k].length > 40) return 'cohort:' + k; }
+  if (c.region !== undefined && !regionOk(c.region)) return 'cohort:region';
   return null;
 }
+/* a score's group region is a 시·도 (a former name too, read as today's) or nothing: rorlabs.ai keeps Korean places
+   only (2026-12-08) */
+function regionOk(r) { return r === '' || Object.prototype.hasOwnProperty.call(E.KR_REGIONS, E.currentSido(r)); }
+/* a score kept before that with another region in its group (a U.S. state) keeps the group without it, written back once */
+function dropForeignRegions() {
+  let changed = false;
+  for (const r of Object.values(store)) {
+    const p = typeof (r && r.ck) === 'string' ? r.ck.split('|') : null;
+    if (p && p.length === 4 && !regionOk(p[2])) { p[2] = ''; r.ck = p.join('|'); changed = true; }
+  }
+  if (changed) scores.saveNow();
+}
+dropForeignRegions();
 function cohortKey(c) { c = c || {}; return [c.country || '', c.age_band || '', c.region || '', c.occ || ''].join('|'); }
 /* the region part as it is named now: scores kept under 광주광역시·전라남도 count with 전남광주통합특별시 (merged 2026-07-01) */
 function cohortNow(key) { const p = String(key).split('|'); if (p.length > 2) p[2] = E.currentSido(p[2]); return p.join('|'); }

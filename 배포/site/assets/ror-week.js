@@ -2,7 +2,7 @@
    Everything here runs on this device from its own records; nothing in this file sends anything anywhere. */
 (function(root,factory){if(typeof module==='object'&&module.exports){module.exports=factory();}else{root.RORWeek=factory();}})(typeof self!=='undefined'?self:this,function(){
   var DAY=86400000,HOUR=3600000;
-  var POINTS_URL='/assets/hotspot-points.js?v=20261208j';   /* this site's points file; '' on a site without one: then no switch and no offer card */
+  var POINTS_URL='/assets/hotspot-points.js?v=20261208k';   /* this site's points file; '' on a site without one: then no switch and no offer card */
   var VISIT_MAX_ACCURACY=100,GEO_OPTS={enableHighAccuracy:true,maximumAge:30000,timeout:60000};
   var HIST_DAYS=400,VISIT_DAYS=90,WEEK_DAYS=7,BASE_MAX_DAYS=60,MAX_CARDS=6,MAX_PLACES=3,R_EARTH=6371000;
 
@@ -83,7 +83,7 @@
       ex:{
         indexTitle:'Index rose 3.0',indexBody:'Nov 30 512.0 → 515.0 today · Biggest move: Money · You changed your answers',
         riskyTitle:'Near a crash hotspot 4 times this week',riskyBody:'Sample Junction · 3 times · 7 accidents in the data year / Sample Crossing · 1 time · 4 accidents in the data year',
-        localTitle:'2 local alerts in the last 7 days',localBody:'Dec 3 · Heavy rain · Sample County / Dec 5 · Cold wave · Sample County',
+        localTitle:'2 local alerts in the last 7 days',localBody:'Dec 3 · Heavy rain · Sample district / Dec 5 · Cold wave · Sample district',
         familyTitle:'1 family alert in the last 7 days',familyBody:'Dec 4 · Heat · Sample City',
         mineTitle:'Added 2, done 1 this week',mineBody:'You added 2 and finished 1 this week',
         tryTitle:'One thing to try this week',tryBody:'Get your national health screening'

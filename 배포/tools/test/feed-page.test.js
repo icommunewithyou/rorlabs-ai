@@ -37,7 +37,7 @@ for (const [lang, page] of Object.entries(PAGES)) {
     for (const other of ['ideas-admin.html', 'biz-admin.html', 'business.html', 'feed-admin.html', 'privacy.html', 'terms.html']) assert.ok(read(other).includes('?v=' + Array.from(versions)[0]), other);
   });
 }
-test('the offline cache has a new name', () => { assert.ok(sw.includes('rorlabs-ko-v52')); });
+test('the offline cache has a new name', () => { assert.ok(sw.includes('rorlabs-ko-v53')); });
 
 test('the English page of this site tells the feed to use Korean regions, before the feed script loads', () => {
   const flag = PAGES.en.indexOf("window.ROR_REGION='KR'"), script = PAGES.en.indexOf('/assets/ror-feed.js');
@@ -72,7 +72,8 @@ function element(tag) {
     find(cls) { const out = []; (function walk(e) { if ((' ' + e.className + ' ').includes(' ' + cls + ' ')) out.push(e); e.children.forEach(walk); })(this); return out; },
     all() { const out = []; (function walk(e) { out.push(e); e.children.forEach(walk); })(this); return out; } };
 }
-const POST = { id: 'aaaaaaaaaaaa', kind: 'tip', area: 'M3', region: 'CA', name: 'Ann_1', day: '2026-12-05', text: 'I moved my commute thirty minutes earlier.', helpful: 2, replies: [{ id: 'bbbbbbbbbbbb', name: 'Bo', day: '2026-12-05', text: 'Same here.' }] };
+const DG = encodeURIComponent('대구광역시');
+const POST = { id: 'aaaaaaaaaaaa', kind: 'tip', area: 'M3', region: '서울특별시', name: 'Ann_1', day: '2026-12-05', text: 'I moved my commute thirty minutes earlier.', helpful: 2, replies: [{ id: 'bbbbbbbbbbbb', name: 'Bo', day: '2026-12-05', text: 'Same here.' }] };
 /* answers: a function (url, body) -> { status, data }, called for each request the script makes */
 function setup(opts) {
   const o = opts || {};
@@ -116,15 +117,12 @@ test('English and Korean wordings have the same entries, and the English one has
   assert.strictEqual(win.RORFeed.wordsFor('fr'), en);
 });
 
-test('regions: U.S. states on an English page, the sixteen Korean regions on a Korean page or the Korean site', () => {
-  assert.strictEqual(setup().win.RORFeed.regions().length, 51);
-  assert.ok(setup().win.RORFeed.regions().includes('DC'));
+test('regions: the sixteen Korean regions on every page, never the U.S. states: rorlabs.ai keeps Korean places only', () => {
   const kr = setup({ lang: 'ko' }).win.RORFeed.regions();
   assert.strictEqual(kr.length, 16, '광주·전남 are one 시·도 since 2026-07-01');
   assert.ok(kr.includes('서울특별시') && kr.includes('제주특별자치도') && kr.includes('전남광주통합특별시'));
   assert.ok(!kr.includes('광주광역시') && !kr.includes('전라남도'));
-  assert.strictEqual(setup({ lang: 'en', region: 'KR' }).win.RORFeed.regions().length, 16);
-  assert.strictEqual(setup({ lang: 'ko', region: 'US' }).win.RORFeed.regions().length, 51);
+  for (const o of [{}, { lang: 'en', region: 'KR' }, { lang: 'ko', region: 'US' }, { lang: 'en', region: 'US' }]) assert.strictEqual(JSON.stringify(setup(o).win.RORFeed.regions()), JSON.stringify(kr), JSON.stringify(o));
 });
 
 test('posts are listed with name, place, area, kind and day; markup in a post stays text', async () => {
@@ -137,7 +135,7 @@ test('posts are listed with name, place, area, kind and day; markup in a post st
   const body = posts[0].find('body')[0];
   assert.strictEqual(body.own, '<img src=x onerror=alert(1)>');
   assert.strictEqual(body.children.length, 0);
-  assert.match(posts[0].find('who')[0].textContent, /<b>x<\/b>.*CA.*Driving.*Tip.*2026-12-05/);
+  assert.match(posts[0].find('who')[0].textContent, /<b>x<\/b>.*서울특별시.*Driving.*Tip.*2026-12-05/);
   assert.strictEqual(posts[0].find('freply').length, 1);
 });
 
@@ -180,16 +178,16 @@ test('posting sends the account, kind, area, region and text; the first time it 
   await p.settle();
   const form = compose(p, 'I check the tires on the first of each month.');
   form.find('feed-area')[0].value = 'M3';
-  form.find('feed-region')[0].value = 'TX';
+  form.find('feed-region')[0].value = '부산광역시';
   form.fire('submit');
   await p.settle();
   assert.strictEqual(asked, 1);
   const first = p.sent.find(s => s.method === 'POST');
-  assert.deepStrictEqual(first.body, { account: { id: 'Cy', token: 'page-test-token-000000001' }, kind: 'tip', area: 'M3', region: 'TX', text: 'I check the tires on the first of each month.' });
+  assert.deepStrictEqual(first.body, { account: { id: 'Cy', token: 'page-test-token-000000001' }, kind: 'tip', area: 'M3', region: '부산광역시', text: 'I check the tires on the first of each month.' });
   const box = p.app.find('feed-consent')[0];
   assert.strictEqual(box.hidden, false);
   assert.match(box.textContent, /anyone can see/i);
-  assert.match(box.textContent, /18/);
+  assert.match(box.textContent, /15/, "Korea’s age rule: rorlabs.ai keeps Korean places only");
   assert.strictEqual(p.posts().length, 1);
   box.find('go')[0].fire('click');
   await p.settle();
@@ -206,7 +204,7 @@ test('a tip without an area, or too short, is stopped on the page with a sentenc
   const p = setup({ me: 'Cy' });
   await p.settle();
   const form = compose(p, 'I check the tires on the first of each month.');
-  form.find('feed-region')[0].value = 'TX';
+  form.find('feed-region')[0].value = '부산광역시';
   form.fire('submit');
   await p.settle();
   assert.strictEqual(p.sent.filter(s => s.method === 'POST').length, 0);
@@ -223,7 +221,7 @@ test('each refusal from the server is shown as a sentence, never as a code', asy
     const p = setup({ me: 'Cy', answer: (url, body) => (body ? { status: 400, data: { error: code } } : { status: 200, data: { items: [POST], next: null } }) });
     await p.settle();
     const form = compose(p, 'I check the tires on the first of each month.');
-    form.find('feed-area')[0].value = 'M3'; form.find('feed-region')[0].value = 'TX';
+    form.find('feed-area')[0].value = 'M3'; form.find('feed-region')[0].value = '부산광역시';
     form.fire('submit');
     await p.settle();
     const said = p.app.find('feed-note')[0].textContent;
@@ -293,19 +291,19 @@ test('filters are sent, remembered, and Tips are sorted by helpful; Show more fo
   assert.strictEqual(p.sent[1].url, '/api/feed?sort=new&after=CURSOR');
   assert.strictEqual(p.posts().length, 2);
   const region = p.app.find('feed-f-region')[0];
-  region.value = 'NY'; region.fire('change');
+  region.value = '대구광역시'; region.fire('change');
   await p.settle();
-  assert.strictEqual(p.sent[2].url, '/api/feed?sort=new&region=NY');
+  assert.strictEqual(p.sent[2].url, '/api/feed?sort=new&region=' + DG);
   assert.strictEqual(p.posts().length, 1);
   p.app.find('feed-tab')[1].fire('click');
   await p.settle();
-  assert.strictEqual(p.sent[3].url, '/api/feed?sort=helpful&region=NY&kind=tip');
-  assert.deepStrictEqual(JSON.parse(p.store['ror-feed-view']), { region: 'NY', area: '', kind: 'tip' });
+  assert.strictEqual(p.sent[3].url, '/api/feed?sort=helpful&region=' + DG + '&kind=tip');
+  assert.deepStrictEqual(JSON.parse(p.store['ror-feed-view']), { region: '대구광역시', area: '', kind: 'tip' });
 });
 
 test('a saved view is used on the next visit, and a made-up one is ignored', async () => {
   const first = async (view) => { const p = setup({ store: { 'ror-feed-view': view } }); await p.settle(); return p.sent[0].url; };
-  assert.strictEqual(await first('{"region":"NY","area":"M4","kind":"talk"}'), '/api/feed?sort=new&region=NY&area=M4&kind=talk');
+  assert.strictEqual(await first('{"region":"대구광역시","area":"M4","kind":"talk"}'), '/api/feed?sort=new&region=' + DG + '&area=M4&kind=talk');
   assert.strictEqual(await first('{"region":"ZZ","area":"x","kind":"poll"}'), '/api/feed?sort=new');
   assert.strictEqual(await first('not json'), '/api/feed?sort=new');
 });
@@ -327,7 +325,7 @@ test('on a Korean page everything reads in Korean, and the age line says 15', as
   const ageLine = (o) => setup(o).app.find('feed-consent')[0].textContent;
   assert.match(ageLine({ lang: 'ko', me: 'Cy' }), /15/);
   assert.match(ageLine({ lang: 'en', region: 'KR', me: 'Cy' }), /15/);
-  assert.ok(!/15/.test(ageLine({ lang: 'en', me: 'Cy' })));
+  assert.match(ageLine({ lang: 'en', me: 'Cy' }), /15/, 'Korea’s age rule on a page in any language');
 });
 
 test('operator page: asks for the key, sends it only as a header, and offers every action', () => {
@@ -358,19 +356,19 @@ test('Show more stays after a failed load, so it can be tried again', async () =
 });
 
 test('a new post is added to the list only when it fits what is being shown', async () => {
-  const p = setup({ me: 'Cy', store: { 'ror-feed-view': '{"region":"NY","area":"","kind":""}' }, answer: (url, body) => (body
+  const p = setup({ me: 'Cy', store: { 'ror-feed-view': '{"region":"대구광역시","area":"","kind":""}' }, answer: (url, body) => (body
     ? { status: 200, data: { ok: true, post: Object.assign({}, POST, { id: 'cccccccccccc', name: 'Cy', region: body.region, text: body.text, replies: [] }) } }
-    : { status: 200, data: { items: [Object.assign({}, POST, { region: 'NY' })], next: null } }) });
+    : { status: 200, data: { items: [Object.assign({}, POST, { region: '대구광역시' })], next: null } }) });
   await p.settle();
   const form = compose(p, 'I check the tires on the first of each month.');
   form.find('feed-area')[0].value = 'M3';
-  form.find('feed-region')[0].value = 'TX';
+  form.find('feed-region')[0].value = '부산광역시';
   form.fire('submit');
   await p.settle();
   assert.strictEqual(p.posts().length, 1, 'a Texas post does not show in the New York list');
   assert.match(p.app.find('feed-note')[0].textContent, /Posted/);
   compose(p, 'I keep a paper map in the glove box.');
-  form.find('feed-region')[0].value = 'NY';
+  form.find('feed-region')[0].value = '대구광역시';
   form.fire('submit');
   await p.settle();
   assert.strictEqual(p.posts().length, 2);
@@ -393,7 +391,7 @@ test('a second press while a post is on its way sends nothing more', async () =>
   await p.settle();
   const form = compose(p, 'I check the tires on the first of each month.');
   form.find('feed-area')[0].value = 'M3';
-  form.find('feed-region')[0].value = 'TX';
+  form.find('feed-region')[0].value = '부산광역시';
   form.fire('submit');
   await p.settle();
   const agree = p.app.find('feed-consent')[0].find('go')[0];

@@ -64,7 +64,7 @@
       source: 'Data', visitorsSrc: 'Visitors', scores: 'Saved scores', all: 'All', unknown: 'Unknown',
       period: 'Period', periods: { month: 'One month', year: 'One year', range: 'Pick months', all: 'All time' }, month: 'Month', year: 'Year', from: 'From', to: 'To',
       age: 'Age', score: 'Score', fromN: 'from', toN: 'to', oneEnd: 'Fill in one box to count that number only.',
-      dims: { c: 'Country', r: 'State', d: 'County', a: 'Age band', g: 'Score band', t: 'Biggest risk' }, types: 'Narrow by risk type band', typeCol: 'Risk type', people: 'People', share: 'Share',
+      dims: { c: 'Country', r: 'Province', d: 'District', a: 'Age band', g: 'Score band', t: 'Biggest risk' }, types: 'Narrow by risk type band', typeCol: 'Risk type', people: 'People', share: 'Share',
       ages: { '10-19': '10–19', '20-29': '20s', '30-39': '30s', '40-49': '40s', '50-59': '50s', '60-69': '60s', '70+': '70+' },
       grades: { 'safe+': 'Very safe', safe: 'Safe', ok: 'OK', watch: 'Watch', risk: 'At risk', 'risk+': 'High risk' },
       mods: { M1: 'Health', M2: 'Accidents', M3: 'Transport', M4: 'Money', M5: 'Home', M6: 'Crime', M7: 'Disaster', M8: 'Mind', M9: 'Legal' },
@@ -75,9 +75,9 @@
       noAge: 'Saved scores hold only the 10-year age band, so they cannot be picked by age.',
       bad: 'Please check the choices: a start is after its end, or a value is not a number.',
       over: function (x) { return 'Not counted because the month’s combinations were full: ' + x; },
-      more: function (x) { return x + ' more'; }, noDistrict: 'Saved scores hold no county.',
+      more: function (x) { return x + ' more'; }, noDistrict: 'Saved scores hold no district.',
       under: 'hidden', countSmall: function (total) { return 'Under 5 people match (of ' + total + ')'; },
-      smallNote: 'In a county, a cell of 1 to 4 people shows "hidden" instead of a number. The smallest cell beside it is hidden too, so that the hidden number cannot be found by taking the rest from the total (a "hidden" cell may therefore hold 5 or more). When the county picked has under 5 people, their lowest, middle and highest age and score are not shown either, so that no one person’s age or score can be read.',
+      smallNote: 'In a district, a cell of 1 to 4 people shows "hidden" instead of a number. The smallest cell beside it is hidden too, so that the hidden number cannot be found by taking the rest from the total (a "hidden" cell may therefore hold 5 or more). When the district picked has under 5 people, their lowest, middle and highest age and score are not shown either, so that no one person’s age or score can be read.',
       note: 'Visitors: the groups a browser said once that month, if its index is kept on our server. Browsers that ask not to be tracked, and visitors without a score, are not in it. ' +
         'Saved scores: everyone who saved a score on the server, including people who never came back; the period is when the score was last saved. The score is the risk index rounded; ' +
         'score bands and type bands split it at 50, 75, 100, 150 and 300, a type’s band reading that type’s index divided by its weight on the same scale as the total. ' +
@@ -135,7 +135,7 @@
   var NUM_KEYS = ['ageFrom', 'ageTo', 'scoreFrom', 'scoreTo'];
   var thisMonth = new Date().toISOString().slice(0, 7);
   var adminKey = '', lastGroups = null, places = {};
-  /* a 시·군·구 or county is long: the table shows the commonest ones */
+  /* the 시·군·구 list is long: the table shows the commonest ones */
   var MAX_PLACE_ROWS = 50;
   var gq = { source: 'visitors', period: 'month', month: '', year: thisMonth.slice(0, 4), from: '', to: '', filter: {}, nums: {} };
   var isBand = function (dim) { return dim === 'g' || /^M\d$/.test(dim); };
@@ -181,7 +181,7 @@
     i.addEventListener('change', function () { onch(i.value.trim()); });
     return field(words, i);
   }
-  /* a 시·군·구 or county in the chosen region (when one is chosen) */
+  /* a 시·군·구 in the chosen 시·도 (when one is chosen) */
   var inRegion = function (dim, v) { return dim !== 'd' || !gq.filter.r || v === '?' || (places[v] && places[v].r === gq.filter.r); };
   var hasPlaces = function (r) { return (r.values.d || []).some(function (v) { return v !== '?'; }); };
   function filterSelect(dim, words, r) {
@@ -189,7 +189,7 @@
     (r.values[dim] || []).forEach(function (v) { if (inRegion(dim, v)) seen[v] = 1; });
     var opts = [['', T.g.all]].concat(ordered(dim, seen).map(function (v) { return [v, label(dim, v)]; }));
     return select(dim, words, opts, gq.filter[dim] || '', function (v) {
-      /* a new region lets go of a 시·군·구 or county of the old one */
+      /* a new 시·도 lets go of a 시·군·구 of the old one */
       var next = withOne(gq.filter, dim, v);
       ask({ filter: dim === 'r' ? withOne(next, 'd', '') : next }, dim);
     });

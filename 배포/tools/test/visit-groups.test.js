@@ -332,10 +332,10 @@ test('the browser sends its groups only for a score kept on the server, and neve
   const krSt = Object.assign({}, st, { s1: { age: 47, sido: '부산광역시', sgg: '중구', country: 'KR' } });
   assert.strictEqual(page.groupOf({ RORLabs: { _: { state: krSt } } }).district, '부산광역시 중구');
   assert.strictEqual(G.group(page.groupOf({ RORLabs: { _: { state: krSt } } })).d, '부산광역시 중구', 'what the browser sends is what the server takes');
+  /* rorlabs.ai keeps Korean places only (2026-12-08): a U.S. answer's state, county and ZIP code are never sent */
   const usSt = Object.assign({}, st, { s1: { age: 52, country: 'US', zip: '11201', us: { fips: '36047', name: 'Kings', st: 'NY', d: 0.4 } } });
   const usG = page.groupOf({ RORLabs: { _: { state: usSt } } });
-  assert.deepStrictEqual(usG, { country: 'US', region: 'NY', district: '36047', age: 52, idx: 120, mi: raw(120).mi }, 'state and county code, never the ZIP code');
-  assert.ok(!JSON.stringify(usG).includes('11201'));
+  assert.deepStrictEqual(usG, { country: 'US', region: '', age: 52, idx: 120, mi: raw(120).mi }, 'no state, county or ZIP code');
   assert.ok(G.group(page.groupOf(w)), 'what the browser sends is what the server takes');
   assert.strictEqual(page.groupOf({ RORLabs: { _: { state: Object.assign({}, st, { synced: null }) } } }), null, 'a score not kept on the server is not sent');
   assert.strictEqual(page.groupOf({ RORLabs: { _: { state: { s1: null, r1: null } } } }), null, 'no score, nothing to say');
