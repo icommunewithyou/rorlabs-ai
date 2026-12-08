@@ -168,7 +168,7 @@ test('message gives the exact Korean and English copy', () => {
   assert.strictEqual(week.message({ n: 0, f: 0, changed: true }, 'ko').b, '계산 기준이 새로워졌어요');
   assert.strictEqual(week.message({ n: 0, f: 3, changed: false }, 'ko').b, '가족 특보 3건');
   assert.deepStrictEqual(week.message({ n: 2, f: 1, changed: true }, 'en'),
-    { t: 'Last week', b: '2 warnings near you · 1 family warnings · The risk calculation was updated', u: '/#week', tag: 'week', topic: 'week' });
+    { t: 'Last week', b: '2 warnings near you · 1 family warning · The risk calculation was updated', u: '/#week', tag: 'week', topic: 'week' });
   assert.strictEqual(week.message({ n: 0, f: 0, changed: true }, 'fr').u, '/#week');
 });
 
