@@ -456,6 +456,15 @@ test('delete-all removes ror-streak; the streak goes nowhere but the backup', ()
   }
 });
 
+/* ---------------- the privacy page */
+test('privacy: the dated notice names sections 2 and 3, and the locked copy is refreshed when the list or the weekly goal changes', () => {
+  const pr = read('privacy.html');
+  assert.ok(pr.includes('<p class="eff">이번 주 목표와 연속 기록(2번, 3번)은 2026년 12월 8일에 더했어요. 이 기기에만 남고 서버로 보내지 않아요. 백업 파일이나 잠근 사본을 쓰면 그 안에도 함께 들어가요. 잠근 사본을 켠 경우에는 할 일 목록·이번 주 목표가 바뀔 때에도 새 사본을 맡겨요.</p>'));
+  assert.ok(pr.includes('<td>잠근 사본 맡겨 두기를 켰을 때와, 그 뒤 답을 저장하거나 할 일 목록·이번 주 목표가 바뀔 때마다</td>'));
+  assert.ok(!pr.includes('그 뒤 답을 저장할 때마다<'), 'the old answers-only wording is gone');
+  assert.ok(pr.includes('<li>할 일 목록, 이번 주 목표와 연속 기록,'));
+});
+
 /* ---------------- load order */
 test('both pages load ror-streak.js right before ror-actions.js, at the current version', () => {
   for (const f of ['ko/index.html', 'index.html']) {
