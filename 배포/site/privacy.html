@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261208f">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261208g">
 <style>
 .legal{max-width:720px;margin:0 auto;padding:56px 20px 24px;line-height:1.7;word-break:keep-all}
 .legal h1{font-family:Sora,var(--kr);font-size:clamp(30px,6vw,44px);letter-spacing:-.03em;line-height:1.15;margin:0 0 8px}
@@ -38,6 +38,7 @@
 <header class="legal-nav"><a class="home" href="/">ROR Labs</a><a href="/privacy.html">개인정보처리방침</a><a href="/terms.html">이용약관</a></header>
 <main class="legal">
 <h1>개인정보처리방침</h1>
+<p class="eff">위치를 다루는 방식(2번, 5번)과 개인정보 보호책임자 표시(11번)는 2026년 12월 8일에 바꿨어요. 이제 위치 좌표는 이 기기에서만 계산하고 어디로도 보내지 않아요.</p>
 <p class="eff">피드에서 차단한 아이디를 이 기기에 적어 두는 내용(2번)은 2026년 12월 8일에 더했어요. 이 목록은 이 기기에만 남고 서버로 보내지 않아요. 계정이나 데이터를 지우면 함께 지워져요.</p>
 <p class="eff">이번 주 요약에 대한 내용(2번, 3번)은 2026년 12월 8일에 더했어요. 지수 기록과, 켠 경우에만 위험한 곳 방문 기록을 이 기기에 남기고, 알림을 보낸 서버는 기기별로 보낸 특보를 14일 동안 기억해요. 위치는 이 기기에서만 다루고 서버로 보내지 않아요. 위험한 곳 방문 기록은 처음에는 꺼져 있어요.</p>
 <p class="eff">가족 묶음에 대한 내용은 2026년 12월 8일에 더했고, 가족을 만들거나 초대받아 들어간 분에게 그때부터 적용돼요. 가족은 직접 만들거나 들어갈 때만 생기고, 아무것도 켜지 않으면 서로 보이는 것이 없어요.</p>
@@ -63,6 +64,7 @@
 <li>1단계 질문 8개의 답: 나이, 성별, 사는 곳(시·도, 시·군·구), 하는 일, 함께 사는 사람, 월 소득, 건강, 모아 둔 돈과 투자, 사는 집</li>
 <li>2단계에서 더 넣은 정보: 소득, 대출, 보험, 진료·검진 정보 등. 파일, 붙여 넣은 글, 화면 캡처로 넣은 기록은 내 기기에서 읽고 서버로 보내지 않아요. 그 가운데 내가 확인한 숫자와 파일 이름만 내 기기에 남아요. 원본 파일은 내가 둔 곳에 그대로 있고, 폴더를 연결했다면 내가 요청할 때만 그 폴더에 사본을 둬요. PDF와 화면 캡처를 읽는 도구는 이 사이트에서 내려받아요.</li>
 <li>지수 기록, 위험한 곳 방문 기록(켠 경우): 날짜별 지수와 지난 위험한 곳의 이름·시각. 위치 좌표는 남기지 않고 서버로도 보내지 않아요. 백업 파일과 맡겨 둔 잠근 사본에는 들어가지 않아요. 방문 기록은 90일 뒤, 지수 기록은 400일 뒤 지워요.</li>
+<li>위치: 지금 있는 시·군·구와 위험한 곳 가까이에 왔는지는 이 기기 안에서만 계산해요. 위치 좌표는 이 기기 밖으로 나가지 않고, 지도 서비스에도 묻지 않아요.</li>
 <li>할 일 목록, 저장한 글, 공감·댓글, 화면 설정, 피드에서 차단한 아이디. 차단한 아이디는 백업 파일과 맡겨 둔 잠근 사본에 들어가지 않아요.</li>
 </ul>
 <p>가입하면 이 정보를 비밀구절로 만든 열쇠로 암호화(AES-256)해서 저장해요. "암호화 없이 저장"을 고르면 암호화하지 않고 저장하고, 둘 다 하지 않으면 페이지를 닫을 때 사라져요.</p>
@@ -115,11 +117,11 @@
 <tr><td>Hostinger (서버, 말레이시아 쿠알라룸푸르)</td><td>3번의 기록을 저장하는 서버 운영</td><td>3번의 기록. 서비스를 쓰는 동안 보관돼요.</td></tr>
 <tr><td>Resend (미국)</td><td>비밀구절·아이디 찾기 메일 발송</td><td>받는 이메일 주소와 메일 내용. 요청할 때만</td></tr>
 <tr><td>Google Firebase, Apple (모바일 앱 알림)</td><td>앱 알림 전달</td><td>앱이 만든 알림 기기 주소와 알림 내용. 앱에서 알림을 켰을 때만</td></tr>
-<tr><td>OpenStreetMap Nominatim</td><td>좌표를 동네 이름으로 바꾸기</td><td>"지금 위치로 확인"을 눌렀을 때 내 브라우저가 좌표를 직접 보내요. 우리 서버를 거치지 않아요.</td></tr>
 <tr><td>Google Fonts, jsDelivr</td><td>글꼴, 아이콘 전달</td><td>다른 웹사이트처럼 IP 주소와 브라우저 정보</td></tr>
 <tr><td>행정안전부 도로명주소, 국토교통부 건축물대장, 기상청 (공공데이터포털)</td><td>주소·건물·날씨·경보 조회</td><td>찾는 주소나 지역 이름만. 나에 대한 정보는 보내지 않아요.</td></tr>
 </tbody>
 </table>
+<p>위치 좌표는 어디에도 보내지 않아요. 시·군·구 경계 자료: 통계청 통계지리정보서비스(<a href="https://sgis.kostat.go.kr" rel="noopener">SGIS</a>) 행정동 경계(공공누리 제1유형)를 vuski/<a href="https://github.com/vuski/admdongkor" rel="noopener">admdongkor</a>가 가공한 자료(CC BY 4.0)를 줄여서 써요. 이 자료는 사이트에 함께 담겨 있어서, 위치를 찾을 때 어디에도 묻지 않아요.</p>
 <p>서버가 말레이시아에 있어서, 3번의 기록은 말레이시아에서 저장·처리돼요. 서비스를 쓰면서 지수를 계산하거나 가입할 때 기록이 서버로 옮겨져요. 원하지 않으면 지수를 계산하지 않거나 "전부 삭제"로 지울 수 있어요.</p>
 
 <h2>6. 기업의 제안(광고성 정보)</h2>
@@ -157,7 +159,7 @@
 <p>이 서비스는 만 15세 이상을 위한 것이에요. 만 14세 미만의 정보는 받지 않고, 기업 제안은 만 14세 이상이라고 확인한 분만 받을 수 있어요. 만 14세 미만이 쓴 것 같으면 알려 주세요. 관련 기록을 지울게요.</p>
 
 <h2>11. 개인정보 보호책임자</h2>
-<p>ROR Labs · <a href="mailto:rorlabs@naver.com">rorlabs@naver.com</a></p>
+<p>개인정보 보호 담당(대표) · rorlabs@naver.com</p>
 <p>개인정보 침해로 도움이 필요하면 아래 기관에도 문의할 수 있어요.</p>
 <ul>
 <li>개인정보침해신고센터: 국번 없이 118, <a href="https://privacy.kisa.or.kr" rel="noopener">privacy.kisa.or.kr</a></li>

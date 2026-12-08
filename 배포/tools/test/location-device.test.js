@@ -17,10 +17,7 @@ function walk(dir) {
   });
 }
 const TEXT = /\.(html|js|json|css|txt|xml|webmanifest|svg)$/i;
-/* Task 3 rewrites the policy text that still names OpenStreetMap; delete this list then. */
-const POLICY_PAGES_UNTIL_REWRITTEN = ['privacy.html', 'terms.html'];
-const siteFiles = walk(SITE).filter(f => TEXT.test(f))
-  .filter(f => !POLICY_PAGES_UNTIL_REWRITTEN.includes(path.relative(SITE, f).split(path.sep).join('/')));
+const siteFiles = walk(SITE).filter(f => TEXT.test(f));
 
 test('no site file talks to OpenStreetMap about where the person is', () => {
   siteFiles.forEach(f => {
@@ -106,4 +103,19 @@ test('a point outside every district rejects with nomatch', async () => {
   const { win, geocode } = loadPlaces();
   win.RORDistricts = { find: () => null };
   await assert.rejects(geocode({ latitude: 10, longitude: 10 }), (e) => e === 'nomatch');
+});
+
+test('the policy names the privacy officer by role', () => {
+  const p = read('privacy.html');
+  assert.ok(p.includes('개인정보 보호 담당(대표) · rorlabs@naver.com'));
+  assert.ok(!p.includes('Nominatim'));
+});
+
+test('the policy dates the change', () => {
+  assert.ok(read('privacy.html').includes('2026년 12월 8일에 바꿨어요'));
+});
+
+test('the policy credits the boundary data', () => {
+  const p = read('privacy.html');
+  ['SGIS', '공공누리 제1유형', 'admdongkor', 'CC BY 4.0'].forEach(t => assert.ok(p.includes(t), t));
 });
