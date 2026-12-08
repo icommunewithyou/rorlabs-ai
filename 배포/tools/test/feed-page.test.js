@@ -583,4 +583,8 @@ test('wipe-all clears the feed keys', () => {
   for (const k of ["'ror-feed-blocked'", "'ror-feed-mine'", "'ror-feed-view'"]) assert.ok(onboard.includes(k), k);
 });
 
-test('privacy names the blocked IDs', () => { assert.ok(read('privacy.html').includes('피드에서 차단한 아이디')); });
+test('privacy names the blocked IDs and says they stay out of the backup and the locked copy', () => {
+  const html = read('privacy.html');
+  assert.ok(html.includes('피드에서 차단한 아이디'));
+  assert.ok(html.includes('차단한 아이디는 백업 파일과 맡겨 둔 잠근 사본에 들어가지 않아요.'));
+});
