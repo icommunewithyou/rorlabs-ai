@@ -20,13 +20,18 @@
       reasonVersion:'계산 기준이 새로워졌어요',
       dateFmt:'{m}월 {d}일',
       riskyTitle:'지난 7일 동안 위험한 곳 {n}곳을 지났어요',
+      riskyTitleOne:'지난 7일 동안 위험한 곳 {n}곳을 지났어요',
       times:'{n}번',
+      timesOne:'{n}번',
       accidents:'2024년 사고 {n}건',
+      accidentsOne:'2024년 사고 {n}건',
       kindArea:'{kind} 사고다발지역',
       offerTitle:'위험한 곳을 지난 기록을 남겨 볼까요',
       offerBody:'위치는 이 기기에서만 다루고, 지난 지점 이름과 시각만 기기에 남아요. 앱을 열어 둔 동안만 기록돼요.',
       localTitle:'지난 7일 우리 동네 특보 {n}건',
+      localTitleOne:'지난 7일 우리 동네 특보 {n}건',
       familyTitle:'지난 7일 가족에게 온 특보 {n}건',
+      familyTitleOne:'지난 7일 가족에게 온 특보 {n}건',
       mineTitle:'이번 주 담은 일 {a}개, 한 일 {b}개',
       mineBody:'이번 주 담은 일 {a}개, 한 일 {b}개예요',
       tryTitle:'이번 주 해 볼 일 하나',
@@ -55,13 +60,18 @@
       reasonVersion:'The calculation was updated',
       dateFmt:'{m} {d}',
       riskyTitle:'You passed {n} risky places in the last 7 days',
+      riskyTitleOne:'You passed {n} risky place in the last 7 days',
       times:'{n} times',
+      timesOne:'{n} time',
       accidents:'{n} accidents in the data year',
+      accidentsOne:'{n} accident in the data year',
       kindArea:'{kind} hotspot',
       offerTitle:'Keep a record of risky places you pass?',
       offerBody:'Your location stays on this device. Only the place name and time are kept, and only while the app is open.',
       localTitle:'{n} local alerts in the last 7 days',
+      localTitleOne:'{n} local alert in the last 7 days',
       familyTitle:'{n} family alerts in the last 7 days',
+      familyTitleOne:'{n} family alert in the last 7 days',
       mineTitle:'Added {a}, done {b} this week',
       mineBody:'You added {a} and finished {b} this week',
       tryTitle:'One thing to try this week',
@@ -79,6 +89,7 @@
   var MONTHS_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
   function fill(s,o){return String(s).replace(/\{(\w+)\}/g,function(_,k){return o[k]===undefined?'':o[k];});}
+  function pl(w,key,n){return n===1&&w[key+'One']?w[key+'One']:w[key];}
   function W(ko){return ko?WORDS.ko:WORDS.en;}
   function one(x){return (Math.round(x*10)/10).toFixed(1);}
   function dayMs(d){var p=String(d).split('-');return Date.UTC(+p[0],+p[1]-1,+p[2]);}
@@ -89,8 +100,13 @@
   }
   function fmtAt(at,ko){var t=new Date(at);return fill(W(ko).dateFmt,{m:ko?t.getMonth()+1:MONTHS_EN[t.getMonth()],d:t.getDate()});}
 
+  function sortKeys(x){
+    if(Array.isArray(x))return x.map(sortKeys);
+    if(x&&typeof x==='object'){var o={};Object.keys(x).sort().forEach(function(k){o[k]=sortKeys(x[k]);});return o;}
+    return x;
+  }
   function fingerprint(s1,s2){
-    var s=JSON.stringify({s1:s1,s2:s2}),h=0x811c9dc5;
+    var s=JSON.stringify(sortKeys({s1:s1,s2:s2})),h=0x811c9dc5;
     for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
     return ('00000000'+(h>>>0).toString(16)).slice(-8);
   }
@@ -159,20 +175,20 @@
     if(!gs.length)return null;
     var total=Object.keys(by).length;
     var lines=gs.map(function(g){
-      var p=(points||[]).filter(function(x){return x[0]===g.id;})[0],s=g.n+' · '+fill(w.times,{n:g.c});
+      var p=(points||[]).filter(function(x){return x[0]===g.id;})[0],s=g.n+' · '+fill(pl(w,'times',g.c),{n:g.c});
       if(p){
         var kind=p[7];
         if(kind&&kind!=='molit'&&w.kind[kind])s+=' · '+fill(w.kindArea,{kind:w.kind[kind]});
-        else s+=' · '+fill(w.accidents,{n:p[4]});
+        else s+=' · '+fill(pl(w,'accidents',p[4]),{n:p[4]});
       }
       return s;
     });
-    return {k:w.k.risky,v:String(total),t:fill(w.riskyTitle,{n:total}),d:lines.join(' / ')};
+    return {k:w.k.risky,v:String(total),t:fill(pl(w,'riskyTitle',total),{n:total}),d:lines.join(' / ')};
   }
   function alertCard(alerts,fam,now,ko,w){
     var items=(alerts||[]).filter(function(a){return !!a.fam===fam&&a.at<=now&&now-a.at<=WEEK_DAYS*DAY;}).sort(function(a,b){return b.at-a.at;});
     if(!items.length)return null;
-    return {k:fam?w.k.family:w.k.local,v:String(items.length),t:fill(fam?w.familyTitle:w.localTitle,{n:items.length}),
+    return {k:fam?w.k.family:w.k.local,v:String(items.length),t:fill(pl(w,fam?'familyTitle':'localTitle',items.length),{n:items.length}),
       d:items.map(function(a){return fmtAt(a.at,ko)+' · '+a.k+' · '+a.a;}).join(' / ')};
   }
   function mineCard(list,now,w){
@@ -185,18 +201,18 @@
     return {k:w.k.mine,v:String(b),t:fill(w.mineTitle,{a:a,b:b}),d:fill(w.mineBody,{a:a,b:b})};
   }
   function tryCard(top,checks,list,ko,w){
-    var have={};(list||[]).forEach(function(x){have[x.title]=true;});
+    var haveT={},haveI={};(list||[]).forEach(function(x){haveT[x.title]=true;if(x.id)haveI[x.id]=true;});
     for(var i=0;i<(top||[]).length;i++){
       for(var j=0;j<(checks||[]).length;j++){
         var c=checks[j],title=ko?c.ko:c.en;
-        if(c.area===top[i]&&!have[title])return {k:w.k.tryOne,v:'',t:w.tryTitle,d:title,add:{title:title,area:c.area}};
+        if(c.area===top[i]&&!haveT[title]&&!haveI[c.id])return {k:w.k.tryOne,v:'',t:w.tryTitle,d:title,add:{id:c.id,kind:'check',title:title,area:c.area}};
       }
     }
     return null;
   }
   function examples(ko){
     var w=W(ko),x=w.ex,k=w.k;
-    return [
+    var cards=[
       {k:k.index,v:'515.0',t:x.indexTitle,d:w.exampleNotice+' · '+x.indexBody},
       {k:k.risky,v:'2',t:x.riskyTitle,d:x.riskyBody},
       {k:k.local,v:'2',t:x.localTitle,d:x.localBody},
@@ -204,6 +220,7 @@
       {k:k.mine,v:'1',t:x.mineTitle,d:x.mineBody},
       {k:k.tryOne,v:'',t:x.tryTitle,d:x.tryBody}
     ];
+    return cards.map(function(c){c.ex=true;return c;});
   }
   function buildCards(o){
     var ko=o.ko!==false,w=W(ko);

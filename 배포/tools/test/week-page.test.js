@@ -159,9 +159,9 @@ test('buildCards: my list counts added and done in the last 7 days', () => {
 
 test('buildCards: try-one picks first check in top order not already in the list', () => {
   let c = W.buildCards(SCORED).find((x) => x.add);
-  assert.deepStrictEqual(c.add, { title: '신용 확인', area: 'M4' });
+  assert.deepStrictEqual(c.add, { id: 'b', kind: 'check', title: '신용 확인', area: 'M4' });
   c = W.buildCards(Object.assign({}, SCORED, { list: [{ title: '신용 확인', added: 0, done: false, doneAt: 0 }] })).find((x) => x.add);
-  assert.deepStrictEqual(c.add, { title: '건강검진', area: 'M1' });
+  assert.deepStrictEqual(c.add, { id: 'a', kind: 'check', title: '건강검진', area: 'M1' });
   const en = W.buildCards(Object.assign({}, SCORED, { ko: false })).find((x) => x.add);
   assert.strictEqual(en.add.title, 'Credit');
   const none = W.buildCards(Object.assign({}, SCORED, { top: ['M9'] }));
@@ -195,4 +195,32 @@ test('WORDS: en has every key ko has', () => {
   assert.deepStrictEqual(keys(W.WORDS.en, '').sort(), keys(W.WORDS.ko, '').sort());
   assert.strictEqual(W.WORDS.ko.area.M6, '범죄·보안');
   assert.strictEqual(W.WORDS.en.area.M9, 'Legal');
+});
+
+test('try-one skips a check already listed by id under another title', () => {
+  const list = [{ id: 'b', title: 'Credit (added in English)', added: 0, done: false, doneAt: 0 }];
+  const c = W.buildCards(Object.assign({}, SCORED, { list })).find((x) => x.add);
+  assert.strictEqual(c.add.id, 'a');
+  assert.strictEqual(c.add.kind, 'check');
+});
+
+test('English uses the singular for 1', () => {
+  const alerts = [{ at: NOW - DAY, k: 'Rain', a: 'X', fam: false, t: '' }, { at: NOW - DAY, k: 'Heat', a: 'Y', fam: true, t: '' }];
+  const pts = [[1, 'P', 0, 0, 1, 0, 'a|b']];
+  const cards = W.buildCards(Object.assign({}, SCORED, { ko: false, alerts, points: pts, visits: [{ id: 1, n: 'P', at: NOW - DAY }] }));
+  const all = cards.map((c) => c.t + ' ' + c.d).join(' | ');
+  assert.ok(all.includes('1 local alert in') && all.includes('1 family alert in'));
+  assert.ok(all.includes('1 time') && !all.includes('1 times'));
+  assert.ok(all.includes('1 accident in') && all.includes('1 risky place in'));
+  const ex = W.buildCards({ hasScore: false, ko: false, now: NOW }).map((c) => c.t + ' ' + c.d).join(' | ');
+  assert.ok(!/1 (times|alerts|accidents)/.test(ex));
+});
+
+test('fingerprint ignores key order, deeply', () => {
+  assert.strictEqual(W.fingerprint({ a: 1, b: { c: 2, d: 3 } }, { x: [1, { p: 1, q: 2 }] }), W.fingerprint({ b: { d: 3, c: 2 }, a: 1 }, { x: [1, { q: 2, p: 1 }] }));
+});
+
+test('every example card is flagged ex, real cards are not', () => {
+  assert.ok(W.buildCards({ hasScore: false, ko: true, now: NOW }).every((c) => c.ex === true));
+  assert.ok(W.buildCards(SCORED).every((c) => !c.ex));
 });
