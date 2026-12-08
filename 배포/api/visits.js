@@ -75,9 +75,9 @@ function init(dataDir, opts) {
   /* the engine's bands and weights (server.js); without them group pings are refused */
   /* o.places: { country: { regions, districts } } (visit-groups.js koreaPlaces, usPlaces) */
   function placesOf(places) {
-    const regions = {}, districts = {};
-    Object.keys(places || {}).forEach(c => { regions[c] = places[c].regions; districts[c] = places[c].districts; });
-    return { regions, districts };
+    const regions = {}, districts = {}, renamed = {};
+    Object.keys(places || {}).forEach(c => { regions[c] = places[c].regions; districts[c] = places[c].districts; if (places[c].renamed) renamed[c] = places[c].renamed; });
+    return { regions, districts, renamed };
   }
   const G = typeof o.gradeOf === 'function' && typeof o.weightsOf === 'function' ? GROUPS.make(Object.assign({ gradeOf: o.gradeOf, weightsOf: o.weightsOf }, placesOf(o.places))) : null;
   const scores = typeof o.scores === 'function' ? o.scores : () => [];

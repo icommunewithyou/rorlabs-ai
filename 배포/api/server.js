@@ -78,14 +78,14 @@ const cohortAges = require('./cohort-ages.js').cachedAges(() => Object.values(st
 const persist = scores.save;
 /* 의견 받기: tips visitors leave, shown only after the operator approves them (suggest.js) */
 const suggest = require('./suggest.js').init(DATA_DIR);
-/* where a feed post can be from: the seventeen 시·도 */
+/* where a feed post can be from: the 시·도 of KR_REGIONS; a post under a former name (광주광역시·전라남도) is read as the merged one */
 const FEED_REGIONS = Object.keys(E.KR_REGIONS);
 /* the community feed (feed.js). An account is "fresh" for its first day: smaller allowance, and its reports do not count toward hiding */
 const FEED_FRESH_DEFAULT_MS = 24 * 3600000;
 /* a setting that is not a number of milliseconds is ignored, or every account would count as established */
 const FEED_FRESH_SET = Number(process.env.FEED_FRESH_MS);
 const FEED_FRESH_MS = process.env.FEED_FRESH_MS !== undefined && process.env.FEED_FRESH_MS !== '' && Number.isFinite(FEED_FRESH_SET) && FEED_FRESH_SET >= 0 ? FEED_FRESH_SET : FEED_FRESH_DEFAULT_MS;
-const feed = require('./feed.js').init(DATA_DIR, { regions: FEED_REGIONS });
+const feed = require('./feed.js').init(DATA_DIR, { regions: FEED_REGIONS, current: E.currentSido });
 const FEED_STATUS = { rate: 429, full: 429, account: 403, consent: 403, blocked: 403, forbidden: 403, own: 403, none: 404 };
 const SIGNUPS_PER_DAY = 5;
 const signups = require('./suggest.js').counter(24 * 3600000, Date.now);
@@ -145,8 +145,11 @@ function validateScore(p) {
   return null;
 }
 function cohortKey(c) { c = c || {}; return [c.country || '', c.age_band || '', c.region || '', c.occ || ''].join('|'); }
+/* the region part as it is named now: scores kept under 광주광역시·전라남도 count with 전남광주통합특별시 (merged 2026-07-01) */
+function cohortNow(key) { const p = String(key).split('|'); if (p.length > 2) p[2] = E.currentSido(p[2]); return p.join('|'); }
 function cohortStats(key) {
-  const vals = Object.values(store).filter(r => r.ck === key && typeof r.index_total === 'number').map(r => r.index_total).sort((a, b) => a - b);
+  const want = cohortNow(key);
+  const vals = Object.values(store).filter(r => typeof r.ck === 'string' && cohortNow(r.ck) === want && typeof r.index_total === 'number').map(r => r.index_total).sort((a, b) => a - b);
   const n = vals.length;
   if (n < 50) return { n, median: null, k_anonymous: false };
   return { n, median: vals[Math.floor(n / 2)], k_anonymous: true };

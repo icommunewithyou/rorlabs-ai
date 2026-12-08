@@ -8,6 +8,7 @@
 const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
+const { dataSido, sameSido, KR_MERGED } = require('./engine.js');
 
 const MAX_PER_DAY = 2, FAMILY_MAX_PER_DAY = 3, EVERY_MS = 10 * 60 * 1000;
 const SIDO = { 서울: '서울특별시', 서울특별시: '서울특별시', 부산: '부산광역시', 부산광역시: '부산광역시', 대구: '대구광역시', 대구광역시: '대구광역시', 인천: '인천광역시', 인천광역시: '인천광역시',
@@ -57,7 +58,7 @@ const TIPS = {
   폭풍해일: ['해안가·방파제에서 멀리 떨어지세요.', 'Keep well away from the shore and sea walls.'],
   지진해일: ['해안가에서 즉시 높은 곳으로 대피하세요.', 'Move to high ground away from the coast now.']
 };
-const SHORT = { 서울특별시: '서울', 부산광역시: '부산', 대구광역시: '대구', 인천광역시: '인천', 광주광역시: '광주', 대전광역시: '대전', 울산광역시: '울산', 세종특별자치시: '세종',
+const SHORT = { 서울특별시: '서울', 부산광역시: '부산', 대구광역시: '대구', 인천광역시: '인천', 광주광역시: '광주', 전남광주통합특별시: '광주특별시', 대전광역시: '대전', 울산광역시: '울산', 세종특별자치시: '세종',
   경기도: '경기', 강원특별자치도: '강원', 충청북도: '충북', 충청남도: '충남', 전북특별자치도: '전북', 전라남도: '전남', 경상북도: '경북', 경상남도: '경남', 제주특별자치도: '제주' };
 
 /* English names for the kinds parse() keeps (풍랑 is sea only, kept for completeness); another kind keeps its Korean name */
@@ -113,6 +114,12 @@ const zoneIn = (sido, z) => { const t = ZONES[sido] || {}; return t[z] || t[(SHO
 
 /* does area {sido, sidos?, parts} cover place {sido, sgg}? → null | {exact:bool} */
 function covers(area, place) {
+  /* a place saved under 전남광주통합특별시 is matched as its former 광주광역시 or 전라남도, like the zone tables (merged 2026-07-01) */
+  if (place && place.sido && dataSido(place.sido, place.sgg) !== place.sido) place = Object.assign({}, place, { sido: dataSido(place.sido, place.sgg) });
+  if (place && place.sido && !place.sgg && Object.prototype.hasOwnProperty.call(KR_MERGED, place.sido)) {    /* the merged 시·도 alone: a warning for a whole former province reaches, one for a part of it does not */
+    const all = area.sidos || (area.sido ? [area.sido] : []);
+    return !area.parts && all.some(s => sameSido(s, place.sido)) ? { exact: true } : null;
+  }
   const sidos = area.sidos || (area.sido ? [area.sido] : null);
   if (sidos && !sidos.includes(place.sido)) return null;
   if (!sidos) {                                                    /* bare name like "울릉도.독도" not in tables: try as 시·군 name anywhere */

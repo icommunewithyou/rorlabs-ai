@@ -45,6 +45,6 @@ test('a filter key this version does not know hides the offer rather than ignori
 
 test('the profile is read from the saved answers and the result: yearly income from the monthly answer, the province or city from the home answer', () => {
   const p = profileOf({ age: 41, sex: 'f', income: 4500, sido: '서울특별시' }, { idx: 97, mi: { M1: 13.5 } });
-  assert.deepStrictEqual(p, { idx: 97, areas: { M1: 13.5 }, sex: 'f', age: 41, income: 54000, sido: '서울특별시' });
-  assert.deepStrictEqual(profileOf({ age: 41 }, null), { idx: null, areas: {}, sex: null, age: 41, income: null, sido: null });
+  assert.deepStrictEqual(p, { idx: 97, areas: { M1: 13.5 }, sex: 'f', age: 41, income: 54000, sido: '서울특별시', sidos: ['서울특별시'] });
+  assert.deepStrictEqual(profileOf({ age: 41 }, null), { idx: null, areas: {}, sex: null, age: 41, income: null, sido: null, sidos: [] });
 });

@@ -7,6 +7,14 @@
   var KNOWN = ['idx', 'area', 'areaIdx', 'sex', 'age', 'income', 'sido'];
   var MONTHS_IN_YEAR = 12;
 
+  /* 2026-07-01: 광주광역시 + 전라남도 → 전남광주통합특별시, every 시·군·구 kept. A person there is in the merged 시·도 and in the
+     former one their 시·군·구 belonged to, so an offer for either name still finds them; a former name means just its part. */
+  var MERGED = '전남광주통합특별시', GWANGJU_GU = ['동구', '서구', '남구', '북구', '광산구'];
+  function sidoNames(sido, sgg) {
+    if (sido === '광주광역시' || sido === '전라남도') return [MERGED, sido];
+    if (sido !== MERGED) return sido ? [sido] : [];
+    return sgg ? [MERGED, GWANGJU_GU.indexOf(sgg) > -1 ? '광주광역시' : '전라남도'] : [MERGED];
+  }
   function inRange(value, pair) { return typeof value === 'number' && isFinite(value) && value >= pair[0] && value <= pair[1]; }
   /* what this device knows about its owner; null where it does not know (locked, or not answered yet) */
   function profileOf(answers, result) {
@@ -17,7 +25,8 @@
       sex: a.sex === 'm' || a.sex === 'f' ? a.sex : null,
       age: typeof a.age === 'number' ? a.age : null,
       income: typeof a.income === 'number' ? a.income * MONTHS_IN_YEAR : null,
-      sido: typeof a.sido === 'string' && a.sido ? a.sido : null
+      sido: typeof a.sido === 'string' && a.sido ? a.sido : null,
+      sidos: sidoNames(typeof a.sido === 'string' ? a.sido : null, typeof a.sgg === 'string' ? a.sgg : null)
     };
   }
   /* true when every condition holds. A condition about something the device does not know, or one this version
@@ -30,7 +39,7 @@
     if (f.sex && me.sex !== f.sex) return false;
     if (f.age && !inRange(me.age, f.age)) return false;
     if (f.income && !inRange(me.income, f.income)) return false;
-    if (f.sido && f.sido.indexOf(me.sido) < 0) return false;
+    if (f.sido && !(me.sidos || (me.sido ? [me.sido] : [])).some(function (s) { return f.sido.indexOf(s) > -1; })) return false;
     return true;
   }
 

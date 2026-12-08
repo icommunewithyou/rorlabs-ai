@@ -32,7 +32,7 @@
     '부산광역시': '중구 서구 동구 영도구 부산진구 동래구 남구 북구 해운대구 사하구 금정구 강서구 연제구 수영구 사상구 기장군',
     '대구광역시': '중구 동구 서구 남구 북구 수성구 달서구 달성군 군위군',
     '인천광역시': '제물포구 영종구 미추홀구 연수구 남동구 부평구 계양구 서해구 검단구 강화군 옹진군',
-    '광주광역시': '동구 서구 남구 북구 광산구',
+    '전남광주통합특별시': '목포시 여수시 순천시 나주시 광양시 동구 서구 남구 북구 광산구 담양군 곡성군 구례군 고흥군 보성군 화순군 장흥군 강진군 해남군 영암군 무안군 함평군 영광군 장성군 완도군 진도군 신안군',
     '대전광역시': '동구 중구 서구 유성구 대덕구',
     '울산광역시': '중구 남구 동구 북구 울주군',
     '세종특별자치시': '세종시',
@@ -41,7 +41,6 @@
     '충청북도': '청주시 충주시 제천시 보은군 옥천군 영동군 증평군 진천군 괴산군 음성군 단양군',
     '충청남도': '천안시 공주시 보령시 아산시 서산시 논산시 계룡시 당진시 금산군 부여군 서천군 청양군 홍성군 예산군 태안군',
     '전북특별자치도': '전주시 군산시 익산시 정읍시 남원시 김제시 완주군 진안군 무주군 장수군 임실군 순창군 고창군 부안군',
-    '전라남도': '목포시 여수시 순천시 나주시 광양시 담양군 곡성군 구례군 고흥군 보성군 화순군 장흥군 강진군 해남군 영암군 무안군 함평군 영광군 장성군 완도군 진도군 신안군',
     '경상북도': '포항시 경주시 김천시 안동시 구미시 영주시 영천시 상주시 문경시 경산시 의성군 청송군 영양군 영덕군 청도군 고령군 성주군 칠곡군 예천군 봉화군 울진군 울릉군',
     '경상남도': '창원시* 진주시 통영시 사천시 김해시 밀양시 거제시 양산시 의령군 함안군 창녕군 고성군 남해군 하동군 산청군 함양군 거창군 합천군',
     '제주특별자치도': '제주시 서귀포시'
@@ -49,7 +48,57 @@
   /* 2026-07-01: 인천 중구·동구·서구 were split into new 구. The statistics tables are still keyed by the old names, so a new
      name borrows its former district's row. Lookups try the exact key first and use the alias only as the fallback. */
   var KR_ALIAS = { '인천광역시|제물포구': '동구', '인천광역시|영종구': '중구', '인천광역시|서해구': '서구', '인천광역시|검단구': '서구' };
-  function districtKey(sido, sgg) { return sgg ? sido + '|' + (KR_ALIAS[sido + '|' + sgg] || sgg) : null; }
+  /* 2026-07-01: 광주광역시 + 전라남도 → 전남광주통합특별시. Every 시·군·구 kept its name, so each one belongs to exactly one
+     former 시·도, and the statistics are still keyed by the former names. dataSido() turns a place into the 시·도 name the
+     tables use; a place saved under a former name is already one. KR_MERGED_POP (천 명, 2025 주민등록인구, KOSIS — the
+     same figures fraud-data.js divides by) weighs the former rows when only the new 시·도 is known. */
+  var KR_MERGED = { '전남광주통합특별시': {
+    '광주광역시': '동구 서구 남구 북구 광산구',
+    '전라남도': '목포시 여수시 순천시 나주시 광양시 담양군 곡성군 구례군 고흥군 보성군 화순군 장흥군 강진군 해남군 영암군 무안군 함평군 영광군 장성군 완도군 진도군 신안군' } };
+  var KR_MERGED_POP = { '광주광역시': 1396, '전라남도': 1780 };
+  /* names come from people and the network: only the table's own keys count ('constructor' is not a 시·도) */
+  function has(o, k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k); }
+  function mergedOf(sido) { return has(KR_MERGED, sido) ? KR_MERGED[sido] : null; }
+  function formerList(sido) { for (var n in KR_MERGED) if (has(KR_MERGED[n], sido)) return KR_MERGED[n][sido].split(' '); return null; }
+  /* the 시·도 a former name now belongs to (광주광역시 → 전남광주통합특별시); any other name is returned as it is */
+  function currentSido(sido) { for (var n in KR_MERGED) if (has(KR_MERGED[n], sido)) return n; return sido; }
+  function formerSidos() { var out = []; for (var n in KR_MERGED) for (var o in KR_MERGED[n]) out.push(o); return out; }
+  function dataSido(sido, sgg) {
+    var m = mergedOf(sido); if (!m || !sgg) return sido;
+    for (var o in m) if (m[o].split(' ').indexOf(sgg) > -1) return o;
+    return sido;
+  }
+  function sameSido(a, b) { return !!a && !!b && currentSido(a) === currentSido(b); }
+  /* the 시·도 names the statistics are keyed by, in KR_REGIONS order (a merged 시·도 gives its former names), and their 시·군·구 */
+  function dataSidos() { var out = []; for (var s in KR_REGIONS) { if (mergedOf(s)) for (var o in KR_MERGED[s]) out.push(o); else out.push(s); } return out; }
+  function dataRegionList(sido) { var f = formerList(sido); return f ? f.map(function (n) { return { name: n, special: false }; }) : regionList(sido); }
+  function districtKey(sido, sgg) { if (!sgg) return null; sido = dataSido(sido, sgg); return sido + '|' + (KR_ALIAS[sido + '|' + sgg] || sgg); }
+  /* a value kept per 시·도 (a number or a row of numbers). A merged 시·도 with no 시·군·구 mixes its former rows by population;
+     the fields named in `sums` are counts (fires, deaths) and are added up instead. */
+  function blend(rows, w, sums) {
+    var a = rows[0], tw = 0, i; for (i = 0; i < w.length; i++) tw += w[i];
+    if (typeof a === 'number') { var v = 0; for (i = 0; i < rows.length; i++) { if (typeof rows[i] !== 'number') return null; v += rows[i] * w[i]; } return v / tw; }
+    if (Array.isArray(a)) return a.map(function (_, j) { return blend(rows.map(function (r) { return r && r[j]; }), w); });
+    if (a && typeof a === 'object') {
+      var o = {};
+      for (var k in a) {
+        var col = rows.map(function (r) { return r && r[k]; }), x;
+        if (sums && sums.indexOf(k) > -1) { x = 0; for (i = 0; i < col.length; i++) { if (typeof col[i] !== 'number') { x = null; break; } x += col[i]; } }
+        else x = blend(col, w);
+        if (x != null) o[k] = x;
+      }
+      return o;
+    }
+    return null;
+  }
+  function sidoValue(map, sido, sgg, sums) {
+    if (!map || !sido) return null;
+    var ds = dataSido(sido, sgg); if (has(map, ds) && map[ds] != null) return map[ds];
+    var parts = mergedOf(ds); if (!parts) return null;
+    var rows = [], w = [];
+    for (var o in parts) { if (!has(map, o) || map[o] == null) return null; rows.push(map[o]); w.push(KR_MERGED_POP[o]); }
+    return blend(rows, w, sums);
+  }
   /* the old names of a 시·도 that the table above no longer lists (인천 중구·동구·서구): source data and saved places still use them */
   function retiredDistricts(sido) {
     var now = regionList(sido).map(function (r) { return r.name; }), out = [];
@@ -57,10 +106,12 @@
     return out;
   }
   function districtRow(table, sido, sgg) { return sgg ? (table[sido + '|' + sgg] || table[districtKey(sido, sgg)] || null) : null; }
-  function regionList(sido) { return (KR_REGIONS[sido] || '').split(' ').filter(Boolean).map(function (n) { return { name: n.replace('*', ''), special: n.indexOf('*') > -1 }; }); }
-  /* 0 서울 · 1 수도권 시/구 · 2 광역시·세종·특례시 · 3 도의 시 · 4 군(농어촌) */
+  function regionList(sido) { return (has(KR_REGIONS, sido) ? KR_REGIONS[sido] : '').split(' ').filter(Boolean).map(function (n) { return { name: n.replace('*', ''), special: n.indexOf('*') > -1 }; }); }
+  /* 0 서울 · 1 수도권 시/구 · 2 광역시·세종·특례시 · 3 도의 시 · 4 군(농어촌). The merged 전남광주통합특별시 with no 시·군·구
+     is read as its larger former part, 전라남도 (3): a type cannot be mixed. Scoring only falls back to it when no table has a row. */
   function regionCat(sido, sgg) {
     if (!sido) return 2;
+    sido = dataSido(sido, sgg);
     if (/군$/.test(sgg || '')) return 4;
     if (sido === '서울특별시') return 0;
     if (sido === '경기도' || sido === '인천광역시') { return /\*/.test(sgg || '') || regionList(sido).some(function (r) { return r.name === sgg && r.special; }) ? 2 : 1; }
@@ -88,7 +139,7 @@
   function districtEffect(sido, sgg) {
     var RD = regionData(); if (!RD || !sido) return null;
     var o = districtRow(RD.d, sido, sgg), level = 'district';
-    if (!o) { o = RD.sido[sido]; level = 'sido'; }
+    if (!o) { o = sidoValue(RD.sido, sido, sgg); level = 'sido'; }
     if (!o) return null;
     var g = o.g || [], ref = RD.meta.ref || {};
     var gd = function (i, w) { return g[i] != null ? (3 - g[i]) * w : 0; };                       /* grade 1 best … 5 worst */
@@ -111,11 +162,15 @@
     var FD = fraudData(); if (!FD) return null;
     age = +age || 40; var band = FD.age[0];
     for (var i = 0; i < FD.age.length; i++) if (age >= FD.age[i].from) band = FD.age[i];
-    var agency = null, name = null;
-    if (sido) for (var k in FD.agency) {
-      if (FD.agency[k].sido !== sido) continue;
-      if (sido === '경기도') { var north = FD.north.indexOf(sgg) > -1; if ((k === '경기북부') !== north) continue; }
+    var agency = null, name = null, ds = dataSido(sido, sgg);
+    if (ds) for (var k in FD.agency) {
+      if (FD.agency[k].sido !== ds) continue;
+      if (ds === '경기도') { var north = FD.north.indexOf(sgg) > -1; if ((k === '경기북부') !== north) continue; }
       agency = FD.agency[k]; name = k; break;
+    }
+    if (!agency && mergedOf(ds)) {                                /* only the merged 시·도 is known: its former agencies, by population */
+      var rrs = {}; for (var a in FD.agency) if (has(KR_MERGED[ds], FD.agency[a].sido)) rrs[FD.agency[a].sido] = FD.agency[a].rr;
+      var mix = sidoValue(rrs, ds, null); if (mix != null) agency = { rr: Math.round(mix * 1000) / 1000 };
     }
     var rrR = agency ? agency.rr : 1, f = FD.meta.f, factor = 1 - f + f * band.rr * rrR;
     return { v: Math.round(-100 * Math.log(factor) / Math.LN2 * 10) / 10, band: band.band, rrAge: band.rr, rrRegion: rrR, agency: name,
@@ -157,7 +212,7 @@
   function healthEffect(sido, sgg) {
     var HD = dataFile('RORHealth', 'health-data.js'); if (!HD || !sido) return null;
     var o = districtRow(HD.d, sido, sgg), level = 'district';
-    if (!o) { o = HD.sido[sido]; level = 'sido'; }
+    if (!o) { o = sidoValue(HD.sido, sido, sgg); level = 'sido'; }
     if (!o) return null;
     var c = HD.meta.clip, idx = Math.max(c[0], Math.min(c[1], o.i)), s = HD.meta.s, factor = 1 - s + s * idx;
     return { v: Math.round(-100 * Math.log(factor) / Math.LN2 * 10) / 10, i: o.i, used: idx, s: s, level: level, sido: sido, sgg: sgg,
@@ -242,23 +297,23 @@
     var rr = rr0 * k, raw = pts(1 - T.s + T.s * rr);
     return { v: r1(capped(raw)), raw: r1(raw), rr: Math.round(rr * 1000) / 1000, rr0: rr0, k: k, p: p, s: T.s, i: i, share: T.share };
   }
-  function disasterEffect(sido) {                                  /* M7: private natural-disaster damage per person by 시·도 */
-    if (!CAL || !sido || CAL.disaster.sido[sido] == null) return null; var D = CAL.disaster, rr = D.sido[sido];
+  function disasterEffect(sido, sgg) {                             /* M7: private natural-disaster damage per person by 시·도 */
+    if (!CAL || !sido) return null; var D = CAL.disaster, rr = sidoValue(D.sido, sido, sgg); if (rr == null) return null;
     return { v: r1(capped(pts(1 - D.s + D.s * rr))), rr: rr, s: D.s, sido: sido };
   }
   /* M7: fire damage per person in the district (소방청 지역별 화재피해, fire-data.js) and private natural-disaster damage
      by 시·도, mixed by their shares of the national disaster loss. Replaces the fire grade/count part of the district step. */
   function hazardEffect(sido, sgg) {
     if (!CAL || !sido) return null; var D = CAL.disaster, FD = dataFile('RORFire', 'fire-data.js'), f = null, level = null;
-    if (FD) { f = districtRow(FD.d, sido, sgg); level = 'district'; if (!f) { f = FD.sido[sido] || null; level = f ? 'sido' : null; } }
-    var rrD = D.sido[sido] != null ? D.sido[sido] : 1, sD = D.s;
+    if (FD) { f = districtRow(FD.d, sido, sgg); level = 'district'; if (!f) { f = sidoValue(FD.sido, sido, sgg, ['n', 'dead', 'inj']); level = f ? 'sido' : null; } }
+    var rrD = sidoValue(D.sido, sido, sgg), sD = D.s; if (rrD == null) rrD = 1;
     var rrF = f ? Math.max(FD.meta.clip[0], Math.min(FD.meta.clip[1], f.rr)) : 1, factor = sD * rrD + (1 - sD) * rrF;
     return { v: r1(capped(pts(factor))), factor: Math.round(factor * 1000) / 1000, rrD: rrD, sD: sD, rrF: rrF, rrFraw: f ? f.rr : null, level: level,
       fire: f ? { n: f.n, dead: f.dead, inj: f.inj, perCap: f.perCap } : null, natFire: FD ? FD.meta.perCap : null, years: FD ? FD.meta.years : null, sido: sido, sgg: sgg };
   }
   function courtEffect(sido, sgg) {                                /* M9: first-instance cases per person by court district */
     if (!CAL || !sido) return null; var K = CAL.court, rr, part = null;
-    if (sido === '경기도') { part = K.north.indexOf(sgg) > -1 ? 'north' : 'south'; rr = K.gyeonggi[part]; } else rr = K.sido[sido];
+    if (sido === '경기도') { part = K.north.indexOf(sgg) > -1 ? 'north' : 'south'; rr = K.gyeonggi[part]; } else rr = sidoValue(K.sido, sido, sgg);
     if (rr == null) return null;
     return { v: r1(capped(pts(1 - K.s + K.s * rr))), rr: rr, s: K.s, sido: sido, part: part };
   }
@@ -441,5 +496,5 @@
   }
 
   var TABLES = { AGE: AGE, SEX: SEX, REGION: REGION, OCC: OCC, HOUSE: HOUSE, HEALTH: HEALTH, HOUSING: HOUSING };
-  return { VERSION: VERSION, BASE: BASE, W: W, T: T, gradeOf: gradeOf, TABLES: TABLES, KR_REGIONS: KR_REGIONS, KR_ALIAS: KR_ALIAS, districtKey: districtKey, retiredDistricts: retiredDistricts, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, bandOf: bandOf, burden: burden, shares: shares, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
+  return { VERSION: VERSION, BASE: BASE, W: W, T: T, gradeOf: gradeOf, TABLES: TABLES, KR_REGIONS: KR_REGIONS, KR_ALIAS: KR_ALIAS, KR_MERGED: KR_MERGED, districtKey: districtKey, retiredDistricts: retiredDistricts, dataSido: dataSido, currentSido: currentSido, sameSido: sameSido, formerSidos: formerSidos, dataSidos: dataSidos, dataRegionList: dataRegionList, sidoValue: sidoValue, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, bandOf: bandOf, burden: burden, shares: shares, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
 });

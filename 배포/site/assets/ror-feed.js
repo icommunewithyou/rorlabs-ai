@@ -96,7 +96,10 @@
   };
   function wordsFor(lang) { return /^ko/i.test(String(lang || '')) ? WORDS.ko : WORDS.en; }
   var US_REGIONS = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
-  var KR_REGIONS = ['서울특별시', '부산광역시', '대구광역시', '인천광역시', '광주광역시', '대전광역시', '울산광역시', '세종특별자치시', '경기도', '강원특별자치도', '충청북도', '충청남도', '전북특별자치도', '전라남도', '경상북도', '경상남도', '제주특별자치도'];
+  var KR_REGIONS = ['서울특별시', '부산광역시', '대구광역시', '인천광역시', '전남광주통합특별시', '대전광역시', '울산광역시', '세종특별자치시', '경기도', '강원특별자치도', '충청북도', '충청남도', '전북특별자치도', '경상북도', '경상남도', '제주특별자치도'];
+  /* 2026-07-01: 광주광역시 + 전라남도 → 전남광주통합특별시. A region saved under a former name reads as the merged one. */
+  var KR_FORMER = { '광주광역시': '전남광주통합특별시', '전라남도': '전남광주통합특별시' };
+  function nowRegion(r) { return country === 'KR' && KR_FORMER[r] ? KR_FORMER[r] : r; }
   var AREA_KEYS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
   var HEALTH_AREAS = ['M1', 'M8'];
   var POST_MIN = 10, POST_MAX = 500, REPLY_MAX = 300, REMEMBERED = 300, BLOCKED_MAX = 200;
@@ -167,7 +170,7 @@
   /* the view picked last time; anything that is not one of the choices is dropped */
   var saved = stored('ror-feed-view') || {};
   var view = {
-    region: REGIONS.indexOf(saved.region) >= 0 ? saved.region : '',
+    region: REGIONS.indexOf(nowRegion(saved.region)) >= 0 ? nowRegion(saved.region) : '',
     area: AREA_KEYS.indexOf(saved.area) >= 0 ? saved.area : '',
     kind: saved.kind === 'tip' || saved.kind === 'talk' ? saved.kind : ''
   };
@@ -398,7 +401,7 @@
   function homeRegion() {
     try {
       var s1 = window.RORLabs && window.RORLabs._ && window.RORLabs._.state && window.RORLabs._.state.s1;
-      var r = s1 && (country === 'KR' ? s1.sido : s1.us && s1.us.st);
+      var r = s1 && (country === 'KR' ? nowRegion(s1.sido) : s1.us && s1.us.st);
       return REGIONS.indexOf(r) >= 0 ? r : '';
     } catch (e) { return ''; }
   }

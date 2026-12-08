@@ -15,7 +15,7 @@ src.cctv.filter(c => /고속도로|로$|대로|순환로|간선로|순환료/.te
 const list = Object.values(byId);
 
 const stems = {};                                   /* stem → [sido|sgg] */
-for (const sido of Object.keys(E.KR_REGIONS)) for (const r of E.regionList(sido)) {
+for (const sido of E.dataSidos()) for (const r of E.dataRegionList(sido)) {
   if (/구$/.test(r.name)) continue;
   const st = r.name.replace(/(시|군)$/, ''); if (st.length < 2) continue;
   (stems[st] = stems[st] || []).push(sido + '|' + r.name);

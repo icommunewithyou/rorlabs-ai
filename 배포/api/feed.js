@@ -44,7 +44,8 @@ function goodReply(r) {
   if (typeof r.name !== 'string' || typeof r.text !== 'string' || !Number.isFinite(r.t)) return null;
   return { id: r.id, who: r.who, name: r.name.slice(0, MAX_NAME), t: r.t, text: r.text.slice(0, REPLY_MAX), reports: goodReports(r.reports), hidden: r.hidden === true, cleared: r.cleared === true };
 }
-function goodPost(p, regions) {
+function goodPost(p, regions, current) {
+  if (p && typeof p === 'object' && typeof p.region === 'string') p = Object.assign({}, p, { region: current(p.region) });
   if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !ID.test(p.id) || typeof p.who !== 'string' || !WHO.test(p.who)) return null;
   if (!KINDS.includes(p.kind) || !(p.area === '' || (typeof p.area === 'string' && AREA.test(p.area))) || !regions.includes(p.region)) return null;
   if (typeof p.name !== 'string' || typeof p.text !== 'string' || !Number.isFinite(p.t)) return null;
@@ -78,12 +79,14 @@ function init(dataDir, opts) {
   const o = opts || {};
   const now = o.now || Date.now;
   const regions = o.regions || [];
+  /* a region that was renamed or merged (광주광역시·전라남도 → 전남광주통합특별시, 2026-07-01) → the name it has now */
+  const current = typeof o.current === 'function' ? (r) => (typeof r === 'string' ? o.current(r) : r) : (r) => r;
   const hasContact = o.hasContact || SUGGEST.hasContact;
   const clean = o.clean || SUGGEST.clean;
   const maxPosts = o.maxPosts || MAX_POSTS;
   const store = mapStore(path.join(dataDir, 'feed.json'), 'feed');
   const data = store.data;
-  data.posts = (isList(data.posts) ? data.posts : []).map(p => goodPost(p, regions)).filter(Boolean);
+  data.posts = (isList(data.posts) ? data.posts : []).map(p => goodPost(p, regions, current)).filter(Boolean);
   data.blocked = plainMap(data.blocked);
   /* key -> { t: when they agreed that posts are public, name: the ID last used } */
   data.agreed = plainMap(data.agreed);
@@ -145,11 +148,12 @@ function init(dataDir, opts) {
     if (!KINDS.includes(m.kind)) return { error: 'kind' };
     const area = m.area === undefined || m.area === null ? '' : m.area;
     if (typeof area !== 'string' || !(AREA.test(area) || (area === '' && m.kind === 'talk'))) return { error: 'area' };
-    if (!regions.includes(m.region)) return { error: 'region' };
+    const region = current(m.region);
+    if (!regions.includes(region)) return { error: 'region' };
     const w = words(m.text, POST_MIN, POST_MAX);
     if (w.error) return w;
     if (used(m.key, 'post', m.fresh === true) || fromIp.count(m.ip) >= POSTS_PER_IP) return { error: 'rate' };
-    const made = { id: newId(), kind: m.kind, area, region: m.region, who: m.key, name: data.agreed[m.key].name, t: now(), text: w.text, helpful: [], reports: [], hidden: false, cleared: false, replies: [] };
+    const made = { id: newId(), kind: m.kind, area, region, who: m.key, name: data.agreed[m.key].name, t: now(), text: w.text, helpful: [], reports: [], hidden: false, cleared: false, replies: [] };
     fromIp.add(m.ip);
     note(m.key, 'post');
     const all = data.posts.concat(made);
@@ -218,7 +222,7 @@ function init(dataDir, opts) {
   }
   function list(q) {
     const f = q || {};
-    const region = regions.includes(f.region) ? f.region : null;
+    const region = regions.includes(current(f.region)) ? current(f.region) : null;
     const area = typeof f.area === 'string' && AREA.test(f.area) ? f.area : null;
     const kind = KINDS.includes(f.kind) ? f.kind : null;
     const sort = f.sort === 'helpful' ? 'helpful' : 'new';

@@ -45,13 +45,16 @@ function median(pairs) {
 
 /* deps: gradeOf(index) → band name, weightsOf(country) → { M1..M9: weight } (the engine's); optional:
    regions { country: [known region names] } and districts { country: { code: [name, region, label?] } }. Without them
-   every region or district is unknown (see koreaPlaces and usPlaces below). */
+   every region or district is unknown (see koreaPlaces and usPlaces below). renamed { country: { former name or code:
+   the one it has now } } reads a region or district sent under a former name as the current one. */
 function make(deps) {
   const d = deps || {};
   if (typeof d.gradeOf !== 'function' || typeof d.weightsOf !== 'function') throw new Error('visit-groups: gradeOf and weightsOf are needed');
   const known = {};
   Object.keys(d.regions || {}).forEach(c => { if (Array.isArray(d.regions[c])) known[c] = new Set(d.regions[c]); });
   const districts = d.districts || {};
+  const renamed = d.renamed || {};
+  const now = (country, v) => { const m = own(renamed, country) ? renamed[country] : null; return m && typeof v === 'string' && own(m, v) ? m[v] : v; };
   const regionOf = (country, region) => (known[country] && known[country].has(region) ? region : NO_REGION);
   function districtOf(country, region, district) {
     const list = own(districts, country) ? districts[country] : null;
@@ -79,10 +82,10 @@ function make(deps) {
     if (raw.district !== undefined && typeof raw.district !== 'string') return null;
     if (!finite(idx) || idx <= 0 || idx > MAX_INDEX || !mi || typeof mi !== 'object') return null;
     const w = d.weightsOf(country) || {};
-    const r = regionOf(country, region);
+    const r = regionOf(country, now(country, region));
     /* the band is read from the rounded score, so that a score and its band always agree (49.6 is score 50, band of 50) */
     const score = Math.round(idx);
-    const out = { c: country, r, d: districtOf(country, r, raw.district), a: band, g: d.gradeOf(score), t: null, age, s: score };
+    const out = { c: country, r, d: districtOf(country, r, now(country, raw.district)), a: band, g: d.gradeOf(score), t: null, age, s: score };
     let top = -1;
     for (const k of MODS) {
       const v = mi[k];
@@ -212,7 +215,14 @@ function koreaPlaces(E) {
   regions.forEach(sido => E.regionList(sido).forEach(x => known(sido, x.name)));
   /* a 시·군·구 that was retired (인천 중구·동구·서구, 2026-07-01) is still a place visitors saved: keep counting it under its old name */
   regions.forEach(sido => (E.retiredDistricts ? E.retiredDistricts(sido) : []).forEach(old => known(sido, old)));
-  return { regions, districts };
+  /* 광주광역시·전라남도 (merged 2026-07-01): what was counted under them keeps its name; what comes under them now is counted
+     under 전남광주통합특별시, the same 시·군·구 */
+  const renamed = {};
+  (E.formerSidos ? E.formerSidos() : []).forEach(old => {
+    renamed[old] = E.currentSido(old);
+    E.dataRegionList(old).forEach(x => { known(old, x.name); renamed[old + ' ' + x.name] = E.currentSido(old) + ' ' + x.name; });
+  });
+  return { regions, districts, renamed };
 }
 function usPlaces(counties) {
   const districts = {}, states = new Set();

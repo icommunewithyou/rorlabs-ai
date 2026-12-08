@@ -18,6 +18,7 @@
     leadP:'휴대폰에서 익힌 집·직장을 먼저 가져오고, 없으면 직접 골라요.',
     home:'집', work:'직장', sido:'시·도', sgg:'시·군·구', none:'아직 안 정함',
     dRetired:'인천 구가 2026년 7월에 바뀌었어요. 다시 골라 주세요.', dBorrowed:function(n,o){return n+'의 지역 통계는 아직 옛 '+o+' 자료를 써요.';},
+    dMerged:function(o){return '광주광역시와 전라남도가 2026년 7월 전남광주통합특별시로 합쳐졌어요. 지역 통계는 아직 옛 '+o+' 자료를 써요.';},
     learnTitle:'자주 있는 곳 학습', learnOff:'앱을 열어 둔 동안 10분마다 동네를 기록해요. 좌표가 아니라 동네 이름만 남고, 서버로는 가지 않아요.',
     learnStart:'학습 시작', learnStop:'학습 끄기', learnOn:function(n,d){return '학습 중 · 기록 '+n+'개 · '+d+'일치';}, learnNeed:'위치 권한이 있어야 학습할 수 있어요.',
     suggest:function(sh){return '제안 · 기록의 '+Math.round(sh*100)+'%';}, useIt:'이걸로', hereAs:'지금 여기를', asHome:'집으로', asWork:'직장으로', confirmed:'확정',
@@ -41,6 +42,7 @@
     leadP:'Home and work come from your phone first; pick them manually if there is no phone data.',
     home:'Home', work:'Work', sido:'Region', sgg:'District', none:'not set',
     dRetired:"Incheon's districts changed in July 2026. Please pick yours again.", dBorrowed:function(n,o){return 'Statistics for '+n+' still use the former '+o+' data.';},
+    dMerged:function(o){return 'Gwangju and Jeollanam-do merged into 전남광주통합특별시 in July 2026. Statistics here still use the former '+o+' data.';},
     learnTitle:'Learn frequent places', learnOff:'While the app is open it records the district every 10 minutes. Only district names, never coordinates, and nothing goes to the server.',
     learnStart:'Start learning', learnStop:'Stop', learnOn:function(n,d){return 'Learning · '+n+' records · '+d+' day(s)';}, learnNeed:'Location permission is needed to learn.',
     suggest:function(sh){return 'Suggested · '+Math.round(sh*100)+'% of records';}, useIt:'Use it', hereAs:'Set here as', asHome:'home', asWork:'work', confirmed:'set',
@@ -68,7 +70,9 @@
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
   /* ------------------------------------------------------------------ store (vault, or plain storage when the user skipped the lock) */
-  function getPlaces(){var p=state.places||(!state.vault?ls('ror-places'):null)||{};if(!p.home&&state.s1&&state.s1.sido)p.home={sido:state.s1.sido,sgg:state.s1.sgg||null};if(!p.samples)p.samples=[];return p;}
+  /* a place saved under 광주광역시·전라남도 is shown under 전남광주통합특별시 (merged 2026-07-01, same 시·군·구); it is stored so at the next save */
+  function nowPlace(v){if(!v||!v.sido||!E.currentSido)return v;var n=E.currentSido(v.sido);return n===v.sido?v:Object.assign({},v,{sido:n});}
+  function getPlaces(){var p=state.places||(!state.vault?ls('ror-places'):null)||{};if(p.home)p.home=nowPlace(p.home);if(p.work)p.work=nowPlace(p.work);if(!p.home&&state.s1&&state.s1.sido)p.home=nowPlace({sido:state.s1.sido,sgg:state.s1.sgg||null});if(!p.samples)p.samples=[];return p;}
   function setPlaces(p,quiet){state.places=p;if(state.key){I.persist();}else{ls('ror-places',p);}if(!quiet){if(pushOn())syncSub().catch(function(){});if(p.sid&&IS_MOBILE)pushToPc(p).catch(function(){});}}
   function placeList(p){var out=[];['home','work'].forEach(function(r){if(p[r]&&p[r].sido)out.push({role:r,sido:p[r].sido,sgg:p[r].sgg||null});});return out;}
   function label(v){return v&&v.sido?v.sido+(v.sgg?' '+v.sgg:''):T.none;}
@@ -96,7 +100,7 @@
   /* ------------------------------------------------------------------ device location → district name */
   function getPos(){return new Promise(function(res,rej){if(!navigator.geolocation)return rej('na');navigator.geolocation.getCurrentPosition(function(p){res(p.coords);},function(){rej('denied');},{timeout:12000,maximumAge:60000});});}
   /* the district boundaries are a file on this site, fetched on first use: the coordinates never leave the device */
-  var DISTRICTS_URL='/assets/kr-districts.js?v=20261208i', districtsP=null;
+  var DISTRICTS_URL='/assets/kr-districts.js?v=20261208j', districtsP=null;
   function loadDistricts(){
     if(window.RORDistricts)return Promise.resolve(window.RORDistricts);
     if(!districtsP)districtsP=new Promise(function(res,rej){
@@ -126,7 +130,7 @@
   function infer(samples){
     var slots={home:{},work:{}},seen={};
     (samples||[]).forEach(function(x){if(x.g&&E&&E.retiredDistricts&&E.retiredDistricts(x.s).indexOf(x.g)>=0)return;   /* saved before the 2026-07-01 인천 split: a retired 구 is never suggested */
-      var d=new Date(x.t),dow=d.getDay(),h=d.getHours();var key=x.s+'|'+(x.g||'');var slot=d.toDateString()+'|'+h;
+      var d=new Date(x.t),dow=d.getDay(),h=d.getHours();var key=(E&&E.currentSido?E.currentSido(x.s):x.s)+'|'+(x.g||'');var slot=d.toDateString()+'|'+h;
       var bucket=null;if(h>=22||h<6||dow===0||dow===6)bucket='home';else if(dow>=1&&dow<=5&&h>=10&&h<17)bucket='work';if(!bucket)return;
       var sk=bucket+'|'+key+'|'+slot;if(seen[sk])return;seen[sk]=1;slots[bucket][key]=(slots[bucket][key]||0)+1;});
     function top(b){var o=slots[b],keys=Object.keys(o);if(!keys.length)return {n:0};var tot=0;keys.forEach(function(k){tot+=o[k];});keys.sort(function(a,c){return o[c]-o[a];});var k=keys[0].split('|');return {sido:k[0],sgg:k[1]||null,n:o[keys[0]],total:tot,share:o[keys[0]]/tot};}
@@ -176,7 +180,7 @@
   function selects(cur,onChange){
     var wrap=el('div',''),grid=el('div','ob-row'),note=el('div','ob-note');note.hidden=true;var sidos=Object.keys(E.KR_REGIONS).map(function(s){return [s,s];});
     /* a saved district that is no longer listed (인천 중구·동구·서구) is shown as it was saved and asked for again; the saved value is not rewritten */
-    function drawNote(){var n=null;if(cur.sido&&cur.sgg){if(!E.regionList(cur.sido).some(function(r){return r.name===cur.sgg;}))n=E.retiredDistricts(cur.sido).indexOf(cur.sgg)>=0?{c:'ob-note warn',t:T.dRetired}:null;else if(E.KR_ALIAS[cur.sido+'|'+cur.sgg])n={c:'ob-note',t:T.dBorrowed(cur.sgg,E.KR_ALIAS[cur.sido+'|'+cur.sgg])};}note.hidden=!n;if(n){note.className=n.c;note.textContent=n.t;}}
+    function drawNote(){var n=null;if(cur.sido&&cur.sgg){if(!E.regionList(cur.sido).some(function(r){return r.name===cur.sgg;}))n=E.retiredDistricts(cur.sido).indexOf(cur.sgg)>=0?{c:'ob-note warn',t:T.dRetired}:null;else if(E.KR_ALIAS[cur.sido+'|'+cur.sgg])n={c:'ob-note',t:T.dBorrowed(cur.sgg,E.KR_ALIAS[cur.sido+'|'+cur.sgg])};else if(E.dataSido&&E.dataSido(cur.sido,cur.sgg)!==cur.sido)n={c:'ob-note',t:T.dMerged(E.dataSido(cur.sido,cur.sgg))};}note.hidden=!n;if(n){note.className=n.c;note.textContent=n.t;}}
     var sgg=sel([],cur.sgg,T.sgg,function(v){cur.sgg=v||null;drawNote();onChange(cur);});
     function fill(){sgg.innerHTML='';var o0=document.createElement('option');o0.value='';o0.textContent=T.sgg;sgg.appendChild(o0);E.regionList(cur.sido).forEach(function(r){var op=document.createElement('option');op.value=r.name;op.textContent=r.name;if(cur.sgg===r.name)op.selected=true;sgg.appendChild(op);});}
     var sido=sel(sidos,cur.sido,T.sido,function(v){cur.sido=v||null;cur.sgg=null;fill();drawNote();onChange(cur);});

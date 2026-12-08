@@ -102,8 +102,8 @@ test('a Korean visitor is counted by 시·도 and 시·군·구; a 중구 is tol
   const rows = [{ g: G.group(kr()), n: 2 }, { g: G.group(kr({ region: '부산광역시', district: '부산광역시 중구' })), n: 1 }];
   assert.deepStrictEqual(G.count(rows, {}).by.d, { '서울특별시 중구': 2, '부산광역시 중구': 1 });
   assert.deepStrictEqual(G.count(rows, {}).labels.d['부산광역시 중구'], { name: '부산광역시 중구', r: '부산광역시' });
-  assert.strictEqual(Object.keys(KOREA.districts).length, 233, "every 시·군·구 the engine knows (인천 2026: 2군 9구 = 230) and the 3 retired 인천 구 still counted");
-  assert.strictEqual(KOREA.regions.length, 17);
+  assert.strictEqual(Object.keys(KOREA.districts).length, 260, "every 시·군·구 the engine knows (인천 2026: 2군 9구 = 230), the 27 광주·전남 ones under their former 시·도 and the 3 retired 인천 구 still counted");
+  assert.strictEqual(KOREA.regions.length, 16, '광주·전남 are one 시·도 since 2026-07-01');
   assert.deepStrictEqual(GROUPS.usPlaces({ '36047': ['Kings', 'NY'], bad: ['x', 'NY'], '99999': ['x', 'zz'] }), { regions: ['NY'], districts: { '36047': ['Kings', 'NY'] } }, 'only well-formed counties');
 });
 

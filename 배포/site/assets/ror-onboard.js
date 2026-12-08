@@ -24,6 +24,7 @@
   var T = KO ? {
     close:'닫기', exit:'나가기', back:'이전', next:'다음', done:'점수 보기', pick:'하나를 고르세요',
     dRetired:'인천 구가 2026년 7월에 바뀌었어요. 다시 골라 주세요.', dBorrowed:function(n,o){return n+'의 지역 통계는 아직 옛 '+o+' 자료를 써요.';},
+    dMerged:function(o){return '광주광역시와 전라남도가 2026년 7월 전남광주통합특별시로 합쳐졌어요. 지역 통계는 아직 옛 '+o+' 자료를 써요.';},
     s1Title:'질문 8개', step:function(i){return '질문 '+i+' / 8';},
     q:[
       {type:'agesex',t:'나이와 성별은?',hint:'만 나이 기준이에요. 숫자를 직접 쓰거나 목록에서 고르세요.',ph:'예: 47',pick:'목록에서 고르기',sex:['남성','여성']},
@@ -105,6 +106,7 @@
   } : {
     close:'Close', exit:'Exit', back:'Back', next:'Next', done:'See my score', pick:'Pick one',
     dRetired:"Incheon's districts changed in July 2026. Please pick yours again.", dBorrowed:function(n,o){return 'Statistics for '+n+' still use the former '+o+' data.';},
+    dMerged:function(o){return 'Gwangju and Jeollanam-do merged into 전남광주통합특별시 in July 2026. Statistics here still use the former '+o+' data.';},
     s1Title:'8 questions', step:function(i){return 'Question '+i+' of 8';},
     q:[
       {type:'agesex',t:'Your age and sex?',hint:'Type a number or pick from the list.',ph:'e.g. 47',pick:'Pick from list',sex:['Male','Female']},
@@ -187,7 +189,9 @@
   if(!state.token){state.token=uuid();ls('ror-token',state.token);}
   var CRYPTO=!!(window.crypto&&crypto.subtle&&window.TextEncoder);
   var draft={assets:{}},s2draft={};
-  function hydrate(){draft=state.s1?JSON.parse(JSON.stringify(state.s1)):{assets:{}};s2draft=state.s2?JSON.parse(JSON.stringify(state.s2)):{};state.r1=state.s1?E.stage1(state.s1):null;state.r2=(state.s1&&state.s2)?E.stage2(state.s1,state.s2):null;}
+  /* answers saved under 광주광역시·전라남도 read as 전남광주통합특별시 (merged 2026-07-01, same 시·군·구, same statistics); stored so at the next save */
+  function nowSido(s){if(!s||!s.sido||!E.currentSido)return s;var n=E.currentSido(s.sido);if(n===s.sido)return s;var c=JSON.parse(JSON.stringify(s));c.sido=n;return c;}
+  function hydrate(){state.s1=nowSido(state.s1);draft=state.s1?JSON.parse(JSON.stringify(state.s1)):{assets:{}};s2draft=state.s2?JSON.parse(JSON.stringify(state.s2)):{};state.r1=state.s1?E.stage1(state.s1):null;state.r2=(state.s1&&state.s2)?E.stage2(state.s1,state.s2):null;}
   if(state.vault){state.locked=true;}
   else{var lg1=ls('ror-s1'),lg2=ls('ror-s2');if(lg1||lg2){state.s1=lg1;state.s2=lg2;state.plain=true;state.needsMigration=CRYPTO;}}
   hydrate();
@@ -310,7 +314,8 @@
   function districtNote(sido,sgg){
     if(!sido||!sgg)return null;
     if(!inRegionList(sido,sgg))return E.retiredDistricts(sido).indexOf(sgg)>=0?{cls:'ob-note warn',text:T.dRetired}:null;
-    var old=E.KR_ALIAS[sido+'|'+sgg];return old?{cls:'ob-note',text:T.dBorrowed(sgg,old)}:null;
+    var old=E.KR_ALIAS[sido+'|'+sgg];if(old)return {cls:'ob-note',text:T.dBorrowed(sgg,old)};
+    var ds=E.dataSido?E.dataSido(sido,sgg):sido;return ds!==sido?{cls:'ob-note',text:T.dMerged(ds)}:null;
   }
   function showDistrictNote(box,sido,sgg){var n=districtNote(sido,sgg);box.hidden=!n;if(n){box.className=n.cls;box.textContent=n.text;}}
 

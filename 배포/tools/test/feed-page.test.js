@@ -37,7 +37,7 @@ for (const [lang, page] of Object.entries(PAGES)) {
     for (const other of ['ideas-admin.html', 'biz-admin.html', 'business.html', 'feed-admin.html', 'privacy.html', 'terms.html']) assert.ok(read(other).includes('?v=' + Array.from(versions)[0]), other);
   });
 }
-test('the offline cache has a new name', () => { assert.ok(sw.includes('rorlabs-ko-v51')); });
+test('the offline cache has a new name', () => { assert.ok(sw.includes('rorlabs-ko-v52')); });
 
 test('the English page of this site tells the feed to use Korean regions, before the feed script loads', () => {
   const flag = PAGES.en.indexOf("window.ROR_REGION='KR'"), script = PAGES.en.indexOf('/assets/ror-feed.js');
@@ -116,13 +116,14 @@ test('English and Korean wordings have the same entries, and the English one has
   assert.strictEqual(win.RORFeed.wordsFor('fr'), en);
 });
 
-test('regions: U.S. states on an English page, the seventeen Korean regions on a Korean page or the Korean site', () => {
+test('regions: U.S. states on an English page, the sixteen Korean regions on a Korean page or the Korean site', () => {
   assert.strictEqual(setup().win.RORFeed.regions().length, 51);
   assert.ok(setup().win.RORFeed.regions().includes('DC'));
   const kr = setup({ lang: 'ko' }).win.RORFeed.regions();
-  assert.strictEqual(kr.length, 17);
-  assert.ok(kr.includes('서울특별시') && kr.includes('제주특별자치도'));
-  assert.strictEqual(setup({ lang: 'en', region: 'KR' }).win.RORFeed.regions().length, 17);
+  assert.strictEqual(kr.length, 16, '광주·전남 are one 시·도 since 2026-07-01');
+  assert.ok(kr.includes('서울특별시') && kr.includes('제주특별자치도') && kr.includes('전남광주통합특별시'));
+  assert.ok(!kr.includes('광주광역시') && !kr.includes('전라남도'));
+  assert.strictEqual(setup({ lang: 'en', region: 'KR' }).win.RORFeed.regions().length, 16);
   assert.strictEqual(setup({ lang: 'ko', region: 'US' }).win.RORFeed.regions().length, 51);
 });
 

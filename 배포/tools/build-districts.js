@@ -10,48 +10,22 @@ const path = require('path');
 const crypto = require('crypto');
 const { KR_REGIONS, regionList } = require('../api/engine.js');
 
-/* Source: vuski/admdongkor, 행정동 경계 ver20260401 (SGIS 2026-04 기준), pinned to a commit, with 인천's
-   2026-07-01 구 rebuilt from its 행정동 (INCHEON_2026 below).
-   Why this vintage: it already has 대구 군위군 (moved from 경북 in 2023). The newer ver20260701 and ver20261001
-   do have 인천's new 구, but they also merge 광주광역시 and 전라남도 into one 시·도 (전남광주통합특별시), which
-   KR_REGIONS does not have; taking them would change 광주·전남 too. Their 인천 행정동 are the same 48 names as
-   here with the same shapes (checked 2026-12-08: 45 identical, 3 differ only by a vertex or two), so the 동
-   split below gives the same 인천 borders. */
-const VINTAGE = '20260401';
-const COMMIT = '7360288277dfd12d74e54b959c59bdd66f852e3a';
+/* Source: vuski/admdongkor, 행정동 경계 ver20261001 (SGIS 2026-10 기준), pinned to a commit.
+   Why this vintage: it is the first one we use that has both 2026-07-01 changes as they are now — 인천's new 구
+   (제물포구·영종구·서해구·검단구) and 광주광역시 + 전라남도 merged into 전남광주통합특별시 (시·도 code 12, all 27 시·군·구
+   under their old names) — so no 구 has to be rebuilt by hand. It still has 대구 군위군 (moved from 경북 in 2023).
+   (ver20260401 needed 인천's 구 cut out of the former 중구·동구·서구 by their 행정동; with this one an old 구 name
+   stops the build, as any name KR_REGIONS does not list.) */
+const VINTAGE = '20261001';
+const COMMIT = '3bc00489b76696db864bdbea4b19985cdfa8b403';
 const FILE = 'HangJeongDong_ver' + VINTAGE + '.geojson';
 const URL = 'https://raw.githubusercontent.com/vuski/admdongkor/' + COMMIT + '/ver' + VINTAGE + '/' + FILE;
-const SHA256 = '90da81444f68b9a5b0bd5762f84bc6a8a9a702750c20223d52b1c5114cf7b0b1';
+const SHA256 = '843ece3a0b3429742cd4a1b699cc13987a88b5e5401f382e7fdaaa194ea5e605';
 const CACHE = path.join(__dirname, '.cache', FILE);
 const OUT = path.join(__dirname, '..', 'site', 'assets', 'kr-districts.js');
 const SOURCE = '통계청 통계지리정보서비스(SGIS, https://sgis.kostat.go.kr) 행정동 경계, 공공누리 제1유형(출처표시). ' +
   '가공: vuski/admdongkor (https://github.com/vuski/admdongkor) ver' + VINTAGE + ', commit ' + COMMIT.slice(0, 7) + ', CC BY 4.0. ' +
-  '인천 중구·동구·서구의 행정동을 2026-07-01 새 구(제물포구·영종구·서해구·검단구)로 나눔(인천시 행정체제 개편 안내 기준). ' +
   '시·군·구로 합치고 약 100 m로 단순화: ROR Labs.';
-
-/* 인천 2026-07-01 (https://www.incheon.go.kr/IC010701): 중구 육지 + 동구 → 제물포구, 중구 섬 → 영종구,
-   서구 남쪽(경인아라뱃길 남쪽) → 서해구, 서구 북쪽 → 검단구. Old 구 → its 행정동 (as the source spells them)
-   → new 구. A 행정동 of these old 구 that is not listed, or a listed one that is missing, stops the build. */
-const INCHEON_SIDO = '인천광역시';
-const INCHEON_2026 = {
-  '중구': {
-    '제물포구': ['신포동', '연안동', '신흥동', '도원동', '율목동', '동인천동', '개항동'],
-    '영종구': ['영종동', '영종1동', '영종2동', '운서1동', '운서2동', '용유동']
-  },
-  '동구': {
-    '제물포구': ['만석동', '화수1·화평동', '화수2동', '송현1·2동', '송현3동', '송림1동', '송림2동', '송림3·5동',
-      '송림4동', '송림6동', '금창동']
-  },
-  '서구': {
-    '서해구': ['검암경서동', '연희동', '청라1동', '청라2동', '청라3동', '가정1동', '가정2동', '가정3동', '신현원창동',
-      '석남1동', '석남2동', '석남3동', '가좌1동', '가좌2동', '가좌3동', '가좌4동'],
-    '검단구': ['검단동', '불로대곡동', '원당동', '당하동', '오류왕길동', '마전동', '아라1동', '아라2동']
-  }
-};
-/* "구|동" → new 구 */
-const INCHEON_DONG = new Map();
-Object.keys(INCHEON_2026).forEach(old => Object.keys(INCHEON_2026[old]).forEach(neu =>
-  INCHEON_2026[old][neu].forEach(dong => INCHEON_DONG.set(old + '|' + dong, neu))));
 
 const TOLERANCE_M = 100;      /* Douglas–Peucker tolerance */
 const SCALE = 1e4;            /* 4 decimals */
@@ -79,17 +53,9 @@ function targetDistricts() {
   return list;
 }
 /* The source names 구 of a 시 as one word ("수원시장안구", "부천시원미구", "화성시동탄구"); KR_REGIONS lists
-   those cities whole, so every "<시><구>" whose 시 is in KR_REGIONS for that 시·도 merges into the 시.
-   인천 중구·동구·서구 go to their 2026 구 by 행정동; `seen` collects the "구|동" keys used. */
-function districtName(props, known, seen) {
-  const sido = props.sidonm;
-  let sgg = props.sggnm;
-  if (sido === INCHEON_SIDO && INCHEON_2026[sgg]) {
-    const dong = props.adm_nm.split(' ').pop(), key = sgg + '|' + dong, neu = INCHEON_DONG.get(key);
-    if (!neu) throw new Error('인천 ' + sgg + ' ' + dong + ' is not in INCHEON_2026; add it to the right 2026 구');
-    seen.add(key);
-    sgg = neu;
-  }
+   those cities whole, so every "<시><구>" whose 시 is in KR_REGIONS for that 시·도 merges into the 시. */
+function districtName(props, known) {
+  const sido = props.sidonm, sgg = props.sggnm;
   if (known.has(sido + '|' + sgg)) return sgg;
   const m = /^(.+?시)(.+구)$/.exec(sgg);
   if (m && known.has(sido + '|' + m[1])) return m[1];
@@ -103,16 +69,13 @@ function indexRings(geo, targets) {
   const ids = new Map(), xy = [];
   const vid = c => { const k = c[0] + ',' + c[1]; let i = ids.get(k); if (i === undefined) { i = xy.length; ids.set(k, i); xy.push(c); } return i; };
   const rings = new Map();   /* "시도|시군구" → [[id…]] */
-  const seen = new Set();    /* 인천 "구|동" keys of INCHEON_2026 found in the source */
   geo.features.forEach(f => {
-    const p = f.properties, key = p.sidonm + '|' + districtName(p, known, seen);
+    const p = f.properties, key = p.sidonm + '|' + districtName(p, known);
     const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
     const own = rings.get(key) || [];
     polys.forEach(poly => poly.forEach(r => own.push(r.map(vid))));
     rings.set(key, own);
   });
-  const missing = [...INCHEON_DONG.keys()].filter(k => !seen.has(k));
-  if (missing.length) throw new Error('INCHEON_2026 lists 행정동 the source does not have: ' + missing.join(', '));
   targets.forEach(t => { if (!rings.has(t[0] + '|' + t[1])) throw new Error('no boundary for ' + t.join(' ')); });
   return { xy, rings };
 }
@@ -283,7 +246,7 @@ function writeAsset(rows) {
   const data = rows.map(r => JSON.stringify(r)).join(',\n');
   const js = head +
     "(function(root,factory){if(typeof module==='object'&&module.exports){module.exports=factory();}else{root.RORDistricts=factory();}})(typeof self!=='undefined'?self:this,function(){\n" +
-    '  var VERSION=' + JSON.stringify('admdongkor-ver' + VINTAGE + '+incheon2026') + ',SOURCE=' + JSON.stringify(SOURCE) + ';\n' +
+    '  var VERSION=' + JSON.stringify('admdongkor-ver' + VINTAGE) + ',SOURCE=' + JSON.stringify(SOURCE) + ';\n' +
     '  var D=[\n' + data + '\n  ];' + RUNTIME + '\n});\n';
   fs.writeFileSync(OUT, js);
   return Buffer.byteLength(js);

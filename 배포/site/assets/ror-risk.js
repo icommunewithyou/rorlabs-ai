@@ -66,6 +66,7 @@
     workP:function(x){return x.year+'년 산재로 인정된 사람은 '+x.allInjured.toLocaleString('ko-KR')+'명, 일하는 사람 100명당 '+x.allRate+'명이에요.'+(x.pay?' 산재보험 급여를 받은 사람은 한 해 1명당 평균 '+man(x.pay.perHead)+'을 받았어요 ('+x.pay.cats.map(payName).join('·')+', 근로복지공단 '+x.payYear+').':'');},
     payN:{'기타의사업':'서비스업 등 기타의 사업','금융및보험업':'금융·보험업','운송창고및통신업':'운수·창고·통신업','제조업':'제조업','건설업':'건설업'},
     aliasNote:function(n,o){return n+'의 지역 통계는 아직 옛 '+o+' 자료를 써요.';},
+    mergedNote:function(o){return '광주광역시와 전라남도가 2026년 7월 전남광주통합특별시로 합쳐졌어요. 지역 통계는 아직 옛 '+o+' 자료를 써요.';},
     hsT:function(a){return '사고 잦은 교차로 · '+a;},
     hsP:function(o,m,st,sa){return m.span+'년에 사망사고 3건 이상 또는 크게 다친 사고 10건 이상이 난 교차로가 '+o.n+'곳 있어요 ('+sa+' 전체 '+st.n+'곳).'+(m.prevYear&&typeof o.prev==='number'?' 한 해 전 기준으로는 '+o.prev+'곳이었어요.':'');},
     hsNone:function(a,m,st,sa){return m.span+'년 기준으로 '+a+'에는 국토교통부가 원인을 조사하는 사고 잦은 교차로가 없어요'+(st&&st.n?' ('+sa+' 전체 '+st.n+'곳).':'.');},
@@ -151,6 +152,7 @@
     workP:function(x){return x.allInjured.toLocaleString('en-US')+' people had a work injury recognised in '+x.year+', '+x.allRate+' per 100 workers.'+(x.pay?' People receiving workplace-injury benefits got '+man(x.pay.perHead)+' each on average that year (KCOMWEL '+x.payYear+').':'');},
     payN:{},
     aliasNote:function(n,o){return 'Statistics for '+n+' still use the former '+o+' data.';},
+    mergedNote:function(o){return 'Gwangju and Jeollanam-do merged into 전남광주통합특별시 in July 2026. Statistics here still use the former '+o+' data.';},
     hsT:function(a){return 'Accident-prone junctions · '+a;},
     hsP:function(o,m,st,sa){return 'In '+m.span.replace('~','–')+', '+o.n+' junction'+(o.n>1?'s':'')+' here had 3+ fatal or 10+ serious-injury crashes ('+st.n+' in '+sa+').'+(m.prevYear&&typeof o.prev==='number'?' The year before it was '+o.prev+'.':'');},
     hsNone:function(a,m,st,sa){return 'No junction in '+a+' was on the transport ministry crash-investigation list for '+m.span.replace('~','–')+(st&&st.n?' ('+st.n+' in '+sa+').':'.');},
@@ -221,10 +223,14 @@
   function payName(c){return L.payN[c]||c;}
   /* each step says what it reflects in plain words — the coefficients stay inside the engine */
   /* a district-level line for a 구 that borrows the former 구's statistics (인천 2026-07-01): say so, where the numbers are read */
+  /* the 시·도 name the statistics use: a place in 전남광주통합특별시 reads its former 시·도 (merged 2026-07-01) */
+  function dsOf(sido,sgg){return E.dataSido?E.dataSido(sido,sgg):sido;}
   function aliasNote(x){
     if(!x||x.level!=='district'||!x.sido||!x.sgg||!E.KR_ALIAS)return '';
     var old=E.KR_ALIAS[x.sido+'|'+x.sgg];
-    return old?L.aliasNote(x.sgg,old):'';
+    if(old)return L.aliasNote(x.sgg,old);
+    var ds=dsOf(x.sido,x.sgg);
+    return ds!==x.sido?L.mergedNote(ds):'';
   }
   function detail(k,s){
     var Q=L.qd||{};
@@ -260,10 +266,10 @@
   }
 
   /* health only: what common non-covered care costs in the user's 시·도 (HIRA medians) — information, not scored */
-  var SHORT_SIDO={'서울특별시':'서울','부산광역시':'부산','대구광역시':'대구','인천광역시':'인천','광주광역시':'광주','대전광역시':'대전','울산광역시':'울산','세종특별자치시':'세종','경기도':'경기','강원특별자치도':'강원','충청북도':'충북','충청남도':'충남','전북특별자치도':'전북','전라남도':'전남','경상북도':'경북','경상남도':'경남','제주특별자치도':'제주'};
+  var SHORT_SIDO={'서울특별시':'서울','부산광역시':'부산','대구광역시':'대구','인천광역시':'인천','광주광역시':'광주','전남광주통합특별시':'광주특별시','대전광역시':'대전','울산광역시':'울산','세종특별자치시':'세종','경기도':'경기','강원특별자치도':'강원','충청북도':'충북','충청남도':'충남','전북특별자치도':'전북','전라남도':'전남','경상북도':'경북','경상남도':'경남','제주특별자치도':'제주'};
   function npaySection(body,st){
-    var NP=window.RORNpay,sido=st&&st.s1&&!st.locked?st.s1.sido:null;
-    var area=sido?(sido==='광주광역시'&&NP.meta.mergedGwangju?L.npGj:(SHORT_SIDO[sido]||sido)):null;
+    var NP=window.RORNpay,sido=st&&st.s1&&!st.locked?dsOf(st.s1.sido,st.s1.sgg):null;
+    var area=sido?((sido==='광주광역시'||sido==='전남광주통합특별시')&&NP.meta.mergedGwangju?L.npGj:(SHORT_SIDO[sido]||sido)):null;
     body.appendChild(el('div','rk-h',esc(L.npT(area||L.npNat))));
     var won=function(v){return v==null?'—':(T.curr?T.curr(v):v.toLocaleString());};
     var tb=el('table','rk-np');
@@ -297,7 +303,7 @@
   function hotspotSection(body,sido,sgg){
     var H=window.RORHotspot;if(!H||!sido)return;
     var key=sido+'|'+(sido==='세종특별자치시'?'':(sgg||''));if(!sgg&&sido!=='세종특별자치시')return;
-    var o=H.d[key]||(E.districtKey&&sgg?H.d[E.districtKey(sido,sgg)]:null),sa=SHORT_SIDO[sido]||sido,a=sgg||sa,stt=H.sido[sido];
+    var ds=dsOf(sido,sgg),o=H.d[key]||(E.districtKey&&sgg?H.d[E.districtKey(sido,sgg)]:null),sa=SHORT_SIDO[ds]||ds,a=sgg||sa,stt=H.sido[ds];
     body.appendChild(el('div','rk-h',esc(L.hsT(a))));
     var map=function(p){return KO?'https://map.kakao.com/link/map/'+encodeURIComponent(p[0])+','+p[4]+','+p[5]:'https://www.openstreetmap.org/?mlat='+p[4]+'&mlon='+p[5]+'#map=18/'+p[4]+'/'+p[5];};
     var rows=function(list,tag){var tb=el('table','rk-np');list.forEach(function(p){
@@ -309,7 +315,7 @@
   }
   /* reference figures per area (information only) */
   function factSections(k,body,st){
-    var sido=st&&st.s1&&!st.locked?st.s1.sido:null,area=sido?(SHORT_SIDO[sido]||sido):null;
+    var sido=st&&st.s1&&!st.locked?dsOf(st.s1.sido,st.s1.sgg):null,area=sido?(SHORT_SIDO[sido]||sido):null;
     var add=function(h,p){body.appendChild(el('div','rk-h',esc(h)));body.appendChild(el('p','rk-p',esc(p)));};
     var RF=k==='M3'&&E.facts&&E.facts('road');
     if(RF){add(L.roadT(L.npNat),L.roadP(RF));if(RF.perCasualty)body.appendChild(el('p','rk-p',esc(L.roadPer(RF.perCasualty))));}

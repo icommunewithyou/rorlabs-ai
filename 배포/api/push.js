@@ -9,7 +9,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { mapStore, readOrCreateJson } = require('./store.js');
-const { KR_ALIAS } = require('./engine.js');
+const { KR_ALIAS, sameSido, currentSido } = require('./engine.js');
 
 function b64u(buf) { return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function ub64u(s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Buffer.from(s, 'base64'); }
@@ -133,7 +133,8 @@ function init(dataDir, opts) {
     const ids = Object.keys(subs).filter(id => {
       const r = subs[id]; if (!r.topics || !r.topics[topic]) return false;
       if (!q.sido) return true;
-      return r.places.some(p => p.sido === q.sido && (!q.sgg || sameDistrict(q.sido, q.sgg, p.sgg)));
+      /* a place saved under 광주광역시·전라남도 is in 전남광주통합특별시 and the other way round (merged 2026-07-01) */
+      return r.places.some(p => sameSido(p.sido, q.sido) && (!q.sgg || sameDistrict(q.sido, q.sgg, p.sgg)));
     });
     const out = { matched: ids.length, sent: 0, failed: 0, removed: 0 };
     const data = { t: q.title, b: q.body, u: q.url || '/', tag: q.tag || topic, topic };
@@ -143,7 +144,7 @@ function init(dataDir, opts) {
 
   function stats() {
     const bySido = {}; let risk = 0, news = 0, android = 0, ios = 0, web = 0;
-    Object.values(subs).forEach(r => { if (r.native) { if (r.native.platform === "android") android++; else ios++; } else web++; if (r.topics.risk) risk++; if (r.topics.news) news++; r.places.forEach(p => { bySido[p.sido] = (bySido[p.sido] || 0) + 1; }); });
+    Object.values(subs).forEach(r => { if (r.native) { if (r.native.platform === "android") android++; else ios++; } else web++; if (r.topics.risk) risk++; if (r.topics.news) news++; r.places.forEach(p => { const s = currentSido(p.sido); bySido[s] = (bySido[s] || 0) + 1; }); });
     return { subscriptions: Object.keys(subs).length, web, android, ios, native_configured: native.configured, risk, news, places_by_sido: bySido };
   }
 

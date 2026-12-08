@@ -91,6 +91,19 @@ test('GET /api/cohort/ages gives the age groups of 50 or more for one country, a
   assert.deepStrictEqual((await call('GET', '/api/cohort/ages?country=' + encodeURIComponent('KR|40-49'))).data, { bands: {} });
 });
 
+test('GET /api/cohort counts scores kept under 광주광역시·전라남도 with 전남광주통합특별시 (merged 2026-07-01)', async () => {
+  const at = (region, i) => Object.assign(score('KR', '60-69', 50), { cohort_key: { country: 'KR', age_band: '60-69', region, occ: 'office' } });
+  const regions = ['광주광역시', '전라남도', '전남광주통합특별시'];
+  for (let i = 0; i < 51; i++) assert.strictEqual((await call('POST', '/api/scores', at(regions[i % 3], i), '198.51.102.' + (i % 200))).status, 200);
+  const ask = (region) => call('GET', '/api/cohort?country=KR&age_band=60-69&occ=office&region=' + encodeURIComponent(region));
+  for (const region of regions) {
+    const r = await ask(region);
+    assert.strictEqual(r.data.n, 51, region);
+    assert.strictEqual(r.data.k_anonymous, true, region);
+  }
+  assert.strictEqual((await ask('서울특별시')).data.n, 0);
+});
+
 test('an answer is kept for an hour, an empty one for a minute, and both are dropped when a record is erased', () => {
   const { cachedAges, CACHE_MS, EMPTY_CACHE_MS } = require('../../api/cohort-ages.js');
   let records = [], reads = 0, clock = 1000;
