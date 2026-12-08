@@ -112,3 +112,20 @@ test('a regional zone that cannot be mapped still reaches the province in part',
   assert.strictEqual(hit('o 호우경보 : 경기도(가평, 양평)', '경기도', '가평군'), 'exact');
   assert.strictEqual(hit('o 호우경보 : 경기도(가평, 양평)', '경기도', '수원시'), null);
 });
+
+test('a mountain or island zone reaches the 시·군 only in part', () => {
+  assert.strictEqual(hit('o 대설경보 : 제주도(제주도산지)', '제주특별자치도', '제주시'), 'part');
+  assert.strictEqual(hit('o 대설경보 : 제주도(제주도산지)', '제주특별자치도', '서귀포시'), 'part');
+  assert.strictEqual(hit('o 대설경보 : 강원도(강원북부산지)', '강원특별자치도', '속초시'), 'part');
+  assert.strictEqual(hit('o 강풍경보 : 인천(옹진)', IC, '옹진군'), 'part');
+  assert.strictEqual(hit('o 강풍경보 : 인천(옹진)', IC, '강화군'), null);
+});
+
+test('a table zone written without its province is still found', () => {
+  assert.strictEqual(hit('o 강풍경보 : 백령도.대청도', IC, '옹진군'), 'part');
+  assert.strictEqual(hit('o 강풍경보 : 연평도·우도', IC, '강화군'), 'part');
+  assert.strictEqual(hit('o 호우경보 : 인천북부', IC, '부평구'), 'exact');
+  assert.strictEqual(hit('o 호우경보 : 인천북부', IC, '미추홀구'), null);
+  assert.strictEqual(hit('o 강풍경보 : 추자도', '제주특별자치도', '제주시'), 'part');
+  assert.strictEqual(hit('o 호우경보 : 부산중부', '부산광역시', '동래구'), 'exact');
+});
