@@ -9,7 +9,8 @@ const E = require('../../api/engine.js');
 const RORDistricts = require('../../site/assets/kr-districts.js');
 const wrn = require('../../api/wrn.js');
 const GROUPS = require('../../api/visit-groups.js');
-const { rekeyIncheon } = require('../rekey-hotspots.js');
+const { rekeyIncheon, withoutSplit } = require('../rekey-hotspots.js');
+const { place } = require('../hotspot-geo.js');
 
 const SIDO = '인천광역시';
 const PAIRS = [['제물포구', '동구'], ['영종구', '중구'], ['서해구', '서구'], ['검단구', '서구']];
@@ -50,7 +51,8 @@ test('old Incheon names still score as before', () => {
   }
 });
 
-const hotspot = () => JSON.parse(JSON.stringify(require('../../site/assets/hotspot-data.js')));
+/* the table as the builder makes it, before the split (the file on disk is already split) */
+const hotspot = () => withoutSplit(JSON.parse(JSON.stringify(require('../../site/assets/hotspot-data.js'))));
 
 test('the hotspot table is split by place', () => {
   const src = hotspot(), before = JSON.stringify(src.d[SIDO + '|서구']);
@@ -100,4 +102,32 @@ test('retired Incheon districts are still counted', () => {
   assert.ok(k.districts['인천광역시 검단구'], 'new name known');
   assert.deepStrictEqual(k.districts['인천광역시 서구'], ['서구', SIDO, '인천광역시 서구']);
   assert.strictEqual(Object.keys(k.districts).length, 233, '230 current + 3 retired (중구·동구·서구)');
+});
+
+test('retired Incheon names are known to the engine and to the hotspot builders', () => {
+  assert.deepStrictEqual(E.retiredDistricts(SIDO).slice().sort(), ['동구', '서구', '중구']);
+  assert.deepStrictEqual(E.retiredDistricts('서울특별시'), []);
+  for (const g of ['서구', '중구', '동구', '남구']) {
+    const want = g === '남구' ? SIDO + '|미추홀구' : SIDO + '|' + g;
+    assert.strictEqual(place({ mtrpl_lcgv_nm: '인천', basic_lcgv_nm: g }), want, g);
+  }
+  assert.throws(() => place({ mtrpl_lcgv_nm: '인천', basic_lcgv_nm: '없는구' }), /unknown 시군구/);
+});
+
+test('rekeyIncheon adds to a new key the source already has, and refuses to undercount', () => {
+  const pt = (name, o, dth, idx, lat, lon) => [name, o, dth, idx, lat, lon];
+  const src = hotspot();
+  const g = '서해구', at = src.d[SIDO + '|서구'].top.find(p => RORDistricts.find(p[4], p[5]).sgg === g);
+  src.d[SIDO + '|' + g] = { n: 1, ocrn: 5, dth: 0, prev: 0, top: [pt('직접', 5, 0, 99, 37.5, 126.6)] };
+  const d = rekeyIncheon(src, RORDistricts.find);
+  assert.strictEqual(d.d[SIDO + '|' + g].n, 1 + (at ? 1 : 0));
+  assert.strictEqual(d.d[SIDO + '|' + g].top[0][0], '직접', 'sorted by index, capped');
+  assert.strictEqual(d.d[SIDO + '|' + g].prev, 0, 'its own fields stay');
+  const bad = hotspot(); bad.d[SIDO + '|서구'].n = 9;
+  assert.throws(() => rekeyIncheon(bad, RORDistricts.find), /undercount/);
+});
+
+test('rekeying twice gives the same table', () => {
+  const once = rekeyIncheon(hotspot(), RORDistricts.find);
+  assert.deepStrictEqual(rekeyIncheon(withoutSplit(once), RORDistricts.find), once);
 });

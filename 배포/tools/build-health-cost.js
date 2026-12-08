@@ -35,7 +35,7 @@ const BANDS = { '0~9세': ['020', '050'], '10~19세': ['070', '100'], '20~29세'
   '50~59세': ['210', '230'], '60~69세': ['260', '280'], '70~79세': ['310', '330'], '80세 이상': ['340'] };
 const POPCODES = [].concat(...Object.values(BANDS));
 function sggOf(sido, name) {
-  const list = E.regionList(sido).map(r => r.name);
+  const list = E.regionList(sido).map(r => r.name).concat(E.retiredDistricts(sido));
   name = String(name).trim().replace(/\s+/g, ' ');
   if (list.includes(name)) return name;
   for (const p of name.split(' ')) if (list.includes(p)) return p;

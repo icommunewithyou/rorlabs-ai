@@ -211,10 +211,7 @@ function koreaPlaces(E) {
   const known = (sido, name) => { const code = sido + ' ' + name; districts[code] = [name, sido, code]; };
   regions.forEach(sido => E.regionList(sido).forEach(x => known(sido, x.name)));
   /* a 시·군·구 that was retired (인천 중구·동구·서구, 2026-07-01) is still a place visitors saved: keep counting it under its old name */
-  Object.keys(E.KR_ALIAS || {}).forEach(key => {
-    const i = key.indexOf('|'), sido = key.slice(0, i), old = E.KR_ALIAS[key];
-    if (!E.regionList(sido).some(x => x.name === old)) known(sido, old);
-  });
+  regions.forEach(sido => (E.retiredDistricts ? E.retiredDistricts(sido) : []).forEach(old => known(sido, old)));
   return { regions, districts };
 }
 function usPlaces(counties) {

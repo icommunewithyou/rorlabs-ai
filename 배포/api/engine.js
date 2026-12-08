@@ -50,6 +50,12 @@
      name borrows its former district's row. Lookups try the exact key first and use the alias only as the fallback. */
   var KR_ALIAS = { '인천광역시|제물포구': '동구', '인천광역시|영종구': '중구', '인천광역시|서해구': '서구', '인천광역시|검단구': '서구' };
   function districtKey(sido, sgg) { return sgg ? sido + '|' + (KR_ALIAS[sido + '|' + sgg] || sgg) : null; }
+  /* the old names of a 시·도 that the table above no longer lists (인천 중구·동구·서구): source data and saved places still use them */
+  function retiredDistricts(sido) {
+    var now = regionList(sido).map(function (r) { return r.name; }), out = [];
+    for (var k in KR_ALIAS) if (k.slice(0, k.indexOf('|')) === sido && now.indexOf(KR_ALIAS[k]) < 0 && out.indexOf(KR_ALIAS[k]) < 0) out.push(KR_ALIAS[k]);
+    return out;
+  }
   function districtRow(table, sido, sgg) { return sgg ? (table[sido + '|' + sgg] || table[districtKey(sido, sgg)] || null) : null; }
   function regionList(sido) { return (KR_REGIONS[sido] || '').split(' ').filter(Boolean).map(function (n) { return { name: n.replace('*', ''), special: n.indexOf('*') > -1 }; }); }
   /* 0 서울 · 1 수도권 시/구 · 2 광역시·세종·특례시 · 3 도의 시 · 4 군(농어촌) */
@@ -435,5 +441,5 @@
   }
 
   var TABLES = { AGE: AGE, SEX: SEX, REGION: REGION, OCC: OCC, HOUSE: HOUSE, HEALTH: HEALTH, HOUSING: HOUSING };
-  return { VERSION: VERSION, BASE: BASE, W: W, T: T, gradeOf: gradeOf, TABLES: TABLES, KR_REGIONS: KR_REGIONS, KR_ALIAS: KR_ALIAS, districtKey: districtKey, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, bandOf: bandOf, burden: burden, shares: shares, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
+  return { VERSION: VERSION, BASE: BASE, W: W, T: T, gradeOf: gradeOf, TABLES: TABLES, KR_REGIONS: KR_REGIONS, KR_ALIAS: KR_ALIAS, districtKey: districtKey, retiredDistricts: retiredDistricts, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, bandOf: bandOf, burden: burden, shares: shares, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
 });

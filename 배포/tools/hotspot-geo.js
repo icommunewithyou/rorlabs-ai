@@ -23,9 +23,10 @@ function tm2ll(x, y) {
 function place(r) {
   const sido = SIDO[r.mtrpl_lcgv_nm]; if (!sido) throw new Error('unknown 시도 ' + r.mtrpl_lcgv_nm);
   let sgg = sido === '세종특별자치시' ? null : RENAMED[sido + '|' + r.basic_lcgv_nm] || r.basic_lcgv_nm;
-  if (sgg && !E.regionList(sido).some(x => x.name === sgg)) {
+  const names = E.regionList(sido).map(x => x.name).concat(E.retiredDistricts(sido));   /* 인천 중구·동구·서구 stay known: rekey-hotspots splits them */
+  if (sgg && !names.includes(sgg)) {
     const head = sgg.split(' ')[0];                     /* "수원시 장안구" → "수원시" */
-    if (!E.regionList(sido).some(x => x.name === head)) throw new Error('unknown 시군구 ' + sido + ' ' + sgg);
+    if (!names.includes(head)) throw new Error('unknown 시군구 ' + sido + ' ' + sgg);
     sgg = head;
   }
   return sido + '|' + (sgg || '');

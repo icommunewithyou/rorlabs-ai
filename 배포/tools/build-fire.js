@@ -49,7 +49,7 @@ function place(addr) {
   if (sido === '세종특별자치시') return sido + '|세종시';
   let sgg = RENAMED[sido + '|' + w[1]] || w[1];
   if (sido === '경상북도' && sgg === '군위군') sido = '대구광역시';          /* moved to 대구 in 2023-07 */
-  const list = E.regionList(sido).map(r => r.name);
+  const list = E.regionList(sido).map(r => r.name).concat(E.retiredDistricts(sido));
   if (list.includes(sgg)) return sido + '|' + sgg;
   const parent = list.find(x => String(sgg).indexOf(x) === 0);            /* 안산시단원구 → 안산시 */
   return parent ? sido + '|' + parent : null;
@@ -85,7 +85,7 @@ function place(addr) {
     const code = String(r.C1); if (code.length !== 5) continue;
     const sido = PRE[code.slice(0, 2)]; if (!sido) continue;
     const name = r.C1_NM.replace(/\s+/g, '');
-    const list = sido === '세종특별자치시' ? ['세종시'] : E.regionList(sido).map(x => x.name);
+    const list = sido === '세종특별자치시' ? ['세종시'] : E.regionList(sido).map(x => x.name).concat(E.retiredDistricts(sido));
     const sgg = sido === '세종특별자치시' ? '세종시' : (RENAMED[sido + '|' + name] || name);
     if (list.includes(sgg)) { exact[sido + '|' + sgg] = true; P[sido + '|' + sgg] = +r.DT; continue; }
     const parent = list.find(x => sgg.indexOf(x) === 0);                        /* 수원시장안구 → 수원시 */

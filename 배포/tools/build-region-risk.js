@@ -35,7 +35,7 @@ function sidoOf(name) { name = name.trim(); if (SIDOS.includes(name)) return nam
 function sggOf(sido, name) {
   if (!sido) return null;
   name = name.trim().replace(/\s+/g, ' ');
-  const list = E.regionList(sido).map(r => r.name);
+  const list = E.regionList(sido).map(r => r.name).concat(E.retiredDistricts(sido));
   if (list.includes(name)) return name;
   const parts = name.split(' ');                         /* "서울 종로구" → "종로구", "수원시 장안구" → "수원시" */
   for (const p of parts) if (list.includes(p)) return p;
