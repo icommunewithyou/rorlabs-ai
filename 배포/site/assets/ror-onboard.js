@@ -793,7 +793,7 @@
     else if(!p.querySelector('.poll')&&!p.querySelector('.vote')){btns[0].addEventListener('click',openReceipt);if(btns[1])btns[1].addEventListener('click',openDelete);}
   });
   updateLockBadge();
-  if(state.needsMigration){setTimeout(function(){openSetup(null,true);},800);}
+  if(state.needsMigration&&!/(^|[#&])week($|&)/.test(location.hash||'')){setTimeout(function(){openSetup(null,true);},800);}
   if(state.s1&&!state.synced){sync(cur());}
   window.RORLabs={_:{sealed:sealed,receipt:openReceipt,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
 })();

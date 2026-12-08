@@ -266,6 +266,6 @@
   addNav();
   if(PUSH_OK&&pushOn()&&!state.locked){setTimeout(function(){syncSub().catch(function(){});},4000);}
   /* setTopic: used by the weekly summary to switch the Monday push on; the other topics stay as they are */
-  function setTopic(name,on){if(!pushOn())return Promise.resolve(false);var t=Object.assign({risk:true,news:false,week:false},(ls('ror-push')||{}).topics||{});t[name]=!!on;return syncSub(t);}
+  function setTopic(name,on){if(state.locked||!pushOn())return Promise.resolve(false);var t=Object.assign({risk:true,news:false,week:false},(ls('ror-push')||{}).topics||{});t[name]=!!on;return syncSub(t);}
   window.RORPlaces={setTopic:setTopic,open:openPlaces,compare:compare,locate:locate,infer:infer,sample:sampleNow,isMobile:IS_MOBILE};
 })();

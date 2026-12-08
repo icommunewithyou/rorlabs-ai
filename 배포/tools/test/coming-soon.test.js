@@ -32,8 +32,10 @@ test('the sample group trends no longer look live, and the sample article cannot
   assert.strictEqual((art.match(/<button type="button" disabled>/g) || []).length, 3);
 });
 
-test('the example stories stay in the page script for people without a score', () => {
-  assert.match(onboard, /t:'교통이 1년에 ₩33,000 더 나가요'/);
+test('the story tile describes the example summary it opens', () => {
+  const t = tile('t-story');
+  assert.ok(!/₩33,000|다섯 장/.test(t));
+  assert.match(t, /카드 여섯 장/);
 });
 
 test('no claims about an app people cannot get yet, and no model version on the card', () => {

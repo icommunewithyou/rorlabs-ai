@@ -273,3 +273,11 @@ test('RORWeek exposes open and record on the page', () => {
   assert.strictEqual(typeof W.fingerprint, 'function');
   assert.strictEqual(W.open, undefined, 'node has no page: the page part stays off');
 });
+
+test('a locked vault is asked to unlock before the summary, setTopic is guarded, #week beats the signup prompt', () => {
+  const w = src('assets/ror-week.js'), p = src('assets/ror-places.js'), o = src('assets/ror-onboard.js');
+  assert.match(w, /function openSummary\(\)\{\s*if\(state\.locked&&win\.RORLabs\.openUnlock\)\{win\.RORLabs\.openUnlock\(openSummary\)/);
+  assert.match(w, /tileBody/);
+  assert.match(p, /function setTopic\(name,on\)\{if\(state\.locked\|\|!pushOn\(\)\)/);
+  assert.match(o, /state\.needsMigration&&!\/\(\^\|\[#&\]\)week/);
+});

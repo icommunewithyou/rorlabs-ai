@@ -242,8 +242,8 @@
      Runs only in the browser, after ror-onboard.js. Reads this device's own records; the one request it makes
      asks the server for the alerts it sent this device (POST /push/week, the push address only). */
   var PAGE={
-    ko:{title:'이번 주 요약',example:'예시',add:'담기',on:'켜기',weekly:'매주 월요일 받기',weeklyOn:'월요일 아침에 보내 드려요',err:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',tile:'이번 주 요약 보기'},
-    en:{title:'Your week',example:'Example',add:'Add',on:'Turn on',weekly:'Get it every Monday',weeklyOn:'We will send it on Monday morning',err:'Could not reach the server. Try again in a moment.',tile:'See this week\u2019s summary'}
+    ko:{title:'이번 주 요약',example:'예시',add:'담기',on:'켜기',weekly:'매주 월요일 받기',weeklyOn:'월요일 아침에 보내 드려요',err:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',tile:'이번 주 요약 보기',tileBody:'지난 7일 내 기록으로 만든 요약이에요. 카드를 넘겨 보세요.'},
+    en:{title:'Your week',example:'Example',add:'Add',on:'Turn on',weekly:'Get it every Monday',weeklyOn:'We will send it on Monday morning',err:'Could not reach the server. Try again in a moment.',tile:'See this week\u2019s summary',tileBody:'A summary made from your own records of the last 7 days.'}
   };
   function page(){
     var win=typeof window!=='undefined'?window:null;
@@ -307,6 +307,7 @@
     }
 
     function openSummary(){
+      if(state.locked&&win.RORLabs.openUnlock){win.RORLabs.openUnlock(openSummary);return Promise.resolve();}
       return record().then(fetchAlerts).then(function(al){
         var cs=cards(al),vs=cs.map(function(c,i){return view(c,i,cs.length);});
         win.RORLabs.openStories(0,vs,{title:P.title,decorate:decorate});
@@ -319,6 +320,7 @@
       if(!tile||!hasScore())return;
       var first=cards([])[0],h=tile.querySelector('h3'),foot=tile.querySelector('.foot');
       if(first&&h)h.textContent=first.t;
+      var body=tile.querySelector('p');if(body)body.textContent=P.tileBody;
       if(foot)foot.textContent=P.tile;
     }
 
