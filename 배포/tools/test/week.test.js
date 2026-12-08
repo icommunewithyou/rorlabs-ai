@@ -1,5 +1,5 @@
 'use strict';
-const test = require('node:test');
+const { test, after } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
@@ -8,9 +8,12 @@ const week = require('../../api/week.js');
 
 const DAY = 86400000;
 const KST = 'Asia/Seoul';
+const dirs = [];
+after(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
 const at = (iso) => Date.parse(iso);
 function setup(opts) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'week-'));
+  dirs.push(dir);
   const clock = { t: at('2026-12-09T10:00:00+09:00') };
   const open = (o) => week.init(dir, Object.assign({ now: () => clock.t, tz: KST, versions: { engine: '3.1.0', model: 'm1' } }, o || opts));
   return { dir, clock, open, w: open() };
@@ -167,4 +170,10 @@ test('message gives the exact Korean and English copy', () => {
   assert.deepStrictEqual(week.message({ n: 2, f: 1, changed: true }, 'en'),
     { t: 'Last week', b: '2 warnings near you · 1 family warnings · The risk calculation was updated', u: '/#week', tag: 'week', topic: 'week' });
   assert.strictEqual(week.message({ n: 0, f: 0, changed: true }, 'fr').u, '/#week');
+});
+
+test('message uses the singular for one warning in English', () => {
+  assert.strictEqual(week.message({ n: 1, f: 1, changed: false }, 'en').b, '1 warning near you · 1 family warning');
+  assert.strictEqual(week.message({ n: 2, f: 3, changed: false }, 'en').b, '2 warnings near you · 3 family warnings');
+  assert.strictEqual(week.message({ n: 1, f: 1, changed: false }, 'ko').b, '우리 동네 특보 1건 · 가족 특보 1건');
 });

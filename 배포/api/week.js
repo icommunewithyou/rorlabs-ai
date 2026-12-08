@@ -35,8 +35,8 @@ function lastIsoWeek(ms, tz) { const p = localParts(ms, tz); return isoOf(Date.U
 
 function message(item, lang) {
   const ko = lang === 'ko', parts = [];
-  if (item.n > 0) parts.push(ko ? '우리 동네 특보 ' + item.n + '건' : item.n + ' warnings near you');
-  if (item.f > 0) parts.push(ko ? '가족 특보 ' + item.f + '건' : item.f + ' family warnings');
+  if (item.n > 0) parts.push(ko ? '우리 동네 특보 ' + item.n + '건' : item.n + (item.n === 1 ? ' warning near you' : ' warnings near you'));
+  if (item.f > 0) parts.push(ko ? '가족 특보 ' + item.f + '건' : item.f + (item.f === 1 ? ' family warning' : ' family warnings'));
   if (item.changed) parts.push(ko ? '계산 기준이 새로워졌어요' : 'The risk calculation was updated');
   return { t: ko ? '지난주 요약' : 'Last week', b: parts.join(' · '), u: ko ? '/ko/#week' : '/#week', tag: 'week', topic: 'week' };
 }
