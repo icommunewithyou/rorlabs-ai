@@ -1,0 +1,5 @@
+{"resultCode":"00","resultMsg":"NORMAL_CODE","totalCount":2,"numOfRows":10,"pageNo":1,
+ "items":{"item":[
+  {"afos_id":"2024001","afos_fid":"1","bjd_cd":"1111010100","spot_cd":"11110001","sido_sgg_nm":"서울특별시 종로구","spot_nm":"서울특별시 종로구 청운동(청운초등학교 부근)","occrrnc_cnt":4,"caslt_cnt":4,"dth_dnv_cnt":1,"se_dnv_cnt":2,"sl_dnv_cnt":1,"wnd_dnv_cnt":0,"la_crd":37.5846,"lo_crd":126.9701,"geom_json":"{}"},
+  {"afos_id":"2024001","afos_fid":"2","bjd_cd":"2638010100","spot_cd":"26380002","sido_sgg_nm":"부산광역시 사하구","spot_nm":"부산광역시 사하구 하단동(하단초등학교 부근)","occrrnc_cnt":3,"caslt_cnt":3,"dth_dnv_cnt":0,"se_dnv_cnt":1,"sl_dnv_cnt":2,"wnd_dnv_cnt":0,"la_crd":35.1052,"lo_crd":128.9667,"geom_json":"{}"}
+ ]}}
