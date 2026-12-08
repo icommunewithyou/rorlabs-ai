@@ -26,6 +26,26 @@ test('known places map to their district', () => {
   }
 });
 
+test("KR_REGIONS has Incheon's 2026 districts", () => {
+  assert.equal(KR_REGIONS['인천광역시'], '제물포구 영종구 미추홀구 연수구 남동구 부평구 계양구 서해구 검단구 강화군 옹진군');
+});
+
+test('new Incheon districts are found', () => {
+  const cases = [
+    ['동인천역', 37.4752, 126.6327, '제물포구'],
+    ['송림동', 37.4739, 126.6432, '제물포구'],
+    ['운서역', 37.4925, 126.4935, '영종구'],
+    ['인천공항 여객터미널', 37.4490, 126.4510, '영종구'],
+    ['서구청', 37.5455, 126.6760, '서해구'],
+    ['경서삼거리', 37.5524, 126.6502, '서해구'],
+    ['검단우체국 부근', 37.6029, 126.6597, '검단구'],
+    ['인천시청', 37.4563, 126.7052, '남동구']
+  ];
+  for (const [name, lat, lon, sgg] of cases) {
+    assert.deepEqual(RORDistricts.find(lat, lon), { sido: '인천광역시', sgg }, name);
+  }
+});
+
 test('points outside every district give null', () => {
   const cases = [
     ['sea', 34.0, 125.0],
