@@ -14,17 +14,30 @@ const SIDO = { 서울: '서울특별시', 서울특별시: '서울특별시', �
   광주: '광주광역시', 광주광역시: '광주광역시', 대전: '대전광역시', 대전광역시: '대전광역시', 울산: '울산광역시', 울산광역시: '울산광역시', 세종: '세종특별자치시', 세종특별자치시: '세종특별자치시',
   경기: '경기도', 경기도: '경기도', 강원: '강원특별자치도', 강원도: '강원특별자치도', 강원특별자치도: '강원특별자치도', 충북: '충청북도', 충청북도: '충청북도', 충남: '충청남도', 충청남도: '충청남도',
   전북: '전북특별자치도', 전라북도: '전북특별자치도', 전북특별자치도: '전북특별자치도', 전남: '전라남도', 전라남도: '전라남도', 경북: '경상북도', 경상북도: '경상북도', 경남: '경상남도', 경상남도: '경상남도',
-  제주: '제주특별자치도', 제주도: '제주특별자치도', 제주특별자치도: '제주특별자치도' };
-/* 기상청 특보구역 that are not plain 시·군 names → 시·군·구 (sido fixed by the surrounding token) */
+  제주: '제주특별자치도', 제주도: '제주특별자치도', 제주특별자치도: '제주특별자치도', 전북자치도: '전북특별자치도', 강원자치도: '강원특별자치도',
+  /* 2026-07-01 광주광역시 + 전라남도 → 전남광주통합특별시 (기상청 t6: "전남광주통합시"). Places are still saved under the two old names. */
+  전남광주통합시: ['광주광역시', '전라남도'], 전남광주통합특별시: ['광주광역시', '전라남도'], 광주특별시: ['광주광역시', '전라남도'] };
+/* 기상청 특보구역 that are not plain 시·군 names → 시·군·구 (sido fixed by the surrounding token).
+   An array lists the 시·군·구 the zone covers whole; {g, part} adds ones it covers only in part (an island, a split 시·군, or the old
+   인천 중구, which the 2026-07-01 reorganisation split between 영종구 and 제물포구). 광역시 sub-zones: 특보구역 세분화 안내 2026-06-01.
+   A 시·군 split by direction or height ("파주서북부", "울진평지", "제주시중산간") needs no entry: see splitOf. */
+const INCHEON_CITY = ['제물포구', '영종구', '미추홀구', '연수구', '남동구', '부평구', '계양구', '서해구', '검단구', '중구', '동구', '서구'];
 const ZONES = {
   서울특별시: { 서울동남권: ['강남구', '서초구', '송파구', '강동구'], 서울동북권: ['성동구', '광진구', '동대문구', '중랑구', '성북구', '강북구', '도봉구', '노원구'],
     서울서남권: ['양천구', '강서구', '구로구', '금천구', '영등포구', '동작구', '관악구'], 서울서북권: ['종로구', '중구', '용산구', '은평구', '서대문구', '마포구'] },
+  부산광역시: { 부산중부: ['금정구', '북구', '동래구', '연제구', '부산진구', '사상구'], 부산서부: ['강서구', '사하구', '서구', '중구', '동구', '영도구'],
+    부산동부: ['기장군', '해운대구', '수영구', '남구'] },
+  대구광역시: { 대구중부: ['중구', '동구', '서구', '남구', '북구', '수성구', '달서구'], 달성북부: { part: ['달성군'] }, 달성남부: { part: ['달성군'] }, '대구(군위)': ['군위군'] },
+  광주광역시: { 광주서부: ['광산구'], 광주동부: ['동구', '서구', '남구', '북구'], 광주: ['동구', '서구', '남구', '북구', '광산구'] },
+  울산광역시: { 울산동부: ['북구', '중구', '남구', '동구'], 울산서부: ['울주군'] },
   강원특별자치도: { 강원북부산지: ['고성군', '속초시', '양양군', '인제군'], 강원중부산지: ['강릉시', '평창군', '홍천군'], 강원남부산지: ['동해시', '삼척시', '정선군', '태백시'],
     강원북부동해안: ['고성군', '속초시', '양양군'], 강원중부동해안: ['강릉시'], 강원남부동해안: ['동해시', '삼척시'] },
   경상북도: { 경북북동산지: ['봉화군', '영양군', '울진군'], 경북북부동해안: ['울진군', '영덕군'], 경북남부동해안: ['포항시', '경주시'], '울릉도.독도': ['울릉군'] },
-  제주특별자치도: { 제주도북부: ['제주시'], 제주도남부: ['서귀포시'], 제주도동부: ['제주시', '서귀포시'], 제주도서부: ['제주시', '서귀포시'], 제주도산지: ['제주시', '서귀포시'], 추자도: ['제주시'] },
-  인천광역시: { 서해5도: ['옹진군'], 강화: ['강화군'], 옹진: ['옹진군'] },
-  전라남도: { '흑산도.홍도': ['신안군'], '거문도.초도': ['여수시'] }
+  제주특별자치도: { 제주도북부: ['제주시'], 제주도남부: ['서귀포시'], 제주도동부: ['제주시', '서귀포시'], 제주도서부: ['제주시', '서귀포시'], 제주도산지: ['제주시', '서귀포시'], 추자도: { part: ['제주시'] } },
+  인천광역시: { 인천영종: { g: ['영종구'], part: ['중구'] }, 인천북부: ['서해구', '검단구', '서구', '부평구', '계양구'],
+    인천남부: { g: ['제물포구', '동구', '미추홀구', '연수구', '남동구'], part: ['중구'] }, 인천: INCHEON_CITY,
+    서해5도: { part: ['옹진군', '강화군'] }, '백령도.대청도': { part: ['옹진군'] }, '연평도.우도': { part: ['옹진군', '강화군'] }, 강화: ['강화군'], 옹진: ['옹진군'] },
+  전라남도: { '흑산도.홍도': { part: ['신안군'] }, '거문도.초도': { part: ['여수시'] } }
 };
 /* top-level tokens that carry their own province */
 const ZONE_SIDO = { 서울동남권: '서울특별시', 서울동북권: '서울특별시', 서울서남권: '서울특별시', 서울서북권: '서울특별시', '울릉도.독도': '경상북도', 서해5도: '인천광역시', '흑산도.홍도': '전라남도', '거문도.초도': '전라남도' };
@@ -70,11 +83,13 @@ function parse(text) {
     const kind = m[1], areas = [];
     if (kind === '풍랑') return;                                   /* sea only */
     splitTop(m[3]).forEach(tok => {
-      tok = tok.replace(/\s+/g, ''); if (!tok || SEA.test(tok)) return;
-      const p = tok.match(/^([^()]+)\(([^)]*)\)$/);
-      const head = p ? p[1] : tok, parts = p ? p[2].split(',').map(s => s.trim()).filter(Boolean).filter(s => !SEA.test(s)) : null;
-      if (SIDO[head]) areas.push({ sido: SIDO[head], parts: parts && parts.length ? parts : null });
-      else if (ZONE_SIDO[head]) areas.push({ sido: ZONE_SIDO[head], parts: [head] });
+      tok = tok.replace(/\s+/g, '').replace(/·/g, '.'); if (!tok || SEA.test(tok)) return;
+      const p = tok.match(/^([^()]+)\((.*)\)$/);                  /* a part may carry its own bracket: "대구(대구(군위), 달성북부)" */
+      const head = p ? p[1] : tok, parts = p ? splitTop(p[2]).filter(Boolean).filter(s => !SEA.test(s)) : null;
+      const sido = SIDO[head], some = parts && parts.length ? parts : null;
+      if (Array.isArray(sido)) areas.push({ sido: sido[0], sidos: sido, parts: some });
+      else if (sido) areas.push({ sido: sido, parts: some });
+      else if (ZONE_SIDO[head]) areas.push({ sido: ZONE_SIDO[head], parts: some || [head] });
       else areas.push({ sido: null, parts: [head] });              /* unknown top-level token: matched by name below */
     });
     if (areas.length) out.push({ kind: kind, name: kind + '경보', areas: areas });
@@ -82,25 +97,44 @@ function parse(text) {
   return out;
 }
 
-/* does area {sido, parts} cover place {sido, sgg}? → null | {exact:bool} */
+/* the part of a split 시·군 zone after the 시·군 name: "파주|서북부", "울진|평지", "제주시|중산간", "군산|어청도" */
+const SPLIT_TAIL = '서북부|북서부|동북부|북동부|서남부|남서부|동남부|남동부|중북부|중부|북부|남부|동부|서부|평지|산지|산간|중산간|도서|어청도|옥도면|위도면|낙월면|여서도';
+const SPLIT = new RegExp('^(' + SPLIT_TAIL + ')$'), SPLIT_ANY = new RegExp('^([가-힣]{2,4}?)(' + SPLIT_TAIL + ')$');
+const PROVINCES = Object.values(SHORT).concat(['제주도', '강원']);
+/* is z a split of 시·군·구 sgg ("경주동부" of 경주시)? */
+const splitOf = (z, sgg) => [sgg, stem(sgg)].some(pre => pre.length >= 2 && z.startsWith(pre) && SPLIT.test(z.slice(pre.length)));
+/* a split of some 시·군 rather than a regional zone ("경기북부", "강원북부산지"), whose 시·군 can be told from its name */
+const namesTown = z => { const m = z.match(SPLIT_ANY); return !!m && !PROVINCES.some(p => m[1].startsWith(p) && !/^[시군구]/.test(m[1].slice(p.length))); };
+/* the zone table entry for z in this province, with or without the province prefix ("인천남부" or "남부") */
+const zoneIn = (sido, z) => { const t = ZONES[sido] || {}; return t[z] || t[(SHORT[sido] || '') + z] || null; };
+
+/* does area {sido, sidos?, parts} cover place {sido, sgg}? → null | {exact:bool} */
 function covers(area, place) {
-  if (area.sido && area.sido !== place.sido) {
-    return null;
-  }
-  if (!area.sido) {                                                /* bare name like "울릉도.독도" not in tables: try as 시·군 name anywhere */
+  const sidos = area.sidos || (area.sido ? [area.sido] : null);
+  if (sidos && !sidos.includes(place.sido)) return null;
+  if (!sidos) {                                                    /* bare name like "울릉도.독도" not in tables: try as 시·군 name anywhere */
     return area.parts.some(z => place.sgg && stem(z.replace(/(평지|산지)$/, '')) === stem(place.sgg)) ? { exact: true } : null;
   }
   if (!area.parts) return { exact: true };                         /* whole province */
-  let unknown = false;
-  for (const z of area.parts) {
-    const zone = (ZONES[area.sido] || {})[z];
-    if (zone) { if (place.sgg && zone.includes(place.sgg)) return { exact: true }; continue; }
-    const base = z.replace(/(평지|산지)$/, '');
-    if (place.sgg && (base === place.sgg || stem(base) === stem(place.sgg))) return { exact: true };
-    const isPlaceName = /^[가-힣]{1,4}$/.test(base) && !/권|북부|남부|동부|서부|중부|동해안/.test(base);
+  const sgg = place.sgg;
+  let part = false, unknown = false;
+  for (const raw of area.parts) {
+    const z = raw.replace(/·/g, '.');
+    const zone = zoneIn(place.sido, z);
+    if (zone) {
+      const whole = Array.isArray(zone) ? zone : zone.g || [];
+      if (sgg && whole.includes(sgg)) return { exact: true };
+      if (sgg && !Array.isArray(zone) && (zone.part || []).includes(sgg)) part = true;
+      continue;
+    }
+    if (sidos.some(s => s !== place.sido && zoneIn(s, z))) continue;   /* a zone of the other old province of a merged one */
+    const base = z.replace(/\(.*\)$/, '');                        /* "보령(보령도서제외)" → 보령 */
+    if (sgg && (base === sgg || stem(base) === stem(sgg))) return { exact: true };
+    if (sgg && splitOf(base, sgg)) { part = true; continue; }
+    const isPlaceName = namesTown(base) || (/^[가-힣]{1,4}$/.test(base) && !/권|북부|남부|동부|서부|중부|동해안/.test(base));
     if (!isPlaceName) unknown = true;                              /* a regional zone we cannot map → whole province, marked "일부" */
   }
-  return unknown ? { exact: false } : null;
+  return part || unknown ? { exact: false } : null;
 }
 
 /* a 경보 at a family member's home → the other members' devices (family: alertSources/alertTargets from family.js) */
