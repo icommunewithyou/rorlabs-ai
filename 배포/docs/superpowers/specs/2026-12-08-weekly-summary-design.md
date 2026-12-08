@@ -86,7 +86,7 @@
 - **미국 위험한 곳**: 미국에는 전국 단일 '다발지점 목록'이 없으므로, NHTSA FARS(치사사고 전수, 사고별 위·경도) 원시 좌표로 직접 만든다. 2020~2024년 5년치 사망사고 188,403건에서, **150m 안에 사망사고 3건 이상**이 모인 곳을 다발지점으로 한다(가장 많이 모인 사고를 중심으로 먼저 묶고, 묶인 사고는 다시 쓰지 않는 방식). 시험 계산으로 전국 2,453곳. 이름은 사고 기록의 도로 이름(`TWAY_ID` & `TWAY_ID2`)과 카운티·주. 방문 반경 150m. 출처 "NHTSA Fatality Analysis Reporting System (FARS), 2020–2024".
 - **도시 공개 자료 추가**(운영자 결정): 경상·중상까지 있는 도시 사고 좌표로 대도시를 촘촘하게 한다. 최근 3년(2023~2025), 100m 안에 모인 곳, 방문 반경 100m. 시험 계산 결과와 이용 조건:
   - 시카고 Traffic Crashes(City of Chicago): 사망·중상(incapacitating) 사고 3건 이상 → 457곳. 이용 조건: 파생 앱 허용, 단 시카고가 정한 면책 문구를 앱을 받는 곳에 그대로 싣고, 시카고에 대한 면책(indemnity) 의무를 진다.
-  - 샌프란시스코 Traffic Crashes Resulting in Injury(DataSF): 사망·중상 사고 3건 이상 → 78곳 중 100m 기준 49곳. 이용 조건: ODC PDDL(퍼블릭 도메인).
+  - 샌프란시스코 Traffic Crashes Resulting in Injury(DataSF): 사망·중상 사고 3건 이상 → 49곳. 이용 조건: ODC PDDL(퍼블릭 도메인).
   - 오스틴 Crash Report Data(City of Austin): 사망·중상 사고 3건 이상 → 84곳. 이용 조건: Public Domain.
   - 뉴욕 Motor Vehicle Collisions(NYPD, NYC Open Data): 중상 구분이 없어 부상 사고 20건 이상 → 약 1,200곳(일부만 받아 계산). 이용 조건: NYC Open Data "사용 제한 없음", NYC.gov 이용약관 적용.
   - 카드에는 종류가 다르게 보인다: "사망·중상 사고 n건(2023–2025)", 뉴욕은 "부상 사고 n건(2023–2025)", FARS는 "사망사고 n건(2020–2024)". FARS 지점과 겹치면 둘 다 남기고 방문은 가장 가까운 한 곳만 센다.
