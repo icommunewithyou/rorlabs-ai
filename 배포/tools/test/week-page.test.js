@@ -1,0 +1,198 @@
+'use strict';
+/* Weekly summary: pure logic of site/assets/ror-week.js */
+const test = require('node:test');
+const assert = require('node:assert');
+const path = require('path');
+const W = require(path.join(__dirname, '..', '..', 'site', 'assets', 'ror-week.js'));
+
+const DAY = 86400000;
+const NOW = Date.UTC(2026, 11, 8, 3, 0, 0);
+const M = (o) => Object.assign({ M1: 100, M2: 100, M3: 100, M4: 100, M5: 100, M6: 100, M7: 100, M8: 100, M9: 100 }, o);
+const E = (d, v, o) => Object.assign({ d, v, m: M(), st: 1, ver: 'a', fp: 'aaaaaaaa' }, o || {});
+
+test('fingerprint is 8 hex chars and follows the answers', () => {
+  const a = W.fingerprint({ x: 1 }, { y: 2 });
+  assert.match(a, /^[0-9a-f]{8}$/);
+  assert.strictEqual(a, W.fingerprint({ x: 1 }, { y: 2 }));
+  assert.notStrictEqual(a, W.fingerprint({ x: 1 }, { y: 3 }));
+});
+
+test('dayEntry shapes a result', () => {
+  const e = W.dayEntry({ idx: 512.04, mi: { M1: 5 }, stage: 0, version: 3 }, 'ff', '2026-12-08');
+  assert.deepStrictEqual(e, { d: '2026-12-08', v: 512, m: { M1: 5 }, st: 1, ver: '3', fp: 'ff' });
+});
+
+test('addDay: one per day, last wins, stays sorted, drops 401-day-old', () => {
+  let h = W.addDay([], E('2026-12-08', 1));
+  h = W.addDay(h, E('2026-12-08', 2));
+  assert.strictEqual(h.length, 1);
+  assert.strictEqual(h[0].v, 2);
+  h = W.addDay(h, E('2026-12-01', 3));
+  assert.deepStrictEqual(h.map((x) => x.d), ['2026-12-01', '2026-12-08']);
+  const old401 = new Date(Date.UTC(2026, 11, 8) - 401 * DAY).toISOString().slice(0, 10);
+  const old400 = new Date(Date.UTC(2026, 11, 8) - 400 * DAY).toISOString().slice(0, 10);
+  h = W.addDay(h, E(old401, 4));
+  h = W.addDay(W.addDay(h, E(old400, 5)), E('2026-12-08', 6));
+  assert.ok(h.some((x) => x.d === old400));
+  assert.ok(!h.some((x) => x.d === old401));
+});
+
+test('addDay does not mutate its input', () => {
+  const h = [E('2026-12-01', 1)];
+  W.addDay(h, E('2026-12-02', 2));
+  assert.strictEqual(h.length, 1);
+});
+
+test('baseline: newest entry 7..60 days before the latest, else null', () => {
+  const h = [E('2026-09-01', 1), E('2026-10-20', 2), E('2026-11-30', 3), E('2026-12-05', 4), E('2026-12-08', 5)];
+  assert.strictEqual(W.baseline(h).d, '2026-11-30');
+  assert.strictEqual(W.baseline([E('2026-12-02', 1), E('2026-12-08', 2)]), null);
+  assert.strictEqual(W.baseline([E('2026-09-01', 1), E('2026-12-08', 2)]), null);
+  assert.strictEqual(W.baseline([E('2026-12-01', 1), E('2026-12-08', 2)]).d, '2026-12-01');
+  assert.strictEqual(W.baseline([]), null);
+});
+
+test('indexCard: reasons, unchanged, no baseline', () => {
+  const base = E('2026-11-30', 512, { m: M({ M4: 100 }) });
+  const up = (o) => E('2026-12-08', 515, Object.assign({ m: M({ M4: 130 }) }, o));
+  let c = W.indexCard([base, up({ fp: 'bbbbbbbb', ver: 'b' })], true);
+  assert.ok(c.t.includes('3.0') && c.t.includes('올랐어요'));
+  assert.ok(c.d.includes('11월 30일 512.0') && c.d.includes('오늘 515.0'));
+  assert.ok(c.d.includes('돈'));
+  assert.ok(c.d.includes('답을 바꿨어요'));
+  c = W.indexCard([base, up({ ver: 'b' })], true);
+  assert.ok(c.d.includes('계산 기준이 새로워졌어요'));
+  assert.ok(!c.d.includes('답을 바꿨어요'));
+  c = W.indexCard([base, up()], true);
+  assert.ok(!c.d.includes('계산 기준') && !c.d.includes('답을'));
+  c = W.indexCard([base, E('2026-12-08', 512)], true);
+  assert.ok(c.t.includes('그대로예요') && c.t.includes('512.0'));
+  c = W.indexCard([E('2026-12-07', 512), E('2026-12-08', 513)], true);
+  assert.strictEqual(c.t, '기록을 시작했어요. 다음 주부터 비교해요');
+  c = W.indexCard([base, E('2026-12-08', 510)], false);
+  assert.ok(c.t.includes('Index fell'));
+});
+
+test('near: 99 m in, 101 m out, nearest wins, own radius wins', () => {
+  const lat = 37.5, lon = 127;
+  const dLat = (m) => m / 111195;
+  const P = (id, m, extra) => [id, 'p' + id, lat + dLat(m), lon, 3, 0, 'a|b'].concat(extra || []);
+  assert.strictEqual(W.near(lat, lon, [P(1, 99)], 100)[0], 1);
+  assert.strictEqual(W.near(lat, lon, [P(1, 101)], 100), null);
+  assert.strictEqual(W.near(lat, lon, [P(1, 80), P(2, 40)], 100)[0], 2);
+  assert.strictEqual(W.near(lat, lon, [P(1, 120, ['old', 150])], 100)[0], 1);
+  assert.strictEqual(W.near(lat, lon, [P(1, 60, ['molit', 50])], 100), null);
+  assert.strictEqual(W.near(lat, lon, [], 100), null);
+});
+
+test('addVisit: 59 min skipped, 61 min added, 91-day-old dropped', () => {
+  const pt = [7, '교차로', 37, 127, 4, 0, 'a|b'];
+  const t0 = NOW;
+  let v = W.addVisit([], pt, t0);
+  assert.deepStrictEqual(v, [{ id: 7, n: '교차로', at: t0 }]);
+  assert.strictEqual(W.addVisit(v, pt, t0 + 59 * 60000).length, 1);
+  assert.strictEqual(W.addVisit(v, pt, t0 + 61 * 60000).length, 2);
+  const other = [8, 'x', 0, 0, 1, 0, 'a|b'];
+  assert.strictEqual(W.addVisit(v, other, t0 + 1000).length, 2);
+  const old = [{ id: 1, n: 'o', at: t0 - 91 * DAY }, { id: 2, n: 'k', at: t0 - 89 * DAY }];
+  assert.deepStrictEqual(W.addVisit(old, pt, t0).map((x) => x.id), [2, 7]);
+});
+
+const SCORED = {
+  hasScore: true, ko: true, now: NOW, visitsOn: true, top: ['M4', 'M1'],
+  hist: [E('2026-11-30', 512), E('2026-12-08', 515)],
+  visits: [], alerts: [], list: [],
+  checks: [{ id: 'a', area: 'M1', ko: '건강검진', en: 'Screening' }, { id: 'b', area: 'M4', ko: '신용 확인', en: 'Credit' }],
+};
+
+test('buildCards: omits empty cards, keeps order', () => {
+  const cards = W.buildCards(SCORED);
+  assert.deepStrictEqual(cards.map((c) => c.k), [W.WORDS.ko.k.index, W.WORDS.ko.k.tryOne]);
+  const full = W.buildCards(Object.assign({}, SCORED, {
+    visits: [{ id: 1, n: '가', at: NOW - DAY }],
+    alerts: [{ at: NOW - DAY, k: '호우', a: '강남구', fam: false, t: 'x' }, { at: NOW - DAY, k: '폭염', a: '부산', fam: true, t: 'y' }],
+    list: [{ title: 'z', added: NOW - DAY, done: false, doneAt: 0 }],
+  }));
+  assert.strictEqual(full.length, 6);
+  assert.deepStrictEqual(full.map((c) => c.k), ['index', 'risky', 'local', 'family', 'mine', 'tryOne'].map((k) => W.WORDS.ko.k[k]));
+});
+
+test('buildCards: own and family alerts split by fam, only last 7 days', () => {
+  const cards = W.buildCards(Object.assign({}, SCORED, { alerts: [
+    { at: NOW - DAY, k: '호우', a: '강남구', fam: false, t: 'x' },
+    { at: NOW - 2 * DAY, k: '한파', a: '서초구', fam: false, t: 'x' },
+    { at: NOW - 3 * DAY, k: '폭염', a: '부산', fam: true, t: 'y' },
+    { at: NOW - 9 * DAY, k: '지진', a: '경주', fam: true, t: 'y' },
+  ] }));
+  const local = cards.find((c) => c.k === W.WORDS.ko.k.local);
+  const fam = cards.find((c) => c.k === W.WORDS.ko.k.family);
+  assert.ok(local.d.includes('강남구') && local.d.includes('서초구') && !local.d.includes('부산'));
+  assert.ok(local.d.indexOf('강남구') < local.d.indexOf('서초구'));
+  assert.ok(fam.d.includes('부산') && !fam.d.includes('경주'));
+  assert.strictEqual(local.v, '2');
+  assert.strictEqual(fam.v, '1');
+});
+
+test('buildCards: risky place card, most visits first, max 3, accidents from points', () => {
+  const pts = [[1, 'A교차로', 0, 0, 5, 0, 'a|b'], [2, 'B교차로', 0, 0, 7, 0, 'a|b'], [3, 'C', 0, 0, 1, 0, 'a|b'],
+    [4, 'D', 0, 0, 2, 0, 'a|b'], [5, '노인구역', 0, 0, 3, 0, 'a|b', 'old', 150]];
+  const mk = (id, n, k) => Array.from({ length: k }, (_, i) => ({ id, n, at: NOW - i * 2 * 3600000 - 3600000 }));
+  const visits = [].concat(mk(1, 'A교차로', 1), mk(2, 'B교차로', 3), mk(3, 'C', 2), mk(4, 'D', 1), mk(5, '노인구역', 2),
+    [{ id: 1, n: 'A교차로', at: NOW - 20 * DAY }]);
+  const c = W.buildCards(Object.assign({}, SCORED, { visits, points: pts })).find((x) => x.k === W.WORDS.ko.k.risky);
+  assert.ok(c.d.indexOf('B교차로') < c.d.indexOf('C'));
+  assert.ok(c.d.includes('B교차로 · 3번 · 2024년 사고 7건'));
+  assert.ok(!c.d.includes('D'));
+  assert.strictEqual(c.d.split(' / ').length, 3);
+  const old = W.buildCards(Object.assign({}, SCORED, { visits: mk(5, '노인구역', 2), points: pts })).find((x) => x.k === W.WORDS.ko.k.risky);
+  assert.ok(old.d.includes('보행노인 사고다발지역') && !old.d.includes('2024년 사고'));
+  const none = W.buildCards(Object.assign({}, SCORED, { visits: mk(1, 'A교차로', 1) })).find((x) => x.k === W.WORDS.ko.k.risky);
+  assert.ok(none.d.includes('A교차로 · 1번') && !none.d.includes('사고 '));
+});
+
+test('buildCards: my list counts added and done in the last 7 days', () => {
+  const list = [{ title: 'a', added: NOW - DAY, done: true, doneAt: NOW - DAY }, { title: 'b', added: NOW - 20 * DAY, done: true, doneAt: NOW - 2 * DAY },
+    { title: 'c', added: NOW - 30 * DAY, done: false, doneAt: 0 }];
+  const c = W.buildCards(Object.assign({}, SCORED, { list })).find((x) => x.k === W.WORDS.ko.k.mine);
+  assert.ok(c.d.includes('담은 일 1개') && c.d.includes('한 일 2개'));
+});
+
+test('buildCards: try-one picks first check in top order not already in the list', () => {
+  let c = W.buildCards(SCORED).find((x) => x.add);
+  assert.deepStrictEqual(c.add, { title: '신용 확인', area: 'M4' });
+  c = W.buildCards(Object.assign({}, SCORED, { list: [{ title: '신용 확인', added: 0, done: false, doneAt: 0 }] })).find((x) => x.add);
+  assert.deepStrictEqual(c.add, { title: '건강검진', area: 'M1' });
+  const en = W.buildCards(Object.assign({}, SCORED, { ko: false })).find((x) => x.add);
+  assert.strictEqual(en.add.title, 'Credit');
+  const none = W.buildCards(Object.assign({}, SCORED, { top: ['M9'] }));
+  assert.ok(!none.some((x) => x.add));
+});
+
+test('buildCards: offer card when visits are off', () => {
+  const cards = W.buildCards(Object.assign({}, SCORED, { visitsOn: false }));
+  assert.strictEqual(cards[1].offer, 'visits');
+  assert.strictEqual(cards[0].offer, undefined);
+  assert.ok(!W.buildCards(SCORED).some((c) => c.offer));
+});
+
+test('buildCards: capped at 6', () => {
+  const alerts = [{ at: NOW - DAY, k: 'a', a: 'b', fam: false, t: '' }];
+  assert.ok(W.buildCards(Object.assign({}, SCORED, { alerts })).length <= 6);
+});
+
+test('buildCards: examples only without a score, with the notice first', () => {
+  const ex = W.buildCards({ hasScore: false, ko: true, now: NOW });
+  assert.strictEqual(ex.length, 6);
+  assert.ok(ex[0].d.startsWith('예시예요. 질문에 답하면 내 요약이 돼요'));
+  assert.deepStrictEqual(ex.map((c) => c.k), ['index', 'risky', 'local', 'family', 'mine', 'tryOne'].map((k) => W.WORDS.ko.k[k]));
+  const en = W.buildCards({ hasScore: false, ko: false, now: NOW });
+  assert.ok(en[0].d.startsWith('This is an example. Answer the questions to make it yours.'));
+  assert.ok(!W.buildCards(SCORED).some((c) => /예시예요/.test(c.d)));
+});
+
+test('WORDS: en has every key ko has', () => {
+  const keys = (o, p) => Object.keys(o).flatMap((k) => (o[k] && typeof o[k] === 'object' ? keys(o[k], p + k + '.') : [p + k]));
+  assert.deepStrictEqual(keys(W.WORDS.en, '').sort(), keys(W.WORDS.ko, '').sort());
+  assert.strictEqual(W.WORDS.ko.area.M6, '범죄·보안');
+  assert.strictEqual(W.WORDS.en.area.M9, 'Legal');
+});
