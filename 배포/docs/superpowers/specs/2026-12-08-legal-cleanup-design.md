@@ -79,3 +79,12 @@ A를 고른 이유: 사이트 원칙(기기 안에서 처리)과 맞고, 질의 
 ## 따로 볼 것 (이번 범위 아님)
 
 - `KR_REGIONS`가 2026년 7월 인천 행정구역 개편(제물포구·영종구·검단구)을 반영했는지 확인이 필요해요. 경계 자료는 지금 `KR_REGIONS`에 맞춰요.
+
+## 올린 기록 (2026-12-08, 20261208g)
+
+- 내용: 위치는 기기 안에서만(경계 자료 `kr-districts.js`), 건물 찾기 위치 버튼 뺌, CSP `connect-src 'self'`, 처리방침 11번·위치 문구·경계 자료 출처, 질의서 초안(커밋 ad4471e까지). 버전 `20261208g`, 캐시 `rorlabs-ko-v49`. API는 바뀌지 않아 다시 시작하지 않았어요.
+- 서버 KVM2(187.52.118.77), `/root/rorlabs_site`. 올리기 전 서버 파일 14개(`nginx.conf`, `index.html` 포함)가 커밋 8c880f5(바로 앞 배포)와 같았어요. `assets/ror-building.js`만 줄끝이 CRLF였고 내용은 같았어요. `api/model.js`는 올리지 않았어요.
+- 서버 백업: `/root/backup/rorlabs-pre-20261208g-20261208-095610.tgz`(600, 바뀐 파일 14개).
+- 올린 파일(`git archive`, LF, 권한 644): `assets/kr-districts.js`(새 파일)·`ror-building.js`·`ror-places.js`·`ror-week.js`, 페이지 9개(`biz-admin`, `business`, `feed-admin`, `ideas-admin`, `ko/index`, `privacy`, `terms`, `visits-admin`, `sw.js`) + `ko/index.html`을 `index.html`로 복사, `nginx.conf`(같은 inode에 덮어써서 컨테이너가 바로 봐요). 서버 해시 15개가 커밋과 같아요. `nginx -t` 통과 뒤 `nginx -s reload`. `kvm4/nginx.conf`는 올리지 않았어요.
+- 확인: `/api/health` 200, 응답 헤더 `connect-src 'self'`, 캐시 `rorlabs-ko-v49`, 첫 화면(`/`, `/ko/`)의 `?v=` 28곳이 모두 `20261208g`, 처리방침 11번 줄이 새 문구. 서비스 워커·캐시를 지우고 다시 열어 첫 화면에서는 `kr-districts.js`를 받지 않았고, 지역 찾기 때 한 번 받아 강남구청→서울 강남구, 수원시청→경기 수원시, 바다→찾지 못함. OpenStreetMap 요청 없음, 콘솔 오류 없음. 실제 휴대폰 GPS로는 미확인.
+- 되돌리기: `cd /root/rorlabs_site && tar xzf /root/backup/rorlabs-pre-20261208g-20261208-095610.tgz --no-same-owner && rm site/assets/kr-districts.js && docker exec rorlabs_ai_web nginx -s reload` (nginx.conf는 tar가 새 파일로 바꾸므로, 되돌릴 때는 `docker restart rorlabs_ai_web`이 안전해요).
