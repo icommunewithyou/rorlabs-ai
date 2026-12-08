@@ -311,7 +311,7 @@
       if(!G)return null;
       var r=G.repeat;
       bd.innerHTML='<div class="ob-stv">'+I.esc(fill(W(KO).streak,{n:G.count}))+'</div><div class="ob-stt">'+I.esc(KO?r.ko:r.en)+'</div>';
-      var src=I.el('div','ob-std',I.esc(P.source)),a=I.el('a','',I.esc(r.org));
+      var src=I.el('div','ob-std ob-stsrc',I.esc(P.source)),a=I.el('a','',I.esc(r.org));
       a.href=r.url;a.target='_blank';a.rel='noopener';src.appendChild(a);bd.appendChild(src);
       bd.appendChild(I.el('div','ob-std',I.esc(P.noChange)));
       if(G.filled)bd.appendChild(I.el('div','ob-std',I.esc(P.filled)));
