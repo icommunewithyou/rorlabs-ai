@@ -17,6 +17,7 @@
     leadM:'기기가 자주 있는 동네를 익혀 집과 직장을 알아서 채워요. 위치 좌표는 이 기기에서만 다뤄요. 알림이나 PC 연결을 켜면 동네 이름만 서버로 가요.',
     leadP:'휴대폰에서 익힌 집·직장을 먼저 가져오고, 없으면 직접 골라요.',
     home:'집', work:'직장', sido:'시·도', sgg:'시·군·구', none:'아직 안 정함',
+    dRetired:'인천 구가 2026년 7월에 바뀌었어요. 다시 골라 주세요.', dBorrowed:function(n,o){return n+'의 지역 통계는 아직 옛 '+o+' 자료를 써요.';},
     learnTitle:'자주 있는 곳 학습', learnOff:'앱을 열어 둔 동안 10분마다 동네를 기록해요. 좌표가 아니라 동네 이름만 남고, 서버로는 가지 않아요.',
     learnStart:'학습 시작', learnStop:'학습 끄기', learnOn:function(n,d){return '학습 중 · 기록 '+n+'개 · '+d+'일치';}, learnNeed:'위치 권한이 있어야 학습할 수 있어요.',
     suggest:function(sh){return '제안 · 기록의 '+Math.round(sh*100)+'%';}, useIt:'이걸로', hereAs:'지금 여기를', asHome:'집으로', asWork:'직장으로', confirmed:'확정',
@@ -39,6 +40,7 @@
     leadM:'This device learns the districts you are in most and fills home and work for you. Coordinates stay on this device. If you turn on alerts or link a PC, only the district names go to the server.',
     leadP:'Home and work come from your phone first; pick them manually if there is no phone data.',
     home:'Home', work:'Work', sido:'Region', sgg:'District', none:'not set',
+    dRetired:"Incheon's districts changed in July 2026. Please pick yours again.", dBorrowed:function(n,o){return 'Statistics for '+n+' still use the former '+o+' data.';},
     learnTitle:'Learn frequent places', learnOff:'While the app is open it records the district every 10 minutes. Only district names, never coordinates, and nothing goes to the server.',
     learnStart:'Start learning', learnStop:'Stop', learnOn:function(n,d){return 'Learning · '+n+' records · '+d+' day(s)';}, learnNeed:'Location permission is needed to learn.',
     suggest:function(sh){return 'Suggested · '+Math.round(sh*100)+'% of records';}, useIt:'Use it', hereAs:'Set here as', asHome:'home', asWork:'work', confirmed:'set',
@@ -94,7 +96,7 @@
   /* ------------------------------------------------------------------ device location → district name */
   function getPos(){return new Promise(function(res,rej){if(!navigator.geolocation)return rej('na');navigator.geolocation.getCurrentPosition(function(p){res(p.coords);},function(){rej('denied');},{timeout:12000,maximumAge:60000});});}
   /* the district boundaries are a file on this site, fetched on first use: the coordinates never leave the device */
-  var DISTRICTS_URL='/assets/kr-districts.js?v=20261208g', districtsP=null;
+  var DISTRICTS_URL='/assets/kr-districts.js?v=20261208h', districtsP=null;
   function loadDistricts(){
     if(window.RORDistricts)return Promise.resolve(window.RORDistricts);
     if(!districtsP)districtsP=new Promise(function(res,rej){
@@ -171,11 +173,13 @@
   /* ------------------------------------------------------------------ screen pieces */
   function sel(opts,val,ph,onch){return I.mkSel(opts,val,onch,ph);}
   function selects(cur,onChange){
-    var grid=el('div','ob-row');var sidos=Object.keys(E.KR_REGIONS).map(function(s){return [s,s];});
-    var sgg=sel([],cur.sgg,T.sgg,function(v){cur.sgg=v||null;onChange(cur);});
+    var wrap=el('div',''),grid=el('div','ob-row'),note=el('div','ob-note');note.hidden=true;var sidos=Object.keys(E.KR_REGIONS).map(function(s){return [s,s];});
+    /* a saved district that is no longer listed (인천 중구·동구·서구) is shown as it was saved and asked for again; the saved value is not rewritten */
+    function drawNote(){var n=null;if(cur.sido&&cur.sgg){if(!E.regionList(cur.sido).some(function(r){return r.name===cur.sgg;}))n=E.retiredDistricts(cur.sido).indexOf(cur.sgg)>=0?{c:'ob-note warn',t:T.dRetired}:null;else if(E.KR_ALIAS[cur.sido+'|'+cur.sgg])n={c:'ob-note',t:T.dBorrowed(cur.sgg,E.KR_ALIAS[cur.sido+'|'+cur.sgg])};}note.hidden=!n;if(n){note.className=n.c;note.textContent=n.t;}}
+    var sgg=sel([],cur.sgg,T.sgg,function(v){cur.sgg=v||null;drawNote();onChange(cur);});
     function fill(){sgg.innerHTML='';var o0=document.createElement('option');o0.value='';o0.textContent=T.sgg;sgg.appendChild(o0);E.regionList(cur.sido).forEach(function(r){var op=document.createElement('option');op.value=r.name;op.textContent=r.name;if(cur.sgg===r.name)op.selected=true;sgg.appendChild(op);});}
-    var sido=sel(sidos,cur.sido,T.sido,function(v){cur.sido=v||null;cur.sgg=null;fill();onChange(cur);});
-    if(cur.sido)fill();grid.appendChild(sido);grid.appendChild(sgg);grid._sync=function(){sido.value=cur.sido||'';fill();};return grid;
+    var sido=sel(sidos,cur.sido,T.sido,function(v){cur.sido=v||null;cur.sgg=null;fill();drawNote();onChange(cur);});
+    if(cur.sido)fill();drawNote();grid.appendChild(sido);grid.appendChild(sgg);grid._sync=function(){sido.value=cur.sido||'';fill();drawNote();};wrap.appendChild(grid);wrap.appendChild(note);return wrap;
   }
   function placeRow(labelTxt,key,p,onChange,opts){
     opts=opts||{};var row=el('div','pl-row');var cur=p[key]||{};p[key]=cur;

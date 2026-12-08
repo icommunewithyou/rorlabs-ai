@@ -23,6 +23,7 @@
   /* ------------------------------------------------------------------ copy */
   var T = KO ? {
     close:'닫기', exit:'나가기', back:'이전', next:'다음', done:'점수 보기', pick:'하나를 고르세요',
+    dRetired:'인천 구가 2026년 7월에 바뀌었어요. 다시 골라 주세요.', dBorrowed:function(n,o){return n+'의 지역 통계는 아직 옛 '+o+' 자료를 써요.';},
     s1Title:'질문 8개', step:function(i){return '질문 '+i+' / 8';},
     q:[
       {type:'agesex',t:'나이와 성별은?',hint:'만 나이 기준이에요. 숫자를 직접 쓰거나 목록에서 고르세요.',ph:'예: 47',pick:'목록에서 고르기',sex:['남성','여성']},
@@ -103,6 +104,7 @@
     vRow:'암호화 저장', vOn:'켜짐 · AES-256, 비밀구절로 잠금', vOff:'꺼짐 · 암호화 없이 저장됨', vNoCrypto:'이 브라우저는 암호화를 지원하지 않아요', vSaved:'암호화해서 저장했어요'
   } : {
     close:'Close', exit:'Exit', back:'Back', next:'Next', done:'See my score', pick:'Pick one',
+    dRetired:"Incheon's districts changed in July 2026. Please pick yours again.", dBorrowed:function(n,o){return 'Statistics for '+n+' still use the former '+o+' data.';},
     s1Title:'8 questions', step:function(i){return 'Question '+i+' of 8';},
     q:[
       {type:'agesex',t:'Your age and sex?',hint:'Type a number or pick from the list.',ph:'e.g. 47',pick:'Pick from list',sex:['Male','Female']},
@@ -303,6 +305,15 @@
   function mkNum(ph,val,onin){var n=document.createElement('input');n.type='number';n.inputMode='decimal';n.className='ob-num';n.placeholder=ph||'';if(val!=null&&val!=='')n.value=val;n.addEventListener('input',function(){onin(n.value,n);});return n;}
   function mkSel(opts,val,onch,ph){var s=document.createElement('select');s.className='ob-sel';if(ph){var o0=document.createElement('option');o0.value='';o0.textContent=ph;s.appendChild(o0);}opts.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];if(val!=null&&String(val)===String(o[0]))op.selected=true;s.appendChild(op);});s.addEventListener('change',function(){onch(s.value,s);});return s;}
 
+  /* a saved district that is no longer listed (인천 중구·동구·서구) must be picked again; a new one borrows its former district's statistics */
+  function inRegionList(sido,sgg){return E.regionList(sido).some(function(r){return r.name===sgg;});}
+  function districtNote(sido,sgg){
+    if(!sido||!sgg)return null;
+    if(!inRegionList(sido,sgg))return E.retiredDistricts(sido).indexOf(sgg)>=0?{cls:'ob-note warn',text:T.dRetired}:null;
+    var old=E.KR_ALIAS[sido+'|'+sgg];return old?{cls:'ob-note',text:T.dBorrowed(sgg,old)}:null;
+  }
+  function showDistrictNote(box,sido,sgg){var n=districtNote(sido,sgg);box.hidden=!n;if(n){box.className=n.cls;box.textContent=n.text;}}
+
   /* ------------------------------------------------------------------ server client */
   function api(path,body,method,refusals){
     return fetch(API+path,{method:method||'POST',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,credentials:'omit'})
@@ -373,7 +384,7 @@
     var d=draft,q=T.q[i];
     switch(q.type){
       case 'agesex':return d.age>=15&&d.age<=99&&(d.sex==='m'||d.sex==='f');
-      case 'region':return !!d.sido&&!!d.sgg;
+      case 'region':return !!d.sido&&!!d.sgg&&inRegionList(d.sido,d.sgg);
       case 'opts':var key=OPT_KEY[i]||('q'+i);return d[key]!=null;
       case 'income':return d.income>0;
       case 'assets':return true;
@@ -401,11 +412,12 @@
     }else if(q.type==='region'){
       var row2=el('div','ob-row');
       var sidos=Object.keys(E.KR_REGIONS).map(function(s){return [s,s];});
-      var sgg=mkSel([],d.sgg,function(v){d.sgg=v||null;refresh();},q.p2);
+      var dnote=el('div','ob-note');dnote.hidden=true;
+      var sgg=mkSel([],d.sgg,function(v){d.sgg=v||null;showDistrictNote(dnote,d.sido,d.sgg);refresh();},q.p2);
       function fillSgg(){sgg.innerHTML='';var o0=document.createElement('option');o0.value='';o0.textContent=q.p2;sgg.appendChild(o0);E.regionList(d.sido).forEach(function(r){var op=document.createElement('option');op.value=r.name;op.textContent=r.name+(r.special?' (특례시)':'');if(d.sgg===r.name)op.selected=true;sgg.appendChild(op);});}
-      var sido=mkSel(sidos,d.sido,function(v){d.sido=v||null;d.sgg=null;fillSgg();refresh();},q.p1);
-      if(d.sido)fillSgg();
-      row2.appendChild(sido);row2.appendChild(sgg);wrap.appendChild(row2);
+      var sido=mkSel(sidos,d.sido,function(v){d.sido=v||null;d.sgg=null;fillSgg();showDistrictNote(dnote,d.sido,d.sgg);refresh();},q.p1);
+      if(d.sido)fillSgg();showDistrictNote(dnote,d.sido,d.sgg);
+      row2.appendChild(sido);row2.appendChild(sgg);wrap.appendChild(row2);wrap.appendChild(dnote);
     }else if(q.type==='opts'){
       var key=OPT_KEY[i]||('q'+i);
       var opts=el('div','ob-opts'+(q.o.length>8?' c3':''));

@@ -131,3 +131,108 @@ test('rekeying twice gives the same table', () => {
   const once = rekeyIncheon(hotspot(), RORDistricts.find);
   assert.deepStrictEqual(rekeyIncheon(withoutSplit(once), RORDistricts.find), once);
 });
+
+/* ---- the screens: ror-onboard.js and ror-places.js run in a vm against a small stand-in for the page ---- */
+const SITE_DIR = path.join(__dirname, '..', '..', 'site');
+const readSite = (f) => fs.readFileSync(path.join(SITE_DIR, f), 'utf8');
+
+class FakeEl {
+  constructor(tag) { this.tagName = String(tag).toUpperCase(); this.children = []; this.className = ''; this._text = ''; this.attrs = {}; this.style = {}; this.on = {}; this.hidden = false; this.value = ''; this.parentNode = null; }
+  appendChild(c) { c.parentNode = this; this.children.push(c); return c; }
+  remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((x) => x !== this); this.parentNode = null; }
+  set innerHTML(h) { this.children = []; this._text = h; }
+  get innerHTML() { return this._text; }
+  set textContent(t) { this.children = []; this._text = String(t); }
+  get textContent() { return this._text + this.children.map((c) => c.textContent).join(''); }
+  get classList() {
+    const self = this, toks = () => self.className.split(/\s+/).filter(Boolean);
+    return { add(c) { if (!toks().includes(c)) self.className = toks().concat(c).join(' '); }, remove(c) { self.className = toks().filter((x) => x !== c).join(' '); }, contains: (c) => toks().includes(c) };
+  }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  addEventListener(t, f) { (this.on[t] = this.on[t] || []).push(f); }
+  removeEventListener() {}
+  fire(t) { (this.on[t] || []).forEach((f) => f({ target: this })); }
+  focus() {} scrollIntoView() {}
+  matches(sel) { return sel.split(',').some((s) => { s = s.trim(); return s[0] === '.' ? this.classList.contains(s.slice(1)) : s.toLowerCase() === this.tagName.toLowerCase(); }); }
+  queryAll(sel) { return this.children.flatMap((c) => (c.matches(sel) ? [c] : []).concat(c.queryAll(sel))); }
+  querySelectorAll(sel) { return this.queryAll(sel); }
+  querySelector(sel) { return this.queryAll(sel)[0] || null; }
+  /* what a person can read: hidden parts left out */
+  get visibleText() { return this.hidden ? '' : this._text + this.children.map((c) => c.visibleText).join(' '); }
+}
+
+function loadScreens(lang) {
+  const body = new FakeEl('body'), store = {};
+  const document = {
+    documentElement: { lang }, body, head: new FakeEl('head'),
+    createElement: (t) => new FakeEl(t), createTextNode: (t) => { const n = new FakeEl('#text'); n._text = t; return n; },
+    querySelector: (s) => body.querySelector(s), querySelectorAll: (s) => body.queryAll(s), getElementById: () => null,
+    addEventListener() {}, removeEventListener() {}, activeElement: null, visibilityState: 'visible'
+  };
+  const win = {
+    document, ROREngine: E, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
+    crypto: require('crypto').webcrypto, TextEncoder, TextDecoder, atob, btoa, console, JSON, Date, Math, Promise,
+    history: { state: null, pushState() {}, back() {} }, location: { hash: '' }, navigator: { userAgent: 'node' },
+    fetch: () => Promise.reject(new Error('offline')), requestAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+    addEventListener() {}, innerWidth: 1200
+  };
+  win.window = win; win.self = win;
+  const ctx = vm.createContext(win);
+  vm.runInContext(readSite('assets/ror-onboard.js'), ctx);
+  vm.runInContext(readSite('assets/ror-places.js'), ctx);
+  return { win, I: win.RORLabs._, body, store };
+}
+
+/* the Stage 1 region step, as a person sees it with `saved` as their answer */
+function openRegionStep(saved) {
+  const s = loadScreens('ko');
+  s.I.state.s1 = Object.assign({ age: 40, sex: 'm' }, saved);
+  s.I.hydrate();
+  s.win.RORLabs.openOnboard();
+  const m = s.body.querySelector('.ob-m'), at = s.I.T.q.findIndex((q) => q.type === 'region');
+  s.I.state.i = at + 1; assert.ok(m._onBack(), 'back to the region step');
+  const selects = m.querySelectorAll('select'), next = m.querySelectorAll('button').find((b) => b.classList.contains('pri'));
+  return { text: () => m.visibleText, next, sido: selects[0], sgg: selects[1] };
+}
+
+const RETIRED_KO = '인천 구가 2026년 7월에 바뀌었어요. 다시 골라 주세요.';
+const BORROW_KO = (n, o) => n + '의 지역 통계는 아직 옛 ' + o + ' 자료를 써요.';
+
+test('a retired saved district asks to pick again', () => {
+  const r = openRegionStep({ sido: SIDO, sgg: '중구' });
+  assert.ok(r.text().includes(RETIRED_KO), 'the retired line');
+  assert.strictEqual(r.next.disabled, true, 'the step is not complete');
+  r.sgg.value = '영종구'; r.sgg.fire('change');
+  assert.ok(!r.text().includes(RETIRED_KO), 'the line goes once a listed district is chosen');
+  assert.strictEqual(r.next.disabled, false, 'the step is complete');
+  for (const g of ['동구', '서구']) assert.ok(openRegionStep({ sido: SIDO, sgg: g }).text().includes(RETIRED_KO), g);
+});
+
+test('a new district says its statistics are borrowed', () => {
+  assert.ok(openRegionStep({ sido: SIDO, sgg: '제물포구' }).text().includes(BORROW_KO('제물포구', '동구')));
+  assert.ok(openRegionStep({ sido: SIDO, sgg: '서해구' }).text().includes(BORROW_KO('서해구', '서구')));
+  for (const [sido, sgg] of [[SIDO, '미추홀구'], ['서울특별시', '중구']]) {
+    const r = openRegionStep({ sido, sgg });
+    assert.ok(!r.text().includes('자료를 써요') && !r.text().includes(RETIRED_KO), sido + ' ' + sgg);
+    assert.strictEqual(r.next.disabled, false, sgg + ' is complete');
+  }
+});
+
+test('the place picker says the same', () => {
+  const home = (lang, sgg, sido) => {
+    const s = loadScreens(lang);
+    s.store['ror-places'] = JSON.stringify({ home: { sido: sido || SIDO, sgg }, samples: [] });
+    s.win.RORPlaces.open();
+    return s.body.visibleText;
+  };
+  assert.ok(home('en', '검단구').includes('Statistics for 검단구 still use the former 서구 data.'));
+  assert.ok(home('ko', '제물포구').includes(BORROW_KO('제물포구', '동구')));
+  assert.ok(home('en', '서해구').includes('Statistics for 서해구 still use the former 서구 data.'));
+  assert.ok(home('en', '중구').includes("Incheon's districts changed in July 2026. Please pick yours again."));
+  assert.ok(home('ko', '동구').includes(RETIRED_KO));
+  for (const [sido, sgg] of [[SIDO, '미추홀구'], ['서울특별시', '중구']]) {
+    const t = home('en', sgg, sido);
+    assert.ok(!t.includes('still use the former') && !t.includes('Please pick yours again'), sido + ' ' + sgg);
+  }
+});

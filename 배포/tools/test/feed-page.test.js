@@ -37,7 +37,7 @@ for (const [lang, page] of Object.entries(PAGES)) {
     for (const other of ['ideas-admin.html', 'biz-admin.html', 'business.html', 'feed-admin.html', 'privacy.html', 'terms.html']) assert.ok(read(other).includes('?v=' + Array.from(versions)[0]), other);
   });
 }
-test('the offline cache has a new name', () => { assert.ok(sw.includes('rorlabs-ko-v49')); });
+test('the offline cache has a new name', () => { assert.ok(sw.includes('rorlabs-ko-v50')); });
 
 test('the English page of this site tells the feed to use Korean regions, before the feed script loads', () => {
   const flag = PAGES.en.indexOf("window.ROR_REGION='KR'"), script = PAGES.en.indexOf('/assets/ror-feed.js');
