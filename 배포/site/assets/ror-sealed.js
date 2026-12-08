@@ -9,6 +9,8 @@
   function create(o){
     var ls=o.ls,subtle=o.subtle,getKey=o.getKey,getVault=o.getVault;
     var mem={};
+    var queue=Promise.resolve();   /* load, set and reseal run one after another, so none sees a half-loaded list */
+    function enqueue(fn){var p=queue.then(fn);queue=p.then(function(){},function(){});return p;}
     NAMES.forEach(function(n){mem[n]=[];});
     function seal(name,arr,key,vault){
       var iv=new Uint8Array(12);
@@ -32,7 +34,7 @@
       }).catch(drop);
     }
     function get(name){return mem[name]?mem[name].slice():[];}
-    function set(name,arr){
+    function setNow(name,arr){
       if(!mem[name])return Promise.resolve();
       var vault=getVault(),key=getKey();
       var list=isList(arr)?arr.slice():[];
@@ -41,11 +43,13 @@
       mem[name]=list;
       return seal(name,list,key,vault);
     }
+    function set(name,arr){return enqueue(function(){return setNow(name,arr);});}
     function loadOne(name){
       var vault=getVault(),key=getKey();
       if(!vault){var p=ls(PLAIN+name);mem[name]=isList(p)?p:[];return Promise.resolve();}
       if(!key){mem[name]=[];return Promise.resolve();}
       return open(name,key,vault).then(function(v){
+        if(getKey()!==key||getVault()!==vault)return;   /* locked or changed while decrypting: keep nothing */
         if(v!==undefined){mem[name]=v;return;}
         var plain=ls(PLAIN+name);   /* kept plainly before the vault existed: seal it now */
         mem[name]=isList(plain)?plain:[];
@@ -54,12 +58,12 @@
       });
     }
     function loadAll(){
-      return Promise.all(NAMES.map(function(n){return loadOne(n).catch(function(){mem[n]=[];});})).then(function(){});
+      return enqueue(function(){return Promise.all(NAMES.map(function(n){return loadOne(n).catch(function(){mem[n]=[];});}));}).then(function(){});
     }
     function resealAll(){
-      return Promise.all(NAMES.map(function(n){return set(n,mem[n]).catch(function(){});})).then(function(){
+      return enqueue(function(){return Promise.all(NAMES.map(function(n){return setNow(n,mem[n]).catch(function(){});})).then(function(){
         if(!getVault())NAMES.forEach(function(n){ls(SEALED+n,null);});
-      });
+      });}).catch(function(){});
     }
     function clear(){NAMES.forEach(function(n){mem[n]=[];});}
     function wipe(){NAMES.forEach(function(n){mem[n]=[];ls(PLAIN+n,null);ls(SEALED+n,null);});}

@@ -150,3 +150,66 @@ test('backup file and vault blob never carry the lists', () => {
   const write = body(/function vaultWrite\(\)[\s\S]*?function vaultCreate/);
   assert.ok(!/hist|visits/.test(write));
 });
+
+/* races: load is still decrypting while something else happens */
+function slowSubtle(gate) {
+  return {
+    encrypt: (...a) => subtle.encrypt(...a),
+    decrypt: async (...a) => { await gate; return subtle.decrypt(...a); },
+  };
+}
+async function sealedRig() {
+  const key = await newKey();
+  const ls = fakeLs();
+  const st = { key, vault: { salt: 'S1' } };
+  const seeder = create({ ls, subtle, getKey: () => st.key, getVault: () => st.vault });
+  await seeder.set('hist', [{ a: 1 }]);
+  let open; const gate = new Promise((r) => { open = r; });
+  const store = create({ ls, subtle: slowSubtle(gate), getKey: () => st.key, getVault: () => st.vault });
+  return { ls, st, store, open, key };
+}
+
+test('resealAll during a load does not empty the sealed copy', async () => {
+  const { ls, st, store, open, key } = await sealedRig();
+  const l = store.loadAll();
+  const r = store.resealAll();
+  open(); await l; await r;
+  assert.deepStrictEqual(store.get('hist'), [{ a: 1 }]);
+  const fresh = create({ ls, subtle, getKey: () => key, getVault: () => st.vault });
+  await fresh.loadAll();
+  assert.deepStrictEqual(fresh.get('hist'), [{ a: 1 }]);
+});
+
+test('set during a load leaves memory and disk the same', async () => {
+  const { ls, st, store, open, key } = await sealedRig();
+  const l = store.loadAll();
+  const s = store.set('hist', [{ a: 2 }]);
+  open(); await l; await s;
+  assert.deepStrictEqual(store.get('hist'), [{ a: 2 }]);
+  const fresh = create({ ls, subtle, getKey: () => key, getVault: () => st.vault });
+  await fresh.loadAll();
+  assert.deepStrictEqual(fresh.get('hist'), [{ a: 2 }]);
+});
+
+test('locking during a load leaves nothing readable', async () => {
+  const { st, store, open } = await sealedRig();
+  const l = store.loadAll();
+  st.key = null; store.clear();
+  open(); await l;
+  assert.deepStrictEqual(store.get('hist'), []);
+});
+
+test('rolled-back account creation keeps the lists: resealAll with no vault after a seal', async () => {
+  const { ls, st, store } = rig({ key: await newKey(), vault: { salt: 'S1' } });
+  await store.set('hist', HIST);
+  st.key = null; st.vault = null;
+  await store.resealAll();
+  const again = create({ ls, subtle, getKey: () => null, getVault: () => null });
+  await again.loadAll();
+  assert.deepStrictEqual(again.get('hist'), HIST);
+});
+
+test('account rollback reseals the lists', () => {
+  const acct = fs.readFileSync(path.join(__dirname, '../../site/assets/ror-account.js'), 'utf8');
+  assert.match(acct, /state\.vault=null;[^\n]*ror-recover',null\);if\(I\.sealed\)I\.sealed\.resealAll\(\)/);
+});
