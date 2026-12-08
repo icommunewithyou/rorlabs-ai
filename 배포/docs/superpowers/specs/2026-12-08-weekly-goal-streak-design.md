@@ -103,3 +103,12 @@ B와 "기기에만"을 고른 이유: 기록에 뜻이 있어야 사이트의 �
 - 반복할 일의 정확한 문구와 개수(12~18 안에서), 배지 이름과 축하 문구.
 - 카드와 목록 창 줄의 모양은 지금 요약 카드·목록 창 스타일에 맞춰요.
 - 주를 계산하는 방식(시간대 변환)은 지금 방문 집계 코드에 맞춰요.
+
+## 올린 기록 (2026-12-08, 20261208l)
+
+- 내용: 이번 주 목표와 연속 기록, 이번 주 요약 카드의 왼쪽 터치 영역이 버튼·출처 링크를 덮던 문제 수정, 최종 리뷰 수정(끝낸 할 일을 지워도 그 주 유지, 처리방침의 잠근 사본 시점 문구, 빠진 목표 다시 고르기), 잠근 사본 안내 문구(커밋 1a9a23d). 버전 `20261208l`, 캐시 `rorlabs-ko-v54`. API는 바뀌지 않아 다시 시작하지 않았어요.
+- 서버 KVM2(187.52.118.77), `/root/rorlabs_site`. 올리기 전 바뀔 파일 15개(`site/index.html` 포함)가 커밋 96e3191(바로 앞 배포, `20261208k`)과 같았어요. `api/model.js`는 올리지 않았어요.
+- 서버 백업: `/root/backup/rorlabs-pre-20261208l-20261208-233313.tgz`(600, 파일 15개, `/root/rorlabs_site` 기준 경로).
+- 올린 파일(`git archive`, LF, 권한 644): `site/assets/`의 ror-actions·ror-keep·ror-onboard·ror-places·ror-streak(새 파일)·ror-week `.js`, 페이지 9개(`biz-admin`, `business`, `feed-admin`, `ideas-admin`, `ko/index`, `privacy`, `terms`, `visits-admin`, `sw.js`). `ko/index.html`을 `index.html`로 복사했어요. 서버 해시 16개가 커밋과 같아요.
+- 확인: `/api/health` 200, 첫 화면(`/`, `/ko/`)의 `?v=` 29곳이 모두 `20261208l`, 캐시 `rorlabs-ko-v54`, 공개 주소의 `ror-streak.js`가 커밋과 같아요. 서비스 워커·캐시를 지우고 다시 열어 `ror-streak.js?v=20261208l`이 실렸고 콘솔 오류 없음. 목표 카드 버튼·할 일 창 연속 기록 줄은 미리보기에서 눌러 봤어요. 실제 휴대폰은 미확인.
+- 되돌리기: `cd /root/rorlabs_site && tar xzf /root/backup/rorlabs-pre-20261208l-20261208-233313.tgz --no-same-owner && rm site/assets/ror-streak.js`.
