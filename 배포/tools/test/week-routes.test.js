@@ -87,3 +87,9 @@ test('unsubscribing removes that id from week.json', async () => {
   for (let i = 0; i < 30; i++) { await sleep(200); try { if (!JSON.stringify(readJson('week.json')).includes(id)) return; } catch (e) { /* retry */ } }
   assert.ok(!JSON.stringify(readJson('week.json')).includes(id));
 });
+
+test('server.js passes the engine version only and runs the weekly push through week.run', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'api', 'server.js'), 'utf8');
+  assert.match(src, /require\('\.\/week\.js'\)\.init\(DATA_DIR, \{ tz: process\.env\.VISITS_TZ \|\| 'Asia\/Seoul', versions: \{ engine: E\.VERSION \} \}\)/);
+  assert.match(src, /week\.run\(push\.list\(\)/);
+});

@@ -139,8 +139,11 @@ test('buildCards: risky place card, most visits first, max 3, accidents from poi
   const mk = (id, n, k) => Array.from({ length: k }, (_, i) => ({ id, n, at: NOW - i * 2 * 3600000 - 3600000 }));
   const visits = [].concat(mk(1, 'A교차로', 1), mk(2, 'B교차로', 3), mk(3, 'C', 2), mk(4, 'D', 1), mk(5, '노인구역', 2),
     [{ id: 1, n: 'A교차로', at: NOW - 20 * DAY }]);
-  const c = W.buildCards(Object.assign({}, SCORED, { visits, points: pts })).find((x) => x.k === W.WORDS.ko.k.risky);
+  const c = W.buildCards(Object.assign({}, SCORED, { visits, points: pts, year: 2024 })).find((x) => x.k === W.WORDS.ko.k.risky);
+  assert.strictEqual(c.t, '이번 주 위험한 곳 근처를 9번 지났어요', 'the title counts every visit in the week, not the places');
+  assert.strictEqual(c.v, '9');
   assert.ok(c.d.indexOf('B교차로') < c.d.indexOf('C'));
+  assert.ok(W.buildCards(Object.assign({}, SCORED, { visits, points: pts })).find((x) => x.k === W.WORDS.ko.k.risky).d.includes('B교차로 · 3번 · 사고 7건'), 'no year in the points file: no year in the text');
   assert.ok(c.d.includes('B교차로 · 3번 · 2024년 사고 7건'));
   assert.ok(!c.d.includes('D'));
   assert.strictEqual(c.d.split(' / ').length, 3);
@@ -211,7 +214,7 @@ test('English uses the singular for 1', () => {
   const all = cards.map((c) => c.t + ' ' + c.d).join(' | ');
   assert.ok(all.includes('1 local alert in') && all.includes('1 family alert in'));
   assert.ok(all.includes('1 time') && !all.includes('1 times'));
-  assert.ok(all.includes('1 accident in') && all.includes('1 risky place in'));
+  assert.ok(all.includes('1 accident in') && all.includes('Near a crash hotspot 1 time this week'));
   const ex = W.buildCards({ hasScore: false, ko: false, now: NOW }).map((c) => c.t + ' ' + c.d).join(' | ');
   assert.ok(!/1 (times|alerts|accidents)/.test(ex));
 });
@@ -303,7 +306,7 @@ test('the visit watcher: watchPosition while visible, clearWatch on hidden, 100 
 test('hotspot-points.js is loaded on demand, never in the pages\' load lists', () => {
   for (const f of ['ko/index.html', 'index.html']) assert.ok(!/hotspot-points/.test(src(f)), f);
   const w = src('assets/ror-week.js');
-  assert.match(w, /POINTS_URL\s*=\s*'\/assets\/hotspot-points\.js\?v=20261208b'/);
+  assert.match(w, /POINTS_URL\s*=\s*'\/assets\/hotspot-points\.js\?v=20261208c'/);
   assert.match(w, /createElement\('script'\)/);
 });
 
@@ -360,18 +363,69 @@ test('filterOffer drops the offer card when closed or when the site has no point
 test('privacy page: sent-warning row, on-device visit log, dated notice', () => {
   const pr = src('privacy.html');
   assert.ok(pr.includes('보낸 특보 기록'));
-  assert.ok(pr.includes('기기별로 최근 14일 동안 보낸 특보의 날짜·종류·지역'));
+  assert.ok(pr.includes('기기별로 최근 14일 동안 보낸 특보의 시각·종류·지역(가족 특보는 가족의 아이디)·보낸 제목, 주간 알림을 마지막으로 보낸 주'));
   assert.ok(pr.includes('요약과 주간 알림에 씀'));
   assert.ok(pr.includes('14일 뒤, 또는 알림을 끄면 바로 삭제'));
   assert.ok(pr.includes('지수 기록, 위험한 곳 방문 기록(켠 경우)'));
   assert.match(pr, /class="eff">[^<]*이번 주 요약[^<]*2026년 12월 8일|class="eff">[^<]*2026년 12월 8일[^<]*이번 주 요약/);
 });
 
-test('every ?v= in site/ is 20261208b and the cache is rorlabs-ko-v44', () => {
+test('every ?v= in site/ is 20261208c and the cache is rorlabs-ko-v45', () => {
   const vs = new Set();
   for (const f of walk(SITE).filter((x) => /\.(html|js)$/.test(x))) {
     for (const m of fs.readFileSync(f, 'utf8').matchAll(/\?v=([0-9a-z]{9,})/g)) vs.add(m[1]);
   }
-  assert.deepStrictEqual([...vs], ['20261208b']);
-  assert.ok(src('sw.js').includes("'rorlabs-ko-v44'"));
+  assert.deepStrictEqual([...vs], ['20261208c']);
+  assert.ok(src('sw.js').includes("'rorlabs-ko-v45'"));
+});
+
+/* the whole function bodies, not the first line: nothing about visits or the index history can leave the device through these */
+function fnBody(text, name) {
+  const i = text.indexOf('function ' + name + '(');
+  assert.ok(i >= 0, name + ' exists');
+  const open = text.indexOf('{', text.indexOf(')', i));
+  let depth = 0, quote = null;
+  for (let j = open; j < text.length; j++) {
+    const c = text[j];
+    if (quote) { if (c === String.fromCharCode(92)) j++; else if (c === quote) quote = null; continue; }
+    if (c === '"' || c === "'") { quote = c; continue; }
+    if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return text.slice(i, j + 1);
+  }
+  throw new Error(name + ' is not closed');
+}
+test('whole-body privacy check: hist and visits are absent from vaultWrite, backupData, placeList and syncSub', () => {
+  const o = src('assets/ror-onboard.js'), p = src('assets/ror-places.js');
+  const LEAK = /visits|\bhist\b|ror-hist|ror-visits|sealed\.(get|set|update)/;
+  for (const [text, name] of [[o, 'vaultWrite'], [o, 'backupData'], [p, 'placeList'], [p, 'syncSub']]) {
+    const body = fnBody(text, name);
+    assert.ok(body.length > 60, name + ' body was read');
+    assert.ok(!LEAK.test(body), name + ' must not carry visits or history');
+  }
+  assert.match(fnBody(p, 'syncSub'), /api\('\/push\/subscribe',\{sub:/);
+  assert.match(fnBody(o, 'vaultWrite'), /s1:state\.s1|\{s1:/);
+});
+
+test('example risky card: the title count is the sum of the visits in its lines', () => {
+  for (const ko of [true, false]) {
+    const c = W.buildCards({ hasScore: false, ko, now: NOW }).find((x) => x.k === W.WORDS[ko ? 'ko' : 'en'].k.risky);
+    const lines = c.d.split(' / ').map((l) => +l.split(' · ')[1].match(/\d+/)[0]);
+    const total = lines.reduce((a, b) => a + b, 0);
+    assert.strictEqual(+c.t.match(/\d+/)[0], total, c.t);
+    assert.strictEqual(c.v, String(total));
+  }
+});
+
+test('English page alert cards show the stored English title, never the stored Korean kind or area', () => {
+  const alerts = [{ at: NOW - DAY, k: '호우주의보', a: '강남구', fam: false, t: 'Heavy rain warning · Gangnam-gu' },
+    { at: NOW - 2 * DAY, k: '한파경보', a: '서초구', fam: false, t: '한파경보 · 서초구' },
+    { at: NOW - 3 * DAY, k: '폭염경보', a: 'ABC', fam: true, t: 'Heat wave warning · family ABC' }];
+  const cards = W.buildCards(Object.assign({}, SCORED, { ko: false, alerts }));
+  const local = cards.find((c) => c.k === W.WORDS.en.k.local), fam = cards.find((c) => c.k === W.WORDS.en.k.family);
+  assert.ok(local.d.includes('Heavy rain warning · Gangnam-gu'));
+  assert.ok(local.d.includes('Weather warning'), 'a title pushed in Korean falls back to a neutral English label');
+  assert.ok(fam.d.includes('Heat wave warning · family ABC'));
+  assert.ok(!/[가-힣]/.test(local.d + fam.d));
+  const ko = W.buildCards(Object.assign({}, SCORED, { alerts })).find((c) => c.k === W.WORDS.ko.k.local);
+  assert.ok(ko.d.includes('호우주의보 · 강남구'));
 });

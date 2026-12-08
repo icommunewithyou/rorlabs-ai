@@ -2,7 +2,7 @@
    Everything here runs on this device from its own records; nothing in this file sends anything anywhere. */
 (function(root,factory){if(typeof module==='object'&&module.exports){module.exports=factory();}else{root.RORWeek=factory();}})(typeof self!=='undefined'?self:this,function(){
   var DAY=86400000,HOUR=3600000;
-  var POINTS_URL='/assets/hotspot-points.js?v=20261208b';   /* this site's points file; '' on a site without one: then no switch and no offer card */
+  var POINTS_URL='/assets/hotspot-points.js?v=20261208c';   /* this site's points file; '' on a site without one: then no switch and no offer card */
   var VISIT_MAX_ACCURACY=100,GEO_OPTS={enableHighAccuracy:true,maximumAge:30000,timeout:60000};
   var HIST_DAYS=400,VISIT_DAYS=90,WEEK_DAYS=7,BASE_MAX_DAYS=60,MAX_CARDS=6,MAX_PLACES=3,R_EARTH=6371000;
 
@@ -21,15 +21,16 @@
       reasonAnswers:'답을 바꿨어요',
       reasonVersion:'계산 기준이 새로워졌어요',
       dateFmt:'{m}월 {d}일',
-      riskyTitle:'지난 7일 동안 위험한 곳 {n}곳을 지났어요',
-      riskyTitleOne:'지난 7일 동안 위험한 곳 {n}곳을 지났어요',
+      riskyTitle:'이번 주 위험한 곳 근처를 {n}번 지났어요',
+      riskyTitleOne:'이번 주 위험한 곳 근처를 {n}번 지났어요',
       times:'{n}번',
       timesOne:'{n}번',
-      accidents:'2024년 사고 {n}건',
-      accidentsOne:'2024년 사고 {n}건',
+      accidents:'{y}사고 {n}건',   /* {y}: "2024년 " from the points file's meta.year, or nothing */
+      accidentsOne:'{y}사고 {n}건',
       kindArea:'{kind} 사고다발지역',
       offerTitle:'위험한 곳을 지난 기록을 남겨 볼까요',
       offerBody:'위치는 이 기기에서만 다루고, 지난 지점 이름과 시각만 기기에 남아요. 앱을 열어 둔 동안만 기록돼요.',
+      alertFallback:'특보',
       localTitle:'지난 7일 우리 동네 특보 {n}건',
       localTitleOne:'지난 7일 우리 동네 특보 {n}건',
       familyTitle:'지난 7일 가족에게 온 특보 {n}건',
@@ -40,7 +41,7 @@
       exampleNotice:'예시예요. 질문에 답하면 내 요약이 돼요',
       ex:{
         indexTitle:'지수가 3.0 올랐어요',indexBody:'11월 30일 512.0 → 오늘 515.0 · 가장 많이 움직인 영역은 돈 · 답을 바꿨어요',
-        riskyTitle:'지난 7일 동안 위험한 곳 2곳을 지났어요',riskyBody:'예시 교차로 · 3번 · 2024년 사고 7건 / 예시 사거리 · 1번 · 2024년 사고 4건',
+        riskyTitle:'이번 주 위험한 곳 근처를 4번 지났어요',riskyBody:'예시 교차로 · 3번 · 2024년 사고 7건 / 예시 사거리 · 1번 · 2024년 사고 4건',
         localTitle:'지난 7일 우리 동네 특보 2건',localBody:'12월 3일 · 호우 · 예시구 / 12월 5일 · 한파 · 예시구',
         familyTitle:'지난 7일 가족에게 온 특보 1건',familyBody:'12월 4일 · 폭염 · 예시시',
         mineTitle:'이번 주 담은 일 2개, 한 일 1개',mineBody:'이번 주 담은 일 2개, 한 일 1개예요',
@@ -61,8 +62,8 @@
       reasonAnswers:'You changed your answers',
       reasonVersion:'The calculation was updated',
       dateFmt:'{m} {d}',
-      riskyTitle:'You passed {n} risky places in the last 7 days',
-      riskyTitleOne:'You passed {n} risky place in the last 7 days',
+      riskyTitle:'Near a crash hotspot {n} times this week',
+      riskyTitleOne:'Near a crash hotspot {n} time this week',
       times:'{n} times',
       timesOne:'{n} time',
       accidents:'{n} accidents in the data year',
@@ -70,6 +71,7 @@
       kindArea:'{kind} hotspot',
       offerTitle:'Keep a record of risky places you pass?',
       offerBody:'Your location stays on this device. Only the place name and time are kept, and only while the app is open.',
+      alertFallback:'Weather warning',
       localTitle:'{n} local alerts in the last 7 days',
       localTitleOne:'{n} local alert in the last 7 days',
       familyTitle:'{n} family alerts in the last 7 days',
@@ -80,7 +82,7 @@
       exampleNotice:'This is an example. Answer the questions to make it yours.',
       ex:{
         indexTitle:'Index rose 3.0',indexBody:'Nov 30 512.0 → 515.0 today · Biggest move: Money · You changed your answers',
-        riskyTitle:'You passed 2 risky places in the last 7 days',riskyBody:'Sample Junction · 3 times · 7 accidents in the data year / Sample Crossing · 1 time · 4 accidents in the data year',
+        riskyTitle:'Near a crash hotspot 4 times this week',riskyBody:'Sample Junction · 3 times · 7 accidents in the data year / Sample Crossing · 1 time · 4 accidents in the data year',
         localTitle:'2 local alerts in the last 7 days',localBody:'Dec 3 · Heavy rain · Sample County / Dec 5 · Cold wave · Sample County',
         familyTitle:'1 family alert in the last 7 days',familyBody:'Dec 4 · Heat · Sample City',
         mineTitle:'Added 2, done 1 this week',mineBody:'You added 2 and finished 1 this week',
@@ -166,32 +168,37 @@
     return dup?out:out.concat([{id:point[0],n:point[1],at:at}]);
   }
 
-  function riskyCard(visits,points,now,ko,w){
+  function riskyCard(visits,points,now,ko,w,year){
     var by={};
     (visits||[]).forEach(function(v){
       if(now-v.at>WEEK_DAYS*DAY||v.at>now)return;
       var g=by[v.id]||(by[v.id]={id:v.id,n:v.n,c:0,at:0});
       g.c++;if(v.at>g.at)g.at=v.at;
     });
-    var gs=Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return b.c-a.c||b.at-a.at;}).slice(0,MAX_PLACES);
-    if(!gs.length)return null;
-    var total=Object.keys(by).length;
-    var lines=gs.map(function(g){
+    var all=Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return b.c-a.c||b.at-a.at;});
+    if(!all.length)return null;
+    var times=all.reduce(function(n,g){return n+g.c;},0);   /* every visit of the last 7 days, not only the places listed */
+    var lines=all.slice(0,MAX_PLACES).map(function(g){
       var p=(points||[]).filter(function(x){return x[0]===g.id;})[0],s=g.n+' · '+fill(pl(w,'times',g.c),{n:g.c});
       if(p){
         var kind=p[7];
         if(kind&&kind!=='molit'&&w.kind[kind])s+=' · '+fill(w.kindArea,{kind:w.kind[kind]});
-        else s+=' · '+fill(pl(w,'accidents',p[4]),{n:p[4]});
+        else s+=' · '+fill(pl(w,'accidents',p[4]),{n:p[4],y:year?year+'년 ':''});
       }
       return s;
     });
-    return {k:w.k.risky,v:String(total),t:fill(pl(w,'riskyTitle',total),{n:total}),d:lines.join(' / ')};
+    return {k:w.k.risky,v:String(times),t:fill(pl(w,'riskyTitle',times),{n:times}),d:lines.join(' / ')};
+  }
+  /* the English page shows the title as it was sent (English for an English subscriber), never the stored Korean kind or area */
+  function alertText(a,ko,w){
+    if(ko)return a.k+' · '+a.a;
+    return a.t&&!/[ㄱ-힝]/.test(a.t)?a.t:w.alertFallback;
   }
   function alertCard(alerts,fam,now,ko,w){
     var items=(alerts||[]).filter(function(a){return !!a.fam===fam&&a.at<=now&&now-a.at<=WEEK_DAYS*DAY;}).sort(function(a,b){return b.at-a.at;});
     if(!items.length)return null;
     return {k:fam?w.k.family:w.k.local,v:String(items.length),t:fill(pl(w,fam?'familyTitle':'localTitle',items.length),{n:items.length}),
-      d:items.map(function(a){return fmtAt(a.at,ko)+' · '+a.k+' · '+a.a;}).join(' / ')};
+      d:items.map(function(a){return fmtAt(a.at,ko)+' · '+alertText(a,ko,w);}).join(' / ')};
   }
   function mineCard(list,now,w){
     var a=0,b=0;
@@ -216,7 +223,7 @@
     var w=W(ko),x=w.ex,k=w.k;
     var cards=[
       {k:k.index,v:'515.0',t:x.indexTitle,d:w.exampleNotice+' · '+x.indexBody},
-      {k:k.risky,v:'2',t:x.riskyTitle,d:x.riskyBody},
+      {k:k.risky,v:'4',t:x.riskyTitle,d:x.riskyBody},
       {k:k.local,v:'2',t:x.localTitle,d:x.localBody},
       {k:k.family,v:'1',t:x.familyTitle,d:x.familyBody},
       {k:k.mine,v:'1',t:x.mineTitle,d:x.mineBody},
@@ -230,7 +237,7 @@
     var now=o.now,cards=[];
     if(o.hist&&o.hist.length)cards.push(indexCard(o.hist,ko));
     if(!o.visitsOn)cards.push({k:w.k.risky,t:w.offerTitle,d:w.offerBody,offer:'visits'});
-    else cards.push(riskyCard(o.visits,o.points,now,ko,w));
+    else cards.push(riskyCard(o.visits,o.points,now,ko,w,o.year));
     cards.push(alertCard(o.alerts,false,now,ko,w));
     cards.push(alertCard(o.alerts,true,now,ko,w));
     cards.push(mineCard(o.list,now,w));
@@ -249,8 +256,8 @@
      Runs only in the browser, after ror-onboard.js. Reads this device's own records; the one request it makes
      asks the server for the alerts it sent this device (POST /push/week, the push address only). */
   var PAGE={
-    ko:{title:'이번 주 요약',example:'예시',add:'담기',on:'켜기',weekly:'매주 월요일 받기',weeklyOn:'월요일 아침에 보내 드려요',err:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',no:'괜찮아요',noPos:'위치를 확인하지 못했어요. 위치 권한을 허용했는지 확인해 주세요.',tile:'이번 주 요약 보기',tileBody:'지난 7일 내 기록으로 만든 요약이에요. 카드를 넘겨 보세요.'},
-    en:{title:'Your week',example:'Example',add:'Add',on:'Turn on',weekly:'Get it every Monday',weeklyOn:'We will send it on Monday morning',err:'Could not reach the server. Try again in a moment.',no:'No thanks',noPos:'Could not get your location. Check that location is allowed.',tile:'See this week\u2019s summary',tileBody:'A summary made from your own records of the last 7 days.'}
+    ko:{title:'이번 주 요약',example:'예시',add:'담기',on:'켜기',weekly:'매주 월요일 받기',weeklyOn:'월요일 아침에 보내 드려요',err:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',no:'괜찮아요',noPos:'위치를 확인하지 못했어요. 위치 권한을 허용했는지 확인해 주세요.',permOff:'위치 권한이 꺼져서 방문 기록을 멈췄어요',tile:'이번 주 요약 보기',tileBody:'지난 7일 내 기록으로 만든 요약이에요. 카드를 넘겨 보세요.'},
+    en:{title:'Your week',example:'Example',add:'Add',on:'Turn on',weekly:'Get it every Monday',weeklyOn:'We will send it on Monday morning',err:'Could not reach the server. Try again in a moment.',no:'No thanks',noPos:'Could not get your location. Check that location is allowed.',permOff:'Location access was turned off, so visit logging stopped',tile:'See this week\u2019s summary',tileBody:'A summary made from your own records of the last 7 days.'}
   };
   function page(){
     var win=typeof window!=='undefined'?window:null;
@@ -267,7 +274,7 @@
     var lastKey='',pending=Promise.resolve(false);
     function record(){
       var r=result();
-      if(!r)return pending;
+      if(!r||!(state.vault||state.plain))return pending;   /* answers held only in memory (nothing saved) leave no history */
       var entry=dayEntry(r,fingerprint(state.s1,state.s2),today()),key=JSON.stringify(entry);
       if(key===lastKey)return pending;
       lastKey=key;
@@ -288,7 +295,7 @@
     function visitsIsOn(){return !!(win.RORWeek&&typeof win.RORWeek.isVisitsOn==='function'&&win.RORWeek.isVisitsOn());}
     function cards(alerts){
       var r=result(),A=win.RORActions,pts=win.RORHotspotPoints;
-      var cs=buildCards({hist:sealed.get('hist'),visits:sealed.get('visits'),visitsOn:visitsIsOn(),points:(pts&&pts.p)||null,alerts:alerts||[],list:state.list||[],
+      var cs=buildCards({hist:sealed.get('hist'),visits:sealed.get('visits'),visitsOn:visitsIsOn(),points:(pts&&pts.p)||null,year:pts&&pts.meta&&pts.meta.year,alerts:alerts||[],list:state.list||[],
         top:(r&&r.top)||[],checks:(A&&A.CHECKS)||[],now:Date.now(),ko:KO,hasScore:hasScore()});
       return cs.some(function(c){return c.ex;})?cs:filterOffer(cs,{pointsOk:!!POINTS_URL,closed:ls(OFFER_KEY)===true});
     }
@@ -358,12 +365,19 @@
       lastHit={id:hit[0],at:at};
       sealed.update('visits',function(v){return addVisit(v,hit,at);});
     }
+    /* location permission taken away later: stop the log the same way the switch does, tell the switch and the visitor */
+    function onWatchError(err){
+      if(!err||err.code!==1)return;   /* PERMISSION_DENIED only; a timeout or a lost signal is not a decision */
+      visitsOff();
+      if(typeof win.CustomEvent==='function')doc.dispatchEvent(new win.CustomEvent('ror:visits'));
+      I.toast(P.permOff);
+    }
     function watchStop(){if(watchId!==null&&geo){geo.clearWatch(watchId);}watchId=null;}
     function watchStart(){
       if(watchId!==null||!canWatch())return Promise.resolve();
       return loadPoints().then(function(pts){
         if(!pts||watchId!==null||!canWatch())return;
-        watchId=geo.watchPosition(onPosition,function(){},GEO_OPTS);
+        watchId=geo.watchPosition(onPosition,onWatchError,GEO_OPTS);
       });
     }
     function visitsOn(){
@@ -386,7 +400,14 @@
     pure.record=record;
     record().then(paintTile);
     doc.addEventListener('ror:score',function(){record().then(paintTile);});
-    if(/(^|[#&])week($|&)/.test(win.location.hash||'')){setTimeout(function(){openSummary();try{win.history.replaceState(null,'',win.location.pathname+win.location.search);}catch(e){}},0);}
+    /* #week at load (a push tap that opened the page) and later (a push tap while the page is already open: the
+       service worker only changes the fragment, so no reload happens) both open the summary, then clear the hash */
+    function weekFromHash(){
+      if(!/(^|[#&])week($|&)/.test(win.location.hash||''))return;
+      setTimeout(function(){openSummary();try{win.history.replaceState(null,'',win.location.pathname+win.location.search);}catch(e){}},0);
+    }
+    weekFromHash();
+    if(win.addEventListener)win.addEventListener('hashchange',weekFromHash);
     return pure;
   }
 

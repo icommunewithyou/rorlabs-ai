@@ -100,7 +100,7 @@ function init(dataDir, opts) {
         headers: { 'Content-Type': 'application/octet-stream', 'Content-Encoding': 'aes128gcm', 'Content-Length': body.length, 'TTL': String(ttl || 86400), 'Urgency': 'normal', 'Authorization': vapidAuth(sub.endpoint) }
       }, res => { res.resume(); res.on('end', () => resolve(res.statusCode || 0)); });
       req.on('error', () => resolve(0));
-      req.setTimeout(10000, () => { req.destroy(); resolve(0); });
+      req.setTimeout(10000, () => { req.destroy(); resolve(-1); });   /* -1: no answer in time, the push service may still have accepted it */
       req.end(body);
     });
   }
