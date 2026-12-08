@@ -37,7 +37,7 @@ for (const [lang, page] of Object.entries(PAGES)) {
     for (const other of ['ideas-admin.html', 'biz-admin.html', 'business.html', 'feed-admin.html', 'privacy.html', 'terms.html']) assert.ok(read(other).includes('?v=' + Array.from(versions)[0]), other);
   });
 }
-test('the offline cache has a new name', () => { assert.ok(sw.includes('rorlabs-ko-v50')); });
+test('the offline cache has a new name', () => { assert.ok(sw.includes('rorlabs-ko-v51')); });
 
 test('the English page of this site tells the feed to use Korean regions, before the feed script loads', () => {
   const flag = PAGES.en.indexOf("window.ROR_REGION='KR'"), script = PAGES.en.indexOf('/assets/ror-feed.js');
@@ -659,4 +659,14 @@ test('privacy names the blocked IDs and says they stay out of the backup and the
   const html = read('privacy.html');
   assert.ok(html.includes('피드에서 차단한 아이디'));
   assert.ok(html.includes('차단한 아이디는 백업 파일과 맡겨 둔 잠근 사본에 들어가지 않아요.'));
+});
+
+test('a post or reply with no name offers no Block button, and the rest of its bar stays', async () => {
+  const blank = Object.assign({}, POST, { name: '', replies: [{ id: 'bbbbbbbbbbbb', name: '  ', day: '2026-12-05', text: 'Same here.' }, { id: 'dddddddddddd', name: 'Cy', day: '2026-12-05', text: 'Me too.' }] });
+  const p = setup({ items: [blank], me: 'Zed' });
+  await p.settle();
+  const post = p.posts()[0];
+  const blocks = post.find('f-block');
+  assert.strictEqual(blocks.length, 1, 'only the named reply keeps a Block button');
+  assert.strictEqual(post.find('f-report').length, 3, 'reporting still works for every item');
 });
