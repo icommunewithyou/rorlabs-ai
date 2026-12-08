@@ -46,6 +46,11 @@
     '경상남도': '창원시* 진주시 통영시 사천시 김해시 밀양시 거제시 양산시 의령군 함안군 창녕군 고성군 남해군 하동군 산청군 함양군 거창군 합천군',
     '제주특별자치도': '제주시 서귀포시'
   };
+  /* 2026-07-01: 인천 중구·동구·서구 were split into new 구. The statistics tables are still keyed by the old names, so a new
+     name borrows its former district's row. Lookups try the exact key first and use the alias only as the fallback. */
+  var KR_ALIAS = { '인천광역시|제물포구': '동구', '인천광역시|영종구': '중구', '인천광역시|서해구': '서구', '인천광역시|검단구': '서구' };
+  function districtKey(sido, sgg) { return sgg ? sido + '|' + (KR_ALIAS[sido + '|' + sgg] || sgg) : null; }
+  function districtRow(table, sido, sgg) { return sgg ? (table[sido + '|' + sgg] || table[districtKey(sido, sgg)] || null) : null; }
   function regionList(sido) { return (KR_REGIONS[sido] || '').split(' ').filter(Boolean).map(function (n) { return { name: n.replace('*', ''), special: n.indexOf('*') > -1 }; }); }
   /* 0 서울 · 1 수도권 시/구 · 2 광역시·세종·특례시 · 3 도의 시 · 4 군(농어촌) */
   function regionCat(sido, sgg) {
@@ -76,7 +81,7 @@
   function regionData() { return get('RORRegion', 'region-data.js'); }
   function districtEffect(sido, sgg) {
     var RD = regionData(); if (!RD || !sido) return null;
-    var o = sgg ? RD.d[sido + '|' + sgg] : null, level = 'district';
+    var o = districtRow(RD.d, sido, sgg), level = 'district';
     if (!o) { o = RD.sido[sido]; level = 'sido'; }
     if (!o) return null;
     var g = o.g || [], ref = RD.meta.ref || {};
@@ -145,7 +150,7 @@
      Health loss × (1 − s + s × index), s = 0.5, index clipped to the build's range. */
   function healthEffect(sido, sgg) {
     var HD = dataFile('RORHealth', 'health-data.js'); if (!HD || !sido) return null;
-    var o = sgg ? HD.d[sido + '|' + sgg] : null, level = 'district';
+    var o = districtRow(HD.d, sido, sgg), level = 'district';
     if (!o) { o = HD.sido[sido]; level = 'sido'; }
     if (!o) return null;
     var c = HD.meta.clip, idx = Math.max(c[0], Math.min(c[1], o.i)), s = HD.meta.s, factor = 1 - s + s * idx;
@@ -239,7 +244,7 @@
      by 시·도, mixed by their shares of the national disaster loss. Replaces the fire grade/count part of the district step. */
   function hazardEffect(sido, sgg) {
     if (!CAL || !sido) return null; var D = CAL.disaster, FD = dataFile('RORFire', 'fire-data.js'), f = null, level = null;
-    if (FD) { f = sgg ? FD.d[sido + '|' + sgg] : null; level = 'district'; if (!f) { f = FD.sido[sido] || null; level = f ? 'sido' : null; } }
+    if (FD) { f = districtRow(FD.d, sido, sgg); level = 'district'; if (!f) { f = FD.sido[sido] || null; level = f ? 'sido' : null; } }
     var rrD = D.sido[sido] != null ? D.sido[sido] : 1, sD = D.s;
     var rrF = f ? Math.max(FD.meta.clip[0], Math.min(FD.meta.clip[1], f.rr)) : 1, factor = sD * rrD + (1 - sD) * rrF;
     return { v: r1(capped(pts(factor))), factor: Math.round(factor * 1000) / 1000, rrD: rrD, sD: sD, rrF: rrF, rrFraw: f ? f.rr : null, level: level,
@@ -430,5 +435,5 @@
   }
 
   var TABLES = { AGE: AGE, SEX: SEX, REGION: REGION, OCC: OCC, HOUSE: HOUSE, HEALTH: HEALTH, HOUSING: HOUSING };
-  return { VERSION: VERSION, BASE: BASE, W: W, T: T, gradeOf: gradeOf, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, bandOf: bandOf, burden: burden, shares: shares, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
+  return { VERSION: VERSION, BASE: BASE, W: W, T: T, gradeOf: gradeOf, TABLES: TABLES, KR_REGIONS: KR_REGIONS, KR_ALIAS: KR_ALIAS, districtKey: districtKey, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, bandOf: bandOf, burden: burden, shares: shares, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
 });

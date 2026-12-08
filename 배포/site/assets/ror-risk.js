@@ -66,7 +66,7 @@
     workP:function(x){return x.year+'년 산재로 인정된 사람은 '+x.allInjured.toLocaleString('ko-KR')+'명, 일하는 사람 100명당 '+x.allRate+'명이에요.'+(x.pay?' 산재보험 급여를 받은 사람은 한 해 1명당 평균 '+man(x.pay.perHead)+'을 받았어요 ('+x.pay.cats.map(payName).join('·')+', 근로복지공단 '+x.payYear+').':'');},
     payN:{'기타의사업':'서비스업 등 기타의 사업','금융및보험업':'금융·보험업','운송창고및통신업':'운수·창고·통신업','제조업':'제조업','건설업':'건설업'},
     hsT:function(a){return '사고 잦은 교차로 · '+a;},
-    hsP:function(o,m,st,sa){return m.span+'년에 사망사고 3건 이상 또는 크게 다친 사고 10건 이상이 난 교차로가 '+o.n+'곳 있어요 ('+sa+' 전체 '+st.n+'곳).'+(m.prevYear?' 한 해 전 기준으로는 '+o.prev+'곳이었어요.':'');},
+    hsP:function(o,m,st,sa){return m.span+'년에 사망사고 3건 이상 또는 크게 다친 사고 10건 이상이 난 교차로가 '+o.n+'곳 있어요 ('+sa+' 전체 '+st.n+'곳).'+(m.prevYear&&typeof o.prev==='number'?' 한 해 전 기준으로는 '+o.prev+'곳이었어요.':'');},
     hsNone:function(a,m,st,sa){return m.span+'년 기준으로 '+a+'에는 국토교통부가 원인을 조사하는 사고 잦은 교차로가 없어요'+(st&&st.n?' ('+sa+' 전체 '+st.n+'곳).':'.');},
     hsN:function(n,d){return '사고 '+n+'건'+(d?' · 사망 '+d+'건':'');},
     hsNote:'여기서 난 사고는 위의 사는 곳 줄(인구 10만 명당 사상자)에 이미 들어 있어서 지수에 따로 더하지 않아요. 이름을 누르면 지도에서 위치를 볼 수 있어요.',
@@ -150,7 +150,7 @@
     workP:function(x){return x.allInjured.toLocaleString('en-US')+' people had a work injury recognised in '+x.year+', '+x.allRate+' per 100 workers.'+(x.pay?' People receiving workplace-injury benefits got '+man(x.pay.perHead)+' each on average that year (KCOMWEL '+x.payYear+').':'');},
     payN:{},
     hsT:function(a){return 'Accident-prone junctions · '+a;},
-    hsP:function(o,m,st,sa){return 'In '+m.span.replace('~','–')+', '+o.n+' junction'+(o.n>1?'s':'')+' here had 3+ fatal or 10+ serious-injury crashes ('+st.n+' in '+sa+').'+(m.prevYear?' The year before it was '+o.prev+'.':'');},
+    hsP:function(o,m,st,sa){return 'In '+m.span.replace('~','–')+', '+o.n+' junction'+(o.n>1?'s':'')+' here had 3+ fatal or 10+ serious-injury crashes ('+st.n+' in '+sa+').'+(m.prevYear&&typeof o.prev==='number'?' The year before it was '+o.prev+'.':'');},
     hsNone:function(a,m,st,sa){return 'No junction in '+a+' was on the transport ministry crash-investigation list for '+m.span.replace('~','–')+(st&&st.n?' ('+st.n+' in '+sa+').':'.');},
     hsN:function(n,d){return n+' crashes'+(d?' · '+d+' fatal':'');},
     hsNote:'These crashes are already in the area line above (casualties per 100k people), so they are not added again. Tap a name to see it on a map.',
@@ -289,7 +289,7 @@
   function hotspotSection(body,sido,sgg){
     var H=window.RORHotspot;if(!H||!sido)return;
     var key=sido+'|'+(sido==='세종특별자치시'?'':(sgg||''));if(!sgg&&sido!=='세종특별자치시')return;
-    var o=H.d[key],sa=SHORT_SIDO[sido]||sido,a=sgg||sa,stt=H.sido[sido];
+    var o=H.d[key]||(E.districtKey&&sgg?H.d[E.districtKey(sido,sgg)]:null),sa=SHORT_SIDO[sido]||sido,a=sgg||sa,stt=H.sido[sido];
     body.appendChild(el('div','rk-h',esc(L.hsT(a))));
     var map=function(p){return KO?'https://map.kakao.com/link/map/'+encodeURIComponent(p[0])+','+p[4]+','+p[5]:'https://www.openstreetmap.org/?mlat='+p[4]+'&mlon='+p[5]+'#map=18/'+p[4]+'/'+p[5];};
     var rows=function(list,tag){var tb=el('table','rk-np');list.forEach(function(p){
@@ -381,6 +381,7 @@
 
   /* the name of one step of the engine's record, as this page writes it; ror-ask.js uses it for its reasons */
   R.stepLabel=function(s){try{var x=s.x==null?{}:s.x,S2=(R._&&R._.T&&R._.T.s2Lbl)||{};return s.f==='base'?L.base:L[s.f]?L[s.f](x):S2[s.f]?S2[s.f](x):s.f;}catch(e){return s.f;}};
+  R._hsP=function(o,m,st,sa){return L.hsP(o,m,st,sa);};   /* test hook: the hotspot sentence */
   R.openRisk=function(k){
     if(KEYS.indexOf(k)<0)k='M1';
     _.open(function(m){m._x=m.querySelector('.ob-x');build(k,m);});

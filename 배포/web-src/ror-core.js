@@ -85,7 +85,7 @@
       return null;
     }
     return Object.freeze({
-      VERSION:F.VERSION,BASE:F.BASE,W:F.W,KR_REGIONS:F.KR_REGIONS,regionList:F.regionList,regionCat:F.regionCat,
+      VERSION:F.VERSION,BASE:F.BASE,W:F.W,KR_REGIONS:F.KR_REGIONS,KR_ALIAS:F.KR_ALIAS,districtKey:F.districtKey,regionList:F.regionList,regionCat:F.regionCat,
       burden:F.burden,shares:F.shares,serverPayload:F.serverPayload,ageBand:F.ageBand,bucket:F.bucket,T:F.T,gradeOf:F.gradeOf,
       stage1:function(s){return clean(F.stage1(s));},
       stage2:function(a,b){return clean(F.stage2(a,b));},

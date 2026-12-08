@@ -4,6 +4,7 @@
    Each CCTV answer is cached 10 minutes so page views do not burn the daily quota. Key: DATA_GO_KR_KEY. */
 'use strict';
 const fs = require('fs');
+const { districtKey } = require('./engine.js');
 const path = require('path');
 
 function init(key) {
@@ -21,13 +22,14 @@ function init(key) {
     cache.set(c.id, { at: Date.now(), v: v });
     return v;
   }
+  const rowOf = (sido, sgg) => MAP[sido + '|' + sgg] || MAP[districtKey(sido, sgg)];   /* exact key first, 인천 new 구 borrow the old one */
   async function near(sido, sgg) {
     if (!key) return { ok: false, reason: 'off' };
-    const list = MAP[sido + '|' + sgg];
+    const list = rowOf(sido, sgg);
     if (!list) return { ok: true, items: [] };
     const items = (await Promise.all(list.map(one))).filter(Boolean);
     return { ok: true, items: items };
   }
-  return { near: near, has: (sido, sgg) => !!MAP[sido + '|' + sgg] };
+  return { near: near, has: (sido, sgg) => !!rowOf(sido, sgg) };
 }
 module.exports = { init: init };

@@ -208,7 +208,13 @@ function hideSmall(res, filter) {
    its 시·도 ("서울특별시 중구"), as several share a name. The U.S. from api/us/counties.json: { FIPS: [county, state] }. */
 function koreaPlaces(E) {
   const regions = Object.keys(E.KR_REGIONS), districts = {};
-  regions.forEach(sido => E.regionList(sido).forEach(x => { const code = sido + ' ' + x.name; districts[code] = [x.name, sido, code]; }));
+  const known = (sido, name) => { const code = sido + ' ' + name; districts[code] = [name, sido, code]; };
+  regions.forEach(sido => E.regionList(sido).forEach(x => known(sido, x.name)));
+  /* a 시·군·구 that was retired (인천 중구·동구·서구, 2026-07-01) is still a place visitors saved: keep counting it under its old name */
+  Object.keys(E.KR_ALIAS || {}).forEach(key => {
+    const i = key.indexOf('|'), sido = key.slice(0, i), old = E.KR_ALIAS[key];
+    if (!E.regionList(sido).some(x => x.name === old)) known(sido, old);
+  });
   return { regions, districts };
 }
 function usPlaces(counties) {
