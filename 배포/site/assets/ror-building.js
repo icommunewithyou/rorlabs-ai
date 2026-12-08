@@ -1,5 +1,5 @@
 /* ROR Labs — 이 건물 확인 (building check).
-   주소·건물명 검색 또는 지금 위치 → /api/building/search (도로명주소) → /api/building/info (건축물대장 표제부).
+   주소·건물명 검색 → /api/building/search (도로명주소) → /api/building/info (건축물대장 표제부).
    The server gets an address, never coordinates, and stores nothing. The card shows the building register facts
    (용도·구조·층수·사용승인·내진설계) and the 소방청 casualties-per-fire multiple for its structure. Not part of the safety score.
    Lodging (숙박시설) data and lodging alerts were removed on 2026-09-29; the app's geofence bridge stays unused.
@@ -11,9 +11,9 @@
   var KO=/^ko/i.test(document.documentElement.lang||'');
   var API=(window.ROR_API_BASE||'')+'/api';
   var T=KO?{
-    title:'이 건물 확인',lead:'주소나 건물 이름을 넣거나, 지금 있는 곳으로 찾아요. 이 카드는 위험 지수에 들어가지 않아요.',
-    ph:'예: 해운대해변로 296, 세종대로 175',go:'찾기',here:'지금 위치로',busy:'찾는 중…',none:'찾은 건물이 없어요. 도로명 주소로 다시 넣어 보세요.',
-    fail:'지금은 건물 정보를 가져오지 못했어요. 잠시 뒤 다시 해 주세요.',denied:'위치 권한이 없어요. 주소로 찾아 주세요.',pick:'이 중에서 고르세요',
+    title:'이 건물 확인',lead:'주소나 건물 이름을 넣어 찾아요. 이 카드는 위험 지수에 들어가지 않아요.',
+    ph:'예: 해운대해변로 296, 세종대로 175',go:'찾기',busy:'찾는 중…',none:'찾은 건물이 없어요. 도로명 주소로 다시 넣어 보세요.',
+    fail:'지금은 건물 정보를 가져오지 못했어요. 잠시 뒤 다시 해 주세요.',pick:'이 중에서 고르세요',
     floors:function(g,b){return '지상 '+g+'층'+(b?' · 지하 '+b+'층':'');},
     approved:function(y,a){return y+'년 사용승인 · 지은 지 '+a+'년';},old:'지은 지 30년이 넘었어요',
     quakeY:'건축물대장에 내진설계 적용으로 적혀 있어요',quakeN:'건축물대장에 내진설계 적용 표시가 없어요 (의무가 생기기 전 건물이거나 기록이 비어 있을 수 있어요)',
@@ -21,9 +21,9 @@
     empty:'건축물대장에서 이 건물의 표제부를 찾지 못했어요.',info:'정보',src:'자료',
     srcReg:'국토교통부 건축HUB 건축물대장 · 도로명주소 API (행정안전부)',btn:'이 건물 확인',close:'닫기'
   }:{
-    title:'Check this building',lead:'Type an address or building name, or use where you are now. This card does not change your safety score.',
-    ph:'e.g. 296 Haeundaehaebyeon-ro',go:'Find',here:'Use my location',busy:'Looking…',none:'No building found. Try the street address.',
-    fail:'Could not get building data right now. Please try again shortly.',denied:'Location permission is off. Search by address instead.',pick:'Pick one',
+    title:'Check this building',lead:'Type an address or building name. This card does not change your safety score.',
+    ph:'e.g. 296 Haeundaehaebyeon-ro',go:'Find',busy:'Looking…',none:'No building found. Try the street address.',
+    fail:'Could not get building data right now. Please try again shortly.',pick:'Pick one',
     floors:function(g,b){return g+' floors'+(b?' · '+b+' below ground':'');},
     approved:function(y,a){return 'Approved '+y+' · '+a+' years old';},old:'Over 30 years old',
     quakeY:'Seismic design is recorded',quakeN:'No seismic design recorded (may predate the rule or be missing)',
@@ -69,7 +69,6 @@
       body.appendChild(el('div','ob-eb','<i class="ph ph-buildings" aria-hidden="true"></i>'));body.appendChild(el('h3','ob-q',esc(T.title)));body.appendChild(el('p','ob-h',esc(T.lead)));
       var row=el('div','bc-row'),inp=document.createElement('input');inp.type='search';inp.placeholder=T.ph;inp.maxLength=80;inp.setAttribute('aria-label',T.title);
       var go=el('button','ob-b pri sm',esc(T.go));go.type='button';row.appendChild(inp);row.appendChild(go);body.appendChild(row);
-      var hb=el('button','ob-b gh sm','<i class="ph ph-map-pin" aria-hidden="true"></i> '+esc(T.here));hb.type='button';hb.style.marginTop='8px';body.appendChild(hb);
       var out=el('div','');body.appendChild(out);
       function msg(t,warn){out.innerHTML='';out.appendChild(el('div','ob-note'+(warn?' warn':''),esc(t)));}
       function show(item){
@@ -89,16 +88,6 @@
       }
       go.onclick=function(){find(inp.value.trim(),false);};
       inp.onkeydown=function(e){if(e.key==='Enter')find(inp.value.trim(),false);};
-      hb.onclick=function(){
-        if(!navigator.geolocation){msg(T.denied,true);return;}msg(T.busy);
-        navigator.geolocation.getCurrentPosition(function(p){
-          var c=p.coords;
-          /* the street address comes from OpenStreetMap on the device; only that address goes to our server */
-          fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=ko&lat='+c.latitude.toFixed(5)+'&lon='+c.longitude.toFixed(5),{headers:{'Accept':'application/json'}})
-            .then(function(r){return r.json();}).then(function(a){var d=a&&a.address||{};var q=[d.borough||d.city_district||d.county||d.city,d.road,d.house_number].filter(Boolean).join(' ');if(!d.road)q=(a.display_name||'').split(',').slice(0,3).reverse().join(' ');find(q.trim(),true);})
-            .catch(function(){msg(T.fail,true);});
-        },function(){msg(T.denied,true);},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
-      };
       var ft=el('div','ob-ft');ft.style.justifyContent='flex-end';var cl=el('button','ob-b gh',esc(T.close));cl.type='button';cl.onclick=function(){_.close();};ft.appendChild(cl);body.appendChild(ft);
       m.appendChild(body);setTimeout(function(){try{inp.focus({preventScroll:true});}catch(e){}},50);
     });

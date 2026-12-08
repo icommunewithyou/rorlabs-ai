@@ -79,7 +79,7 @@ test('the policy is no looser than the site needs', () => {
   assert.ok(allows('script-src', "'wasm-unsafe-eval'"), 'the screenshot reader runs WebAssembly');
   ["'unsafe-eval'", "'unsafe-inline'", 'data:', 'blob:', '*', 'https:', 'http:'].forEach(x => assert.ok(!allows('script-src', x), 'script-src ' + x));
   assert.deepEqual((rules['script-src'] || []).filter(x => /^https?:/.test(x)), [], 'scripts come from this site only');
-  assert.deepEqual(rules['connect-src'], ["'self'", 'https://nominatim.openstreetmap.org']);
+  assert.deepEqual(rules['connect-src'], ["'self'"]);
   assert.deepEqual(rules['worker-src'], ["'self'"]);
   Object.keys(rules).forEach(r => rules[r].forEach(x => { assert.ok(!/^\*$|^https?:$|^http:\/\//.test(x), r + ' ' + x); }));
   assert.deepEqual(rules['object-src'], ["'none'"]); assert.deepEqual(rules['base-uri'], ["'self'"]);

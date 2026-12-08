@@ -26,7 +26,7 @@
     fromPhone:function(when,src){return '휴대폰에서 가져옴 · '+when+(src==='learned'?' · 자동 학습':'');}, fromPhoneNone:'휴대폰에 아직 자료가 없어요. 아래에서 직접 고르세요.', editHere:'여기서 직접 고치기', unlink:'휴대폰 연결 끊기',
     cmpTitle:'집과 비교하면', same:'집과 같은 유형의 지역이라 위험 지수 차이가 없어요.', worse:'위험이 올라가요', better:'위험이 내려가요', total:'위험 지수',
     hereBtn:'지금 위치로 확인', hereBusy:'위치 확인 중…', here:'지금 여기', hereDenied:'위치 권한이 없어요. 동네를 직접 골라 주세요.', hereFail:'동네 이름을 찾지 못했어요. 직접 골라 주세요.',
-    hereNote:'위치는 기기에서 읽고, 동네 이름을 알아내려고 좌표만 지도 서비스(OpenStreetMap)에 보내요. 우리 서버로는 가지 않아요.',
+    hereNote:'위치는 기기에서 읽고, 동네 이름도 기기 안에서 찾아요. 좌표는 어디로도 보내지 않아요.',
     srcNote:function(y){return '시·군·구 통계 기준 · 행정안전부 지역안전지수 '+y.grades+'년, 교통사고 '+y.traffic+'년, 화재 '+y.fire+'년 (통계청 KOSIS)';}, srcType:'이 동네는 통계표에 없어 지역 유형(도시·군 등)으로만 비교해요.',
     noS1:'1단계 답변이 없어 기준 인물(40세)로 비교해요. 질문 8개에 답하면 내 기준으로 바뀌어요.',
     alTitle:'알림', alLead:'앱을 열지 않아도 알림을 받으려면 켜 두세요. 서버에는 알림 주소와 동네 이름(시·군·구)만 저장돼요. 이름·좌표·입력값은 안 가요.',
@@ -48,7 +48,7 @@
     fromPhone:function(when,src){return 'From your phone · '+when+(src==='learned'?' · learned automatically':'');}, fromPhoneNone:'No phone data yet. Pick below.', editHere:'Edit here instead', unlink:'Unlink phone',
     cmpTitle:'Compared with home', same:'Same kind of area as home, so the index is the same.', worse:'risk goes up', better:'risk goes down', total:'Risk index',
     hereBtn:'Check my location now', hereBusy:'Locating…', here:'Right here', hereDenied:'Location permission missing. Pick the district manually.', hereFail:'Could not name this district. Pick it manually.',
-    hereNote:'Location is read on this device; only the coordinates go to a map service (OpenStreetMap) to get the district name. Nothing goes to our server.',
+    hereNote:'Location is read on this device and the district name is found on this device too. Coordinates are not sent anywhere.',
     srcNote:function(y){return 'District statistics · MOIS regional safety index '+y.grades+', traffic '+y.traffic+', fires '+y.fire+' (KOSIS)';}, srcType:'This district is not in the table, so only the area type is compared.',
     noS1:'No stage-1 answers yet, so this compares a reference person (40). Answer the 8 questions to make it yours.',
     alTitle:'Alerts', alLead:'Turn this on to be notified without opening the app. The server keeps only the push address and district names. No name, coordinates or inputs.',
@@ -92,16 +92,24 @@
   }
 
   /* ------------------------------------------------------------------ device location → district name */
-  function norm(s){return String(s||'').replace(/\s/g,'');}
-  function matchSido(names){var keys=Object.keys(E.KR_REGIONS);for(var i=0;i<names.length;i++){var n=norm(names[i]);if(!n)continue;for(var j=0;j<keys.length;j++){var k=keys[j];if(k===n||k.slice(0,2)===n.slice(0,2)&&(n.length<=4||k.indexOf(n.slice(0,2))===0))return k;}}return null;}
-  function matchSgg(sido,names){var list=E.regionList(sido).map(function(r){return r.name;});for(var i=0;i<names.length;i++){var n=norm(names[i]);if(!n)continue;for(var j=0;j<list.length;j++){if(list[j]===n||n.indexOf(list[j])===0||list[j].indexOf(n)===0)return list[j];}}return null;}
   function getPos(){return new Promise(function(res,rej){if(!navigator.geolocation)return rej('na');navigator.geolocation.getCurrentPosition(function(p){res(p.coords);},function(){rej('denied');},{timeout:12000,maximumAge:60000});});}
+  /* the district boundaries are a file on this site, fetched on first use: the coordinates never leave the device */
+  var DISTRICTS_URL='/assets/kr-districts.js?v=20261208f', districtsP=null;
+  function loadDistricts(){
+    if(window.RORDistricts)return Promise.resolve(window.RORDistricts);
+    if(!districtsP)districtsP=new Promise(function(res,rej){
+      var sc=document.createElement('script');sc.src=DISTRICTS_URL;
+      sc.onload=function(){if(window.RORDistricts)res(window.RORDistricts);else{districtsP=null;rej('nodata');}};
+      sc.onerror=function(){districtsP=null;rej('load');};
+      document.head.appendChild(sc);
+    });
+    return districtsP;
+  }
   var geoCache={};
   function geocode(c){
     var key=c.latitude.toFixed(3)+','+c.longitude.toFixed(3);              /* ~100 m grid: same cell → no new request */
     if(geoCache[key])return Promise.resolve(geoCache[key]);
-    return fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=ko&lat='+c.latitude.toFixed(4)+'&lon='+c.longitude.toFixed(4),{headers:{'Accept':'application/json'}}).then(function(r){return r.json();})
-      .then(function(j){var a=j&&j.address||{};var sido=matchSido([a.city,a.province,a.state,a.region]);if(!sido)throw 'nomatch';var sgg=matchSgg(sido,[a.borough,a.city_district,a.county,a.city,a.town,a.municipality]);var d={sido:sido,sgg:sgg};geoCache[key]=d;return d;});
+    return loadDistricts().then(function(D){var d=D.find(c.latitude,c.longitude);if(!d)throw 'nomatch';geoCache[key]={sido:d.sido,sgg:d.sgg};return geoCache[key];});
   }
   function locate(){return getPos().then(geocode);}
   function permGranted(){if(!navigator.permissions||!navigator.permissions.query)return Promise.resolve(false);return navigator.permissions.query({name:'geolocation'}).then(function(p){return p.state==='granted';}).catch(function(){return false;});}
@@ -276,5 +284,5 @@
   if(PUSH_OK&&pushOn()&&!state.locked){setTimeout(function(){syncSub().catch(function(){});},4000);}
   /* setTopic: used by the weekly summary to switch the Monday push on; the other topics stay as they are */
   function setTopic(name,on){if(state.locked||!pushOn())return Promise.resolve(false);var t=Object.assign({risk:true,news:false,week:false},(ls('ror-push')||{}).topics||{});t[name]=!!on;return syncSub(t);}
-  window.RORPlaces={setTopic:setTopic,open:openPlaces,compare:compare,locate:locate,infer:infer,sample:sampleNow,isMobile:IS_MOBILE};
+  window.RORPlaces={setTopic:setTopic,open:openPlaces,compare:compare,locate:locate,geocode:geocode,infer:infer,sample:sampleNow,isMobile:IS_MOBILE};
 })();
