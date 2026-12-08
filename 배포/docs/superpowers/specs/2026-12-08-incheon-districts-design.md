@@ -64,3 +64,12 @@
 - 빌려 썼다는 안내 문구의 자리와 모양.
 - 위험 장소 목록을 새로 나눌지, 빌려 쓸지.
 - 옛 선택을 알려 주는 문구의 정확한 자리.
+
+## 올린 기록 (2026-12-08, 20261208h)
+
+- 내용: 인천 새 9구 2군 목록과 경계 자료, 새 구는 옛 구 통계 빌려 쓰기(`KR_ALIAS`), 옛 구 저장자에게 다시 고르기 안내, 빌려 쓴다는 안내(지역 화면·결과 화면), 위험 교차로 새 구로 나눔, 운영자 구 단위 알림이 옛·새 이름을 함께 찾음(커밋 aa30ee3까지). 버전 `20261208h`, 캐시 `rorlabs-ko-v50`.
+- 서버 KVM2(187.52.118.77), `/root/rorlabs_site`. 올리기 전 바뀔 파일 21개(`site/index.html` 포함)가 커밋 bbf2ffc(바로 앞 배포 내용)와 같았어요. `api/model.js`는 올리지 않았어요. `nginx.conf`는 바뀌지 않아 올리지 않았어요.
+- 서버 백업: `/root/backup/rorlabs-pre-20261208h-20261208-111328.tgz`(600, 파일 21개).
+- 올린 파일(`git archive`, LF, 권한 644): `api/engine.js`·`push.js`·`roadwx.js`·`visit-groups.js`, `assets/hotspot-data.js`·`kr-districts.js`·`ror-core.js`·`ror-onboard.js`·`ror-places.js`·`ror-risk.js`·`ror-week.js`, 페이지 9개(`biz-admin`, `business`, `feed-admin`, `ideas-admin`, `ko/index`, `privacy`, `terms`, `visits-admin`, `sw.js`) + `ko/index.html`을 `index.html`로 복사. 서버 해시 20개가 커밋과 같아요. 엔진이 바뀌어 `rorlabs_ai_api`를 다시 시작했어요.
+- 확인: `/api/health` 200, 컨테이너 안 엔진의 인천 목록 11개와 `KR_ALIAS` 4개, 캐시 `rorlabs-ko-v50`, 첫 화면(`/`, `/ko/`)의 `?v=` 28곳이 모두 `20261208h`. 서비스 워커·캐시를 지우고 다시 열어 인천을 고르면 새 목록이 나오고, 영종구를 고르면 "영종구의 지역 통계는 아직 옛 중구 자료를 써요."가 나와요. 경계 자료(`admdongkor-ver20260401+incheon2026`, 230개)로 영종도→영종구, 청라→서해구, 검단→검단구, 송림동→제물포구. 콘솔 오류 없음, OpenStreetMap 요청 없음. 실제 휴대폰으로는 미확인.
+- 되돌리기: `cd /root/rorlabs_site && tar xzf /root/backup/rorlabs-pre-20261208h-20261208-111328.tgz --no-same-owner && docker restart rorlabs_ai_api`.
