@@ -1,6 +1,6 @@
 # 광주·전남 통합 반영 — 짧은 설계 (rorlabs.ai)
 
-상태: 운영자가 A안을 골랐어요(2026-12-08). 만든 내용은 맨 아래 '만든 기록'에 있어요. 아직 배포하지 않았어요.
+상태: 운영자가 A안을 골랐어요(2026-12-08). 만든 내용은 '만든 기록'에, 배포는 '올린 기록'에 있어요.
 
 ## 확인한 사실
 
@@ -123,7 +123,7 @@
 - "이름만 바뀌었어요" 안내의 자리와 모양.
 - `INCHEON_2026` 나누기 코드를 남길지 지울지.
 
-## 만든 기록 (2026-12-08, 20261208j, 배포 전)
+## 만든 기록 (2026-12-08, 20261208j)
 
 - 엔진(`api/engine.js`): `KR_REGIONS`에 `전남광주통합특별시`(옛 광주광역시 자리, 행정코드 순서 27개). `KR_MERGED`·`dataSido`·`currentSido`·`sameSido`·`formerSidos`·`dataSidos`·`dataRegionList`·`sidoValue`. 시·도로 찾는 곳(지역·건강·화재 시·도 줄, 재해, 법원, 사기 경찰청, 지역 유형)은 모두 `dataSido`·`sidoValue`를 거쳐요. 결과에는 사람이 고른 이름이 그대로 실려요.
 - 시·도만 아는 경우: 숫자로 된 값은 줄 모양과 상관없이 두 옛 줄을 인구(천 명, 광주 1,396·전남 1,780, `fraud-data.js`와 같은 KOSIS 2025 인구)로 가중 평균해요. 화재 건수·사망·부상 같은 건수는 더해요. 둘 중 하나라도 없으면 추정하지 않아요. 지역 유형(`regionCat`)은 섞을 수 없어서 더 큰 쪽인 전라남도(3)로 봐요. 고르는 화면은 지금처럼 시·군·구를 골라야 끝나요.
@@ -137,3 +137,17 @@
 - 방문 집계: 지난 달까지 옛 이름으로 쌓인 묶음은 옛 이름 그대로 남아요. 새 이름으로 거르면 7월 이전 묶음은 따로 봐야 해요. 운영자 화면에서 옛 이름을 고를 수는 없어요.
 - 테스트: `tools/test/gwangju-jeonnam.test.js`(27곳 × 답 3개 같음 테스트 포함), `incheon.test.js`의 화면 테스트, `cohort-ages.test.js`의 코호트 테스트. 전체 929개 통과, `check-site` ok.
 - 확인 못 한 것: 브라우저 미리보기. `.claude/launch.json`을 만드는 것이 막혀서 화면은 테스트 안의 가짜 화면으로만 확인했어요. 실제 휴대폰도 미확인.
+
+## 올린 기록 (2026-12-08, 20261208j)
+
+- 내용: 커밋 8ec5933. 버전 `20261208j`, 캐시 `rorlabs-ko-v52`.
+- 서버 KVM2(187.52.118.77), `/root/rorlabs_site`. 올리기 전 바뀔 파일 25개(`site/index.html` 포함)가 커밋 b4f47aa(바로 앞 배포)와 같았어요. `index.html`은 `ko/index.html`과 같았어요. `api/model.js`는 올리지 않았어요.
+- 서버 백업: `/root/backup/rorlabs-pre-20261208j-20261208-211356.tgz`(600, 파일 25개).
+- 올린 파일(`git archive`, LF, 권한 644): `api/engine.js`·`feed.js`·`push.js`·`server.js`·`visit-groups.js`·`visits.js`·`wrn.js`, `assets/kr-districts.js`·`ror-core.js`·`ror-feed.js`·`ror-offers.js`·`ror-onboard.js`·`ror-places.js`·`ror-risk.js`·`ror-week.js`, 페이지 9개(`biz-admin`, `business`, `feed-admin`, `ideas-admin`, `ko/index`, `privacy`, `terms`, `visits-admin`, `sw.js`). `ko/index.html`은 `index.html`로 복사했어요. 서버 해시 25개가 커밋과 같아요. 엔진이 바뀌어 `rorlabs_ai_api`를 다시 시작했어요.
+- 확인:
+  - `/api/health` 200. 컨테이너 안 엔진의 시·도는 16개, 전남광주통합특별시의 시·군·구는 27개예요. `dataSido(…, 광산구)`는 광주광역시를 돌려줘요.
+  - 캐시 `rorlabs-ko-v52`, 첫 화면(`/`, `/ko/`)의 `?v=` 28곳이 모두 `20261208j`, 경계 자료 `admdongkor-ver20261001`.
+  - 피드 글은 0개라 옮길 글이 없었어요.
+  - 서비스 워커·캐시를 지우고 다시 열었어요. 지역 질문에서 시·도 16개와 27개 시·군·구가 나왔고, 광산구를 고르면 합쳐졌다는 안내가 나와요. 피드 지역 목록도 16개예요. 콘솔 오류 없음.
+  - 위치로 찾기와 실제 휴대폰은 미확인.
+- 되돌리기: `cd /root/rorlabs_site && tar xzf /root/backup/rorlabs-pre-20261208j-20261208-211356.tgz --no-same-owner && docker restart rorlabs_ai_api`.
