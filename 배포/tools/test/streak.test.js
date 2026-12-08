@@ -13,7 +13,6 @@ const NY = 'America/New_York';
 test('constants', () => {
   assert.equal(S.ZONE, 'Asia/Seoul');
   assert.deepEqual(S.BADGES, [4, 12, 26, 52]);
-  assert.deepEqual(S.REPEATS, []);
 });
 
 test('weekOf: Monday 00:00 in the zone starts a new week', () => {

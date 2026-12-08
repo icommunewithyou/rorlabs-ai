@@ -8,8 +8,35 @@
   var BADGES = [4, 12, 26, 52];
   var MAX_WEEKS = 60, MAX_PAST = 8, RECENT_WEEKS = 4, DAY_MS = 86400000;
   var AREAS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
-  /* the repeatable actions; ids start with "r-" (filled in by a later step) */
-  var REPEATS = [];
+  /* the repeatable actions; ids start with "r-"; each source is recorded in docs/action-check-sources.md */
+  var REPEATS = [
+    { id: 'r-home-bp', area: 'M1', ko: '집에서 혈압 재어 기록하기', en: 'Take and log your blood pressure at home',
+      org: '질병관리청 국가건강정보포털', url: 'https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6765' },
+    { id: 'r-move', area: 'M1', ko: '숨이 약간 찰 만큼 걷거나 몸 움직이기', en: 'Walk or move until you breathe a little harder',
+      org: '질병관리청 국가건강정보포털', url: 'https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6251' },
+    { id: 'r-medicine-dates', area: 'M2', ko: '집에 있는 약의 사용기한 확인하기', en: 'Check the expiry dates on the medicine at home',
+      org: '식품의약품안전처 (정책브리핑)', url: 'https://www.korea.kr/news/policyNewsView.do?newsId=148880664' },
+    { id: 'r-tire-pressure', area: 'M3', ko: '차량 타이어 공기압 확인하기', en: 'Check your car tire pressure',
+      org: '국토교통부 (정책브리핑)', url: 'https://www.korea.kr/multi/visualNewsView.do?newsId=148867011' },
+    { id: 'r-autopay', area: 'M4', ko: '내 자동이체 내역 훑어보기', en: 'Skim your automatic transfers',
+      org: '금융감독원 파인', url: 'https://fine.fss.or.kr/fine/main/contents.do?menuNo=900029' },
+    { id: 'r-smoke-alarm', area: 'M5', ko: '화재경보기 배터리 점검하기', en: 'Check the battery in your smoke alarm',
+      org: '소방청', url: 'https://www.nfa.go.kr/nfa/safetyinfo/residentialfire/residentialfire/' },
+    { id: 'r-extinguisher-gauge', area: 'M5', ko: '소화기 압력게이지가 녹색인지 보기', en: 'Check that your extinguisher gauge is in the green',
+      org: '소방청 (정책브리핑)', url: 'https://www.korea.kr/news/policyNewsView.do?newsId=148865819' },
+    { id: 'r-password', area: 'M6', ko: '중요한 계정의 비밀번호 바꾸기', en: 'Change the password on an important account',
+      org: '개인정보보호위원회 개인정보 포털', url: 'https://www.privacy.go.kr/front/contents/cntntsView.do?contsNo=77' },
+    { id: 'r-pc-update', area: 'M6', ko: '컴퓨터 보안 업데이트 확인하기', en: 'Check your computer for security updates',
+      org: '한국인터넷진흥원 보호나라', url: 'https://www.boho.or.kr/kr/bbs/view.do?searchCnd=1&bbsId=B0000127&searchWrd=%EC%88%98%EC%B9%99&menuNo=205021&pageIndex=2&categoryCode=&nttId=23909' },
+    { id: 'r-kit-dates', area: 'M7', ko: '비상용품 유통기한 확인하기', en: 'Check the dates on your emergency supplies',
+      org: '행정안전부 국민안전24', url: 'https://www.safekorea.go.kr/safekorea-kor/acts/nacts/action-guide.do?category=stateOfEmergency&menuSn=4' },
+    { id: 'r-alert-area', area: 'M7', ko: '안전디딤돌 재난문자 수신 지역 확인하기', en: 'Check the area your disaster alerts cover',
+      org: '행정안전부', url: 'https://www.mois.go.kr/frt/bbs/type002/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000205&nttId=115121' },
+    { id: 'r-time-together', area: 'M8', ko: '가족이나 친구와 시간 보내기', en: 'Spend time with family or a friend',
+      org: '질병관리청 국가건강정보포털', url: 'https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6788' },
+    { id: 'r-benefits', area: 'M9', ko: '정부24에서 내가 받을 수 있는 혜택 확인하기', en: 'Check which government benefits you can get',
+      org: '행정안전부 정부24', url: 'https://plus.gov.kr/portal/benefitV2' }
+  ];
   var DAY = /^\d{4}-\d{2}-\d{2}$/;
 
   function finite(v) { return typeof v === 'number' && isFinite(v); }
