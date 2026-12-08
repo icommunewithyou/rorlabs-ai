@@ -14,7 +14,7 @@
   var IS_MOBILE=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches&&innerWidth<900);
   var T=KO?{
     nav:'내 장소·알림', title:'내 장소와 이동 알림',
-    leadM:'기기가 자주 있는 동네를 익혀 집과 직장을 알아서 채워요. 위치와 동네 이름은 이 기기에서만 다뤄요.',
+    leadM:'기기가 자주 있는 동네를 익혀 집과 직장을 알아서 채워요. 위치 좌표는 이 기기에서만 다뤄요. 알림이나 PC 연결을 켜면 동네 이름만 서버로 가요.',
     leadP:'휴대폰에서 익힌 집·직장을 먼저 가져오고, 없으면 직접 골라요.',
     home:'집', work:'직장', sido:'시·도', sgg:'시·군·구', none:'아직 안 정함',
     learnTitle:'자주 있는 곳 학습', learnOff:'앱을 열어 둔 동안 10분마다 동네를 기록해요. 좌표가 아니라 동네 이름만 남고, 서버로는 가지 않아요.',
@@ -36,7 +36,7 @@
     alStatusOn:'켜짐', alStatusOff:'꺼짐', save:'저장', saved:'저장했어요', localAlert:function(n){return '지금 있는 곳은 집보다 위험 지수가 '+n+' 높아요.';}
   }:{
     nav:'Places & alerts', title:'My places and travel alerts',
-    leadM:'This device learns the districts you are in most and fills home and work for you. Location and district names stay on this device.',
+    leadM:'This device learns the districts you are in most and fills home and work for you. Coordinates stay on this device. If you turn on alerts or link a PC, only the district names go to the server.',
     leadP:'Home and work come from your phone first; pick them manually if there is no phone data.',
     home:'Home', work:'Work', sido:'Region', sgg:'District', none:'not set',
     learnTitle:'Learn frequent places', learnOff:'While the app is open it records the district every 10 minutes. Only district names, never coordinates, and nothing goes to the server.',
@@ -107,7 +107,7 @@
   }
   var geoCache={};
   function geocode(c){
-    var key=c.latitude.toFixed(3)+','+c.longitude.toFixed(3);              /* ~100 m grid: same cell → no new request */
+    var key=c.latitude.toFixed(3)+','+c.longitude.toFixed(3);              /* ~100 m grid: same cell → no new lookup */
     if(geoCache[key])return Promise.resolve(geoCache[key]);
     return loadDistricts().then(function(D){var d=D.find(c.latitude,c.longitude);if(!d)throw 'nomatch';geoCache[key]={sido:d.sido,sgg:d.sgg};return geoCache[key];});
   }
