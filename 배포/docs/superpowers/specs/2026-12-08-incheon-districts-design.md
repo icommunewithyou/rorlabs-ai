@@ -73,3 +73,11 @@
 - 올린 파일(`git archive`, LF, 권한 644): `api/engine.js`·`push.js`·`roadwx.js`·`visit-groups.js`, `assets/hotspot-data.js`·`kr-districts.js`·`ror-core.js`·`ror-onboard.js`·`ror-places.js`·`ror-risk.js`·`ror-week.js`, 페이지 9개(`biz-admin`, `business`, `feed-admin`, `ideas-admin`, `ko/index`, `privacy`, `terms`, `visits-admin`, `sw.js`) + `ko/index.html`을 `index.html`로 복사. 서버 해시 20개가 커밋과 같아요. 엔진이 바뀌어 `rorlabs_ai_api`를 다시 시작했어요.
 - 확인: `/api/health` 200, 컨테이너 안 엔진의 인천 목록 11개와 `KR_ALIAS` 4개, 캐시 `rorlabs-ko-v50`, 첫 화면(`/`, `/ko/`)의 `?v=` 28곳이 모두 `20261208h`. 서비스 워커·캐시를 지우고 다시 열어 인천을 고르면 새 목록이 나오고, 영종구를 고르면 "영종구의 지역 통계는 아직 옛 중구 자료를 써요."가 나와요. 경계 자료(`admdongkor-ver20260401+incheon2026`, 230개)로 영종도→영종구, 청라→서해구, 검단→검단구, 송림동→제물포구. 콘솔 오류 없음, OpenStreetMap 요청 없음. 실제 휴대폰으로는 미확인.
 - 되돌리기: `cd /root/rorlabs_site && tar xzf /root/backup/rorlabs-pre-20261208h-20261208-111328.tgz --no-same-owner && docker restart rorlabs_ai_api`.
+
+## 이어서 올린 기록: 기상특보 구역 맞추기 (2026-12-08, 커밋 556f894)
+
+- 왜: 기상청 실제 특보 문구가 통합 지역을 "전남광주통합시"로 써서 광주·전남 경보가 아무에게도 가지 않았어요. 또 2026-06-01 특보구역 세분화(인천영종·인천북부·인천남부, 시·군을 나눈 구역, 섬·산지 구역)를 몰라서 인천영종은 아무에게도 가지 않고, "경주동부" 같은 이름은 도 전체에 '일부'로 갔어요. 구역표: 기상청 특보구역 세분화 안내(https://www.weather.go.kr/w/forecast/guide/wrn-zone-guide.do) 붙임자료.
+- 내용: `api/wrn.js`만 바뀌었어요. 사이트 파일과 버전(`20261208h`, `rorlabs-ko-v50`)은 그대로예요.
+- 서버: 올리기 전 `api/wrn.js`가 커밋 2b28dd0과 같았어요. 백업 `/root/backup/rorlabs-pre-wrnzones-20261208-114045.tgz`(600). 올린 뒤 해시가 커밋과 같고, `rorlabs_ai_api`를 다시 시작했어요.
+- 확인: `/api/health` 200. 컨테이너 안에서 그때 실제 특보 문구(tmFc 202612081930, 주의보를 경보로 바꿔서)로 돌려 신안군 일부, 광주 광산구 없음, 인천 옹진군 일부, 경북 영덕군 정확, 경북 안동시 없음, 강원 고성군 일부. 다시 시작한 뒤 첫 조회에서 오류 기록 없음.
+- 되돌리기: `cd /root/rorlabs_site && tar xzf /root/backup/rorlabs-pre-wrnzones-20261208-114045.tgz --no-same-owner && docker restart rorlabs_ai_api`.
