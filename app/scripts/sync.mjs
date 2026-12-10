@@ -3,7 +3,7 @@
    - '/' and '/ko/' become explicit file paths (the in-app web server has no directory index)
    - viewport-fit=cover so the page can pad for the notch / status bar
    Nothing in 배포/site is modified; run again whenever the web changes. */
-import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, statSync, chmodSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,7 +14,9 @@ if (!existsSync(SRC)) { console.error('web source not found: ' + SRC); process.e
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-cpSync(SRC, OUT, { recursive: true, filter: (p) => !/[\\/](sw\.js|robots\.txt|sitemap\.xml|biz-admin\.html|ideas-admin\.html|biz-admin-text\.js)$/.test(p) });
+/* operator pages and their scripts (any file named *-admin*) never go into the app */
+const SKIP = /[\\/](sw\.js|robots\.txt|sitemap\.xml|[^\\/]*-admin[^\\/]*\.(html|js))$/;
+cpSync(SRC, OUT, { recursive: true, filter: (p) => !SKIP.test(p) });
 cpSync(join(root, 'native'), join(OUT, 'native'), { recursive: true });
 
 const HEAD = '<meta charset="UTF-8">';
@@ -48,5 +50,6 @@ patch(join(OUT, 'ko', 'index.html'), 'ko');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 writeFileSync(join(OUT, 'native', 'version.json'), JSON.stringify({ app: pkg.version, synced: new Date().toISOString() }));
 
-let n = 0; (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : n++; } })(OUT);
+/* folders copied from 배포/site can carry Windows' read-only flag; cap sync then cannot delete them on the next run */
+let n = 0; (function walk(d) { chmodSync(d, 0o755); for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else { chmodSync(p, 0o644); n++; } } })(OUT);
 console.log('www ready: ' + n + ' files');
