@@ -26,7 +26,7 @@ npm run cap:sync     # 배포/site → www → android/ios 로 복사
 
 **GitHub Actions(권장)** — `app/**` 또는 `배포/site/**`가 master에 올라가면 자동 실행. Actions 탭 → 실행 → Artifacts:
 - `rorlabs-android-debug-apk`: 안드로이드 폰에 바로 설치해 볼 수 있는 APK
-- `rorlabs-android-release-aab`: Play Console 업로드용(서명 시크릿 있을 때만 서명됨)
+- `rorlabs-android-release-aab`: Play Console 업로드용. 서명 시크릿이 없으면 서명 없이 만들어지고 이름이 `rorlabs-android-release-aab-UNSIGNED`가 돼요(Play Console이 받지 않음)
 - `rorlabs-ios-unsigned-app`: 컴파일 확인용. 실기기 설치·TestFlight는 아래 서명 시크릿 필요
 
 **로컬** — Android는 Android Studio(JDK 21)에서 `npx cap open android`, iOS는 Mac의 Xcode 15+에서 `npx cap open ios` (Swift Package Manager 방식이라 CocoaPods 불필요).
