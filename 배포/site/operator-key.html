@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>운영자 키</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261217a">
+<style>
+  body{padding:32px 0 80px}
+  .adm{max-width:520px;margin:0 auto;padding:0 20px;display:grid;gap:18px}
+  .adm h1{font-size:26px;font-weight:800}
+  .adm-msg{color:var(--muted);min-height:1.4em}
+  .opk{display:grid;gap:14px}
+  .opk label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+  .opk input{width:100%;min-height:44px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+  .opk input:focus-visible,.opk-links a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .opk .hint{font-size:13px;color:var(--muted);margin-top:6px}
+  .opk button{justify-self:start;min-height:44px}
+  .opk-links{display:grid;gap:8px;padding:0;list-style:none}
+  .opk-links a{font-weight:700;color:var(--navy)}
+</style>
+</head>
+<body>
+<main class="adm">
+  <h1>운영자 키</h1>
+  <p class="adm-msg" id="lead">키가 정해져 있는지 확인하고 있어요…</p>
+  <form class="opk" id="keyForm" hidden>
+    <div id="codeRow" hidden>
+      <label for="code">설정 코드</label>
+      <input type="password" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <p class="hint">코드는 서버의 자료 폴더에 있는 operator-setup-code.txt 파일에 있어요. 한 번만 쓸 수 있어요.</p>
+    </div>
+    <div id="curRow" hidden>
+      <label for="cur">지금 운영자 키</label>
+      <input type="password" id="cur" autocomplete="current-password" spellcheck="false">
+    </div>
+    <div>
+      <label for="k1">새 운영자 키</label>
+      <input type="password" id="k1" autocomplete="new-password" spellcheck="false" aria-describedby="rule">
+      <p class="hint" id="rule">12~128글자예요. 영문, 숫자, 기호만 쓰고 공백은 넣을 수 없어요.</p>
+    </div>
+    <div>
+      <label for="k2">새 키 한 번 더</label>
+      <input type="password" id="k2" autocomplete="new-password" spellcheck="false">
+    </div>
+    <button class="btn btn-navy" type="submit" id="go">키 정하기</button>
+  </form>
+  <p class="adm-msg" id="msg" role="status" aria-live="polite" tabindex="-1"></p>
+  <div id="done" hidden>
+    <p class="adm-msg">이 키로 아래 화면을 열 수 있어요.</p>
+    <ul class="opk-links">
+      <li><a href="/feed-admin.html">피드 검토</a></li>
+      <li><a href="/biz-admin.html">사업자 제안 관리</a></li>
+      <li><a href="/ideas-admin.html">의견 받기 검토</a></li>
+      <li><a href="/visits-admin.html">방문 집계</a></li>
+    </ul>
+  </div>
+</main>
+<script src="/assets/operator-key.js?v=20261217a" defer></script>
+</body>
+</html>

@@ -14,8 +14,8 @@ if (!existsSync(SRC)) { console.error('web source not found: ' + SRC); process.e
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-/* operator pages and their scripts (any file named *-admin*) never go into the app */
-const SKIP = /[\\/](sw\.js|robots\.txt|sitemap\.xml|[^\\/]*-admin[^\\/]*\.(html|js))$/;
+/* operator pages and their scripts (any file named *-admin*, and the operator-key page) never go into the app */
+const SKIP = /[\\/](sw\.js|robots\.txt|sitemap\.xml|[^\\/]*-admin[^\\/]*\.(html|js)|operator-key\.(html|js))$/;
 cpSync(SRC, OUT, { recursive: true, filter: (p) => !SKIP.test(p) });
 cpSync(join(root, 'native'), join(OUT, 'native'), { recursive: true });
 
