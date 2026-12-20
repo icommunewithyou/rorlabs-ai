@@ -106,7 +106,7 @@
     sample:function(n,b){return '아직 내 답이 없어서 모든 사람의 출발점(지수 '+b+')으로 계산했어요. 질문 8개에 답하면 '+n+' 카드가 내 숫자로 바뀌어요.';},
     movesT:'이 위험을 움직이는 질문',
     lockedT:'내 정보가 잠겨 있어요',locked:'잠금을 열면 내 지수와 근거로 보여드려요.',
-    fN:{age:'나이',sex:'성별',region:'사는 곳 (행정안전부·소방청 지역 통계)',occ:'하는 일',hours:'일하는 시간',house:'함께 사는 사람',income:'월 소득',health:'요즘 건강',assets:'모아 둔 돈과 투자',housing:'사는 집'},
+    fN:{age:'나이',sex:'성별',region:'사는 곳 (행정안전부·소방청·기후에너지환경부 등 지역 통계)',occ:'하는 일',hours:'일하는 시간',house:'함께 사는 사람',income:'월 소득',health:'요즘 건강',assets:'모아 둔 돈과 투자',housing:'사는 집'},
     start:'질문 8개로 내 지수 보기',unlock:'내 정보 열기',s2:'2단계에서 내 정보 더하기',all:'9개 영역 한눈에',close:'닫기',other:'다른 위험'
   }:{
     eb:'Risk details',peak:'Share of loss',score:'Stage-1 index',sampleScore:'Sample index',scoreS2:'Index',loss:'Its yearly expected loss',
@@ -245,7 +245,7 @@
     ['소방청','National Fire Agency'],['검찰청','Supreme Prosecutors’ Office'],['행정안전부','Ministry of the Interior and Safety'],['국민건강보험공단','National Health Insurance Service'],
     ['법원행정처','National Court Administration'],['한국거래소','Korea Exchange'],['업비트','Upbit'],['금융감독원','Financial Supervisory Service'],['경찰청','Korean National Police Agency'],
     ['고용노동부','Ministry of Employment and Labor'],['한국산업안전보건공단','Korea Occupational Safety and Health Agency'],['국토교통부','Ministry of Land, Infrastructure and Transport'],
-    ['건강보험심사평가원','Health Insurance Review and Assessment Service'],['기상청','Korea Meteorological Administration'],['보험개발원','Korea Insurance Development Institute'],['중앙재난안전대책본부','Central Disaster and Safety Countermeasures Headquarters'],['KDI국제정책대학원','KDI School of Public Policy and Management'],
+    ['건강보험심사평가원','Health Insurance Review and Assessment Service'],['기상청','Korea Meteorological Administration'],['보험개발원','Korea Insurance Development Institute'],['중앙재난안전대책본부','Central Disaster and Safety Countermeasures Headquarters'],['기후에너지환경부','Ministry of Climate, Energy and Environment'],['WHO','World Health Organization'],['한국국토정보공사','Korea Land and Geospatial Informatix Corporation'],['KDI국제정책대학원','KDI School of Public Policy and Management'],
     ['통계개발원','Statistics Research Institute']];
   function sourcesFor(k,trace,trace2){
     var seen={},out=[];
