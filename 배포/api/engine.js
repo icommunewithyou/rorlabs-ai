@@ -12,7 +12,7 @@
   else root.ROREngine = factory(function (g) { return root[g] || null; });
 })(typeof self !== 'undefined' ? self : this, function (get) {
   'use strict';
-  var VERSION = '3.1.0';
+  var VERSION = '3.2.0';
   /* calibration (tools/build-calibration.js): national loss per adult for each area → weights W and the average loss
      rate C. Without it the engine falls back to the old hand-set starting points. */
   var CAL = get('RORCalib', 'calib-data.js');
@@ -301,14 +301,20 @@
     if (!CAL || !sido) return null; var D = CAL.disaster, rr = sidoValue(D.sido, sido, sgg); if (rr == null) return null;
     return { v: r1(capped(pts(1 - D.s + D.s * rr))), rr: rr, s: D.s, sido: sido };
   }
-  /* M7: fire damage per person in the district (소방청 지역별 화재피해, fire-data.js) and private natural-disaster damage
-     by 시·도, mixed by their shares of the national disaster loss. Replaces the fire grade/count part of the district step. */
+  /* M7: fire damage per person in the district (소방청 지역별 화재피해, fire-data.js), private natural-disaster damage
+     by 시·도, and (engine 3.2) the health loss owed to the district's fine dust plus near-source industry and incinerators
+     (air-data.js), mixed by their shares of the national M7 loss. Replaces the fire grade/count part of the district step.
+     Without CAL.disaster.air (U.S. calibration, older files) the air share is 0 and this is the 3.1 formula. */
   function hazardEffect(sido, sgg) {
     if (!CAL || !sido) return null; var D = CAL.disaster, FD = dataFile('RORFire', 'fire-data.js'), f = null, level = null;
     if (FD) { f = districtRow(FD.d, sido, sgg); level = 'district'; if (!f) { f = sidoValue(FD.sido, sido, sgg, ['n', 'dead', 'inj']); level = f ? 'sido' : null; } }
     var rrD = sidoValue(D.sido, sido, sgg), sD = D.s; if (rrD == null) rrD = 1;
-    var rrF = f ? Math.max(FD.meta.clip[0], Math.min(FD.meta.clip[1], f.rr)) : 1, factor = sD * rrD + (1 - sD) * rrF;
+    var AD = D.air ? dataFile('RORAir', 'air-data.js') : null, sA = D.air ? D.air.s : 0, a = null, aLevel = null;   /* no table: the air share stays, at the national ratio */
+    if (AD) { a = districtRow(AD.d, sido, sgg); aLevel = a ? 'district' : null; if (!a) { a = sidoValue(AD.sido, sido, sgg); aLevel = a ? 'sido' : null; } }
+    var rrA = a ? a.rr : 1;
+    var rrF = f ? Math.max(FD.meta.clip[0], Math.min(FD.meta.clip[1], f.rr)) : 1, factor = sA * rrA + sD * rrD + (1 - sD - sA) * rrF;
     return { v: r1(capped(pts(factor))), factor: Math.round(factor * 1000) / 1000, rrD: rrD, sD: sD, rrF: rrF, rrFraw: f ? f.rr : null, level: level,
+      rrA: rrA, sA: sA, air: a ? { pm: a.pm, dpm: aLevel === 'district' ? a.dpm || 0 : null, wf: aLevel === 'district' ? a.wf || 0 : null, level: aLevel, pmNat: AD.meta.pmNat } : null,
       fire: f ? { n: f.n, dead: f.dead, inj: f.inj, perCap: f.perCap } : null, natFire: FD ? FD.meta.perCap : null, years: FD ? FD.meta.years : null, sido: sido, sgg: sgg };
   }
   function courtEffect(sido, sgg) {                                /* M9: first-instance cases per person by court district */

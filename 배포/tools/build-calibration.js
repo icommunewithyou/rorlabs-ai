@@ -12,7 +12,7 @@
    out, and so are costs nobody personally loses (police, insurance administration, congestion).
 
    Loss per area (national, per adult 15+):
-     M1 건강   가계동향조사 보건 지출 (가구당 월평균 ÷ 가구원수 × 12 × 인구)
+     M1 건강   가계동향조사 보건 지출 (가구당 월평균 ÷ 가구원수 × 12 × 인구) − 초미세먼지 몫 (M7로 옮김)
      M2 사고   산재 요양+휴업급여 (근로복지공단) ÷ 업무중 손상 비율 (퇴원손상심층조사, 이동중·미상 제외)
      M3 교통   도로교통공단 사상자 비용 + 물적피해(차량 파손 등) + 자동차보험 침수 손해 (road-data.js; 사회기관비용은 넣지 않는다)
      M4 돈     실업자 수 (경제활동인구조사) × 평균 임금 소득 × 12
@@ -21,6 +21,8 @@
      M7 재해   자연재난 사유시설 피해(주택·농어가 시설) + 인명피해 × 교통사고 1인당 사상자 비용 (행정안전부 5년 평균, 도로교통공단)
                + 산불 주택·인명 피해 (중대본 발표, tools/data/calib/manual.json wildfire) + 자동차 화재 재산피해 (소방청, 3년 평균).
                공공시설과 공장·창고·가게 화재는 개인 몫이 아니라 뺀다
+               + 공기: 보건 지출 × 초미세먼지 기여 몫 PAF (api/air-data.js, tools/build-air.js: 측정소 PM2.5 + 공장·발전소·소각장 근처 가정치,
+               WHO 2021 대기질 가이드라인 10µg/m³당 1.08배, 기준 5µg/m³). 같은 금액을 M1에서 뺀다
      M8 마음   정신 및 행동장애 진료비 (건보공단)
      M9 법     민사 1심 사건 × 전형적 다툼 금액 × 잃는 몫 (사법연감 + 가정, tools/data/calib/manual.json) */
 'use strict';
@@ -132,7 +134,14 @@ const COURT = { '서울특별시': ['서울중앙', '서울동부', '서울남�
   L.M7 = { won: disNat + fireCar, quality: 'official',
     parts: [{ k: 'disasterPrivate', won: disProp, years: disYears }, { k: 'disasterPeople', won: disNat - disProp - wildfire, years: disYears }, { k: 'wildfire', won: wildfire, years: WF.years }, { k: 'fireCar', won: fireCar, years: fireYears }],
     source: '행정안전부 자연재난 시도별 피해 사유시설·인명 (KOSIS 110/DT_156003_013) · ' + disYears[0] + '~' + disYears[disYears.length - 1] + ' × 도로교통공단 1인당 사상자 비용 + ' + WF.source + ' + 소방청 화재 재산피해 자동차 (KOSIS 156/DT_15601N_009) · ' + fireYears.join('~') };
-  const disaster = { s: r3(disNat / L.M7.won), sido: {} };
+  /* air: the share of health spending owed to fine dust (air-data.js PAF, population-weighted) moves from M1 to M7 */
+  const AIR = require('../api/air-data.js'), airWon = L.M1.won * AIR.meta.pafNat;
+  L.M1.won -= airWon; L.M1.parts.push({ k: 'airOut', won: -airWon, paf: AIR.meta.pafNat });
+  L.M1.source += ' − 초미세먼지 몫 (M7로 옮김)';
+  L.M7.won += airWon; L.M7.quality = 'proxy';   /* most of M7 is now the fine-dust estimate: an indirect figure */
+  L.M7.parts.push({ k: 'air', won: airWon, paf: AIR.meta.pafNat, year: AIR.meta.year });
+  L.M7.source += ' + ' + AIR.meta.source;
+  const disaster = { s: r3(disNat / L.M7.won), air: { s: r3(airWon / L.M7.won), paf: AIR.meta.pafNat, pm: AIR.meta.pmNat }, sido: {} };
   /* a single big event (the 2025 wildfire) would otherwise push one province past 8×: kept within 0.25×–4×, as the U.S. hazard step is */
   const DIS_CLIP = [0.25, 4];
   for (const s in SIDO_CODE) { const per = privDis(s) / P[SIDO_CODE[s]], nat = disNat / pop; disaster.sido[s] = r3(Math.max(DIS_CLIP[0], Math.min(DIS_CLIP[1], per / nat))); }
@@ -220,5 +229,6 @@ const COURT = { '서울특별시': ['서울중앙', '서울동부', '서울남�
   console.log('protect k', tenure.protect.k, 'hug', Math.round(hug / 1e8) + '억');
   console.log('sWork', r3(sWork), 'tenure rr', tenure.rr, 's', tenure.s, 'invest', invest.stock.rate, invest.deriv.rate, invest.coin.rate);
   console.log('suicide adult', suicide.adultRate, 'm', JSON.stringify(suicide.m.slice(0, 4)), 'f', JSON.stringify(suicide.f.slice(0, 4)));
+  console.log('air', Math.round(airWon / 1e8) + '억', 'paf', AIR.meta.pafNat, 'sA', disaster.air.s, 'sD', disaster.s);
   console.log('disaster', JSON.stringify(disaster.sido), 'court', JSON.stringify(courtRR.sido), JSON.stringify(courtRR.gyeonggi));
 })().catch(e => { console.error(e.stack || e.message); process.exit(1); });

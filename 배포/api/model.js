@@ -12,7 +12,7 @@ const crypto = require('crypto');
 
 /* the engine's data files, under the global names the engine looks up */
 const SOURCES = { RORCalib: './calib-data.js', RORRegion: './region-data.js', RORFraud: './fraud-data.js', RORRoad: './road-data.js',
-  RORHealth: './health-data.js', RORWork: './work-data.js', RORFire: './fire-data.js' };
+  RORHealth: './health-data.js', RORWork: './work-data.js', RORFire: './fire-data.js', RORAir: './air-data.js' };
 /* evidence and build detail nobody outside needs, by exact path ('*' = any key at that level) */
 const DROP = {
   RORCalib: ['meta.built', 'meta.incomeSource', 'meta.adults', 'meta.pop', 'L.*.parts', 'hugMethod', 'medAdult', 'tenure.protect.lgd', 'tenure.protect.mix'],
@@ -22,16 +22,17 @@ const DROP = {
   RORHealth: ['meta.built', 'meta.rateByAge'],
   RORWork: ['meta.built', 'hours.dep', 'hours.anx', 'hours.depWork', 'hours.anxWork', 'hours.depAll', 'hours.anxAll'],
   RORFire: ['meta.built'],
+  RORAir: ['meta.built', 'meta.quality', 'meta.year', 'meta.rr10', 'meta.cf', 'meta.ugInd', 'meta.ugWaste', 'meta.capUg', 'meta.dpmNat', 'd.*.ind', 'd.*.pmLevel'],
 };
 /* citations leave the server as agency names only (no table ids, figures, assumptions or reports) */
 const AGENCIES = ['국가데이터처', '통계청', '근로복지공단', '질병관리청', '도로교통공단', '주택도시보증공사', '소방청', '검찰청', '행정안전부', '국민건강보험공단',
-  '법원행정처', '한국거래소', '업비트', '금융감독원', '경찰청', '고용노동부', '한국산업안전보건공단', '국토교통부', '건강보험심사평가원', '기상청', '보험개발원', '중앙재난안전대책본부'];
+  '법원행정처', '한국거래소', '업비트', '금융감독원', '경찰청', '고용노동부', '한국산업안전보건공단', '국토교통부', '건강보험심사평가원', '기상청', '보험개발원', '중앙재난안전대책본부', '기후에너지환경부', 'WHO', '한국국토정보공사'];
 function agencies(t) {
   const hit = AGENCIES.map(a => [String(t || '').indexOf(a), a === '통계청' ? '국가데이터처' : a]).filter(x => x[0] > -1).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   return [...new Set(hit)].join(' · ');
 }
 const CITE = { RORCalib: ['L.*.source', 'invest.sources.*'], RORRegion: ['meta.sources.*'], RORFraud: ['meta.sources.*'], RORRoad: ['meta.source'],
-  RORHealth: ['meta.sources.*'], RORWork: ['meta.sources.*', 'meta.hoursSource'], RORFire: ['meta.source'] };
+  RORHealth: ['meta.sources.*'], RORWork: ['meta.sources.*', 'meta.hoursSource'], RORFire: ['meta.source'], RORAir: ['meta.source'] };
 const NOTES = { RORCalib: ['tenureNote', 'tenure.protect.note', 'invest.dep.note'] };
 function cite(o, parts) {
   if (!o || typeof o !== 'object') return;

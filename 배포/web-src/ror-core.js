@@ -60,7 +60,7 @@
   function facade(M){
     var get=function(g){return (M&&M[g])||null;},F=factory(get);
     function sources(k,t1,t2){
-      var out=[],cal=get('RORCalib'),R=get('RORRegion'),Fd=get('RORFraud'),Rd=get('RORRoad'),H=get('RORHealth'),Wk=get('RORWork'),Fi=get('RORFire');
+      var out=[],cal=get('RORCalib'),R=get('RORRegion'),Fd=get('RORFraud'),Rd=get('RORRoad'),H=get('RORHealth'),Wk=get('RORWork'),Fi=get('RORFire'),Ai=get('RORAir');
       var used=function(f){return (t1||[]).some(function(s){return s.f===f;});},used2=function(f){return used(f)||(t2||[]).some(function(s){return s.f===f;});};
       var push=function(t){if(t)out.push(String(t));};
       if(cal&&cal.L&&cal.L[k])push(cal.L[k].source);
@@ -70,6 +70,7 @@
       if(H&&(k==='M1'||used('medCost')))(H.meta.sources||[]).forEach(push);
       if(cal&&(used('suicide')||used('tenure')))push('국가데이터처');
       if(Fi&&used('hazard'))push(Fi.meta.source);
+      if(Ai&&used('hazard'))push(Ai.meta.source);
       if(cal&&used('court'))push('법원행정처');
       if(cal&&cal.invest&&(used2('invest')||used2('invest2')))(cal.invest.sources||[]).forEach(push);
       if(Wk&&(used('occInj')||k==='M2'))(Wk.meta.sources||[]).forEach(push);
