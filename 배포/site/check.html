@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<script>(function(){try{var t=localStorage.getItem('ror-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이 문자 괜찮아? · ROR Labs</title>
+<meta name="description" content="의심 문자를 붙여 넣으면 알려진 사기 수법의 신호를 이 기기 안에서 찾아 보여 줘요. 글은 서버로 보내지 않아요.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="/assets/ror-mark-orbit.svg">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261220e">
+<style>
+.chk{max-width:680px;margin:0 auto;padding:40px 20px 24px;line-height:1.65}
+.chk h1{font-family:Sora,var(--kr);font-size:clamp(30px,6vw,44px);letter-spacing:-.03em;line-height:1.15;margin:8px 0 12px}
+.chk .lead{font-size:17px;color:var(--muted);margin:0 0 22px;max-width:56ch}
+.chk .pilot{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted)}
+.chk .box{display:grid;gap:12px;padding:18px;border-radius:var(--radius-card);background:var(--surface);border:1px solid var(--line)}
+.chk textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:150px;resize:vertical;width:100%;box-sizing:border-box}
+.chk textarea:focus-visible,.chk .btn:focus-visible,.chk .pick:focus-within{outline:2px solid var(--navy);outline-offset:2px}
+.chk .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chk .pick{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);font-weight:700;font-size:15px;cursor:pointer}
+.chk .pick input{position:absolute;width:1px;height:1px;opacity:0}
+.chk .fine{font-size:13px;color:var(--muted);margin:0}
+.chk .msg{min-height:1.4em;font-weight:700;margin:0}
+.chk .result{margin-top:22px}
+.chk .result[hidden]{display:none}
+.chk .sum{font-size:18px;font-weight:800;margin:0 0 12px;scroll-margin-top:16px}
+.chk .sum:focus{outline:none}
+.chk .sum.found{color:var(--bad)}
+.chk ul.sig{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.chk ul.sig li{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line)}
+.chk ul.sig li.high{border-left-color:var(--bad)}
+.chk ul.sig li.mid{border-left-color:var(--warn)}
+.chk ul.sig b{display:block;font-size:16px}
+.chk ul.sig p{margin:4px 0 0;font-size:15px}
+.chk ul.sig small{display:block;margin-top:6px;color:var(--muted);font-size:12px}
+.chk ul.sig small a{color:var(--muted)}
+.chk .links{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--surface-2);font-size:14px;word-break:break-all}
+.chk .links code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.chk .how{margin-top:26px}
+.chk .how h2{font-size:19px;margin:0 0 8px}
+.chk .how ol{padding-left:20px;margin:0}
+.chk .how li{margin:7px 0}
+.chk-nav{display:flex;align-items:center;gap:16px;max-width:680px;margin:0 auto;padding:20px 20px 0;font-size:14px}
+.chk-nav a{color:var(--ink);text-decoration:none;font-weight:700}
+.chk-nav .home{font-family:Sora,var(--kr);font-weight:800;font-size:18px;margin-right:auto}
+.chk-foot{max-width:680px;margin:0 auto;padding:24px 20px 64px;color:var(--muted);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+.chk-foot a{color:var(--muted)}
+</style>
+</head>
+<body>
+<nav class="chk-nav" aria-label="사이트"><a class="home" href="/">ROR Labs</a><a href="/privacy.html">개인정보처리방침</a></nav>
+<main class="chk">
+  <span class="pilot">시범 운영 중</span>
+  <h1>이 문자 괜찮아?</h1>
+  <p class="lead">받은 문자를 붙여 넣거나 문자 화면을 캡처한 사진을 고르면, 알려진 사기 수법의 신호를 찾아 이유와 함께 보여 드려요. 판정이 아니라 확인을 돕는 도구예요.</p>
+
+  <div class="box">
+    <label for="cText" class="fine">받은 문자</label>
+    <textarea id="cText" placeholder="여기에 문자를 붙여 넣어 주세요" spellcheck="false" autocomplete="off"></textarea>
+    <div class="row">
+      <button type="button" class="btn btn-navy" id="cGo">신호 찾기</button>
+      <label class="pick" id="cPick"><input type="file" id="cFile" accept="image/*">캡처 사진으로 읽기</label>
+      <button type="button" class="btn btn-ghost" id="cClear">지우기</button>
+    </div>
+    <p class="msg" id="cMsg" role="status" aria-live="polite"></p>
+    <p class="fine">붙여 넣은 글과 사진은 이 기기 안에서만 읽어요. 서버로 보내지 않고, 저장하지도 않아요. 사진을 처음 읽을 때는 글자 읽기 도구(약 8MB)를 이 사이트에서 한 번 내려받아요.</p>
+  </div>
+
+  <section class="result" id="cResult" hidden aria-label="찾은 신호">
+    <p class="sum" id="cSum" tabindex="-1"></p>
+    <ul class="sig" id="cList"></ul>
+    <div class="links" id="cLinks" hidden></div>
+  </section>
+
+  <section class="how" aria-labelledby="cHow">
+    <h2 id="cHow">신호가 있든 없든, 이렇게 확인하세요</h2>
+    <ol>
+      <li>문자 속 링크와 전화번호는 누르지 마세요.</li>
+      <li>기관·카드사·택배사는 앱이나 홈페이지에서 직접 찾은 대표번호로 확인하세요.</li>
+      <li>가족이라며 돈이나 상품권을 달라면, 원래 알던 번호로 전화해 목소리를 확인하세요.</li>
+      <li>카카오톡에서 KISA 공식 채널 ‘보호나라’를 찾아 문자를 붙여 넣으면 공식 확인을 받을 수 있어요.</li>
+      <li>이미 링크를 눌렀거나 돈을 보냈다면 바로 112에 신고하고, 거래한 금융회사에 지급정지를 요청하세요. 악성 앱이 의심되면 118(KISA)에 상담할 수 있어요.</li>
+    </ol>
+  </section>
+</main>
+<footer class="chk-foot"><span>© 2026 ROR Labs · 이 화면은 공개된 수법 몇 가지만 찾아요. 신호가 없어도 안전하다는 뜻은 아니에요.</span><a href="/">홈</a><a href="/privacy.html">개인정보처리방침</a><a href="/terms.html">이용약관</a></footer>
+<script src="/assets/ror-scamtext.js?v=20261220e" defer></script>
+<script src="/assets/ror-ocr.js?v=20261220e" defer></script>
+<script src="/assets/ror-check.js?v=20261220e" defer></script>
+</body>
+</html>
