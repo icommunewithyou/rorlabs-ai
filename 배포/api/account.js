@@ -5,7 +5,10 @@
    the passphrase encrypted five times, once per security answer (key = PBKDF2-SHA256 250k over the normalised answer
    plus its question index). Any ONE correct answer opens its seal (product decision). The server holds no answers.
    E-mail recovery: the user submits ID, answers and the address to send to; the server tries each answer against its
-   seal in memory, mails the passphrase to that address and discards both. Attempts are limited to 5 per hour per ID. */
+   seal in memory. The mail never holds the passphrase: it holds a one-time link (rorlabs.ai/#reset=<secret>). Until the
+   link is opened or 30 minutes pass, the passphrase waits in memory only, locked with a key made from the secret, which
+   the server does not keep (only a keyed hash of it, to find the entry). The first open hands the passphrase to that
+   browser and ends the link; a restart ends every waiting link. Attempts are limited to 5 per hour per ID. */
 'use strict';
 const crypto = require('crypto');
 const fs = require('fs');
@@ -16,6 +19,13 @@ const { CONSENT_MS, REMIND_MS } = require('./kr-rules.js');
 const pbkdf2 = promisify(crypto.pbkdf2);
 /* recovery tries from one address in an hour, whatever IDs they name */
 const RECOVER_PER_ADDRESS = 20;
+/* a reset link lives 30 minutes and opens once; at most this many wait at a time (memory only) */
+const RESET_MS = 30 * 60000, MAX_RESETS = 2000;
+const SECRET_RE = /^[A-Za-z0-9_-]{43}$/;
+const RESET_WORDS = {
+  ko: (link) => ['비밀구절 찾기를 요청하셨어요.', '', '아래 링크를 열면 그 브라우저에서 비밀구절을 확인하고 새 비밀구절로 바꿀 수 있어요. 링크는 30분 동안, 한 번만 열 수 있어요.', '', link, '', '본인이 요청한 것이 아니라면 이 메일은 무시하세요. 링크를 열지 않으면 아무것도 바뀌지 않아요.'].join('\n'),
+  en: (link) => ['You asked to recover your passphrase.', '', 'Open the link below to see your passphrase in that browser and set a new one. The link works once, for 30 minutes.', '', link, '', 'If you did not ask for this, ignore this e-mail. Nothing changes unless the link is opened.'].join('\n')
+};
 
 const ID_RE = /^[가-힣A-Za-z0-9_]{2,20}$/;
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
@@ -46,6 +56,7 @@ const day = (t) => new Date(t).toISOString().slice(0, 10);
 
 function init(dataDir, mail, opts) {
   const clock = (opts && opts.now) || Date.now;
+  const SITE = (opts && opts.site) || 'https://rorlabs.ai';
   const KFILE = path.join(dataDir, 'server-key.json'), AFILE = path.join(dataDir, 'accounts.json');
   const keys = readOrCreateJson(KFILE, () => ({ enc: crypto.randomBytes(32).toString('hex'), pepper: crypto.randomBytes(32).toString('hex') }));
   if (typeof keys.enc !== 'string' || typeof keys.pepper !== 'string') throw new Error('server-key.json is there but is not usable; not replacing it');
@@ -164,9 +175,41 @@ function init(dataDir, mail, opts) {
       } catch (e) { /* wrong answer for this seal; try the next */ }
     }
     if (pass == null) return { error: 'answers' };
-    const res = await mail.send(e, lang === 'en' ? 'Your ROR Labs passphrase' : 'ROR Labs 비밀구절 안내', lang === 'en' ? 'Your passphrase: ' + pass + '\n\nChange it after signing in.' : '비밀구절: ' + pass + '\n\n열고 나서 새 비밀구절로 바꿔 주세요. 본인이 요청한 것이 아니라면 이 메일은 무시하세요.');
-    pass = null;
+    if (!mail.configured) { pass = null; return { ok: true, sent: false, configured: false }; }
+    const secret = waitForLink(k, pass); pass = null;
+    if (!secret) return { error: 'rate' };
+    const en = lang === 'en', link = SITE + '/#reset=' + secret;
+    const res = await mail.send(e, en ? 'ROR Labs passphrase reset link' : 'ROR Labs 비밀구절 재설정 링크', (en ? RESET_WORDS.en : RESET_WORDS.ko)(link));
+    /* nothing waits for a mail that did not go */
+    if (!res.sent) resets.delete(h('reset:' + secret));
     return { ok: true, sent: res.sent, configured: res.configured };
+  }
+
+  /* ---- reset links: memory only. Key = keyed hash of the secret; value = the passphrase locked with a key made from the secret ---- */
+  const resets = new Map();
+  function linkKey(secret) { return Buffer.from(crypto.hkdfSync('sha256', Buffer.from(secret, 'base64url'), Buffer.alloc(0), Buffer.from('ror reset link'), 32)); }
+  function dropOld(now) { for (const [hk, w] of resets) if (w.exp <= now) resets.delete(hk); }
+  function waitForLink(k, pass) {
+    const now = clock(); dropOld(now);
+    for (const [hk, w] of resets) if (w.k === k) resets.delete(hk);                /* one waiting link per account: the newest */
+    if (resets.size >= MAX_RESETS) return null;
+    const secret = crypto.randomBytes(32).toString('base64url');
+    const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', linkKey(secret), iv);
+    const ct = Buffer.concat([c.update(String(pass), 'utf8'), c.final(), c.getAuthTag()]);
+    resets.set(h('reset:' + secret), { k, iv, ct, exp: now + RESET_MS });
+    return secret;
+  }
+  /* the first open takes the passphrase and ends the link, whatever happens next */
+  function resetOpen(secret, ip) {
+    if (ip && over('resetip:' + ip, RECOVER_PER_ADDRESS)) return { error: 'rate' };
+    if (typeof secret !== 'string' || !SECRET_RE.test(secret)) return { error: 'gone' };
+    const hk = h('reset:' + secret), w = resets.get(hk); resets.delete(hk);
+    if (!w || w.exp <= clock() || !store[w.k]) return { error: 'gone' };
+    try {
+      const d = crypto.createDecipheriv('aes-256-gcm', linkKey(secret), w.iv); d.setAuthTag(w.ct.subarray(w.ct.length - 16));
+      const pass = Buffer.concat([d.update(w.ct.subarray(0, w.ct.length - 16)), d.final()]).toString('utf8');
+      return { ok: true, id: unseal(store[w.k].id_enc), pass };
+    } catch (e) { return { error: 'gone' }; }
   }
   /* for other parts of the server: the lookup key of an account once its token checks out, and the ID behind a key */
   /* the key belongs to this registration, not to the ID's spelling: a later account with the same ID gets a different one */
@@ -325,7 +368,7 @@ function init(dataDir, mail, opts) {
     return answer;
   }
   function deviceCounts() { const c = { one: 0, two: 0, more: 0 }; Object.values(store).forEach(r => { const n = devicesOf(r).length; c[n === 1 ? 'one' : n === 2 ? 'two' : 'more'] += 1; }); return c; }
-  function stats() { return { accounts: Object.keys(store).length, marketing: Object.values(store).filter(isOn).length, mail: mail.configured, devices: deviceCounts(), keep: Object.values(store).filter(r => r.keep).length }; }
-  return { check, register, update, marketing, marketingLink, marketingPush, dropPush, status, remove, recoverPass, stats, keyFor, idOf, member, linkStart, linkCheck, linkClaim, devices, deviceRemove, keepSet, keepOff, keepOpen, flush: file.flush };
+  function stats() { dropOld(clock()); return { resets: resets.size, accounts: Object.keys(store).length, marketing: Object.values(store).filter(isOn).length, mail: mail.configured, devices: deviceCounts(), keep: Object.values(store).filter(r => r.keep).length }; }
+  return { check, register, update, marketing, marketingLink, marketingPush, dropPush, status, remove, recoverPass, resetOpen, stats, keyFor, idOf, member, linkStart, linkCheck, linkClaim, devices, deviceRemove, keepSet, keepOff, keepOpen, flush: file.flush };
 }
 module.exports = { init, ID_RE, EMAIL_RE };

@@ -3,8 +3,8 @@
    for e-mail recovery the user types the address at that moment and the server uses it once. The passphrase (6–20 chars) locks the vault on this device and never reaches the server in normal use.
    Recovery seal: the passphrase encrypted five times, once per security answer (key = PBKDF2-SHA256 250k over the
    normalised answer + question index). Any ONE correct answer opens its seal. The seal is kept on the device (first
-   choice: recover here, no server involved) and on the server (fallback: answers → server opens the seal → e-mails
-   the passphrase to the registered address). This module takes over openSetup / openUnlock / openChangePass. */
+   choice: recover here, no server involved) and on the server (fallback: answers → server opens the seal → e-mails a
+   one-time link, never the passphrase; opening the link hands the passphrase to that browser once, within 30 minutes). This module takes over openSetup / openUnlock / openChangePass. */
 (function(){
   'use strict';
   if(!window.RORLabs||!window.RORLabs._||!(window.crypto&&crypto.subtle))return;
@@ -20,8 +20,9 @@
     questions:['태어난 곳(도시)은?','가장 좋아하는 태양계 행성은?','첫 반려동물 이름이나 어릴 적 별명은?','가장 좋아하는 음식은?','처음 다닌 학교 이름은?'],
     ansBad:'질문 5개에 모두 답해 주세요', regFail:'서버에 아이디를 등록하지 못했어요. 기기에는 저장됐고, 다음 접속 때 다시 시도해요.',
     forgotPass:'비밀구절을 잊었어요',
-    rpTitle:'비밀구절 찾기', rpLead:'가입 때 답한 질문 중 하나만 맞히면 돼요. 먼저 이 기기에서 찾고, 안 되면 적어 주신 이메일로 보내 드려요. 이메일 주소는 보내고 나서 남기지 않아요.', rpFind:'이 기기에서 찾기', rpMail:'이메일로 받기',
-    rpNoLocal:'이 기기에는 찾을 자료가 없어요. 이메일로 받기를 이용해 주세요.', rpOk:'비밀구절을 찾아 열었어요. 새 비밀구절로 바꿔 주세요.', rpBad:'답이 맞지 않아요', rpSent:'등록한 이메일로 보냈어요', rpRate:'시도가 너무 많아요. 한 시간 뒤 다시 해 주세요.', rpNeedId:'아이디를 먼저 적어 주세요', rpNeedMail:'받을 이메일 주소를 적어 주세요',
+    rpTitle:'비밀구절 찾기', rpLead:'가입 때 답한 질문 중 하나만 맞히면 돼요. 먼저 이 기기에서 찾고, 안 되면 적어 주신 이메일로 재설정 링크를 보내 드려요. 메일에는 비밀구절이 들어가지 않고, 이메일 주소는 보내고 나서 남기지 않아요.', rpFind:'이 기기에서 찾기', rpMail:'이메일로 링크 받기',
+    rpNoLocal:'이 기기에는 찾을 자료가 없어요. 이메일로 받기를 이용해 주세요.', rpOk:'비밀구절을 찾아 열었어요. 새 비밀구절로 바꿔 주세요.', rpBad:'답이 맞지 않아요', rpSent:'재설정 링크를 보냈어요. 30분 안에 한 번 열 수 있어요.', rpRate:'시도가 너무 많아요. 한 시간 뒤 다시 해 주세요.', rpNeedId:'아이디를 먼저 적어 주세요', rpNeedMail:'받을 이메일 주소를 적어 주세요',
+    rsTitle:'비밀구절 재설정', rsGone:'이 링크는 이미 열었거나 30분이 지나 끝났어요. 비밀구절 찾기를 다시 해 주세요.', rsFound:'비밀구절을 찾았어요. 이 기기에는 잠긴 자료가 없어서, 아래 아이디와 비밀구절로 로그인한 뒤 새 비밀구절로 바꿔 주세요.', rsPassLbl:'비밀구절', rsNote:'이 창을 닫으면 링크로 다시 볼 수 없어요. 필요하면 비밀구절 찾기를 다시 해 주세요.', rsLogin:'이 정보로 로그인하기', rsCopy:'비밀구절 복사', rsCopied:'복사했어요', rsClose:'닫기',
     mailNotSet:'이메일 발송이 아직 준비되지 않았어요. 기기에서 찾기를 이용해 주세요.', mailFail:'이메일을 보내지 못했어요. 주소를 확인하고 잠시 뒤에 다시 해 주세요.', netErr:'서버에 연결하지 못했어요',
     cpTitle:'비밀구절 변경', cpLead:'새 비밀구절과 함께 질문 5개의 답을 다시 적어 주세요. 찾기용 봉인을 새로 만들어요.', cpDone:'비밀구절을 바꿨어요',
     eaTitle:'아이디 만들기', eaLead:'피드에서 쓸 아이디와, 비밀구절을 잊었을 때를 위한 질문 5개를 정해요.', later:'나중에', make:'만들기',
@@ -46,8 +47,9 @@
     questions:['Where were you born (city)?','Your favourite planet in the solar system?','Your first pet or childhood nickname?','Your favourite food?','The first school you attended?'],
     ansBad:'Answer all five questions', regFail:'Could not register the ID on the server. It is saved on this device; we retry next time.',
     forgotPass:'Forgot my passphrase',
-    rpTitle:'Recover passphrase', rpLead:'One correct answer is enough. We look on this device first; otherwise we send it to the address you type here, and forget the address afterwards.', rpFind:'Find on this device', rpMail:'Send by e-mail',
-    rpNoLocal:'Nothing to recover on this device. Use e-mail recovery.', rpOk:'Passphrase recovered and unlocked. Please set a new one.', rpBad:'No answer matched', rpSent:'Sent to your registered e-mail', rpRate:'Too many attempts. Try again in an hour.', rpNeedId:'Enter your ID first', rpNeedMail:'Enter the e-mail address to send to',
+    rpTitle:'Recover passphrase', rpLead:'One correct answer is enough. We look on this device first; otherwise we e-mail a reset link to the address you type here. The mail never holds the passphrase, and we forget the address afterwards.', rpFind:'Find on this device', rpMail:'E-mail me a link',
+    rpNoLocal:'Nothing to recover on this device. Use e-mail recovery.', rpOk:'Passphrase recovered and unlocked. Please set a new one.', rpBad:'No answer matched', rpSent:'Reset link sent. It works once, for 30 minutes.', rpRate:'Too many attempts. Try again in an hour.', rpNeedId:'Enter your ID first', rpNeedMail:'Enter the e-mail address to send to',
+    rsTitle:'Reset passphrase', rsGone:'This link was already opened or its 30 minutes are over. Please recover your passphrase again.', rsFound:'Your passphrase was found. Nothing is locked on this device, so log in with the ID and passphrase below, then set a new passphrase.', rsPassLbl:'Passphrase', rsNote:'Once this window is closed the link cannot show it again. Recover again if you need to.', rsLogin:'Log in with these', rsCopy:'Copy passphrase', rsCopied:'Copied', rsClose:'Close',
     mailNotSet:'E-mail sending is not set up yet. Use on-device recovery.', mailFail:'The e-mail could not be sent. Check the address and try again in a moment.', netErr:'Could not reach the server',
     cpTitle:'Change passphrase', cpLead:'Enter the new passphrase and answer the five questions again to rebuild the recovery seal.', cpDone:'Passphrase changed',
     eaTitle:'Create an ID', eaLead:'Pick the ID for the feed plus five answers for passphrase recovery.', later:'Later', make:'Create',
@@ -274,6 +276,37 @@
     });
   }
 
+  /* ---- the one-time link from a recovery mail (#reset=<secret>): the server hands the passphrase to this browser once ----
+     If this device has locked data of the same account, it is opened and a new passphrase is asked for at once.
+     Otherwise the ID and passphrase are shown so the person can log in (locked copy or device code), then change it. */
+  function notice(title,msg){open(function(m){var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-key" aria-hidden="true"></i> '+title));var p=el('p','ob-h','');p.textContent=msg;body.appendChild(p);
+    var ft=el('div','ob-ft');ft.style.justifyContent='flex-end';var ok=el('button','ob-b pri',T.rsClose);ok.type='button';ok.onclick=close;ft.appendChild(ok);body.appendChild(ft);m.appendChild(body);});}
+  function showFound(idv,pass){
+    open(function(m){
+      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-key" aria-hidden="true"></i> '+T.rsTitle));
+      var lead=el('p','ob-h','');lead.textContent=T.rsFound;body.appendChild(lead);
+      body.appendChild(el('div','ac-id','<span>'+T.idLbl+'</span><b>'+I.esc(idv)+'</b>'));
+      body.appendChild(el('div','ac-id','<span>'+T.rsPassLbl+'</span><b>'+I.esc(pass)+'</b>'));
+      var nt=el('div','ob-note','');nt.textContent=T.rsNote;body.appendChild(nt);
+      var ft=el('div','ob-ft');var cp=el('button','ob-b gh sm',T.rsCopy);cp.type='button';
+      cp.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(pass).then(function(){toast(T.rsCopied);},function(){});};
+      var go=el('button','ob-b pri',T.rsLogin);go.type='button';
+      go.onclick=function(){close();var a=account();if(a&&a.id&&norm(a.id)!==norm(idv))return;   /* another account is in use here: leave it as it is */
+        cardTab='in';renderCard();var box=document.getElementById('signup');if(!box)return;var ins=box.querySelectorAll('.su-f .su-i');
+        if(ins[0])ins[0].value=idv;if(ins[1])ins[1].value=pass;box.scrollIntoView({block:'center'});if(ins[2])ins[2].focus();};
+      ft.appendChild(cp);ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
+    });
+  }
+  function openReset(secret){
+    I.api('/account/reset-open',{secret:secret},'POST',true).then(function(r){
+      if(r&&r.error==='rate')return notice(T.rsTitle,T.rpRate);
+      if(!r||r.error||typeof r.pass!=='string'||typeof r.id!=='string')return notice(T.rsTitle,T.rsGone);
+      var a=account(),mine=!a||!a.id||norm(a.id)===norm(r.id);
+      var here=mine&&state.vault&&state.locked?I.vaultOpen(r.pass).then(function(){I.updateLockBadge();I.applyToPage(I.cur());toast(T.rpOk);changePass(null);return true;}):Promise.resolve(false);
+      here.then(null,function(){return false;}).then(function(done){if(!done)showFound(r.id,r.pass);});
+    },function(){notice(T.rsTitle,T.netErr);});
+  }
+
   /* ---- change passphrase (rebuilds the seal; needs the five answers again) ---- */
   function changePass(cb){
     open(function(m){
@@ -298,5 +331,10 @@
 
   /* the browser is linked only after the server has confirmed the consent is still on (checkConsent) */
   renderCard();setTimeout(checkConsent,2500);
+  /* a reset link: the secret is taken out of the address bar at once, so it stays in no history entry or bookmark */
+  /* also when the page is already open in this tab and only the address's # part changes */
+  function resetFromHash(wait){var m=/(?:^#|&)reset=([A-Za-z0-9_-]{43})(?:&|$)/.exec(location.hash||'');if(!m)return;
+    try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}setTimeout(function(){openReset(m[1]);},wait);}
+  resetFromHash(600);window.addEventListener('hashchange',function(){resetFromHash(0);});
   window.RORAccount={prove:proveAndOpen,checkConsent:checkConsent,renderCard:renderCard,privacy:privacy,privacyRefresh:privacyRefresh,syncPush:syncPush,setup:setup,unlock:unlock,changePass:changePass,recoverPass:recoverPass,ensureAccount:ensureAccount,id:id,account:account,sealPass:sealPass,unsealPass:unsealPass};
 })();

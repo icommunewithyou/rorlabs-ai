@@ -434,6 +434,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && LINK_ROUTES[url.pathname]) { const b = await readBody(req); const r = account[LINK_ROUTES[url.pathname]](b, ip); if (!r.error && LINK_ROUTES[url.pathname] === 'deviceRemove') { const key = account.keyFor(b.id, b.token); if (key) family.dropDevices(key); } return json(res, r.error ? (LINK_STATUS[r.error] || 400) : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/recover-pass') { const b = await readBody(req); const r = await account.recoverPass(b && b.id, b && b.answers, b && b.email, b && b.lang, ip); return json(res, r.error ? (r.error === 'rate' ? 429 : 400) : 200, r); }
+    /* the one-time link from a recovery mail: the first open gets the ID and the passphrase, later ones get "gone" */
+    if (req.method === 'POST' && url.pathname === '/api/account/reset-open') { const b = await readBody(req); const r = account.resetOpen(b && b.secret, ip); return json(res, r.error ? (r.error === 'rate' ? 429 : 410) : 200, r); }
     /* ---- phone ↔ PC place sync: district names only, under a random sync id (no accounts) ---- */
     if (req.method === 'POST' && url.pathname === '/api/places/pair') { const b = await readBody(req); return json(res, 200, places.pair(b || {})); }
     if (req.method === 'POST' && url.pathname === '/api/places/claim') { const b = await readBody(req); const r = places.claim(b && b.code, ip); return r ? json(res, 200, r) : json(res, 404, { error: 'code' }); }
