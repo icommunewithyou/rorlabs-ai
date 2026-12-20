@@ -18,7 +18,18 @@ const pick = a => a[Math.floor(R()*a.length)];
 const normal = () => { let u=0,v=0; while(!u)u=R(); while(!v)v=R(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
 const logn = (median, sigma) => median*Math.exp(sigma*normal());
 
-const SIDO = Object.keys(E.KR_REGIONS);
+/* 옛 17개 시·도 순서(W_SIDO와 같은 순서). 광주·전남은 2026-12에 전남광주통합특별시 하나가 됐어요:
+   뽑힌 사람은 통합시로 넣고, 시·군·구는 옛 시·도 목록(E.KR_MERGED)에서 골라요. */
+const OLD17 = ['서울특별시','부산광역시','대구광역시','인천광역시','광주광역시','대전광역시','울산광역시','세종특별자치시','경기도',
+  '강원특별자치도','충청북도','충청남도','전북특별자치도','전라남도','경상북도','경상남도','제주특별자치도'];
+const MERGED_INTO = {};
+Object.keys(E.KR_MERGED || {}).forEach(function(to){ Object.keys(E.KR_MERGED[to]).forEach(function(from){ MERGED_INTO[from] = to; }); });
+const SIDO = OLD17.map(function(name){
+  const to = MERGED_INTO[name];
+  const list = to ? E.KR_MERGED[to][name] : E.KR_REGIONS[name];
+  if (!list) throw new Error('population.js: no district list for ' + name);
+  return { sido: to || name, sgg: list.split(' ') };
+});
 const W_SIDO = [934,327,237,302,141,144,110,39,1369,152,159,213,174,179,255,325,67];   /* 만 명 */
 const W_AGE = [63,68,79,86,76,40];            /* 20대 … 70대, 십만 명 */
 const EMP = [.60,.77,.78,.76,.60,.35];        /* 연령대별 고용률 */
@@ -55,7 +66,7 @@ function person(country){
   else housing = R()<.02 ? 2 : 3;
   const s = { age, sex: R()<.5?'m':'f', occ, hours, house: pickW(W_HOUSE), income: Math.round(income),
     health: pickW(W_HEALTH[band<2?0:band<4?1:2]), housing, country, assets: {dep, stock, deriv, coin} };
-  if (KR){ s.sido = SIDO[pickW(W_SIDO)]; s.sgg = pick(E.KR_REGIONS[s.sido].split(' ')); s.fx = 10000;
+  if (KR){ const sd = SIDO[pickW(W_SIDO)]; s.sido = sd.sido; s.sgg = pick(sd.sgg); s.fx = 10000;
     if (housing===1||housing===2) s.deposit = pickW([30,55,15]); }
   else { s.fx = 1; s.regionCat = pickW([15,50,15,10,10]); }
   return s;
