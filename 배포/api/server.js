@@ -90,6 +90,8 @@ const feed = require('./feed.js').init(DATA_DIR, { regions: FEED_REGIONS, curren
 const FEED_STATUS = { rate: 429, full: 429, account: 403, consent: 403, blocked: 403, forbidden: 403, own: 403, none: 404 };
 const SIGNUPS_PER_DAY = 5;
 const signups = require('./suggest.js').counter(24 * 3600000, Date.now);
+const NEW_PUSH_PER_DAY = 30;   /* new push subscriptions from one address a day; refreshing a stored one is not counted */
+const pushSubs = require('./suggest.js').counter(24 * 3600000, Date.now);
 /* the operator hears when reports hide something, at most once an hour; the note carries no text and no ID */
 const OPERATOR_EMAIL = process.env.OPERATOR_EMAIL || '';
 const ALERT_GAP_MS = 3600000;
@@ -228,7 +230,7 @@ const server = http.createServer(async (req, res) => {
       if (r.error === 'code' || r.error === 'forbidden') suggest.keyFail(ip);
       return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r);
     }
-    if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, engine: E.VERSION, model: MODEL.version(), records: Object.keys(store).length });
+    if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, engine: E.VERSION, model: MODEL.version() });   /* no record count: how many people use the site is not public */
 
     if (req.method === 'GET' && url.pathname === '/api/model') {
       if (!MODEL.allowed(req)) return json(res, 403, { error: 'origin' });
@@ -443,7 +445,7 @@ const server = http.createServer(async (req, res) => {
     }
     /* ---- web push: the only channel that reaches a user who is not on the site ---- */
     if (req.method === 'GET' && url.pathname === '/api/push/key') return json(res, 200, { key: push.publicKey });
-    if (req.method === 'POST' && url.pathname === '/api/push/subscribe') { const b = await readBody(req); const r = push.subscribe(b || {}); return json(res, r.error ? 400 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/push/subscribe') { const b = (await readBody(req)) || {}; const fresh = push.isNew(b); if (fresh && pushSubs.count(ip) >= NEW_PUSH_PER_DAY) return json(res, 429, { error: 'rate' }); const r = push.subscribe(b); if (fresh && !r.error) pushSubs.add(ip); return json(res, r.error === 'full' ? 503 : r.error ? 400 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/push/week') { const b = await readBody(req); if (!b || typeof b.endpoint !== 'string' || !b.endpoint || b.endpoint.length > 1024) return json(res, 400, { error: 'endpoint' }); return json(res, 200, { items: week.recent(push.idOf(b.endpoint), 7) }); }
     if (req.method === 'POST' && url.pathname === '/api/push/unsubscribe') { const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' }); suggest.dropPush(push.idOf(b.endpoint)); account.dropPush(push.idOf(b.endpoint)); week.drop(push.idOf(b.endpoint)); return json(res, 200, push.unsubscribe(b.endpoint)); }
     if (req.method === 'POST' && url.pathname === '/api/push/test') {

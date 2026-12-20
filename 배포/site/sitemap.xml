@@ -2,18 +2,19 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://rorlabs.ai/</loc>
-    <xhtml:link rel="alternate" hreflang="ko" href="https://rorlabs.ai/ko/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://rorlabs.ai/"/>
-  </url>
-  <url>
-    <loc>https://rorlabs.ai/ko/</loc>
-    <xhtml:link rel="alternate" hreflang="ko" href="https://rorlabs.ai/ko/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://rorlabs.ai/"/>
+    <lastmod>2026-12-20</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://rorlabs.ai/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://staywith.tech/"/>
   </url>
   <url>
     <loc>https://rorlabs.ai/privacy.html</loc>
+    <lastmod>2026-12-20</lastmod>
   </url>
   <url>
     <loc>https://rorlabs.ai/terms.html</loc>
+    <lastmod>2026-12-20</lastmod>
+  </url>
+  <url>
+    <loc>https://rorlabs.ai/business.html</loc>
   </url>
 </urlset>

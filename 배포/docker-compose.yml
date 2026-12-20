@@ -12,6 +12,13 @@ services:
       - "traefik.http.routers.rorlabs-ai.rule=Host(`rorlabs.ai`) || Host(`www.rorlabs.ai`)"
       - "traefik.http.routers.rorlabs-ai.tls=true"
       - "traefik.http.routers.rorlabs-ai.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.rorlabs-ai.middlewares=rorlabs-sec"
+      # security headers for every answer of rorlabs.ai (pages, assets and /api): nginx.conf only sends the CSP, and only for pages
+      - "traefik.http.middlewares.rorlabs-sec.headers.stsSeconds=31536000"
+      - "traefik.http.middlewares.rorlabs-sec.headers.contentTypeNosniff=true"
+      - "traefik.http.middlewares.rorlabs-sec.headers.referrerPolicy=strict-origin-when-cross-origin"
+      - "traefik.http.middlewares.rorlabs-sec.headers.permissionsPolicy=geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
+      - "traefik.http.middlewares.rorlabs-sec.headers.customResponseHeaders.Server="
       - "traefik.http.services.rorlabs-ai.loadbalancer.server.port=80"
 
   api:
@@ -46,4 +53,5 @@ services:
       - "traefik.http.routers.rorlabs-api.priority=100"
       - "traefik.http.routers.rorlabs-api.tls=true"
       - "traefik.http.routers.rorlabs-api.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.rorlabs-api.middlewares=rorlabs-sec"
       - "traefik.http.services.rorlabs-api.loadbalancer.server.port=3000"

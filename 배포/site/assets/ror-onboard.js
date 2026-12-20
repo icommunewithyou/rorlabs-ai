@@ -72,7 +72,7 @@
     mods:{M1:'건강',M2:'사고',M3:'교통',M4:'돈',M5:'집',M6:'범죄·보안',M7:'재해·환경',M8:'마음·관계',M9:'법·제도'},
     grades:{'safe+':'매우 안전','safe':'안전','ok':'양호','watch':'주의','risk':'위험','risk+':'매우 위험'},
     whyTitle:'지수는 이렇게 나왔어요', whyHead:['영역','지수','비중','손해 몫'],
-    whyRule:'지수를 12로 나누면 연소득의 몇 %를 잃을 위험인지가 돼요. 지수 100이면 연소득의 8.3%, 지수 60이면 5%예요. 이 기준선은 고정이라 다른 사람이 어떻든 움직이지 않고, 낮을수록 좋아요. 안전 순위만 다른 사람과 비교한 값인데, 실제 사용자가 아니라 통계로 만든 가상의 성인 1만 명과 비교해요. 영역별 예상 손해는 각 위험의 전국 1인당 손해를 내 연 소득에 맞춰 계산해요. 같은 위험이라도 소득이 크면 손해 금액이 커요. 영역 지수를 그대로 다 더하면 종합 지수가 돼요.',
+    whyRule:'지수를 12로 나누면 연소득의 몇 %를 잃을 위험인지가 돼요. 지수 100이면 연소득의 8.3%, 지수 60이면 5%예요. 이 기준선은 고정이라 다른 사람이 어떻든 움직이지 않고, 낮을수록 좋아요. 안전 순위만 다른 사람과 비교한 값인데, 실제 사용자가 아니라 통계로 만든 가상의 성인 1만 명과 비교해요. 영역별 예상 손해는 각 위험의 전국 1인당 손해를 내 연 소득에 맞춰 계산해요. 같은 위험이라도 소득이 크면 손해 금액이 커요. 영역 지수를 그대로 다 더하면 종합 지수가 돼요. 모두 통계로 낸 추정치이고, 금융·보험·의료 조언이 아니에요.',
     whyEx:'아직 질문에 답하지 않아 예시 프로필의 값입니다.', whyMine:'내가 입력한 정보로 계산한 값입니다.', whyBtn:'질문 8개로 내 지수 내기',
     stTitle:'예시 요약',
     stories:[
@@ -680,7 +680,7 @@
     });
   }
   function addToList(title,note){if(window.RORActions)window.RORActions.addNote(title,note);}   /* the list itself lives in ror-actions.js */
-  function shareEvidence(post){var title=(post.querySelector('.body')||{}).textContent||'';var url='https://rorlabs.io/';if(navigator.share){navigator.share({title:T.shareTitleEv,text:title,url:url}).catch(function(){});return;}if(navigator.clipboard){navigator.clipboard.writeText(url+' — '+title).then(function(){toast(T.shareDone);});}else toast(T.shareDone);}
+  function shareEvidence(post){var title=(post.querySelector('.body')||{}).textContent||'';var url='https://rorlabs.ai/';if(navigator.share){navigator.share({title:T.shareTitleEv,text:title,url:url}).catch(function(){});return;}if(navigator.clipboard){navigator.clipboard.writeText(url+' — '+title).then(function(){toast(T.shareDone);});}else toast(T.shareDone);}
 
   /* ------------------------------------------------------------------ receipt + delete */
   function openReceipt(){

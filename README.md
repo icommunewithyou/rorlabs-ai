@@ -29,4 +29,5 @@ Personal Risk & Return 플랫폼의 웹 프론트엔드, 점수 엔진, 최소 A
 **현재 운영(2026-11-28~)**: rorlabs.ai(한국어)는 KVM2(Traefik), staywith.tech(영어)는 KVM4(Caddy)에서 운영한다. KVM4 구성은 [`배포/kvm4/README.md`](배포/kvm4/README.md).
 
 rorlabs.ai(KVM2) 배포 방법: `배포/site/`를 VPS의 `/root/rorlabs_site/site/`로, `배포/api/`를 `/root/rorlabs_site/api/`로 올리고 `docker compose up -d`.
+**첫 페이지 주의**: 서버의 `site/index.html`(주소 `/`)은 `ko/index.html`을 복사한 한국어판이다. 저장소의 `배포/site/index.html`은 앱에 들어가는 영어판이라 rorlabs.ai 서버에는 올리지 않는다. 올린 뒤 `curl -s https://rorlabs.ai/ | head -3`에 `lang="ko"`가 보이는지 확인한다.
 정적 스크립트는 페이지의 `?v=` 버전 문자열을 올려야 브라우저가 새 파일을 받는다. `engine.js`는 `site/assets`와 `api` 두 곳에 같은 파일을 둔다.
