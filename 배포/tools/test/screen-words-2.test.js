@@ -33,7 +33,7 @@ test('the third tile of the share card is the safety rank, not a month that is n
   assert.ok(!ko.includes('집계 중') && !ko.includes('이번 달 변화'));
   assert.ok(!/no data yet|this month’s change/.test(en));
   assert.ok(!onboard.includes('thisMonth'));
-  assert.match(ko, /<div>안전 순위<b>1,857위<\/b><\/div><\/div>/);
+  assert.match(ko, /<div>안전 순위<b>1,860위<\/b><\/div><\/div>/);
   assert.match(en, /<div>Safety rank<b>[\d,]+<\/b><\/div><\/div>/);
   assert.match(onboard, /rankTile:'안전 순위'/);
   assert.match(onboard, /rankTile:'Safety rank'/);
