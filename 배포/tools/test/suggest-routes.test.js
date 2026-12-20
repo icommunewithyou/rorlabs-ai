@@ -96,7 +96,7 @@ test('deciding on an unknown tip answers 404', async () => {
   assert.strictEqual(r.status, 404);
 });
 
-const ACCOUNT = { id: 'tester_one', token: 'tok_' + 'a'.repeat(28) };
+const ACCOUNT = { id: 'tester_one', token: 'tok_aQ7xK2mP9vR4sT8wY3zN6bH1jL5c' };
 const REC = { salt: 'c2FsdA==', seals: [0, 1, 2, 3, 4].map(() => ({ iv: 'aXY=', ct: 'Y3Q=' })) };
 const site = (body, ip) => ({ body, ip: ip || '198.51.100.120', headers: { Origin: SITE } });
 const op = (body) => ({ body, ip: '198.51.100.121', headers: { 'X-Admin-Key': KEY } });
@@ -122,7 +122,7 @@ test('the operator sees who left a tip, writes to them, and they read and answer
 });
 
 test('a wrong account token is refused everywhere a sender is named', async () => {
-  const wrong = { id: ACCOUNT.id, token: 'tok_' + 'z'.repeat(28) };
+  const wrong = { id: ACCOUNT.id, token: 'tok_zQ7xK2mP9vR4sT8wY3zN6bH1jL5c' };
   const tip = { kind: 'site', text: 'Trying to post as somebody else here.', account: wrong };
   assert.strictEqual((await call('POST', '/api/suggest', site(tip, '198.51.100.140'))).status, 403);
   assert.strictEqual((await call('POST', '/api/suggest/inbox', site({ account: wrong }, '198.51.100.140'))).status, 403);

@@ -69,6 +69,10 @@ function init(dataDir, mail, opts) {
   function validRec(r) { return !!(r && typeof r.salt === 'string' && r.salt.length <= 64 && Array.isArray(r.seals) && r.seals.length === 5 && r.seals.every(x => x && typeof x.iv === 'string' && x.iv.length <= 32 && typeof x.ct === 'string' && x.ct.length <= 512)); }
   function copyRec(r) { return { salt: r.salt, seals: r.seals.map(x => ({ iv: x.iv, ct: x.ct })) }; }
   function validToken(t) { return typeof t === 'string' && /^[A-Za-z0-9_-]{20,64}$/.test(t); }
+  /* a token taken on for the first time must look random: the browser makes 32 random letters and digits (about 190 bits).
+     Tokens already in use are only matched (validToken), so no device that works today stops working. */
+  const NEW_TOKEN_MIN = 32, NEW_TOKEN_KINDS = 12;
+  function freshToken(t) { return validToken(t) && t.length >= NEW_TOKEN_MIN && new Set(t).size >= NEW_TOKEN_KINDS; }
 
   function check(id) { id = String(id || ''); if (!ID_RE.test(id)) return { ok: false, reason: 'format' }; return { ok: true, available: !store[h(normId(id))] && !reserved(id) }; }
   function register(b) {
@@ -88,6 +92,7 @@ function init(dataDir, mail, opts) {
       return { ok: true };
     }
     if (reserved(id)) return { error: 'reserved' };
+    if (!freshToken(b.token)) return { error: 'token' };
     const now = clock();
     store[k] = { id_enc: seal(id), rec: b.rec ? copyRec(b.rec) : null, token_hash: h(b.token), at: now, uid: crypto.randomBytes(16).toString('hex') };
     store[k].tos = now;
@@ -269,7 +274,7 @@ function init(dataDir, mail, opts) {
     /* the check hides a secret that only the passphrase opens; the lock is its hash. Without the secret the code alone joins nothing. */
     const key = typeof b.key === 'string' && b.key.length > 0 && b.key.length <= KEY_MAX ? b.key : '';
     if (!key || !crypto.timingSafeEqual(sha256(key), Buffer.from(f.l.lock, 'hex'))) { wrongTry(f.k, f.l, ip); return { error: 'proof' }; }
-    if (!validToken(b.token) || deviceOf(r, b.token) >= 0) return { error: 'token' };
+    if (!freshToken(b.token) || deviceOf(r, b.token) >= 0) return { error: 'token' };
     if (devicesOf(r).length >= MAX_DEVICES) return { error: 'full' };
     /* the device that made the code said what kind it is; it was in use a moment ago */
     const maker = (d) => (d.th === f.l.by ? Object.assign({}, d, { kind: d.kind || f.l.kind, seen: clock() }) : d);
@@ -353,6 +358,7 @@ function init(dataDir, mail, opts) {
     if (b.join !== true) return answer;
     if (!validToken(b.token)) return { error: 'token' };
     if (deviceOf(r, b.token) >= 0) return answer;
+    if (!freshToken(b.token)) return { error: 'token' };
     /* the phone this replaces is often gone for good, so a full account makes room: the device unused the longest goes */
     let list = devicesOf(r).map(d => Object.assign({}, d));
     if (list.length >= MAX_DEVICES) {

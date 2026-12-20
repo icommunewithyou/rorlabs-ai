@@ -389,7 +389,7 @@ test('an account link does not pass to whoever registers the same ID later', () 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'acct-'));
   const A = require('../../api/account.js').init(dir, { send: async () => ({}) });
   const rec = { salt: 'c2FsdA==', seals: [0, 1, 2, 3, 4].map(() => ({ iv: 'aXY=', ct: 'Y3Q=' })) };
-  const t1 = 'tok_' + 'a'.repeat(28), t2 = 'tok_' + 'b'.repeat(28);
+  const t1 = 'tok_aQ7xK2mP9vR4sT8wY3zN6bH1jL5c', t2 = 'tok_bQ7xK2mP9vR4sT8wY3zN6bH1jL5c';
   assert.deepStrictEqual(A.register({ id: 'Same_Name', rec, token: t1, terms: true }), { ok: true });
   const first = A.keyFor('same_name', t1);
   assert.match(first, /^[0-9a-f]{64}$/);

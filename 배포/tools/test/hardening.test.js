@@ -11,7 +11,7 @@ const { spawn } = require('child_process');
 
 const PORT = 39000 + Math.floor(Math.random() * 900);
 const SITE = 'https://rorlabs.ai';
-const TOKEN = 'tok_' + 'c'.repeat(28);
+const TOKEN = 'tok_cQ7xK2mP9vR4sT8wY3zN6bH1jL5c';
 const REC = { salt: 'c2FsdA==', seals: [0, 1, 2, 3, 4].map(() => ({ iv: 'aXY=', ct: 'Y3Q=' })) };
 const SERVER = path.join(__dirname, '..', '..', 'api', 'server.js');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hardening-'));

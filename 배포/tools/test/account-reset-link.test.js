@@ -9,7 +9,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const TOKEN = 'tok_' + 'a'.repeat(28);
+const TOKEN = 'tok_aQ7xK2mP9vR4sT8wY3zN6bH1jL5c';
 const PASS = '내비밀구절abc';
 const ANSWERS = ['서울', '토성', '바둑이', '김치', '한빛초'];
 const norm = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/\s+/g, '');

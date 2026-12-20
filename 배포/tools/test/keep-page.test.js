@@ -106,7 +106,7 @@ function device(srv, opts) {
   const input = (ph) => modal.all().find(e => e.tag === 'input' && e.placeholder === ph);
   return { win, store, ls, state, toasts, timers, signUp, load, runTimers, vaultWrite, button, input, modal: () => modal, words: () => (modal ? modal.textContent : ''), cards: () => cards };
 }
-const tok = (c) => 'tok_' + c.repeat(28);
+const tok = (c) => 'tok_' + c + 'Q7xK2mP9vR4sT8wY3zN6bH1jL5c';
 async function oldPhone(srv, opts) { const d = device(srv, Object.assign({ scoreToken: 'score-token-1', list: [{ t: 'check brakes' }] }, opts)); await d.signUp(tok('a')); d.load(); return d; }
 const settle = async () => { for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r)); };
 

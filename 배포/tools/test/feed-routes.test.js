@@ -35,7 +35,7 @@ const post = (pathname, body, opts) => call('POST', pathname, Object.assign({ bo
 let people = 0;
 /* a new account from its own address; the token is a test value */
 async function person(id) {
-  const account = { id, token: 'feed-test-token-' + String(++people).padStart(8, '0') };
+  const account = { id, token: 'feed-test-token-Q7xK2mP9-' + String(++people).padStart(8, '0') };
   const made = await post('/api/account/register', Object.assign({ terms: true }, account), { ip: '203.0.113.' + people });
   assert.strictEqual(made.status, 200, JSON.stringify(made.data));
   return account;
@@ -145,7 +145,7 @@ test('deleting the account takes its posts and replies with it', async () => {
 
 test('names that look like the operator cannot be registered', async () => {
   for (const id of ['Admin', 'moderator', 'RORLabs_team', 'ror_labs', 'staywith_help', '운영자', '공식관리자']) {
-    const r = await post('/api/account/register', { id, token: 'feed-test-token-reserved1', terms: true }, { ip: '203.0.113.200' });
+    const r = await post('/api/account/register', { id, token: 'feed-test-token-Q7xK2mP9-reserved1', terms: true }, { ip: '203.0.113.200' });
     assert.deepStrictEqual([r.status, r.data], [400, { error: 'reserved' }], id);
     assert.deepStrictEqual((await post('/api/account/check', { id })).data, { ok: true, available: false }, id);
   }
@@ -153,7 +153,7 @@ test('names that look like the operator cannot be registered', async () => {
 
 test('one address signs up five accounts a day; signing up again with the same account is not counted', async () => {
   const ip = '203.0.113.250';
-  const reg = (n) => post('/api/account/register', { id: 'crowd_' + n, token: 'feed-test-token-crowd-' + n, terms: true }, { ip });
+  const reg = (n) => post('/api/account/register', { id: 'crowd_' + n, token: 'feed-test-token-Q7xK2mP9-crowd-' + n, terms: true }, { ip });
   for (let n = 1; n <= 5; n++) { assert.strictEqual((await reg(n)).status, 200); assert.strictEqual((await reg(n)).status, 200); }
   const sixth = await reg(6);
   assert.deepStrictEqual([sixth.status, sixth.data], [429, { error: 'rate' }]);

@@ -8,7 +8,7 @@ const path = require('path');
 const MAIL = { configured: false, send: async () => ({ sent: false, configured: false }) };
 const tmpDir = (name) => fs.mkdtempSync(path.join(os.tmpdir(), name));
 const fresh = () => require('../../api/account.js').init(tmpDir('account-more-'), MAIL);
-const TOKEN = 'tok_' + 'd'.repeat(28);
+const TOKEN = 'tok_dQ7xK2mP9vR4sT8wY3zN6bH1jL5c';
 /* shaped like the recovery seal a browser makes; its contents are never opened in these tests */
 const REC = { salt: 'c2FsdA==', seals: [0, 1, 2, 3, 4].map(() => ({ iv: 'aXY=', ct: 'Y3Q=' })) };
 

@@ -11,9 +11,9 @@ const { spawn } = require('child_process');
 const PORT = 39000 + Math.floor(Math.random() * 900);
 const SITE = 'https://rorlabs.ai';
 const KEY = 'operator-key-for-tests';
-const TOK_A = 'tok_' + 'a'.repeat(28);
-const TOK_B = 'tok_' + 'b'.repeat(28);
-const TOK_C = 'tok_' + 'c'.repeat(28);
+const TOK_A = 'tok_aQ7xK2mP9vR4sT8wY3zN6bH1jL5c';
+const TOK_B = 'tok_bQ7xK2mP9vR4sT8wY3zN6bH1jL5c';
+const TOK_C = 'tok_cQ7xK2mP9vR4sT8wY3zN6bH1jL5c';
 let child;
 
 function call(method, pathname, body, opts) {
@@ -105,7 +105,7 @@ test('deleting the account leaves the family', async () => {
 });
 
 test('a device taken off the account no longer gets family alerts', async () => {
-  const id = 'fam_delta', FIRST = 'tok_' + 'd'.repeat(28), SECOND = 'tok_' + 'e'.repeat(28);
+  const id = 'fam_delta', FIRST = 'tok_dQ7xK2mP9vR4sT8wY3zN6bH1jL5c', SECOND = 'tok_eQ7xK2mP9vR4sT8wY3zN6bH1jL5c';
   const PROOF = 'ZmFtaWx5LXJvdXRlLXRlc3Qta2V5LWZhbWlseS0wMQ==', LOCK = require('crypto').createHash('sha256').update(PROOF).digest('hex');
   const CHECK = { salt: 'c2FsdA==', iv: 'aXZpdml2aXZpdml2', ct: 'Y2lwaGVydGV4dA==' }, ip = '198.51.100.61';
   assert.strictEqual((await call('POST', '/api/account/register', { id, token: FIRST, terms: true }, { ip })).status, 200);

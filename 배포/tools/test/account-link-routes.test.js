@@ -11,8 +11,8 @@ const { spawn } = require('child_process');
 const PORT = 39000 + Math.floor(Math.random() * 900);
 const SITE = 'https://rorlabs.ai';
 const KEY = 'operator-key-for-tests';
-const FIRST = 'tok_' + 'c'.repeat(28);
-const SECOND = 'tok_' + 'd'.repeat(28);
+const FIRST = 'tok_cQ7xK2mP9vR4sT8wY3zN6bH1jL5c';
+const SECOND = 'tok_dQ7xK2mP9vR4sT8wY3zN6bH1jL5c';
 const PROOF = 'cm91dGUtdGVzdC1rZXktcm91dGUtdGVzdC1rZXktMDE=';
 const LOCK = require('crypto').createHash('sha256').update(PROOF).digest('hex');
 const CHECK = { salt: 'c2FsdA==', iv: 'aXZpdml2aXZpdml2', ct: 'Y2lwaGVydGV4dA==' };
@@ -70,7 +70,7 @@ test('a second device joins an account through the routes, and both then act as 
   assert.strictEqual(joined.status, 200);
   assert.strictEqual(joined.data.ok, true);
 
-  const again = await call('POST', '/api/account/link/claim', { key: PROOF, id: 'link_user', code: made.data.code, token: 'tok_' + 'e'.repeat(28), kind: 'phone' });
+  const again = await call('POST', '/api/account/link/claim', { key: PROOF, id: 'link_user', code: made.data.code, token: 'tok_eQ7xK2mP9vR4sT8wY3zN6bH1jL5c', kind: 'phone' });
   assert.strictEqual(again.status, 403);
 
   const status = await call('POST', '/api/account/status', { id: 'link_user', token: SECOND });
@@ -84,7 +84,7 @@ test('a second device joins an account through the routes, and both then act as 
 });
 
 test('a device is removed through the routes; the last one is not', async () => {
-  const stranger = await call('POST', '/api/account/devices', { id: 'link_user', token: 'tok_' + 'f'.repeat(28) });
+  const stranger = await call('POST', '/api/account/devices', { id: 'link_user', token: 'tok_fQ7xK2mP9vR4sT8wY3zN6bH1jL5c' });
   assert.strictEqual(stranger.status, 403);
   const list = (await call('POST', '/api/account/devices', { id: 'link_user', token: FIRST })).data.devices;
   const gone = await call('POST', '/api/account/devices/remove', { id: 'link_user', token: FIRST, d: list[1].d });

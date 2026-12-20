@@ -7,7 +7,7 @@ const path = require('path');
 
 const MAIL = { configured: false, send: async () => ({ sent: false, configured: false }) };
 const fresh = () => require('../../api/account.js').init(fs.mkdtempSync(path.join(os.tmpdir(), 'account-')), MAIL);
-const TOKEN = 'tok_' + 'a'.repeat(28);
+const TOKEN = 'tok_aQ7xK2mP9vR4sT8wY3zN6bH1jL5c';
 const REC = { salt: 'c2FsdA==', seals: [0, 1, 2, 3, 4].map(() => ({ iv: 'aXY=', ct: 'Y3Q=' })) };
 
 test('an account can be registered with only an ID and a token, and the recovery seal added later', () => {
@@ -45,7 +45,7 @@ test('only a real yes counts as agreeing to marketing', () => {
 test('the marketing choice can be withdrawn and given again, only with the account token', () => {
   const account = fresh();
   account.register({ id: 'changer', token: TOKEN, terms: true, marketing: true, age14: true });
-  assert.deepStrictEqual(account.marketing({ id: 'changer', token: 'tok_' + 'z'.repeat(28), on: false }), { error: 'auth' });
+  assert.deepStrictEqual(account.marketing({ id: 'changer', token: 'tok_zQ7xK2mP9vR4sT8wY3zN6bH1jL5c', on: false }), { error: 'auth' });
   assert.strictEqual(account.status({ id: 'changer', token: TOKEN }).marketing, true);
   assert.strictEqual(account.marketing({ id: 'changer', token: TOKEN, on: false }).marketing, false);
   assert.strictEqual(account.status({ id: 'changer', token: TOKEN }).marketing, false);
@@ -56,7 +56,7 @@ test('the marketing choice can be withdrawn and given again, only with the accou
 test('status is refused without the right token', () => {
   const account = fresh();
   account.register({ id: 'private_one', token: TOKEN, terms: true });
-  assert.deepStrictEqual(account.status({ id: 'private_one', token: 'tok_' + 'z'.repeat(28) }), { error: 'auth' });
+  assert.deepStrictEqual(account.status({ id: 'private_one', token: 'tok_zQ7xK2mP9vR4sT8wY3zN6bH1jL5c' }), { error: 'auth' });
   assert.deepStrictEqual(account.status(null), { error: 'auth' });
 });
 
@@ -81,7 +81,7 @@ test('registering again with the same token succeeds and can add the recovery se
   const s = account.status({ id: 'twice', token: TOKEN });
   assert.strictEqual(s.recovery, true);
   assert.strictEqual(s.marketing, true);
-  assert.deepStrictEqual(account.register({ id: 'twice', token: 'tok_' + 'z'.repeat(28), terms: true }), { error: 'taken' });
+  assert.deepStrictEqual(account.register({ id: 'twice', token: 'tok_zQ7xK2mP9vR4sT8wY3zN6bH1jL5c', terms: true }), { error: 'taken' });
 });
 
 const PUSH_A = 'a'.repeat(32), PUSH_B = 'b'.repeat(32);

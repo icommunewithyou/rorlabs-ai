@@ -12,7 +12,7 @@ const account = read('assets', 'ror-account.js'), onboard = read('assets', 'ror-
 const KO_SITE = fs.existsSync(path.join(site, 'ko', 'index.html'));
 
 const MAIL = { configured: false, send: async () => ({ sent: false, configured: false }) };
-const tok = (c) => 'tok_' + c.repeat(28);
+const tok = (c) => 'tok_' + c + 'Q7xK2mP9vR4sT8wY3zN6bH1jL5c';
 const OLD = tok('a'), NEW = tok('b');
 const CHECK = { salt: 'c2FsdHNhbHRzYWx0c2FsdA==', iv: 'aXZpdml2aXZpdml2', ct: 'Y2hlY2stYm94' };
 const KEY = 'c2VjcmV0LXNlY3JldC1zZWNyZXQtc2VjcmV0LTAwMDE=';

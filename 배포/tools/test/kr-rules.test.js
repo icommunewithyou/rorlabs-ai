@@ -8,7 +8,7 @@ const path = require('path');
 const KR = require('../../api/kr-rules.js');
 
 const MAIL = { configured: false, send: async () => ({ sent: false, configured: false }) };
-const TOKEN = 'tok_' + 'k'.repeat(28);
+const TOKEN = 'tok_kQ7xK2mP9vR4sT8wY3zN6bH1jL5c';
 const DAY = 86400000;
 const tmp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), name));
 const kst = (text) => Date.parse(text + '+09:00');
@@ -109,7 +109,7 @@ test('linking a browser for alerts never renews a consent and never brings back 
   assert.deepStrictEqual(account.marketingLink({ id: 'linker', token: TOKEN, pushId: OTHER }), { ok: true, marketing: false });
   assert.strictEqual(account.status({ id: 'linker', token: TOKEN }).marketing, false, 'an ended consent stays ended');
   assert.deepStrictEqual(account.marketingPush(), []);
-  assert.deepStrictEqual(account.marketingLink({ id: 'linker', token: 'tok_' + 'z'.repeat(28), pushId: OTHER }), { error: 'auth' });
+  assert.deepStrictEqual(account.marketingLink({ id: 'linker', token: 'tok_zQ7xK2mP9vR4sT8wY3zN6bH1jL5c', pushId: OTHER }), { error: 'auth' });
 });
 
 test('a withdrawal is on disk as soon as it is accepted', () => {

@@ -14,7 +14,7 @@ function fresh() {
   const account = require('../../api/account.js').init(dir, MAIL, { now: () => clock.t });
   return { dir, clock, account };
 }
-const tok = (c) => 'tok_' + c.repeat(28);
+const tok = (c) => 'tok_' + c + 'Q7xK2mP9vR4sT8wY3zN6bH1jL5c';
 const PC = tok('a'), PHONE = tok('b'), PAD = tok('c');
 const CHECK = { salt: 'c2FsdHNhbHRzYWx0c2FsdA==', iv: 'aXZpdml2aXZpdml2', ct: 'Y2hlY2stYm94' };
 const ID = 'first_user';

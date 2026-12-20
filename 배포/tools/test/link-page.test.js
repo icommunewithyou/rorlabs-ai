@@ -38,7 +38,7 @@ function setup(opts) {
   const sent = [], store = {}, toasts = [];
   let modal = null, cards = 0, consents = 0, pushes = 0;
   const ls = (k, v) => { if (v === undefined) return k in store ? JSON.parse(store[k]) : null; if (v === null) delete store[k]; else store[k] = JSON.stringify(v); };
-  if (o.me) ls('ror-account', { id: o.me, token: 'tok_' + 'a'.repeat(28), registered: true, mk: false });
+  if (o.me) ls('ror-account', { id: o.me, token: 'tok_aQ7xK2mP9vR4sT8wY3zN6bH1jL5c', registered: true, mk: false });
   const state = { vault: o.vault || null, key: o.key || null, locked: false, s1: null };
   const api = (p, body, method, refusals) => {
     sent.push({ url: p, body, method: method || 'POST' });
@@ -261,7 +261,7 @@ test('connecting again on a device that already has this account keeps its locke
   p.button('Connect').fire('click');
   await p.settle();
   assert.strictEqual(p.ls('ror-account').token, p.sent[1].body.token);
-  assert.notStrictEqual(p.ls('ror-account').token, 'tok_' + 'a'.repeat(28));
+  assert.notStrictEqual(p.ls('ror-account').token, 'tok_aQ7xK2mP9vR4sT8wY3zN6bH1jL5c');
   assert.deepStrictEqual(p.state.vault, vault);
 });
 
@@ -291,8 +291,8 @@ test('the operator page shows how many accounts there are and how many devices t
 });
 
 test('the page version and the offline cache name moved on with this change', () => {
-  assert.ok(page.includes('ror-core.js?v=20261220b') && englishPage.includes('ror-core.js?v=20261220b'));
-  assert.ok(read('sw.js').includes("'rorlabs-ko-v57'"));
+  assert.ok(page.includes('ror-core.js?v=20261220c') && englishPage.includes('ror-core.js?v=20261220c'));
+  assert.ok(read('sw.js').includes("'rorlabs-ko-v58'"));
 });
 
 test('joining: when this device cannot save after the server added it, the words say to remove it from the list and try again', async () => {

@@ -9,7 +9,7 @@ const { spawn } = require('child_process');
 
 const PORT = 38000 + Math.floor(Math.random() * 900);
 const SITE = 'https://rorlabs.ai';
-const TOKEN = 'tok_' + 'b'.repeat(28);
+const TOKEN = 'tok_bQ7xK2mP9vR4sT8wY3zN6bH1jL5c';
 let child;
 
 function call(method, pathname, body) {
@@ -51,7 +51,7 @@ test('sign-up needs only an ID and a token, and reports the choices that were ma
 test('the marketing choice is changed with the token and refused without it', async () => {
   const off = await call('PUT', '/api/account/marketing', { id: 'route_user', token: TOKEN, on: false });
   assert.strictEqual(off.data.marketing, false);
-  assert.strictEqual((await call('PUT', '/api/account/marketing', { id: 'route_user', token: 'tok_' + 'z'.repeat(28), on: true, age14: true })).status, 403);
-  assert.strictEqual((await call('POST', '/api/account/status', { id: 'route_user', token: 'tok_' + 'z'.repeat(28) })).status, 403);
+  assert.strictEqual((await call('PUT', '/api/account/marketing', { id: 'route_user', token: 'tok_zQ7xK2mP9vR4sT8wY3zN6bH1jL5c', on: true, age14: true })).status, 403);
+  assert.strictEqual((await call('POST', '/api/account/status', { id: 'route_user', token: 'tok_zQ7xK2mP9vR4sT8wY3zN6bH1jL5c' })).status, 403);
   assert.strictEqual((await call('POST', '/api/account/status', { id: 'route_user', token: TOKEN })).data.marketing, false);
 });

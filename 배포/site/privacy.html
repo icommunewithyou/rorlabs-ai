@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261220b">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261220c">
 <style>
 .legal{max-width:720px;margin:0 auto;padding:56px 20px 24px;line-height:1.7;word-break:keep-all}
 .legal h1{font-family:Sora,var(--kr);font-size:clamp(30px,6vw,44px);letter-spacing:-.03em;line-height:1.15;margin:0 0 8px}
@@ -39,6 +39,7 @@
 <main class="legal">
 <h1>개인정보처리방침</h1>
 <p class="eff">가입할 때 만 15세 이상인지 확인하는 내용과, 기업 제안을 받을 수 있는 나이(만 14세 이상에서 만 15세 이상으로)는 2026년 12월 20일에 바꿨어요.</p>
+<p class="eff">백업 보관 기간(4번)과 미국 백업 서버(5번)는 2026년 12월 20일에 적었어요. 지운 기록은 길어도 8주 안에 백업에서도 사라져요.</p>
 <p class="eff">비밀구절 찾기 메일(3번, 5번)은 2026년 12월 20일부터 비밀구절 대신, 30분 동안 한 번만 열 수 있는 재설정 링크를 보내요.</p>
 <p class="eff">이번 주 목표와 연속 기록(2번, 3번)은 2026년 12월 8일에 더했어요. 이 기기에만 남고 서버로 보내지 않아요. 백업 파일이나 잠근 사본을 쓰면 그 안에도 함께 들어가요. 잠근 사본을 켠 경우에는 할 일 목록·이번 주 목표가 바뀔 때에도 새 사본을 맡겨요.</p>
 <p class="eff">위치를 다루는 방식(2번, 5번)과 개인정보 보호책임자 표시(11번)는 2026년 12월 8일에 바꿨어요. 이제 위치 좌표는 이 기기에서만 계산하고 어디로도 보내지 않아요.</p>
@@ -109,7 +110,7 @@
 <li>피드에 쓴 글과 답글은 내가 지우거나 계정을 지울 때까지 보관해요. 계정을 지우면 내 글과 답글, 내 글에 달린 답글, 내가 누른 '도움돼요'와 신고가 함께 지워져요.</li>
 <li>기업 문의는 답을 마칠 때까지 보관하고, 처리가 끝나면 지워요. 길어도 문의한 날부터 1년을 넘기지 않아요.</li>
 <li>기기 안의 정보는 앱에서 지우거나 브라우저의 사이트 데이터를 지울 때까지 남아요.</li>
-<li>지울 때는 서버의 파일에서 해당 기록을 바로 지우고, 다시 살릴 수 없어요.</li>
+<li>지울 때는 서버의 파일에서 해당 기록을 바로 지워요. 다만 고장에 대비해 서버의 기록을 하루 한 번 백업해 두기 때문에, 이미 만들어진 백업에는 지운 기록이 남아 있어요. 백업은 운영자만 열 수 있고, 서버가 고장 났을 때 되살리는 데만 써요. 오래된 백업부터 차례로 지워서, 지운 기록은 길어도 8주 안에 백업에서도 사라져요.</li>
 </ul>
 
 <h2>5. 다른 곳에 맡기거나 나라 밖으로 옮기는 것</h2>
@@ -117,7 +118,8 @@
 <table>
 <thead><tr><th>어디</th><th>무엇을 하나요</th><th>무엇이 가나요</th></tr></thead>
 <tbody>
-<tr><td>Hostinger (서버, 말레이시아 쿠알라룸푸르)</td><td>3번의 기록을 저장하는 서버 운영</td><td>3번의 기록. 서비스를 쓰는 동안 보관돼요.</td></tr>
+<tr><td>Hostinger (서버, 말레이시아 쿠알라룸푸르)</td><td>3번의 기록을 저장하는 서버 운영</td><td>3번의 기록. 서비스를 쓰는 동안 보관돼요. 백업은 길어도 8주 보관해요.</td></tr>
+<tr><td>Hostinger (백업 서버, 미국 보스턴)</td><td>서버가 고장 날 때를 대비한 백업 사본 보관</td><td>3번의 기록을 묶은 백업 사본. 하루 한 번 암호화된 연결로 보내고, 길어도 30일 보관해요.</td></tr>
 <tr><td>Resend (미국)</td><td>비밀구절·아이디 찾기 메일 발송</td><td>받는 이메일 주소와 메일 내용(재설정 링크. 비밀구절은 들어가지 않아요). 요청할 때만</td></tr>
 <tr><td>Google Firebase, Apple (모바일 앱 알림)</td><td>앱 알림 전달</td><td>앱이 만든 알림 기기 주소와 알림 내용. 앱에서 알림을 켰을 때만</td></tr>
 <tr><td>Google Fonts, jsDelivr</td><td>글꼴, 아이콘 전달</td><td>다른 웹사이트처럼 IP 주소와 브라우저 정보</td></tr>
@@ -125,7 +127,7 @@
 </tbody>
 </table>
 <p>위치 좌표는 어디에도 보내지 않아요. 시·군·구 경계 자료: 통계청 통계지리정보서비스(<a href="https://sgis.kostat.go.kr" rel="noopener">SGIS</a>) 행정동 경계(공공누리 제1유형)를 vuski/<a href="https://github.com/vuski/admdongkor" rel="noopener">admdongkor</a>가 가공한 자료(<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>)를 줄여서 써요. 이 자료는 사이트에 함께 담겨 있어서, 위치를 찾을 때 어디에도 묻지 않아요.</p>
-<p>서버가 말레이시아에 있어서, 3번의 기록은 말레이시아에서 저장·처리돼요. 서비스를 쓰면서 지수를 계산하거나 가입할 때 기록이 서버로 옮겨져요. 원하지 않으면 지수를 계산하지 않거나 "전부 삭제"로 지울 수 있어요.</p>
+<p>서버가 말레이시아에 있어서, 3번의 기록은 말레이시아에서 저장·처리돼요. 서비스를 쓰면서 지수를 계산하거나 가입할 때 기록이 서버로 옮겨져요. 또 고장에 대비해, 그 기록을 묶은 백업 사본을 하루 한 번 미국(보스턴)의 Hostinger 백업 서버로 암호화된 연결을 통해 보내고 길어도 30일 보관해요. 원하지 않으면 지수를 계산하지 않거나 "전부 삭제"로 지울 수 있어요.</p>
 
 <h2>6. 기업의 제안(광고성 정보)</h2>
 <ul>

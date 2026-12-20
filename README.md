@@ -10,7 +10,7 @@ Personal Risk & Return 플랫폼의 웹 프론트엔드, 점수 엔진, 최소 A
 | `배포/site/assets/engine.js` | 점수 엔진 (브라우저·서버 공용, UMD). 1단계 8문항 → 안전점수, 2단계 연결 정보 → 정밀 점수 |
 | `배포/site/assets/ror-onboard.js` | 화면 동작: 1·2단계 온보딩, 암호화 저장(Encrypted Vault), 공유 카드, 피드, 영수증 |
 | `배포/site/assets/ror-files.js` | 내 파일 보관함: 기관 파일을 기기에서 파싱 → 암호화 → OPFS 기본 저장 + 지정 폴더 |
-| `배포/api/server.js` | Node API: `/api/compute`(무저장 계산), `/api/scores`(점수만 저장), `/api/cohort`, 삭제 |
+| `배포/api/server.js` | Node API: `/api/scores`(점수만 저장), `/api/cohort`, 삭제 |
 | `배포/docker-compose.yml`, `배포/nginx.conf` | 현재 운영 구성 (KVM2): rorlabs.ai(한국어), nginx + node, Traefik 라벨 라우팅 |
 | `배포/kvm4/` | 현재 운영 구성 (KVM4): staywith.tech(영어) 전용, Caddy 자동 HTTPS — [배포/kvm4/README.md](배포/kvm4/README.md) |
 | `사이트_시안/` | 디자인 시안 3종, 로고 시안, 로고 SVG |

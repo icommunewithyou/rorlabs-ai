@@ -1,6 +1,4 @@
 /* ROR Labs API — two jobs, deliberately small.
-   POST /api/compute  : no-store compute. Raw stage-2 inputs arrive, the engine runs in memory, the result goes back,
-                        nothing is written to disk or logs (Secure Processing, business plan §4.4).
    POST /api/scores   : Risk Store. Accepts ONLY the whitelisted score payload (§4.5). Any raw field is rejected with 400.
    GET  /api/cohort   : k>=50 aggregate for a cohort key; below 50 returns n only.
    GET  /api/cohort/ages : per country, the median of each area for every age band of 50 or more; smaller bands are left out.
@@ -237,15 +235,6 @@ const server = http.createServer(async (req, res) => {
       if (MODEL.limited(ip)) return json(res, 429, { error: 'rate' });
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow' });
       return res.end(JSON.stringify(MODEL.payload()));
-    }
-
-    if (req.method === 'POST' && url.pathname === '/api/compute') {
-      const b = await readBody(req);
-      if (!b || !b.s1) return json(res, 400, { error: 's1' });
-      let result;
-      if (b.stage === 2 && b.s2) result = E.stage2(b.s1, b.s2); else result = E.stage1(b.s1);
-      /* raw inputs are dropped here; nothing about this request is logged or stored */
-      return json(res, 200, { result, mode: 'secure', stored: false });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/scores') {

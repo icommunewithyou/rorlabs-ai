@@ -54,8 +54,7 @@
       {k:'mobility',t:'운전',f:[['carYears','자동차보험 가입경력','sel',['1년 미만','1~2년','2~3년','3년 이상','운전 안 함']]]}
     ],
     s2Keep:'이 기기에 저장해서 다음에도 쓰기', s2Compute:'찐위험 계산', s2Computing:'계산 중…',
-    s2ResTitle:'2단계 · 찐위험 점수', s2Vs:'1단계보다', s2Where:{secure:'계산: 저장하지 않는 서버에서 처리 후 즉시 삭제',local:'계산: 내 기기에서 (서버 연결 안 됨)'},
-    s2Synced:'서버에 반영됨 · 점수와 오차 범위, 위험 구간만', s2NotSynced:'서버 반영 대기 · 연결되면 자동으로 보내요', s2Stored:'입력값은 이 기기에만 저장됐어요',
+    s2ResTitle:'2단계 · 찐위험 점수', s2Vs:'1단계보다', s2Synced:'서버에 반영됨 · 점수와 오차 범위, 위험 구간만', s2NotSynced:'서버 반영 대기 · 연결되면 자동으로 보내요', s2Stored:'입력값은 이 기기에만 저장됐어요',
     s2UsedT:'이번 계산에 쓴 통계', s2UsedNone:'입력한 값 가운데 통계로 반영된 항목이 아직 없어요.',
     s2Step:{krChronic:function(x){return '만성질환 '+['없음','1개','2개','3개 이상'][x.n]+' · '+(x.band==='old'?'65세 이상':'19~64세')+'의 만성질환 수별 의료비를 같은 나이대 평균과 견줬어요';},
       krCredit:function(x){return '신용점수 '+x.score+' · 이 점수대의 불량률(장기 연체 비율)을 전체 평균과 견줬어요';},
@@ -97,7 +96,7 @@
     rcLeftRows:function(s){return s.synced?[['가명 토큰','····'+s.token.slice(-4)],['점수·오차 범위 ('+(s.stage2?'1·2단계':'1단계')+')','있음'],['영역 지수','9개'],['위험 구간 (금액 아님)','상위 3개'],['그룹 표시 (나라·나이대·시·도·직업군)','있음'],['소득·건강·상세 주소·입력값','없음'],['2단계 입력값','보내지 않음']]:[];},
     rcStayRows:function(s){return [['1단계 답변',s.s1?'있음':'없음'],['2단계 연결·입력값',s.s2?'있음':'없음'],['계산된 점수',s.res?'있음':'없음'],['내 할 일',s.list+'개'],['저장한 글',s.saved+'개'],['공감·댓글',s.reacts+'개'],['내 기준 가중치',s.myw?'있음':'없음']];},
     rcNote:'지수 기록은 무작위 익명 번호로만 저장하고, 아이디는 함께 저장하지 않아요. 알림을 켜면 알림 받는 브라우저 정보 옆에 이 번호가 함께 저장돼요. 알림과 기업 제안을 둘 다 켜면 그 브라우저를 통해 계정과 이 번호가 서버에서 이어질 수 있어요. 소득·건강 정보와 상세 주소는 서버에 저장하지 않아요. 알림이나 장소 연결을 켜면 시·군·구 이름까지 저장돼요.',
-    delTitle:'전부 삭제할까요?', delBody:'답변, 연결한 정보와 파일, 지수 결과, 할 일, 저장한 글, 공감·댓글을 이 브라우저에서 지워요. 서버에 있는 내 지수 기록, 계정(복구 봉인 포함), 맡겨 둔 잠근 사본, 알림 등록, 장소 목록도 함께 지워요. 이 계정을 다른 기기에서도 쓰고 있다면 그 기기에서도 계정을 쓸 수 없게 돼요. 이 컴퓨터에서 직접 고른 폴더(ROR-vault)의 파일은 남으니 직접 지워 주세요.', delYes:'네, 전부 삭제', delNo:'취소', delDone:'전부 지웠어요.', delFail:'서버에 연결하지 못해서 아무것도 지우지 않았어요. 잠시 뒤 다시 해 주세요.', delLocked:'내 정보가 잠겨 있어요. 폰과 PC의 장소를 연결해 뒀다면, 먼저 잠금을 풀어야 서버의 장소 목록까지 지울 수 있어요.',
+    delTitle:'전부 삭제할까요?', delBody:'답변, 연결한 정보와 파일, 지수 결과, 할 일, 저장한 글, 공감·댓글을 이 브라우저에서 지워요. 서버에 있는 내 지수 기록, 계정(복구 봉인 포함), 맡겨 둔 잠근 사본, 알림 등록, 장소 목록도 함께 지워요. 고장에 대비한 서버 백업에 남은 기록도 길어도 8주 안에 사라져요. 이 계정을 다른 기기에서도 쓰고 있다면 그 기기에서도 계정을 쓸 수 없게 돼요. 이 컴퓨터에서 직접 고른 폴더(ROR-vault)의 파일은 남으니 직접 지워 주세요.', delYes:'네, 전부 삭제', delNo:'취소', delDone:'전부 지웠어요.', delFail:'서버에 연결하지 못해서 아무것도 지우지 않았어요. 잠시 뒤 다시 해 주세요.', delLocked:'내 정보가 잠겨 있어요. 폰과 PC의 장소를 연결해 뒀다면, 먼저 잠금을 풀어야 서버의 장소 목록까지 지울 수 있어요.',
     vTitle:'내 정보 잠그기', vLead:'1단계 답변과 2단계 정보를 이 기기에 암호화해 저장해요. 비밀구절은 서버에 없고 우리도 모르기 때문에, 잊으면 복구할 수 없어요.', vMigrate:'이전에 저장한 정보가 아직 암호화되지 않았어요. 비밀구절을 만들면 지금 바로 잠급니다.',
     vPass:'비밀구절 (6자 이상)', vPass2:'한 번 더', vCreate:'잠그고 저장', vShort:'6자 이상 20자 이내로 만들어 주세요', vMismatch:'두 비밀구절이 달라요', vSkip:'암호화 없이 저장 (권장하지 않음)', vHint:'한글, 영문, 숫자, 기호 다 돼요. 띄어쓰기도 괜찮아요. 확인 칸은 눈 모양을 눌러 보이게 할 수 있어요.', vShow:'비밀구절 보기', vHide:'비밀구절 숨기기',
     vUnlockTitle:'내 정보 열기', vUnlockLead:'이 기기에 암호화되어 있는 내 정보를 열려면 비밀구절을 입력하세요.', vUnlock:'열기', vWrong:'비밀구절이 맞지 않아요', vForgot:'잊었어요 · 전부 지우고 새로 시작', vForgotConfirm:'비밀구절 없이는 복구할 수 없어요. 이 기기의 정보를 모두 지우고 새로 시작할까요?',
@@ -138,8 +137,7 @@
       {k:'life',t:'Health & life records',f:[['steps','Average daily steps','num','e.g. 6500'],['screenHours','Daily phone screen time (h)','num','e.g. 4.5'],['propertyOwned','Own the home you live in','sel',['No','Yes']]]}
     ],
     s2Keep:'Save on this device for next time', s2Compute:'Compute real risk', s2Computing:'Computing…',
-    s2ResTitle:'Stage 2 · real risk', s2Vs:'vs stage 1', s2Where:{secure:'Computed by a no-store server, deleted right after',local:'Computed on your device (server unreachable)'},
-    s2Synced:'Sent to server · score, range and risk buckets only', s2NotSynced:'Waiting to sync · sends automatically when online', s2Stored:'Inputs saved only on this device',
+    s2ResTitle:'Stage 2 · real risk', s2Vs:'vs stage 1', s2Synced:'Sent to server · score, range and risk buckets only', s2NotSynced:'Waiting to sync · sends automatically when online', s2Stored:'Inputs saved only on this device',
     s2Edit:'Edit values', backup:'Download backup file', restore:'Restore from backup', restored:'Backup restored',
     chTitle:'Your risk index', chLead:'Two ways to see it.', ch1:'Stage 1 · from what you told us', ch2:'Stage 2 · real risk from all your data', chNone:'Not yet', chGo1:'Start 8 questions', chGo2:'Connect or enter data', chView:'Details', chBand:'range',
     shareTitle:'Share card', shareHint:'Score, range and domain names only. Inputs can never appear on a card.',
@@ -174,7 +172,7 @@
     rcLeftRows:function(s){return s.synced?[['Pseudonymous token','····'+s.token.slice(-4)],['Score & range ('+(s.stage2?'stages 1·2':'stage 1')+')','yes'],['Area indexes','9'],['Risk buckets (no amounts)','top 3'],['Group label (country, age band, region, job group)','yes'],['Income, health, street address, inputs','never'],['Stage-2 inputs','not sent']]:[];},
     rcStayRows:function(s){return [['Stage-1 answers',s.s1?'yes':'none'],['Stage-2 data',s.s2?'yes':'none'],['Computed scores',s.res?'yes':'none'],['My list',s.list],['Saved posts',s.saved],['Upvotes & comments',s.reacts],['My own weights',s.myw?'yes':'none']];},
     rcNote:'The index record is stored under a random anonymous number only, without your ID. If you turn alerts on, this number is stored next to the browser that gets them. With both alerts and business offers on, through that browser the server can connect your account and this number. Income, health details and your street address are not stored on the server. With alerts or place pairing on, district names are stored.',
-    delTitle:'Delete everything?', delBody:'This removes your answers, connected data and files, index results, list, saved posts and reactions from this browser, and deletes your index, your account, any locked copy you kept and your alert subscription from the server. If you use this account on other devices, it stops working there too. Files in a folder you chose on this computer stay there; delete that folder yourself.', delYes:'Yes, delete everything', delNo:'Cancel', delDone:'Deleted.', delFail:'Couldn’t reach the server, so nothing was deleted. Please try again.', delLocked:'Your data is locked. If you linked your places between devices, unlock first so that list can be deleted from the server too.',
+    delTitle:'Delete everything?', delBody:'This removes your answers, connected data and files, index results, list, saved posts and reactions from this browser, and deletes your index, your account, any locked copy you kept and your alert subscription from the server. Copies in the server’s backups are gone within 8 weeks at most. If you use this account on other devices, it stops working there too. Files in a folder you chose on this computer stay there; delete that folder yourself.', delYes:'Yes, delete everything', delNo:'Cancel', delDone:'Deleted.', delFail:'Couldn’t reach the server, so nothing was deleted. Please try again.', delLocked:'Your data is locked. If you linked your places between devices, unlock first so that list can be deleted from the server too.',
     vTitle:'Lock my data', vLead:'Your stage-1 answers and stage-2 data are encrypted on this device. The passphrase never reaches the server and we cannot recover it.', vMigrate:'Data saved earlier is not encrypted yet. Create a passphrase to lock it now.',
     vPass:'Passphrase (6+ characters)', vPass2:'Repeat it', vCreate:'Lock and save', vShort:'Use 6 to 20 characters', vMismatch:'The two passphrases differ', vSkip:'Save without encryption (not recommended)', vHint:'Any characters work: letters, numbers, symbols, even spaces. Tap the eye to reveal the second box.', vShow:'Show passphrase', vHide:'Hide passphrase',
     vUnlockTitle:'Unlock my data', vUnlockLead:'Enter your passphrase to open the data encrypted on this device.', vUnlock:'Unlock', vWrong:'Wrong passphrase', vForgot:'Forgot it · wipe and start over', vForgotConfirm:'Without the passphrase nothing can be recovered. Wipe this device’s data and start over?',
@@ -551,12 +549,9 @@
   }
   function computeStage2(m,btn){
     if(btn){btn.disabled=true;btn.textContent=T.s2Computing;}
-    var local=E.stage2(state.s1,state.s2);
-    (state.serverCompute?api('/compute',{stage:2,s1:state.s1,s2:state.s2}):Promise.reject(new Error('device'))).then(function(res){
-      if(res&&res.result&&res.result.idx!=null){state.r2=res.result;state.where='secure';}else{state.r2=local;state.where='local';}
-    }).catch(function(){state.r2=local;state.where='device';}).then(function(){
-      return sync(state.r2).then(function(ok){state.r2.synced=ok;if(m&&m.isConnected)renderRes2(m);else reopenWith(renderRes2);});
-    });
+    /* stage 2 is computed only on this device: its inputs never leave it (privacy policy §3). Only the score is synced. */
+    state.r2=E.stage2(state.s1,state.s2);state.where='device';
+    sync(state.r2).then(function(ok){state.r2.synced=ok;if(m&&m.isConnected)renderRes2(m);else reopenWith(renderRes2);});
   }
   function renderRes2(m){
     if(window.RORWeek)window.RORWeek.record();
@@ -569,7 +564,7 @@
     body.appendChild(el('div','ob-delta '+(d<=0?'up':'dn'),T.s2Vs+' '+T.resIdx+' '+(d>0?'+':'')+d));
     body.appendChild(kvBlock(r));
     var used=s2UsedBlock(r);if(used)body.appendChild(used);
-    body.appendChild(el('div','ob-note',state.where==='device'?T.s2Device:T.s2Where[state.where||'local']));
+    body.appendChild(el('div','ob-note',T.s2Device));
     body.appendChild(el('div','ob-note '+(r.synced?'ok':'warn'),r.synced?T.s2Synced:T.s2NotSynced));
     body.appendChild(el('div','ob-note',T.s2Stored));
     var ft=el('div','ob-ft');

@@ -12,7 +12,7 @@ const KEEP = require('../../api/keep.js');
 const PORT = 40000 + Math.floor(Math.random() * 900);
 const SITE = 'https://rorlabs.ai';
 const KEY = 'operator-key-for-tests';
-const OLD = 'tok_' + 'c'.repeat(28), NEW = 'tok_' + 'd'.repeat(28);
+const OLD = 'tok_cQ7xK2mP9vR4sT8wY3zN6bH1jL5c', NEW = 'tok_dQ7xK2mP9vR4sT8wY3zN6bH1jL5c';
 const PROOF = 'ab'.repeat(32);
 const BLOB = { v: 1, salt: 'c2FsdHNhbHRzYWx0c2FsdA==', iv: 'aXZpdml2aXZpdml2', ct: 'Y2lwaGVydGV4dA==' };
 let child, dir;
