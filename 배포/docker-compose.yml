@@ -12,7 +12,7 @@ services:
       - "traefik.http.routers.rorlabs-ai.rule=Host(`rorlabs.ai`) || Host(`www.rorlabs.ai`)"
       - "traefik.http.routers.rorlabs-ai.tls=true"
       - "traefik.http.routers.rorlabs-ai.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.rorlabs-ai.middlewares=rorlabs-sec"
+      - "traefik.http.routers.rorlabs-ai.middlewares=rorlabs-sec,rorlabs-404"
       # security headers for every answer of rorlabs.ai (pages, assets and /api): nginx.conf only sends the CSP, and only for pages
       - "traefik.http.middlewares.rorlabs-sec.headers.stsSeconds=31536000"
       - "traefik.http.middlewares.rorlabs-sec.headers.contentTypeNosniff=true"
@@ -28,8 +28,12 @@ services:
       - "traefik.http.routers.rorlabs-ai-pages.tls=true"
       - "traefik.http.routers.rorlabs-ai-pages.tls.certresolver=letsencrypt"
       - "traefik.http.routers.rorlabs-ai-pages.service=rorlabs-ai"
-      - "traefik.http.routers.rorlabs-ai-pages.middlewares=rorlabs-sec,rorlabs-pages"
+      - "traefik.http.routers.rorlabs-ai-pages.middlewares=rorlabs-sec,rorlabs-pages,rorlabs-404"
       - "traefik.http.middlewares.rorlabs-pages.headers.customResponseHeaders.Cache-Control=no-cache"
+      # a missing page gets the Korean 404.html (still status 404) instead of nginx's own; the shared nginx.conf is left as it is. Not on /api: its 404s stay JSON
+      - "traefik.http.middlewares.rorlabs-404.errors.status=404"
+      - "traefik.http.middlewares.rorlabs-404.errors.service=rorlabs-ai"
+      - "traefik.http.middlewares.rorlabs-404.errors.query=/404.html"
       - "traefik.http.services.rorlabs-ai.loadbalancer.server.port=80"
 
   api:
