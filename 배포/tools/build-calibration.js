@@ -8,14 +8,19 @@
      loss_k = A × f_k × 2^((500 − m_k)/100),  f_k = (national loss_k per adult) ÷ Yref,  A = the user's yearly income.
    So the same risk shows a bigger won amount for a bigger income, and weights W_k = f_k / Σf are the areas' real shares.
 
+   Only losses that people bear count: damage to a business, farm, fishery, public facility or the state is left
+   out, and so are costs nobody personally loses (police, insurance administration, congestion).
+
    Loss per area (national, per adult 15+):
      M1 건강   가계동향조사 보건 지출 (가구당 월평균 ÷ 가구원수 × 12 × 인구)
      M2 사고   산재 요양+휴업급여 (근로복지공단) ÷ 업무중 손상 비율 (퇴원손상심층조사, 이동중·미상 제외)
-     M3 교통   도로교통공단 사상자 비용 (road-data.js)
+     M3 교통   도로교통공단 사상자 비용 + 물적피해(차량 파손 등) + 자동차보험 침수 손해 (road-data.js; 사회기관비용은 넣지 않는다)
      M4 돈     실업자 수 (경제활동인구조사) × 평균 임금 소득 × 12
      M5 집     HUG 전세보증 사고금액 (연평균) + 주거시설 화재 재산피해 (소방청)
-     M6 범죄   재산범죄 피해액 (검찰청, fraud-data.js)
-     M7 재해   자연재난 사유시설 피해 (행정안전부, 5년 평균) + 주거 외 화재 재산피해 (소방청, 3년 평균)
+     M6 범죄   개인이 피해자인 재산범죄 피해액 − 회수액 (검찰청, fraud-data.js; 횡령·배임 제외)
+     M7 재해   자연재난 사유시설 피해(주택·농어가 시설) + 인명피해 × 교통사고 1인당 사상자 비용 (행정안전부 5년 평균, 도로교통공단)
+               + 산불 주택·인명 피해 (중대본 발표, tools/data/calib/manual.json wildfire) + 자동차 화재 재산피해 (소방청, 3년 평균).
+               공공시설과 공장·창고·가게 화재는 개인 몫이 아니라 뺀다
      M8 마음   정신 및 행동장애 진료비 (건보공단)
      M9 법     민사 1심 사건 × 전형적 다툼 금액 × 잃는 몫 (사법연감 + 가정, tools/data/calib/manual.json) */
 'use strict';
@@ -87,18 +92,20 @@ const COURT = { '서울특별시': ['서울중앙', '서울동부', '서울남�
   L.M2 = { won: workInj / sWork, quality: 'proxy', parts: [{ k: 'workInjury', won: workInj, sWork: r3(sWork) }],
     source: '근로복지공단 산재보험급여 요양·휴업급여 (공공데이터포털) ÷ 질병관리청 퇴원손상심층조사 업무중 비율 (KOSIS 177/DT_11760NP15) · ' + act[0].PRD_DE };
 
-  /* M3 transport: road casualty cost */
-  L.M3 = { won: road.meta.casualtyWon, quality: 'official', parts: [], source: road.meta.source + ' · ' + road.meta.year };
+  /* M3 transport: road casualties + vehicle and property damage + cars lost to floods (agency cost left out) */
+  L.M3 = { won: road.meta.personalWon, quality: 'official',
+    parts: [{ k: 'casualty', won: road.meta.casualtyWon }, { k: 'property', won: road.meta.propertyWon }, { k: 'flood', won: road.meta.floodWon, years: road.meta.floodYears }],
+    source: road.meta.source + ' 사상자·물적피해 · ' + road.meta.year + ' + ' + manual.carFlood.source };
 
   /* M4 money: income lost to unemployment */
   L.M4 = { won: unemployed * manual.income.monthly * 12, quality: 'proxy', parts: [{ k: 'unemployed', n: unemployed }],
     source: '국가데이터처 경제활동인구조사 실업자 (KOSIS 101/DT_1DA7001S) · ' + labYear + ' × ' + manual.income.source };
 
-  /* fire damage, 3 years: residential → M5, the rest → M7 */
+  /* fire damage, 3 years: residential → M5, cars → M7; businesses, farms, forests and public buildings are not counted */
   const fire = await kosis({ orgId: '156', tblId: 'DT_15601N_009', objL2: 'ALL', newEstPrdCnt: '3' });
   const fv = (y, n) => num(fire.find(r => r.PRD_DE === y && r.C1_NM === n && r.C2_NM === '계').DT) * 1000;
   const fireYears = [...new Set(fire.map(r => r.PRD_DE))].sort();
-  const fireAll = mean(fireYears.map(y => fv(y, '합계'))), fireHome = mean(fireYears.map(y => fv(y, '주거')));
+  const fireHome = mean(fireYears.map(y => fv(y, '주거'))), fireCar = mean(fireYears.map(y => fv(y, '자동차')));
 
   /* M5 home: HUG deposit-guarantee accidents + residential fire */
   const U = manual.hug.unrecovered, uy = Object.keys(U).sort(), hugYears = [+uy[0] + 1 + '~' + uy[uy.length - 1]];
@@ -106,19 +113,29 @@ const COURT = { '서울특별시': ['서울중앙', '서울동부', '서울남�
   L.M5 = { won: hug + fireHome, quality: 'news', parts: [{ k: 'hug', won: hug, years: hugYears }, { k: 'fireHome', won: fireHome, years: fireYears }],
     source: manual.hug.source + ' + 소방청 화재 장소별 재산피해 주거 (KOSIS 156/DT_15601N_009) · ' + fireYears.join('~') };
 
-  /* M6 crime: property-crime damage */
-  L.M6 = { won: fraud.meta.crimeLossEok * 1e8, quality: 'official', parts: [], source: '검찰청 범죄분석 재산피해 (KOSIS 135/DT_13501N_A016) · ' + fraud.meta.fYear };
+  /* M6 crime: property crimes whose victims are people, net of what was recovered (fraud-data.js) */
+  L.M6 = { won: fraud.meta.crimeLossEok * 1e8, quality: 'official', parts: [], source: '검찰청 범죄분석 재산피해 − 회수, 개인이 피해자인 죄명만 (KOSIS 135/DT_13501N_A016) · ' + fraud.meta.fYear };
 
-  /* M7 disaster: private natural-disaster damage (5y) + non-residential fire (3y); region multiplier from disasters */
+  /* M7 disaster: natural-disaster damage to private property (homes, farm and fishery households) and people (5y)
+     + wildfire homes and people (manual.json, over the fire years) + car fires (3y); region multiplier from the same.
+     People hurt or killed are valued at 도로교통공단's cost per road casualty (death·serious injury), the same scale M3 uses. */
   const dis = await kosis({ orgId: '110', tblId: 'DT_156003_013', objL2: 'ALL', newEstPrdCnt: '5' });
   const disYears = [...new Set(dis.map(r => r.PRD_DE))].sort();
-  const dv = (y, c, place) => { const r = dis.find(x => x.PRD_DE === y && x.C1 === c && x.C2_NM === place && x.ITM_NM === '자연재난 시도별 피해'); return r ? num(r.DT) * 1000 : 0; };
-  const privDis = place => mean(disYears.map(y => dv(y, 'A01', place) - dv(y, 'A0901', place)));
-  const disNat = privDis('총계');
-  L.M7 = { won: disNat + (fireAll - fireHome), quality: 'official', parts: [{ k: 'disaster', won: disNat, years: disYears }, { k: 'fireOther', won: fireAll - fireHome, years: fireYears }],
-    source: '행정안전부 자연재난 시도별 피해 (KOSIS 110/DT_156003_013, 공공시설 제외) · ' + disYears[0] + '~' + disYears[disYears.length - 1] + ' + 소방청 화재 재산피해 · ' + fireYears.join('~') };
+  const dn = (y, c, place) => { const r = dis.find(x => x.PRD_DE === y && x.C1 === c && x.C2_NM === place && x.ITM_NM === '자연재난 시도별 피해'); return r ? num(r.DT) : 0; };
+  const PC = road.meta.perCasualty;   /* 원 per death / serious injury */
+  const people = (y, place) => (dn(y, 'A0401', place) + dn(y, 'A0402', place)) * PC.death + dn(y, 'A0403', place) * PC.serious;
+  const personDis = (y, place) => (dn(y, 'A01', place) - dn(y, 'A0901', place)) * 1000 + people(y, place);   /* 총피해 − 공공시설 = 사유시설 */
+  const WF = manual.wildfire, wfYears = WF.years.length;
+  const wfWon = place => WF.events.filter(e => place === '총계' || e.sido === place).reduce((s, e) => s + e.homes * WF.perHome + e.dead * PC.death + e.injured * PC.serious, 0) / wfYears;
+  const privDis = place => mean(disYears.map(y => personDis(y, place))) + wfWon(place);
+  const disNat = privDis('총계'), disProp = mean(disYears.map(y => (dn(y, 'A01', '총계') - dn(y, 'A0901', '총계')) * 1000)), wildfire = wfWon('총계');
+  L.M7 = { won: disNat + fireCar, quality: 'official',
+    parts: [{ k: 'disasterPrivate', won: disProp, years: disYears }, { k: 'disasterPeople', won: disNat - disProp - wildfire, years: disYears }, { k: 'wildfire', won: wildfire, years: WF.years }, { k: 'fireCar', won: fireCar, years: fireYears }],
+    source: '행정안전부 자연재난 시도별 피해 사유시설·인명 (KOSIS 110/DT_156003_013) · ' + disYears[0] + '~' + disYears[disYears.length - 1] + ' × 도로교통공단 1인당 사상자 비용 + ' + WF.source + ' + 소방청 화재 재산피해 자동차 (KOSIS 156/DT_15601N_009) · ' + fireYears.join('~') };
   const disaster = { s: r3(disNat / L.M7.won), sido: {} };
-  for (const s in SIDO_CODE) { const per = privDis(s) / P[SIDO_CODE[s]], nat = disNat / pop; disaster.sido[s] = r3(per / nat); }
+  /* a single big event (the 2025 wildfire) would otherwise push one province past 8×: kept within 0.25×–4×, as the U.S. hazard step is */
+  const DIS_CLIP = [0.25, 4];
+  for (const s in SIDO_CODE) { const per = privDis(s) / P[SIDO_CODE[s]], nat = disNat / pop; disaster.sido[s] = r3(Math.max(DIS_CLIP[0], Math.min(DIS_CLIP[1], per / nat))); }
 
   /* M8 mind: mental and behavioural disorder care */
   const ment = await kosis({ orgId: '350', tblId: 'TX_35001_A060', objL2: 'ALL', newEstPrdCnt: '1' });
@@ -135,6 +152,8 @@ const COURT = { '서울특별시': ['서울중앙', '서울동부', '서울남�
   let F = 0; const W = {};
   for (const k in L) { L[k].perAdult = Math.round(L[k].won / adults); L[k].f = L[k].perAdult / Yref; L[k].rel = REL[L[k].quality]; F += L[k].f; }
   for (const k in L) W[k] = r3(L[k].f / F);
+  /* rounding to 3 decimals can leave the weights a thousandth off 1; the largest area takes the difference */
+  { const top = Object.keys(W).sort((a, b) => W[b] - W[a])[0]; W[top] = r3(W[top] + 1 - Object.values(W).reduce((s, v) => s + v, 0)); }
 
 
   /* M8 age × sex: suicide rate ÷ adult rate */

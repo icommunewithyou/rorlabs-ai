@@ -4,17 +4,26 @@
    KOSIS mid-year population; writes api/road-data.js (server only, served through /api/model) (window.RORRoad / module.exports).
 
    Engine use (engine.js roadEffect): the transport area's loss is scaled by (1 − s + s × ageRR), where
-   s = casualty cost ÷ total road-accident cost (the rest is property damage and agency cost, which do not follow
-   the victim's age) and ageRR = casualty cost per person in the age band ÷ national. The province figure is
+   s = casualty cost ÷ the transport loss people bear (casualties + vehicle and property damage + cars lost to floods,
+   tools/data/calib/manual.json carFlood; agency cost — police, insurance administration, 119 — is nobody's own loss
+   and is left out). Vehicle damage does not follow the victim's age, so it sits in the 1 − s part and ageRR = casualty cost per person in the age band ÷ national. The province figure is
    shown as information only — the district statistics already carry the regional difference. */
 'use strict';
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
 
-const KEY = process.env.KOSIS_API_KEY;
+function kosisKey() {   /* KOSIS_API_KEY env, or the kosis MCP entry in ~/.claude.json (same as build-calibration.js) */
+  if (process.env.KOSIS_API_KEY) return process.env.KOSIS_API_KEY;
+  const find = o => { if (!o || typeof o !== 'object') return null; if (o.KOSIS_API_KEY) return o.KOSIS_API_KEY; for (const k in o) { const r = find(o[k]); if (r) return r; } return null; };
+  try { return find(JSON.parse(fs.readFileSync(path.join(require('os').homedir(), '.claude.json'), 'utf8'))); } catch (e) { return null; }
+}
+const KEY = kosisKey();
 if (!KEY) { console.error('KOSIS_API_KEY missing'); process.exit(1); }
 const R = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'koroad', 'road-cost-2024.json'), 'utf8'));
+const FLOOD = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'calib', 'manual.json'), 'utf8')).carFlood;
+const floodWon = Object.values(FLOOD.wonByYear).reduce((s, v) => s + v, 0) / Object.keys(FLOOD.wonByYear).length;
+const personalWon = (R.total.casualtyK + R.total.propertyK) * 1000 + floodWon;   /* what people bear: no agency cost */
 
 function get(params) {
   const q = Object.assign({ method: 'getList', apiKey: KEY, format: 'json', jsonVD: 'Y', prdSe: 'Y' }, params);
@@ -46,7 +55,8 @@ const r3 = v => Math.round(v * 1000) / 1000;
   for (const k in SIDO) { const [code, name] = SIDO[k]; const per = R.region[k] * 1000 / P[code]; region[name] = { perCap: Math.round(per), rr: r3(per / natPer) }; }
 
   const out = { meta: { built: new Date().toISOString().slice(0, 10), year: R.year, source: R.source,
-      totalWon: R.total.costK * 1000, casualtyWon: R.total.casualtyK * 1000, s: r3(R.total.casualtyK / R.total.costK),
+      totalWon: R.total.costK * 1000, casualtyWon: R.total.casualtyK * 1000, propertyWon: R.total.propertyK * 1000, agencyWon: R.total.agencyK * 1000,
+      floodWon: Math.round(floodWon), floodYears: Object.keys(FLOOD.wonByYear), personalWon: Math.round(personalWon), s: r3(R.total.casualtyK * 1000 / personalWon),
       natPerCap: Math.round(natPer), totalPerCap: Math.round(R.total.costK * 1000 / natPop),
       perCasualty: { death: Math.round(R.perCasualtyK.death * 1000), serious: Math.round(R.perCasualtyK.serious * 1000), slight: Math.round(R.perCasualtyK.slight * 1000), reported: Math.round(R.perCasualtyK.reported * 1000) },
       trend: Object.fromEntries(Object.entries(R.trendTotalK).map(([y, v]) => [y, v * 1000])),
