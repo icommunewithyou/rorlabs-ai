@@ -20,7 +20,9 @@ test('the two boxes the scripts fill start empty and not hidden', () => {
 
 test('empty boxes keep the room they will need, and are not seen while empty', () => {
   const rule = (sel, px) => assert.ok(css.includes(sel + '{min-height:' + px + 'px}'), sel + ' ' + px);
-  rule('.hero-foot .signup:empty:not(.drawn)', 278);
+  /* .signup:empty{display:none} elsewhere: without display the min-height is never used (it was 0px live, 2026-12-20) */
+  assert.ok(css.includes('.signup:empty{display:none}'), 'the rule this one has to beat');
+  assert.ok(css.includes('.hero-foot .signup:empty:not(.drawn){display:grid;min-height:278px}'), 'shown, with its room, while empty and not yet drawn');
   rule('.hero-foot .mine:empty', 497);
   assert.match(css, /@media \(max-width:560px\)\{\.hero-foot \.mine:empty\{min-height:530px\}\}/);
   assert.match(css, /@media \(max-width:465px\)\{\.hero-foot \.signup:empty:not\(\.drawn\)\{min-height:298px\}\.hero-foot \.mine:empty\{min-height:568px\}\}/);

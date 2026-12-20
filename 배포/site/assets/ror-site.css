@@ -724,7 +724,7 @@ footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
    cards (ror-hero.js band()) is guessed in CSS; the script still sets the exact height */
 .hero-foot{margin-top:min(56vw,350px)}
 @media (max-height:500px){.hero-foot{margin-top:min(56vw,380px)}}   /* a phone held sideways: the band is 358 to 410px */
-.hero-foot .signup:empty:not(.drawn){min-height:278px}
+.hero-foot .signup:empty:not(.drawn){display:grid;min-height:278px}   /* display: .signup:empty{display:none} would drop the room */
 .hero-foot .mine:empty{min-height:497px}
 @media (max-width:560px){.hero-foot .mine:empty{min-height:530px}}
 @media (max-width:465px){.hero-foot .signup:empty:not(.drawn){min-height:298px}.hero-foot .mine:empty{min-height:568px}}
