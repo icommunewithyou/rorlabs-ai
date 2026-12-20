@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Business offers · operator</title>
 <link rel="icon" href="/icons/icon-192.png">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261220c">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261220d">
 <style>
   body{padding:32px 0 80px}
   .adm{max-width:820px;margin:0 auto;padding:0 20px;display:grid;gap:18px}
@@ -72,12 +72,18 @@
       <label><span data-t="offerTitle"></span><input id="oTitle" maxlength="80" required></label>
       <label><span data-t="offerText"></span><textarea id="oBody" maxlength="300" required></textarea></label>
       <label><span data-t="link"></span><input id="oUrl" type="url" maxlength="300" placeholder="https://" required></label>
+      <div class="adm-grid">
+        <label><span data-t="kind"></span><select id="oKind" required><option value="" data-t="kindPick"></option><option value="general" data-t="kindGeneral"></option><option value="insurance" data-t="kindInsurance"></option><option value="investment" data-t="kindInvestment"></option><option value="loan" data-t="kindLoan"></option></select></label>
+        <label id="oReviewBox" hidden><span data-t="review"></span><input id="oReview" maxlength="80"></label>
+      </div>
+      <p class="adm-fine" id="finHint" data-t="finHint" hidden></p>
 
       <h2 data-t="who"></h2>
       <p class="adm-fine" data-t="whoHint"></p>
+      <p class="adm-fine" data-t="healthNote"></p>
       <div class="adm-grid">
         <label><span data-t="idx"></span><span class="adm-pair"><input id="fIdxMin" type="number" min="0" step="any" data-t-aria="idxFrom"><span>–</span><input id="fIdxMax" type="number" min="0" step="any" data-t-aria="idxTo"></span></label>
-        <label><span data-t="area"></span><select id="fArea"><option value="" data-t="any"></option><option value="M1" data-t="M1"></option><option value="M2" data-t="M2"></option><option value="M3" data-t="M3"></option><option value="M4" data-t="M4"></option><option value="M5" data-t="M5"></option><option value="M6" data-t="M6"></option><option value="M7" data-t="M7"></option><option value="M8" data-t="M8"></option><option value="M9" data-t="M9"></option></select></label>
+        <label><span data-t="area"></span><select id="fArea"><option value="" data-t="any"></option><option value="M2" data-t="M2"></option><option value="M3" data-t="M3"></option><option value="M4" data-t="M4"></option><option value="M5" data-t="M5"></option><option value="M6" data-t="M6"></option><option value="M7" data-t="M7"></option><option value="M8" data-t="M8"></option><option value="M9" data-t="M9"></option></select></label>
         <label><span data-t="areaIdx"></span><span class="adm-pair"><input id="fAreaMin" type="number" min="0" step="any" data-t-aria="areaFrom"><span>–</span><input id="fAreaMax" type="number" min="0" step="any" data-t-aria="areaTo"></span></label>
         <label><span data-t="sex"></span><select id="fSex"><option value="" data-t="any"></option><option value="f" data-t="female"></option><option value="m" data-t="male"></option></select></label>
         <label><span data-t="age"></span><span class="adm-pair"><input id="fAgeMin" type="number" min="18" max="120" data-t-aria="ageFrom"><span>–</span><input id="fAgeMax" type="number" min="18" max="120" data-t-aria="ageTo"></span></label>
@@ -95,13 +101,13 @@
     <div id="inquiries" style="display:grid;gap:12px"></div>
   </div>
 </main>
-<script src="/assets/biz-admin-text.js?v=20261220c"></script>
+<script src="/assets/biz-admin-text.js?v=20261220d"></script>
 <script>
 (function () {
   'use strict';
   var TEXT = window.BizAdminText;
   var LANG_KEY = 'ror-admin-lang';
-  var ERRORS = { text: 'errText', url: 'errUrl', filter: 'errFilter', push: 'errPush', forbidden: 'errForbidden', rate: 'errRate', 'not found': 'errGone' };
+  var ERRORS = { kind: 'errKind', review: 'errReview', finfilter: 'errFinfilter', health: 'errHealth', text: 'errText', url: 'errUrl', filter: 'errFilter', push: 'errPush', forbidden: 'errForbidden', rate: 'errRate', 'not found': 'errGone' };
   var key = '', last = null;
   var msg = document.getElementById('msg');
   function saved() { try { return localStorage.getItem(LANG_KEY); } catch (e) { return null; } }
@@ -137,6 +143,13 @@
     if (st.length) f.sido = st;
     return f;
   }
+  /* a financial product: the review number is asked for, and every condition but 시·도 is emptied and switched off */
+  var FIN_KINDS = ['insurance', 'investment', 'loan'], NOT_FOR_FIN = ['fIdxMin', 'fIdxMax', 'fArea', 'fAreaMin', 'fAreaMax', 'fSex', 'fAgeMin', 'fAgeMax', 'fIncMin', 'fIncMax'];
+  function kindChanged() {
+    var fin = FIN_KINDS.indexOf($('oKind').value) > -1;
+    $('oReviewBox').hidden = !fin; $('finHint').hidden = !fin; $('oReview').required = fin;
+    NOT_FOR_FIN.forEach(function (id) { var x = $(id); if (fin) x.value = ''; x.disabled = fin; });
+  }
   function describe(f) {
     var parts = [];
     if (f.idx) parts.push(t('fIdx', { a: f.idx[0], b: f.idx[1] }));
@@ -166,10 +179,11 @@
     if (!d.offers.length) box.appendChild(el('p', 'adm-msg', t('noOffers')));
     d.offers.forEach(function (o) {
       var row = el('div', 'adm-row');
-      row.appendChild(el('div', 'adm-k', o.company + ' · ' + o.day + ' · ' + (o.active ? t('showingUntil', { day: new Date(o.until).toISOString().slice(0, 10) }) : t('ended'))));
+      row.appendChild(el('div', 'adm-k', t({ insurance: 'kindInsurance', investment: 'kindInvestment', loan: 'kindLoan' }[o.kind] || 'kindGeneral') + ' · ' + o.company + ' · ' + o.day + ' · ' + (o.active ? t('showingUntil', { day: new Date(o.until).toISOString().slice(0, 10) }) : t('ended'))));
       row.appendChild(el('b', 'adm-t', o.title));
       row.appendChild(el('p', 'adm-t', o.body));
       row.appendChild(el('p', 'adm-t adm-fine', o.url));
+      if (o.review) row.appendChild(el('p', 'adm-t adm-fine', o.review));
       row.appendChild(el('p', 'adm-fine', describe(o.filter || {})));
       var c = el('div', 'adm-c'), few = t('fewer', { n: d.minCount });
       c.appendChild(el('span', '', t('alerts', { n: o.pushSent || 0 })));
@@ -207,13 +221,14 @@
   });
   $('offerForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    var body = { company: $('oCompany').value, title: $('oTitle').value, body: $('oBody').value, url: $('oUrl').value, days: parseInt($('oDays').value, 10) || 30, filter: readFilter(), push: $('oPush').checked };
+    var body = { kind: $('oKind').value, review: $('oReview').value, company: $('oCompany').value, title: $('oTitle').value, body: $('oBody').value, url: $('oUrl').value, days: parseInt($('oDays').value, 10) || 30, filter: readFilter(), push: $('oPush').checked };
     $('oSend').disabled = true;
     api('POST', '/api/offers/create', body).then(function (r) {
-      $('oSend').disabled = false; $('offerForm').reset();
+      $('oSend').disabled = false; $('offerForm').reset(); kindChanged();
       return load().then(function () { msg.textContent = t('published') + (r.alert ? (r.alert.night ? t('alertNight') : t('alertSent', { sent: r.alert.sent, matched: r.alert.matched })) : ''); });
     }).catch(function (err) { $('oSend').disabled = false; msg.textContent = err.message; });
   });
+  $('oKind').addEventListener('change', kindChanged);
   paint();
 })();
 </script>

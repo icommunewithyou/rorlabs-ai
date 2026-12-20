@@ -45,7 +45,7 @@ test.after(() => { if (child) child.kill(); });
 
 const YES = { id: 'agreed_one', token: 'tok_eQ7xK2mP9vR4sT8wY3zN6bH1jL5c' };
 const NO = { id: 'declined_one', token: 'tok_fQ7xK2mP9vR4sT8wY3zN6bH1jL5c' };
-const OFFER = { company: 'Harbor Mutual', title: 'A free home safety check', body: 'Book a thirty minute visit this month.', url: 'https://example.com/check', filter: { sex: 'f', age: [30, 49] } };
+const OFFER = { kind: 'general', company: 'Harbor Mutual', title: 'A free home safety check', body: 'Book a thirty minute visit this month.', url: 'https://example.com/check', filter: { sex: 'f', age: [30, 49] } };
 
 test('the list of offers is the same for every browser and asks for no account, so asking for it says nothing about who is asking', async () => {
   await call('POST', '/api/account/register', site(Object.assign({ terms: true, marketing: true, age14: true }, YES)));

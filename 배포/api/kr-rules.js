@@ -22,8 +22,10 @@ function secondsUntilNight(ms) {
   const intoDay = (ms + KST_OFFSET_MS) % DAY_MS;
   return Math.floor((NIGHT_FROM * HOUR_MS - intoDay) / 1000);
 }
-/* the alert for an offer: marked as advertising, with the sender and the way to stop */
+/* the alert for an offer: marked as advertising, with the sender and the way to stop. A financial company's ad carries
+   its review number as well. */
 function offerAlert(offer) {
-  return { t: '(광고) ' + offer.company, b: offer.title + '\n보낸 곳: ' + SENDER + ' · 수신거부: 사이트의 「기업 제안 받기」 끄기', u: '/#offers', tag: 'offer' };
+  const review = offer.review ? '\n' + offer.review : '';
+  return { t: '(광고) ' + offer.company, b: offer.title + review + '\n보낸 곳: ' + SENDER + ' · 수신거부: 사이트의 「기업 제안 받기」 끄기', u: '/#offers', tag: 'offer' };
 }
 module.exports = { isNight, secondsUntilNight, offerAlert, CONSENT_MS, REMIND_MS, SENDER };

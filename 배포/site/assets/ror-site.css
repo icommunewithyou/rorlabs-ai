@@ -657,6 +657,7 @@ section.block{padding:112px 0}
 .offers .of-w p{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
 .offers .of-row .btn{flex:none;white-space:nowrap}
 .offers .of-n{font-size:12px;color:var(--muted);line-height:1.5}
+.offers .of-w p.of-fin{font-size:12px;line-height:1.5;border-top:1px solid var(--line);padding-top:6px;margin-top:4px}
 @media (max-width:560px){.offers{padding:16px}.offers .of-row{flex-direction:column;align-items:stretch}}
 /* future me: the notes under the reason (how it was worked out, what is assumed) */
 #fWhy{display:grid;gap:4px}

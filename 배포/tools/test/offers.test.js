@@ -12,7 +12,7 @@ function fresh() {
   const clock = { t: Date.UTC(2026, 11, 4, 12) };
   return { dir, clock, o: OFFERS.init(dir, { now: () => clock.t }), q: INQUIRY.init(dir, { now: () => clock.t }) };
 }
-const GOOD = { company: 'Harbor Mutual', title: 'A free home safety check', body: 'Book a thirty minute visit this month.', url: 'https://example.com/check' };
+const GOOD = { kind: 'general', company: 'Harbor Mutual', title: 'A free home safety check', body: 'Book a thirty minute visit this month.', url: 'https://example.com/check' };
 
 test('an offer is listed with its text, link and filter, and without its counts', () => {
   const { o } = fresh();
@@ -20,7 +20,7 @@ test('an offer is listed with its text, link and filter, and without its counts'
   assert.strictEqual(made.ok, true);
   const items = o.list().items;
   assert.strictEqual(items.length, 1);
-  assert.deepStrictEqual(Object.keys(items[0]).sort(), ['body', 'company', 'filter', 'id', 'title', 'url']);
+  assert.deepStrictEqual(Object.keys(items[0]).sort(), ['body', 'company', 'filter', 'id', 'kind', 'title', 'url']);
   assert.deepStrictEqual(items[0].filter, { sex: 'f', age: [30, 49], sido: ['서울특별시', '경기도'] });
 });
 

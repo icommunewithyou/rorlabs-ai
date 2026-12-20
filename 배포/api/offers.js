@@ -2,7 +2,12 @@
    An offer may carry a filter (index range, one risk area's index range, sex, age, yearly income in 만원, 시·도). The filter
    travels to the browser with the offer and is applied THERE, against data that never leaves the device: the server does
    not learn who matched. What the server keeps per offer is its text, its filter, and three counts — alerts sent,
-   times shown, times opened — with nothing about who. Counting is limited to once a day per network per offer. */
+   times shown, times opened — with nothing about who. Counting is limited to once a day per network per offer.
+   Financial products (insurance, investment, loans) are carried as the financial company's own advertising, the service
+   being only the medium: the company writes the ad and has it reviewed (its review number is required and shown), the
+   person signs up on the company's own site, and the offer may be narrowed by 시·도 only. Picking people for a financial
+   product by their index, risk area, sex, age or income would be finding and steering customers, so it is refused.
+   No offer of any kind may be aimed by the health area (M1): health is sensitive information. */
 'use strict';
 const crypto = require('crypto');
 const path = require('path');
@@ -10,7 +15,11 @@ const { jsonStore } = require('./store.js');
 const { counter, sender } = require('./suggest.js');
 
 const AREAS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
-const LIMITS = { company: [2, 60], title: [5, 80], body: [10, 300] };
+const LIMITS = { company: [2, 60], title: [5, 80], body: [10, 300], review: [5, 80] };
+const KINDS = ['general', 'insurance', 'investment', 'loan'];
+const FINANCIAL = new Set(['insurance', 'investment', 'loan']);
+const FINANCIAL_KEYS = new Set(['sido']);
+const HEALTH_AREA = 'M1';
 const MAX_URL = 300, MAX_DAYS = 90, DEFAULT_DAYS = 30, MAX_KEPT = 200, MAX_SIDO = 17;
 const MAX_INDEX = 1000, MIN_AGE = 18, MAX_AGE = 120, MAX_INCOME = 10000000;
 const DAY_MS = 86400000;
@@ -75,15 +84,21 @@ function init(dataDir, opts) {
     if (!company || !title || !body) return fail('text', 400);
     const url = cleanUrl(b.url);
     if (!url) return fail('url', 400);
+    if (!KINDS.includes(b.kind)) return fail('kind', 400);
     const filter = cleanFilter(b.filter);
     if (!filter) return fail('filter', 400);
+    if (filter.area === HEALTH_AREA) return fail('health', 400);
+    const financial = FINANCIAL.has(b.kind);
+    if (financial && Object.keys(filter).some(k => !FINANCIAL_KEYS.has(k))) return fail('finfilter', 400);
+    const review = financial ? cleanText(b.review, LIMITS.review) : null;
+    if (financial && !review) return fail('review', 400);
     const days = Number.isInteger(b.days) && b.days >= 1 && b.days <= MAX_DAYS ? b.days : DEFAULT_DAYS;
-    const offer = { id: crypto.randomBytes(8).toString('hex'), company, title, body, url, filter, day: new Date(now()).toISOString().slice(0, 10), until: now() + days * DAY_MS, pushSent: 0, shown: 0, click: 0 };
+    const offer = { id: crypto.randomBytes(8).toString('hex'), kind: b.kind, ...(financial ? { review } : {}), company, title, body, url, filter, day: new Date(now()).toISOString().slice(0, 10), until: now() + days * DAY_MS, pushSent: 0, shown: 0, click: 0 };
     store.replace([offer].concat(store.all()).slice(0, MAX_KEPT));
     return { ok: true, id: offer.id, targeted: Object.keys(filter).length > 0 };
   }
   function list() {
-    return { items: store.all().filter(active).map(o => ({ id: o.id, company: o.company, title: o.title, body: o.body, url: o.url, filter: o.filter })) };
+    return { items: store.all().filter(active).map(o => ({ id: o.id, kind: o.kind || 'general', ...(o.review ? { review: o.review } : {}), company: o.company, title: o.title, body: o.body, url: o.url, filter: o.filter })) };
   }
   function admin() {
     return store.all().map(o => {
@@ -109,4 +124,4 @@ function init(dataDir, opts) {
   function notePush(id, sent) { bump(id, o => ({ pushSent: (o.pushSent || 0) + sent })); }
   return { create, list, admin, remove, hit, notePush, flush: store.flush };
 }
-module.exports = { init, cleanFilter, MIN_COUNT };
+module.exports = { init, cleanFilter, MIN_COUNT, KINDS, FINANCIAL };

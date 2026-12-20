@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var KNOWN = ['idx', 'area', 'areaIdx', 'sex', 'age', 'income', 'sido'];
+  /* a financial company's ad may be narrowed by 시·도 only, and no offer is aimed by the health area (api/offers.js) */
+  var FINANCIAL = ['insurance', 'investment', 'loan'], FINANCIAL_KEYS = ['sido'], HEALTH_AREA = 'M1';
+  function isFinancial(kind) { return FINANCIAL.indexOf(kind) > -1; }
   var MONTHS_IN_YEAR = 12;
 
   /* 2026-07-01: 광주광역시 + 전라남도 → 전남광주통합특별시, every 시·군·구 kept. A person there is in the merged 시·도 and in the
@@ -31,9 +34,10 @@
   }
   /* true when every condition holds. A condition about something the device does not know, or one this version
      does not understand, hides the offer: a filter is never loosened. */
-  function matches(filter, me) {
-    var f = filter || {};
-    for (var key in f) if (Object.prototype.hasOwnProperty.call(f, key) && KNOWN.indexOf(key) < 0) return false;
+  function matches(filter, me, kind) {
+    var f = filter || {}, allowed = isFinancial(kind) ? FINANCIAL_KEYS : KNOWN;
+    for (var key in f) if (Object.prototype.hasOwnProperty.call(f, key) && allowed.indexOf(key) < 0) return false;
+    if (f.area === HEALTH_AREA) return false;
     if (f.idx && !inRange(me.idx, f.idx)) return false;
     if (f.area || f.areaIdx) { if (!f.area || !f.areaIdx || !inRange(me.areas[f.area], f.areaIdx)) return false; }
     if (f.sex && me.sex !== f.sex) return false;
@@ -45,9 +49,17 @@
 
   /* every offer is marked as advertising, with who sends it and how to stop (정보통신망법 제50조 ④).
      The service follows Korean rules in every language, so the English wording keeps the Korean mark too. */
+  /* 이 after a syllable that ends in a consonant (한빛생명이), 가 otherwise (하나카드가); a name that does not end in Hangul gets 이(가) */
+  function subjectMark(word) {
+    var c = String(word || '').charCodeAt(String(word || '').length - 1);
+    if (!(c >= 0xAC00 && c <= 0xD7A3)) return '이(가)';
+    return (c - 0xAC00) % 28 ? '이' : '가';
+  }
   var TEXTS = {
-    ko: { head: '함께하는 기업의 제안', tag: '광고', mark: '(광고) ', go: '보러 가기', note: '내 기기 안에서 골라 보여 드려요. 기업에는 내가 누구인지 알리지 않아요. 보낸 곳: ROR Labs (rorlabs@naver.com). 그만 받으려면 첫 화면의 「기업 제안 받기」를 끄세요.' },
-    en: { head: 'Offers from our partners', tag: 'Ad · 광고', mark: '(광고) Ad · ', go: 'Take a look', note: 'Chosen on your device. The business is never told who you are. Sent by ROR Labs (rorlabs@naver.com). To stop, turn off "Offers from businesses" at the top of this page.' }
+    ko: { fin: function (co, review) { return '이 광고는 ' + co + subjectMark(co) + ' 만들고 책임져요. ROR Labs는 광고를 싣기만 하고, 상품을 추천하거나 비교·중개하지 않아요. 상담과 가입은 ' + co + '에서 직접 해요. ' + review; }, goAt: function (co) { return co + '에서 보기'; },
+      head: '함께하는 기업의 제안', tag: '광고', mark: '(광고) ', go: '보러 가기', note: '내 기기 안에서 골라 보여 드려요. 기업에는 내가 누구인지 알리지 않아요. 보낸 곳: ROR Labs (rorlabs@naver.com). 그만 받으려면 첫 화면의 「기업 제안 받기」를 끄세요.' },
+    en: { fin: function (co, review) { return 'This ad is made by ' + co + ', who is responsible for it. ROR Labs only carries it: we do not recommend, compare or broker the product. Ask and sign up with ' + co + ' directly. ' + review; }, goAt: function (co) { return 'See it at ' + co; },
+      head: 'Offers from our partners', tag: 'Ad · 광고', mark: '(광고) Ad · ', go: 'Take a look', note: 'Chosen on your device. The business is never told who you are. Sent by ROR Labs (rorlabs@naver.com). To stop, turn off "Offers from businesses" at the top of this page.' }
   };
   function textFor(lang) { return /^ko/i.test(String(lang || '')) ? TEXTS.ko : TEXTS.en; }
 
@@ -90,14 +102,16 @@
   function draw() {
     box.textContent = '';
     var acc = root.RORAccount.account();
-    var mine = acc && acc.mk === true && items ? items.filter(function (o) { return matches(o.filter, profileOf(state.s1, state.r2 || state.r1)); }) : [];
+    var mine = acc && acc.mk === true && items ? items.filter(function (o) { return matches(o.filter, profileOf(state.s1, state.r2 || state.r1), o.kind); }) : [];
     box.hidden = !mine.length;
     if (!mine.length) return;
     var head = el('div', 'of-h'); head.appendChild(el('h2', '', TEXT.head)); head.appendChild(el('span', 'of-tag', TEXT.tag)); box.appendChild(head);
     mine.forEach(function (o) {
       var row = el('article', 'of-row'), words = el('div', 'of-w');
+      var fin = isFinancial(o.kind);
       words.appendChild(el('div', 'of-co', TEXT.mark + o.company)); words.appendChild(el('h3', '', o.title)); words.appendChild(el('p', '', o.body));
-      var go = el('a', 'btn btn-navy', TEXT.go);
+      if (fin) words.appendChild(el('p', 'of-fin', TEXT.fin(o.company, o.review || '')));
+      var go = el('a', 'btn btn-navy', fin ? TEXT.goAt(o.company) : TEXT.go);
       if (/^https:\/\//.test(o.url)) go.href = o.url;
       go.target = '_blank'; go.rel = 'noopener noreferrer sponsored';
       go.addEventListener('click', function () { count(o.id, 'click'); });
