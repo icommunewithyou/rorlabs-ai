@@ -718,3 +718,16 @@ footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 
 /* links inside the small grey lines of the operator pages */
 .adm-msg a{color:var(--navy);font-weight:700;text-decoration:underline}
+
+/* the first screen does not jump: the sign-up box and the "내 기준" card are filled by scripts after the first paint,
+   so their empty boxes keep the room they will need (measured on the Korean page, new visitor), and the band for the
+   cards (ror-hero.js band()) is guessed in CSS; the script still sets the exact height */
+.hero-foot{margin-top:min(56vw,350px)}
+@media (max-height:500px){.hero-foot{margin-top:min(56vw,380px)}}   /* a phone held sideways: the band is 358 to 410px */
+.hero-foot .signup:empty:not(.drawn){min-height:278px}
+.hero-foot .mine:empty{min-height:497px}
+@media (max-width:560px){.hero-foot .mine:empty{min-height:530px}}
+@media (max-width:465px){.hero-foot .signup:empty:not(.drawn){min-height:298px}.hero-foot .mine:empty{min-height:568px}}
+@media (max-width:351px){.hero-foot .mine:empty{min-height:606px}}
+.hero-foot .signup:empty,.hero-foot .mine:empty{visibility:hidden}
+.tunnel:not(.placed) .score{visibility:hidden}

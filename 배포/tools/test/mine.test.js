@@ -88,7 +88,7 @@ test('what was saved is used only if it is nine sound numbers that make 100', ()
 });
 
 test('the card sits right under the account box and is drawn by its own script', () => {
-  assert.match(page, /<div class="signup" id="signup"[^>]*><\/div>\s*<section class="mine" id="mine" aria-labelledby="mine-t" hidden><\/section>/);
+  assert.match(page, /<div class="signup" id="signup"[^>]*><\/div>\s*<section class="mine" id="mine" aria-labelledby="mine-t"><\/section>/, 'empty and not hidden: it keeps its room (hero-no-jump.test.js)');
   assert.match(page, /\|\/assets\/ror-mine\.js\?v=\d{8}[a-z]?/);
   assert.ok(page.indexOf('/assets/ror-mine.js') > page.indexOf('/assets/ror-onboard.js'), 'after the script that holds the result');
 });

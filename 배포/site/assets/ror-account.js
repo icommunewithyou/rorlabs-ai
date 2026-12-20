@@ -171,7 +171,7 @@
       ls('ror-account',b);if(cb)cb();},function(){/* offline: the window shows what this device remembers */});}
   /* ---- the box on the first screen: log in or sign up, or the signed-up state with its links ---- */
   function renderCard(){
-    var box=document.getElementById('signup');if(!box)return;box.textContent='';var acc=account();
+    var box=document.getElementById('signup');if(!box)return;box.textContent='';box.classList.add('drawn');/* from now on an empty box (locked data) takes no room */var acc=account();
     if(!acc||!acc.id){
       /* locked data from an earlier sign-up on this device: there is nothing to sign up for here */
       if(state.vault)return;

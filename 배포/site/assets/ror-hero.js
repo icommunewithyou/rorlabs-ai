@@ -164,6 +164,7 @@
     var s=box.style;s.setProperty('--cw',G.cw+'px');s.setProperty('--ch',G.ch+'px');s.setProperty('--pp',G.pp+'px');s.setProperty('--vy',G.vy);
     band();
     draw();
+    box.classList.add('placed');   /* the score in the middle shows from here: before, it would show at the wrong height and jump */
   }
   /* the sign-up box appears, shrinks or goes away after the page loads */
   if('ResizeObserver' in root&&headEl&&footEl){var ro=new ResizeObserver(function(){band();});ro.observe(headEl);ro.observe(footEl);}
