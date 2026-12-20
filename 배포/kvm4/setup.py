@@ -40,6 +40,7 @@ sub(E + '/index.html', '<link rel="canonical" href="https://rorlabs.ai/">\n<link
     '<link rel="canonical" href="https://staywith.tech/">\n<link rel="alternate" hreflang="en" href="https://staywith.tech/">\n<link rel="alternate" hreflang="x-default" href="https://staywith.tech/">\n<link rel="alternate" hreflang="ko" href="https://rorlabs.ai/">')
 sub(E + '/index.html', '<a class="lang" href="/ko/" onclick="try{localStorage.setItem(\'ror-lang\',\'ko\')}catch(e){}">한국어</a>',
     '<a class="lang" href="https://rorlabs.ai/" hreflang="ko">한국어</a>')
+sub(E + '/manifest.json', '"name": "ROR Labs · 내 위험이 1년에 얼마인지",\n  "lang": "ko",', '"name": "ROR Labs · Personal Risk & Return",\n  "lang": "en",')   # rorlabs.ai's app name is Korean
 sub(E + '/sw.js', r"const CACHE = '[^']*';\nconst SHELL = \[[^\]]*\];", "const CACHE = 'staywith-v1';\nconst SHELL = ['/', '/manifest.json'];", regex=True)
 wr(E + '/sitemap.xml', '''<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">

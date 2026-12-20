@@ -1,5 +1,6 @@
 {
-  "name": "ROR Labs · Personal Risk & Return",
+  "name": "ROR Labs · 내 위험이 1년에 얼마인지",
+  "lang": "ko",
   "short_name": "ROR Labs",
   "description": "내 건강·돈·운전·집·마음 위험을 1년 예상 손해로 바꿔, 연소득 대비 위험 지수 하나로 보여줘요.",
   "start_url": "/",

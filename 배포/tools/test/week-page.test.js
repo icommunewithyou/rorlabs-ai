@@ -397,13 +397,13 @@ test('privacy page: sent-warning row, on-device visit log, dated notice', () => 
   assert.match(pr, /class="eff">[^<]*이번 주 요약[^<]*2026년 12월 8일|class="eff">[^<]*2026년 12월 8일[^<]*이번 주 요약/);
 });
 
-test('every ?v= in site/ is 20261220e and the cache is rorlabs-ko-v60', () => {
+test('every ?v= in site/ is 20261220e and the cache is rorlabs-ko-v61', () => {
   const vs = new Set();
   for (const f of walk(SITE).filter((x) => /\.(html|js)$/.test(x))) {
     for (const m of fs.readFileSync(f, 'utf8').matchAll(/\?v=([0-9a-z]{9,})/g)) vs.add(m[1]);
   }
   assert.deepStrictEqual([...vs], ['20261220e']);
-  assert.ok(src('sw.js').includes("'rorlabs-ko-v60'"));
+  assert.ok(src('sw.js').includes("'rorlabs-ko-v61'"));
 });
 
 /* the whole function bodies, not the first line: nothing about visits or the index history can leave the device through these */

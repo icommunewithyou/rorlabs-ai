@@ -2,6 +2,14 @@ services:
   web:
     image: nginx:alpine
     container_name: rorlabs_ai_web
+    # Traefik routes only to a healthy container, so the first check runs within a second of a start (start_interval)
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
     restart: unless-stopped
     volumes:
       - ./site:/usr/share/nginx/html:ro
@@ -42,6 +50,14 @@ services:
     restart: unless-stopped
     working_dir: /app
     command: node server.js
+    # Traefik routes only to a healthy container, so the first check runs within a second of a start (start_interval)
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
     environment:
       - PORT=3000
       - DATA_DIR=/data
