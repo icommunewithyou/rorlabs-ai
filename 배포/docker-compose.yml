@@ -19,6 +19,17 @@ services:
       - "traefik.http.middlewares.rorlabs-sec.headers.referrerPolicy=strict-origin-when-cross-origin"
       - "traefik.http.middlewares.rorlabs-sec.headers.permissionsPolicy=geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
       - "traefik.http.middlewares.rorlabs-sec.headers.customResponseHeaders.Server="
+      # pages (/, /ko/, *.html): the browser asks again every time (a cheap 304 when nothing changed), so a new
+      # version is seen at once instead of an old page kept by the browser's own guess. /assets/ keep their max-age
+      # from nginx.conf; the ?v= in each page moves them on.
+      - "traefik.http.routers.rorlabs-ai-pages.entrypoints=websecure"
+      - "traefik.http.routers.rorlabs-ai-pages.rule=(Host(`rorlabs.ai`) || Host(`www.rorlabs.ai`)) && (Path(`/`) || PathRegexp(`^/.*(/|\\.html)$$`))"
+      - "traefik.http.routers.rorlabs-ai-pages.priority=50"
+      - "traefik.http.routers.rorlabs-ai-pages.tls=true"
+      - "traefik.http.routers.rorlabs-ai-pages.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.rorlabs-ai-pages.service=rorlabs-ai"
+      - "traefik.http.routers.rorlabs-ai-pages.middlewares=rorlabs-sec,rorlabs-pages"
+      - "traefik.http.middlewares.rorlabs-pages.headers.customResponseHeaders.Cache-Control=no-cache"
       - "traefik.http.services.rorlabs-ai.loadbalancer.server.port=80"
 
   api:
