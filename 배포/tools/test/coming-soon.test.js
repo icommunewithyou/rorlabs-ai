@@ -1,4 +1,4 @@
-/* Features on the Korean page that are not built yet carry a "곧 개발 예정" mark (2026-12-05). */
+/* Features on the Korean page that are not built yet carry a "준비 중" mark (2026-12-05; "곧 개발 예정" until 2026-12-20, so no timing is promised). */
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -15,10 +15,10 @@ function tile(cls) {
 }
 
 test('each unbuilt feature is marked', () => {
-  for (const cls of ['t-pulse', 't-mind']) assert.match(tile(cls), /class="tag soon">[^<]*곧 개발 예정/, cls);
-  assert.match(tile('t-score'), /class="tag soon">곧 개발 예정<\/span> 내 12개월 추이/);
-  assert.match(page, /class="tag soon">모바일 앱 · 곧 출시 예정/);
-  assert.match(page, /class="tag soon">읽을거리 · 곧 개발 예정/);
+  for (const cls of ['t-pulse', 't-mind']) assert.match(tile(cls), /class="tag soon">[^<]*준비 중/, cls);
+  assert.match(tile('t-score'), /class="tag soon">준비 중<\/span> 내 12개월 추이/);
+  assert.match(page, /class="tag soon">모바일 앱 · 준비 중/);
+  assert.match(page, /class="tag soon">읽을거리 · 준비 중/);
   assert.match(onboard, /stTitle:'예시 요약'/);
 });
 
@@ -28,7 +28,7 @@ test('built features are not marked', () => {
 
 test('the sample group trends no longer look live, and the sample article cannot be saved', () => {
   assert.ok(!/class="tag live">그룹 동향/.test(page));
-  const art = page.slice(page.indexOf('읽을거리 · 곧 개발 예정'), page.indexOf('</article>', page.indexOf('읽을거리 · 곧 개발 예정')));
+  const art = page.slice(page.indexOf('읽을거리 · 준비 중'), page.indexOf('</article>', page.indexOf('읽을거리 · 준비 중')));
   assert.strictEqual((art.match(/<button type="button" disabled>/g) || []).length, 3);
 });
 
@@ -44,7 +44,12 @@ test('no claims about an app people cannot get yet, and no model version on the 
   assert.ok(!/카드에 들어가는 것:[^<]*모델 버전/.test(page));
 });
 
-test('"곧 개발 예정" has its own style', () => {
+test('"준비 중" has its own style', () => {
   assert.match(css, /\.tag\.soon\{/);
   assert.match(css, /\.app-copy ul\{grid-column:2;grid-row:1 \/ span 3;/);
+});
+
+test('no mark promises a time ("곧 ... 예정")', () => {
+  assert.ok(!/곧 (개발|출시) 예정/.test(page));
+  assert.strictEqual((page.match(/class="tag soon">[^<]*준비 중/g) || []).length, 5);
 });

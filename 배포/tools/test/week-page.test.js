@@ -271,7 +271,7 @@ test('the story tile is built: no "soon" tag, and it offers the weekly summary',
   const i = page.indexOf('class="tile t-story');
   const tile = page.slice(i, page.indexOf('<div class="tile', i + 10));
   assert.ok(!/tag soon/.test(tile));
-  assert.ok(!/곧 개발 예정/.test(tile));
+  assert.ok(!/준비 중/.test(tile));
 });
 
 test('ror-places keeps week in the topics and has the Monday checkbox, off by default', () => {

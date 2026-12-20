@@ -663,7 +663,7 @@ section.block{padding:112px 0}
 #fWhy{display:grid;gap:4px}
 #fWhy div{background:none;border-radius:0;padding:0}
 #fWhy .fut-note{font-size:13px;font-weight:400;color:var(--muted)}
-/* "곧 개발 예정": 아직 만들지 않은 기능의 미리 보기 */
+/* "준비 중": 아직 만들지 않은 기능의 미리 보기 */
 .tag.soon{background:var(--navy-soft);color:var(--navy);border:1px dashed currentColor;width:max-content;max-width:100%;align-self:flex-start;justify-self:start}
 .app-copy>.tag.soon{grid-column:1;align-self:end;margin-bottom:14px}
 .t-score .tag.soon{background:rgba(255,255,255,.14);color:#fff}
