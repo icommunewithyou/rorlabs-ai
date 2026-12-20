@@ -21,7 +21,7 @@ test('the account card opens the family panel', () => {
 test('a score is sent only when kept on the server', () => {
   const { snapOf } = load();
   assert.strictEqual(snapOf({ synced: null, r1: { idx: 61.6, top: ['M1', 'M2', 'M3', 'M4'] } }), null);
-  assert.deepStrictEqual(snapOf({ synced: { t: 1 }, r1: { idx: 61.6, top: ['M1', 'M2', 'M3', 'M4'] } }), { score: 62, top: ['M1', 'M2', 'M3'] });
+  assert.deepStrictEqual(snapOf({ synced: { t: 1 }, r1: { idx: 61.6, top: ['M1', 'M2', 'M3', 'M4'] } }), { score: 62, top: ['M2', 'M3', 'M4'] }, 'the health area stays on the device');
   assert.deepStrictEqual(snapOf({ synced: { t: 1 }, r1: { idx: 10, top: ['M9'] }, r2: { idx: 40.2, top: ['M4', 'M5'] } }), { score: 40, top: ['M4', 'M5'] });
   assert.strictEqual(snapOf({ synced: { t: 1 } }), null);
 });

@@ -10,7 +10,8 @@ const { spawn } = require('child_process');
 const { ageMedians, MIN_GROUP } = require('../../api/cohort-ages.js');
 
 const AREAS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
-function modules(m1) { const o = {}; AREAS.forEach(k => { o[k] = 10; }); o.M1 = m1; return o; }
+/* the area whose figure varies: M3. The health area (M1) is sent by these records but never counted (api/health-area.js) */
+function modules(v) { const o = {}; AREAS.forEach(k => { o[k] = 10; }); o.M3 = v; return o; }
 function rec(country, band, m1) { return { index_total: 100, index_modules: modules(m1), ck: [country, band, '서울특별시', 'office'].join('|') }; }
 function many(n, make) { return Array.from({ length: n }, (_, i) => make(i)); }
 
@@ -20,16 +21,17 @@ test('a group of 49 is left out entirely; a group of 50 is given with its middle
   const out = ageMedians(records, 'KR');
   assert.deepStrictEqual(Object.keys(out.bands), ['40-49']);
   assert.strictEqual(out.bands['40-49'].n, 50);
-  assert.strictEqual(out.bands['40-49'].mi.M1, 25.5, 'the middle of 1..50');
+  assert.strictEqual(out.bands['40-49'].mi.M3, 25.5, 'the middle of 1..50');
   assert.strictEqual(out.bands['40-49'].mi.M2, 10);
+  assert.strictEqual(out.bands['40-49'].mi.M1, undefined, 'the health area is not in the figures');
   const sent = JSON.stringify(out);
   assert.ok(!sent.includes('30-39') && !sent.includes('"n":49'), 'not even the size of the small group is given');
 });
 
 test('countries are kept apart, whatever the region or job group', () => {
   const records = many(60, i => rec('KR', '40-49', 30)).concat(many(60, i => rec('US', '40-49', 90)));
-  assert.strictEqual(ageMedians(records, 'KR').bands['40-49'].mi.M1, 30);
-  assert.strictEqual(ageMedians(records, 'US').bands['40-49'].mi.M1, 90);
+  assert.strictEqual(ageMedians(records, 'KR').bands['40-49'].mi.M3, 30);
+  assert.strictEqual(ageMedians(records, 'US').bands['40-49'].mi.M3, 90);
   assert.deepStrictEqual(ageMedians(records, 'JP'), { bands: {} });
   assert.deepStrictEqual(ageMedians(records, ''), { bands: {} });
   assert.deepStrictEqual(ageMedians(records, 'K'), { bands: {} }, 'a prefix of a country is not that country');
@@ -42,7 +44,7 @@ test('records that cannot be counted are skipped: an unknown age group, a missin
   const out = ageMedians(records, 'KR');
   assert.deepStrictEqual(Object.keys(out.bands), ['40-49']);
   assert.strictEqual(out.bands['40-49'].n, 50);
-  assert.strictEqual(out.bands['40-49'].mi.M1, 30);
+  assert.strictEqual(out.bands['40-49'].mi.M3, 30);
 });
 
 /* ---- through the running server */
@@ -85,7 +87,7 @@ test('GET /api/cohort/ages gives the age groups of 50 or more for one country, a
   assert.strictEqual(r.status, 200);
   assert.deepStrictEqual(Object.keys(r.data.bands), ['40-49']);
   assert.strictEqual(r.data.bands['40-49'].n, 50);
-  assert.strictEqual(r.data.bands['40-49'].mi.M1, 40);
+  assert.strictEqual(r.data.bands['40-49'].mi.M3, 40);
   assert.deepStrictEqual((await call('GET', '/api/cohort/ages?country=US')).data, { bands: {} });
   assert.deepStrictEqual((await call('GET', '/api/cohort/ages')).data, { bands: {} });
   assert.deepStrictEqual((await call('GET', '/api/cohort/ages?country=' + encodeURIComponent('KR|40-49'))).data, { bands: {} });

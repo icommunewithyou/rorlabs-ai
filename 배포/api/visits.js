@@ -94,8 +94,24 @@ function init(dataDir, opts) {
     if (!d.groups || typeof d.groups !== 'object' || Array.isArray(d.groups)) d.groups = {};
     if (typeof d.kinds !== 'number') d.kinds = Object.keys(d.groups).length;
     if (typeof d.over !== 'number') d.over = 0;
+    forgetHealthIn(s);
     groupStores.set(month, s);
     return s;
+  }
+  /* a month counted before 2026-12-20 still holds the health area's band: each key loses it, and the keys that become the
+     same are added together (visit-groups.js forgetHealth). Written back once. */
+  function forgetHealthIn(s) {
+    const old = s.data.groups, next = {};
+    let changed = false;
+    for (const key of Object.keys(old)) {
+      const k = GROUPS.forgetHealth(key);
+      if (k !== key) changed = true;
+      next[k] = (next[k] || 0) + old[key];
+    }
+    if (!changed) return;
+    s.data.groups = next;
+    s.data.kinds = Object.keys(next).length;
+    s.saveNow();
   }
   function groupMonths() {
     let names = [];
@@ -123,6 +139,9 @@ function init(dataDir, opts) {
     }
   }
   moveGroupsOut();
+  /* every month is opened once at the start, so the health area's band is cleared from all of them now, not only from
+     the months someone asks about (forgetHealthIn) */
+  for (const k of groupMonths()) groupStore(k, false);
 
   let capDay = '', perAddress = new Map();
   /* kind 'day' (a person's day), 'group' (a person's groups) or 'visit' (one opening), each with its own daily cap per address */

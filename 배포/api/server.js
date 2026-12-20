@@ -72,6 +72,7 @@ const FAMILY_ROUTES = {
 const LINK_STATUS = { auth: 403, code: 403, proof: 403, token: 403, rate: 429, full: 409 };
 function isAdmin(req) { return opkey.check(req.headers['x-admin-key']); }
 const scores = mapStore(FILE, 'scores'), store = scores.data;
+const HEALTH = require('./health-area.js');
 /* age-group figures for the future projection: groups of 50 or more only, one answer per country per hour */
 const cohortAges = require('./cohort-ages.js').cachedAges(() => Object.values(store));
 const persist = scores.save;
@@ -158,7 +159,14 @@ function dropForeignRegions() {
   }
   if (changed) scores.saveNow();
 }
+/* a score kept before 2026-12-20 still holds the health area's index and factor: cleared, written back once */
+function dropHealthAreas() {
+  let changed = false;
+  for (const [token, r] of Object.entries(store)) if (HEALTH.hasHealth(r)) { store[token] = HEALTH.scoreWithoutHealth(r); changed = true; }
+  if (changed) scores.saveNow();
+}
 dropForeignRegions();
+dropHealthAreas();
 function cohortKey(c) { c = c || {}; return [c.country || '', c.age_band || '', c.region || '', c.occ || ''].join('|'); }
 /* the region part as it is named now: scores kept under 광주광역시·전라남도 count with 전남광주통합특별시 (merged 2026-07-01) */
 function cohortNow(key) { const p = String(key).split('|'); if (p.length > 2) p[2] = E.currentSido(p[2]); return p.join('|'); }
@@ -241,7 +249,8 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       const err = validateScore(b);
       if (err) return json(res, 400, { error: 'rejected', field: err });
-      const rec = { stage: b.stage, index_total: b.index_total, index_modules: b.index_modules, index_band_95: b.index_band_95, factors: b.factors, ck: cohortKey(b.cohort_key), data_completeness: b.data_completeness, source_mode: b.source_mode, versions: b.versions, updated_at: new Date().toISOString() };
+      /* the health area's index never stays on the server, even from a page that still sends it (health-area.js) */
+      const rec = { stage: b.stage, index_total: b.index_total, index_modules: HEALTH.modsWithoutHealth(b.index_modules), index_band_95: b.index_band_95, factors: HEALTH.factorsWithoutHealth(b.factors), ck: cohortKey(b.cohort_key), data_completeness: b.data_completeness, source_mode: b.source_mode, versions: b.versions, updated_at: new Date().toISOString() };
       store[b.token] = rec; persist();
       return json(res, 200, { ok: true, cohort: cohortStats(rec.ck) });
     }

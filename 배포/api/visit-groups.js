@@ -8,9 +8,13 @@
 
 const AGES = ['10-19', '20-29', '30-39', '40-49', '50-59', '60-69', '70+'];
 const MODS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
+/* the health area (M1) is never counted (health-area.js): its place in a stored key stays, always empty, and it cannot be
+   asked for */
+const HEALTH = require('./health-area.js');
+const KEPT_MODS = MODS.filter(k => !HEALTH.isHealth(k));
 /* c country, r region (시·도 or state), d district (시·군·구 or county), a age band, g score band, t the type that costs most,
    then each type's band */
-const DIMS = ['c', 'r', 'd', 'a', 'g', 't'].concat(MODS);
+const DIMS = ['c', 'r', 'd', 'a', 'g', 't'].concat(KEPT_MODS);
 /* age in years and the risk index as a whole number: asked for exactly or as a range */
 const NUMS = ['age', 's'];
 /* the order of the values in a stored key. Only ever added to at the end, so a key stored before a value was added
@@ -85,9 +89,9 @@ function make(deps) {
     const r = regionOf(country, now(country, region));
     /* the band is read from the rounded score, so that a score and its band always agree (49.6 is score 50, band of 50) */
     const score = Math.round(idx);
-    const out = { c: country, r, d: districtOf(country, r, now(country, raw.district)), a: band, g: d.gradeOf(score), t: null, age, s: score };
+    const out = { c: country, r, d: districtOf(country, r, now(country, raw.district)), a: band, g: d.gradeOf(score), t: null, age, s: score, [HEALTH.HEALTH_AREA]: null };
     let top = -1;
-    for (const k of MODS) {
+    for (const k of KEPT_MODS) {
       const v = mi[k];
       if (!finite(v) || v < 0 || v > MAX_INDEX || !(w[k] > 0)) return null;
       /* each type on the total's scale (its index ÷ its weight), so the same bands read the same way */
@@ -102,6 +106,7 @@ function make(deps) {
     const p = key.split('|'), g = {};
     KEY_FIELDS.forEach((k, i) => {
       if (NUMS.indexOf(k) >= 0) g[k] = p[i] === '' || p[i] === undefined ? null : +p[i];
+      else if (HEALTH.isHealth(k)) g[k] = null;
       else g[k] = p[i] === undefined ? NO_REGION : p[i];
     });
     return g;
@@ -233,4 +238,14 @@ function usPlaces(counties) {
   return { regions: Array.from(states).sort(), districts };
 }
 
-module.exports = { make, hideSmall, koreaPlaces, usPlaces, AGES, MODS, DIMS, NUMS, NO_REGION, MIN_CELL, bandOfAge };
+/* a stored key from before 2026-12-20 → the same key without the health area's band, and without the type that costs
+   most when that was the health area (it cannot be worked out again: the indices were never kept) */
+const HEALTH_AT = KEY_FIELDS.indexOf(HEALTH.HEALTH_AREA), TOP_AT = KEY_FIELDS.indexOf('t');
+function forgetHealth(key) {
+  const p = String(key).split('|');
+  if (p.length > HEALTH_AT) p[HEALTH_AT] = '';
+  if (p[TOP_AT] === HEALTH.HEALTH_AREA) p[TOP_AT] = '';
+  return p.join('|');
+}
+
+module.exports = { forgetHealth, KEPT_MODS, make, hideSmall, koreaPlaces, usPlaces, AGES, MODS, DIMS, NUMS, NO_REGION, MIN_CELL, bandOfAge };

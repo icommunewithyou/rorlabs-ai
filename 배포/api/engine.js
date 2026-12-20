@@ -487,9 +487,11 @@
   function ageBand(age) { age = +age || 0; return age < 20 ? '10-19' : age < 30 ? '20-29' : age < 40 ? '30-39' : age < 50 ? '40-49' : age < 60 ? '50-59' : age < 70 ? '60-69' : '70+'; }
   var OCC_GROUP = ['office', 'professional', 'it', 'sales', 'education', 'care', 'field', 'driving', 'self', 'public', 'creative', 'student', 'home', 'jobless', 'retired'];
   /* the only payload the server may keep (business plan §4.5) */
+  /* the health area (M1) comes from answers about health: it counts toward the overall index but is not sent on its own
+     (api/health-area.js, 2026-12-20) */
   function serverPayload(token, s1, r) {
-    var factors = r.top.map(function (k) { return { aru: k, share_bucket: bucket(r.shares[k]), controllable: k === 'M3' || k === 'M4' || k === 'M1' }; });
-    var mods = {}; for (var k in r.mi) mods[k] = r.mi[k];
+    var factors = r.top.filter(function (k) { return k !== 'M1'; }).map(function (k) { return { aru: k, share_bucket: bucket(r.shares[k]), controllable: k === 'M3' || k === 'M4' || k === 'M1' }; });
+    var mods = {}; for (var k in r.mi) if (k !== 'M1') mods[k] = r.mi[k];
     return { token: token, stage: r.stage, index_total: r.idx, index_modules: mods, index_band_95: [r.idxLo, r.idxHi], factors: factors,
       cohort_key: { country: s1.country || 'KR', age_band: ageBand(s1.age), region: s1.sido || s1.regionName || '', occ: OCC_GROUP[s1.occ] || 'office' },
       data_completeness: r.stage !== 2 ? 0.45 : r.s2Fields ? Math.round((0.45 + 0.40 * r.s2Filled / r.s2Fields) * 100) / 100 : 0.85, source_mode: r.stage === 2 ? 'secure' : 'local', versions: { engine: VERSION } };

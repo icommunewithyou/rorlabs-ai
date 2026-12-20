@@ -65,7 +65,7 @@ test('two accounts make a family and see what both turned on', async () => {
 
   for (const P of [A, B]) {
     assert.strictEqual((await P('items', { items: { top: true } })).status, 200);
-    assert.strictEqual((await P('snap', { snap: { top: ['M1', 'M2', 'M3'] } })).status, 200);
+    assert.strictEqual((await P('snap', { snap: { top: ['M2', 'M3', 'M4'] } })).status, 200);
   }
   const seen = (await A('view')).data.family;
   assert.strictEqual(seen.members.length, 2);

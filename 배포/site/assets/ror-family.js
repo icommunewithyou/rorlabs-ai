@@ -12,7 +12,7 @@
       title: '우리 가족', count: function (n) { return n + '명'; }, invite: '초대 코드 만들기', inviteHas: '초대 코드', until: function (d) { return d.getMonth() + 1 + '월 ' + d.getDate() + '일 ' + (d.getHours() < 12 ? '오전 ' : '오후 ') + (d.getHours() % 12 || 12) + '시까지, 한 번만 쓸 수 있어요.'; },
       create: '가족 만들기', lead: '가족과 묶으면, 서로 켠 항목만 볼 수 있어요. 켜지 않은 항목은 아무도 못 봐요.',
       joinHead: '초대 코드가 있나요?', code: '초대 코드', join: '합류하기', joinAsk: function (by, size) { return by ? by + '님의 가족(' + size + '명)에 들어갈까요?' : '이 가족(' + size + '명)에 들어갈까요?'; }, joinNote: '들어가도 아무것도 자동으로 보이지 않아요. 같이 볼 항목은 각자 켜요.', joinYes: '들어가기',
-      me: '나', alerts: '동네 특보·재난 알림 같이 받기', score: '종합 지수와 단계', top: '가장 큰 위험 3가지', on: '켬', off: '끔',
+      me: '나', alerts: '동네 특보·재난 알림 같이 받기', score: '종합 지수와 단계', top: '가장 큰 위험 3가지(건강 제외)', on: '켬', off: '끔',
       short: { alerts: '동네 특보·재난 알림', score: '종합 지수', top: '큰 위험 3가지' }, lockSync: '점수를 서버에 남기면 켤 수 있어요', needAccount: '계정을 만들면 가족과 묶을 수 있어요',
       risk: '큰 위험: ', idx: '지수 ', offer: function (who, item) { return who + subject(who) + " '" + item + "'" + objectOf(item) + ' 켰어요. 켜면 서로 봐요.'; }, homeAt: function (p) { return '(집: ' + p + ')'; }, noHome: '이 기기에 집이 등록돼 있지 않아요', needAlerts: '동네 특보·재난 알림을 켜면 쓸 수 있어요', turnOn: '켜기', nick: '별명',
       device: '이 기기를 가족 알림에 쓰기', needPush: '내 장소·알림에서 알림을 켜 주세요', leave: '가족에서 나가기', leaveSure: '한 번 더 누르면 나가요',
@@ -29,7 +29,7 @@
       title: 'Our family', count: function (n) { return n === 1 ? '1 person' : n + ' people'; }, invite: 'Make an invite code', inviteHas: 'Invite code', until: function (d) { return 'Works once, until ' + MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + (d.getHours() % 12 || 12) + ' ' + (d.getHours() < 12 ? 'AM' : 'PM') + '.'; },
       create: 'Start a family', lead: 'Link up, and each of you sees only what you both turned on. Anything left off stays private.',
       joinHead: 'Have an invite code?', code: 'Invite code', join: 'Join', joinAsk: function (by, size) { return 'Join ' + (by ? by + '’s family' : 'this family') + ' (' + (size === 1 ? '1 person' : size + ' people') + ')?'; }, joinNote: 'Joining shows nothing by itself — each of you turns on what to share.', joinYes: 'Join',
-      me: 'Me', alerts: 'Share local warnings and disaster alerts', score: 'Overall index and level', top: 'Top 3 risks', on: 'On', off: 'Off',
+      me: 'Me', alerts: 'Share local warnings and disaster alerts', score: 'Overall index and level', top: 'Top 3 risks (health left out)', on: 'On', off: 'Off',
       short: { alerts: 'local warnings', score: 'overall index', top: 'top risks' }, lockSync: 'Keep your score on the server to turn this on', needAccount: 'Create an account to link up with family',
       risk: 'Top risks: ', idx: 'Index ', offer: function (who, item) { return who + " turned on '" + item + "'. Turn it on too to see each other's."; }, homeAt: function (p) { return '(home: ' + p + ')'; }, noHome: 'No home is set on this device', needAlerts: 'Turn on local warnings and alerts to use this', turnOn: 'Turn on', nick: 'Nickname',
       device: 'Use this device for family alerts', needPush: 'Turn on alerts in My places and travel alerts first', leave: 'Leave the family', leaveSure: 'Tap again to leave',
@@ -59,7 +59,10 @@
     if (!r) return null;
     var out = {};
     if (typeof r.idx === 'number' && isFinite(r.idx)) out.score = Math.round(r.idx);
-    if (Array.isArray(r.top) && r.top.length) out.top = r.top.slice(0, 3);
+    /* the top 3 among the eight areas other than health: the health area stays on the device (api/health-area.js) */
+    var ranked = r.mi && typeof r.mi === 'object' ? Object.keys(r.mi).sort(function (a, b) { return r.mi[b] - r.mi[a]; }) : (Array.isArray(r.top) ? r.top : []);   /* the engine's own order (top) */
+    var top = ranked.filter(function (k) { return k !== 'M1'; }).slice(0, 3);
+    if (top.length) out.top = top;
     return out.score === undefined && !out.top ? null : out;
   }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }

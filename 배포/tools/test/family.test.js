@@ -191,7 +191,7 @@ test('both on: each sees the other', () => {
   const b = rowOf(f.view(A), B);
   assert.deepStrictEqual(b.score, { idx: 20, band: 'g20', day: '2026-12-08' });
   assert.deepStrictEqual(b.top.mods, ['M9']);
-  assert.deepStrictEqual(rowOf(f.view(B), A).top.mods, ['M1', 'M4']);
+  assert.deepStrictEqual(rowOf(f.view(B), A).top.mods, ['M4'], 'the health area is never shown to family');
   assert.deepStrictEqual(rowOf(f.view(A), B).items, { alerts: false, score: true, top: true });
 });
 
@@ -296,7 +296,7 @@ test("the day kept is the device's own when it is near, otherwise the server's l
   const f = FAMILY.init(dir, { now: () => clock.t, gradeOf: () => 'g', tz: 'Asia/Seoul' });
   f.create(A); f.join(B, f.invite(A).code, 'ip');
   for (const w of [A, B]) f.setItems(w, { score: true, top: true });
-  assert.deepStrictEqual(f.setSnap(A, { score: 5, top: ['M1'], day: '2026-12-08' }), { ok: true });
+  assert.deepStrictEqual(f.setSnap(A, { score: 5, top: ['M2'], day: '2026-12-08' }), { ok: true });
   assert.strictEqual(rowOf(f.view(B), A).score.day, '2026-12-08');
   assert.strictEqual(rowOf(f.view(B), A).top.day, '2026-12-08');
   f.setSnap(A, { score: 5, day: '2026-12-06' });                          /* one day before the server's UTC date: kept */

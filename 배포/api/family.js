@@ -6,6 +6,7 @@
 const crypto = require('crypto');
 const path = require('path');
 const { mapStore } = require('./store.js');
+const HEALTH = require('./health-area.js');
 
 const MAX_MEMBERS = 6, MAX_INVITES = 3, INVITE_MS = 72 * 3600000, CODE_LEN = 8;
 const CODE_CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -27,6 +28,17 @@ function init(dataDir, opts) {
   const families = data.families;
   const familyOf = new Map();                                                     /* account key → family id */
   for (const [fid, fam] of Object.entries(families)) for (const m of fam.members) familyOf.set(m.key, fid);
+  /* top risks kept before 2026-12-20 may name the health area, which family members no longer see (health-area.js):
+     it is taken out, written back once */
+  let hadHealth = false;
+  for (const fam of Object.values(families)) for (const m of fam.members) {
+    const top = m.snap && m.snap.top;
+    if (!top || !Array.isArray(top.mods) || !top.mods.some(HEALTH.isHealth)) continue;
+    const mods = HEALTH.topWithoutHealth(top.mods);
+    m.snap = Object.assign({}, m.snap, { top: mods.length ? Object.assign({}, top, { mods }) : null });
+    hadHealth = true;
+  }
+  if (hadHealth) file.saveNow();
 
   const newMember = (me) => ({ key: me.key, name: me.name, joined: clock(), items: { alerts: false, score: false, top: false }, devices: [], snap: { score: null, top: null } });
   const mine = (key) => { const fid = familyOf.get(key); return fid ? { fid, fam: families[fid] } : null; };
@@ -158,7 +170,8 @@ function init(dataDir, opts) {
     if ((hasScore && !f.me.items.score) || (hasTop && !f.me.items.top)) return { error: 'off' };
     const on = day(vals.day);
     if (hasScore) f.me.snap.score = { idx: vals.score, band: gradeOf(vals.score), day: on };
-    if (hasTop) f.me.snap.top = { mods: vals.top.slice(), day: on };
+    /* the health area is never shown to family members, even from a page that still sends it */
+    if (hasTop) { const mods = HEALTH.topWithoutHealth(vals.top); f.me.snap.top = mods.length ? { mods, day: on } : null; }
     file.save();
     return { ok: true };
   }

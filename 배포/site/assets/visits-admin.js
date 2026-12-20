@@ -131,7 +131,8 @@
      (api/visit-groups.js) ---- */
   var GRADES = ['safe+', 'safe', 'ok', 'watch', 'risk', 'risk+'];
   var AGES = ['10-19', '20-29', '30-39', '40-49', '50-59', '60-69', '70+'];
-  var MODS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
+  /* the health area (M1) is not counted (api/health-area.js) */
+  var MODS = ['M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
   var NUM_KEYS = ['ageFrom', 'ageTo', 'scoreFrom', 'scoreTo'];
   var thisMonth = new Date().toISOString().slice(0, 7);
   var adminKey = '', lastGroups = null, places = {};
