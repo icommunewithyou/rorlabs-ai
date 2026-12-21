@@ -56,7 +56,7 @@ function api(p, body, method, refusals) {
 let accounts = 0;
 async function account() {
   const id = 'sync_' + (++accounts) + '_' + Math.floor(Math.random() * 1e6);
-  const token = 'tok_' + Math.random().toString(36).slice(2, 12) + 'AbCdEfGhIjKlMnOpQr';
+  const token = 'tok_' + require('node:crypto').randomBytes(8).toString('hex') + 'AbCdEfGhIjKlMnOpQr';   /* always 38 characters: the server takes a new token from 32 */
   const r = await call('POST', '/api/account/register', { id, token, terms: true }, '203.0.113.' + accounts);   /* one address per sign-up: the server allows 5 a day from one */
   assert.equal(r.status, 200, JSON.stringify(r.data));
   return { id, token };
