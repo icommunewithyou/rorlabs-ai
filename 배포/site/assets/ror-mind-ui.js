@@ -76,7 +76,8 @@
     helpMore:'정신건강 상담전화 1577-0199에서도 이야기를 들어 줘요.',
     read:function(n){return '새 기록 '+n+'개를 읽었어요';},nothing:'새로 읽은 기록이 없어요',
     off:'켜지 않은 서비스의 파일은 읽지 않았어요',unknown:'아직 읽지 못하는 파일이 있어요',zip:'이 압축 파일은 열 수 없어요. 미디어 없이 JSON으로 다시 내보내 주세요.',big:'너무 큰 항목은 건너뛰었어요',partly:'일부 대화를 읽었어요. 나를 고를 대화가 남았어요',
-    fail:'읽지 못한 파일이 있어요',waiting:function(n){return '나를 고를 대화가 '+n+'개 있어요';},linkFail:'폴더를 열지 못했어요'};
+    fail:'읽지 못한 파일이 있어요',waiting:function(n){return '나를 고를 대화가 '+n+'개 있어요';},linkFail:'폴더를 열지 못했어요',
+    shared:'공유한 파일을 rorlabs/sns 폴더에 저장했어요',shareLink:'먼저 rorlabs 폴더를 연결해 주세요. 연결한 뒤 다시 공유하면 저장해요'};
 
   var css='.mc-src{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}.mc-src small{display:block;color:var(--muted);font-size:12px;margin-top:2px}'+
     '.mc-src input{margin-top:4px}.mc-names{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.mc-row{padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}'+
@@ -654,11 +655,38 @@
     return box;
   }
 
+  /* ------------------------------------------------------------------ files shared to the app (Android share sheet)
+     The app saves a shared export into rorlabs/sns/<source>/ and native.js fires one window 'ror-shared' per file:
+     detail {source, path:'sns/<source>/<name>'} → read the new files (no questions: the card asks who I am) and open
+     the 마음·관계 window with the card. detail {error:'none'}: no folder linked, nothing was saved → the folder screen.
+     Events close together share one read. folder.ready() tells the app the page listens (shares that waited come then). */
+  var shareRun=null,shareAgain=false;
+  function readShared(){
+    if(shareRun){shareAgain=true;return shareRun;}
+    shareRun=refresh().then(null,function(){}).then(function(){
+      shareRun=null;
+      if(shareAgain){shareAgain=false;return readShared();}
+      if(R.openRisk)R.openRisk('M8');
+    });
+    return shareRun;
+  }
+  function onShared(e){
+    var d=e&&e.detail;
+    if(!d||typeof d!=='object')return;
+    if(d.error==='none'){dirState=nat()||HAS_FSA?'link':'none';if(I.toast)I.toast(T.shareLink);folderScreen();return;}
+    var known=SOURCES.some(function(s){return s.id===d.source;});
+    if(!known||typeof d.path!=='string'||d.path.indexOf('sns/'+d.source+'/')!==0)return;
+    if(I.toast)I.toast(T.shared);
+    readShared();
+  }
+  if(typeof window.addEventListener==='function')window.addEventListener('ror-shared',onShared);
+  function shareReady(){var N=nat();if(N&&typeof N.ready==='function')return N.ready();}   /* after the first scan, so the two never read the same file */
+
   /* ------------------------------------------------------------------ wiring */
   M.card=card;M.consent=consent;M.refresh=refresh;M.update=update;M.folder=folder;M.importFiles=importFiles;M.setConsent=setConsent;
   M.dueNow=dueNow;   /* RORMind.due / RORMind.ics themselves (the pure rules) come from ror-mind-remind.js */
   M.pending=function(){return pending.length;};M.measuresNow=function(){return last;};
   M._ui={folderScreen:folderScreen,draw:draw,SOURCES:SOURCES,setChunk:function(n){if(n>0)chunk=n;}};   /* for tools/test/mind-page.test.js */
   doc.addEventListener('ror:score',function(){update();band();});   /* stage 2 was recomputed elsewhere (form, unlock): put SNS back if it fell out */
-  folderInit().then(function(){return dirState==='granted'&&anyOn()?refresh():update();}).then(band).catch(function(){});
+  folderInit().then(function(){return dirState==='granted'&&anyOn()?refresh():update();}).then(band).catch(function(){}).then(shareReady).catch(function(){});
 })();

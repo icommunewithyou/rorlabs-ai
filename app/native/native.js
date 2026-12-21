@@ -218,8 +218,27 @@
     list: function (sub) { return fcall('list', { source: sub }); },                   /* {ok, files:[{name,size,mtime,path}]} of sns/<sub> */
     /* one piece: {ok, base64, size, eof}; len at most 8 MB; a file over 64 MB → {ok:false, error:'big'} */
     read: function (path, offset, len) { return fcall('read', { path: path, offset: offset || 0, len: len || FOLDER_CHUNK }); },
-    write: function (path, base64) { return fcall('write', { path: path, base64: base64 }); }   /* {ok} */
+    write: function (path, base64) { return fcall('write', { path: path, base64: base64 }); },   /* {ok} */
+    ready: function () { shareReady = true; return takeShared(); }   /* the page listens for 'ror-shared' now */
   } : null;
+
+  /* ---------------------------------------------------------------- files shared to the app (Android share sheet → MainActivity)
+     The app saves each shared export into rorlabs/sns/<source>/ and keeps a note until a page takes it:
+     {source, path:'sns/<source>/<name>'} per saved file, or {error:'none'} when no folder is linked (nothing saved).
+     The plugin pings 'shared' when a note is added. Once the page (ror-mind-ui.js) has called folder.ready(), every note
+     becomes one window 'ror-shared' event with the note as detail. Before that (cold start, a page without the card)
+     notes wait in the app, so none is lost. Files that are not exports, too big, or not saved are told by the app itself. */
+  var shareReady = false;
+  function takeShared() {
+    return fcall('takeShared').then(function (r) {
+      (r.ok && Array.isArray(r.items) ? r.items : []).forEach(function (d) {
+        try { window.dispatchEvent(new CustomEvent('ror-shared', { detail: d })); } catch (e) { log('shared event failed'); }
+      });
+    });
+  }
+  if (FP && typeof FP.addListener === 'function') {
+    try { Promise.resolve(FP.addListener('shared', function () { if (shareReady) takeShared(); })).catch(noop); } catch (e) { log('no share listener'); }
+  }
 
   window.RORNative = { platform: platform, push: push, geofence: geofence, folder: folder, go: go, version: null };
   fetch('/native/version.json').then(function (r) { return r.json(); }).then(function (v) { window.RORNative.version = v; }).catch(noop);

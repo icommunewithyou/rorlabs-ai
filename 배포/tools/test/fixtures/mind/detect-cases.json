@@ -1,0 +1,293 @@
+[
+ {
+  "name": "대화.txt",
+  "head": "스터디방 님과 카카오톡 대화\n저장한 날짜 : 2026-12-01 21:03:11\n\n--------------- 2026년 12월 1일 화요일 ---------------\n[이바다] [오후 12:05] 점심 먹었어요?\n[김하늘] [오후 12:10] 네 먹었어요\n",
+  "expected": "kakao"
+ },
+ {
+  "name": "export.txt",
+  "head": "스터디방 님과 카카오톡 대화\n저장한 날짜 : 2026년 12월 1일 오후 9:03\n\n2026년 12월 1일 화요일\n2026년 12월 1일 오후 12:05, 이바다 : 점심 먹었어요?\n2026년 12월 1일 오후 3:24, 김하늘 : 안녕\n",
+  "expected": "kakao"
+ },
+ {
+  "name": "export (1).txt",
+  "head": "스터디방 님과 카카오톡 대화\n저장한 날짜 : 2026. 12. 1. 오후 9:03\n\n2026년 12월 1일 화요일\n2026. 12. 1. 오후 12:05, 이바다 : 점심 먹었어요?\n2026. 12. 1. 오후 3:24, 김하늘 : 안녕\n",
+  "expected": "kakao"
+ },
+ {
+  "name": "a.txt",
+  "head": "﻿스터디방 님과 카카오톡 대화\n저장한 날짜 : 2026-12-01 21:03:11\n",
+  "expected": "kakao"
+ },
+ {
+  "name": "KakaoTalkChats.txt",
+  "head": "",
+  "expected": "kakao"
+ },
+ {
+  "name": "chat.txt",
+  "head": "2026. 12. 1. 오후 12:04 - 메시지와 통화는 종단간 암호화됩니다. 대화 참여자 외에는 읽을 수 없어요.\n2026. 12. 1. 오후 12:05 - 이바다: 점심 먹었어요?\n2026. 12. 1. 오후 3:24 - 김하늘: 안녕\n2026. 12. 1. 오후 3:25 - 이바다: 반가워요\n",
+  "expected": "whatsapp"
+ },
+ {
+  "name": "_chat.txt",
+  "head": "‎[2026. 12. 1. 오후 12:04:01] 메시지와 통화는 종단간 암호화됩니다.\n‎[2026. 12. 1. 오후 12:05:10] 이바다: 점심 먹었어요?\n‎[2026. 12. 1. 오후 3:24:10] 김하늘: 안녕\n‎[2026. 12. 1. 오후 3:25:44] 이바다: 반가워요\n",
+  "expected": "whatsapp"
+ },
+ {
+  "name": "WhatsApp Chat with 이바다.txt",
+  "head": "",
+  "expected": "whatsapp"
+ },
+ {
+  "name": "message_1.json",
+  "head": "{\n  \"participants\": [\n    {\n      \"name\": \"\\u00ec\\u009d\\u00b4\\u00eb\\u00b0\\u0094\\u00eb\\u008b\\u00a4\"\n    },\n    {\n      \"name\": \"\\u00ea\\u00b9\\u0080\\u00ed\\u0095\\u0098\\u00eb\\u008a\\u0098\"\n    }\n  ],\n  \"messages\": [\n    {\n      \"sender_name\": \"\\u00ea\\u00b9\\u0080\\u00ed\\u0095\\u0098\\u00eb\\u008a\\u0098\",\n      \"timestamp_ms\": 1796221800000,\n      \"content\": \"\\u00ea\\u00b3\\u00a0\\u00eb\\u00a7\\u0088\\u00ec\\u009b\\u008c\\u00ec\\u009a\\u0094 \\u00ec\\u009a\\u00b0\\u00eb\\u00a6\\u00ac \\u00eb\\u0098\\u0090 \\u00eb\\u00b4\\u0090\\u00ec\\u009a\\u0094\",\n",
+  "expected": "instagram"
+ },
+ {
+  "name": "messenger-message_1.json",
+  "head": "{\n  \"participants\": [\n    {\n      \"name\": \"\\u00ec\\u009d\\u00b4\\u00eb\\u00b0\\u0094\\u00eb\\u008b\\u00a4\"\n    },\n    {\n      \"name\": \"\\u00ea\\u00b9\\u0080\\u00ed\\u0095\\u0098\\u00eb\\u008a\\u0098\"\n    }\n  ],\n  \"messages\": [\n    {\n      \"sender_name\": \"\\u00ea\\u00b9\\u0080\\u00ed\\u0095\\u0098\\u00eb\\u008a\\u0098\",\n      \"timestamp_ms\": 1796221800000,\n      \"content\": \"\\u00ea\\u00b3\\u00a0\\u00eb\\u00a7\\u0088\\u00ec\\u009b\\u008c\\u00ec\\u009a\\u0094 \\u00ec\\u009a\\u00b0\\u00eb\\u00a6\\u00ac \\u00eb\\u0098\\u0090 \\u00eb\\u00b4\\u0090\\u00ec\\u009a\\u0094\",\n",
+  "expected": "facebook"
+ },
+ {
+  "name": "your_activity_across_facebook/messages/inbox/haneul_123/message_1.json",
+  "head": "",
+  "expected": "facebook"
+ },
+ {
+  "name": "threads_and_replies.json",
+  "head": "{\n  \"text_post_app_text_posts\": [\n    {\n      \"media\": [\n        {\n          \"uri\": \"\",\n          \"creation_timestamp\": 1796299200,\n          \"title\": \"\\u00ec\\u0098\\u00a4\\u00eb\\u008a\\u0098\\u00ec\\u009d\\u0080 \\u00ec\\u00a1\\u00b0\\u00ec\\u009a\\u00a9\\u00ed\\u0095\\u009c \\u00ed\\u0095\\u0098\\u00eb\\u00a3\\u00a8\\u00ec\\u0098\\u0080\\u00ec\\u0096\\u00b4\\u00ec\\u009a\\u0094\"\n",
+  "expected": "instagram"
+ },
+ {
+  "name": "user_data_tiktok.json",
+  "head": "",
+  "expected": "tiktok"
+ },
+ {
+  "name": "data.json",
+  "head": "{\n  \"Activity\": {\n    \"Video Browsing History\": {\n      \"VideoList\": [\n        {\n          \"Date\": \"2026-12-01 13:00:00\",\n          \"Link\": \"https://www.tiktokv.com/share/video/1/\"\n        },\n",
+  "expected": "tiktok"
+ },
+ {
+  "name": "watch-history.json",
+  "head": "",
+  "expected": "youtube"
+ },
+ {
+  "name": "history.json",
+  "head": "[\n  {\n    \"header\": \"YouTube\",\n    \"title\": \"요리 영상을 시청했습니다.\",\n    \"titleUrl\": \"https://www.youtube.com/watch?v=aaa\",\n    \"time\": \"2026-12-01T02:50:00.123Z\",\n    \"products\": [\n      \"YouTube\"\n",
+  "expected": "youtube"
+ },
+ {
+  "name": "내 댓글.html",
+  "head": "<html><head><meta charset=\"UTF-8\"><title>YouTube 댓글</title></head><body><h1>내 YouTube 댓글</h1><ul>\n<li>You added a <a href=\"https://www.youtube.com/watch?v=aaa\">comment</a> on <a href=\"https://www.youtube.com/watch?v=aaa\">요리 영상</a> at 2026-12-01 03:04:05 UTC.<br/>정말 맛있어 보여요 &amp; 따라 해 볼게요</li>\n",
+  "expected": "youtube"
+ },
+ {
+  "name": "feed.xml",
+  "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\">\n<channel>\n<title>하늘의 기록</title>\n<link>https://blog.example.test/sky</link>\n<description>만든 블로그</description>\n",
+  "expected": "blog"
+ },
+ {
+  "name": "atom.xml",
+  "head": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\">\n<title>하늘의 기록</title>\n",
+  "expected": "blog"
+ },
+ {
+  "name": "2026-12.json",
+  "head": "{\n  \"device\": \"phone-a\",\n  \"days\": {\n    \"2026-12-01\": {\n      \"com.kakao.talk\": {\n        \"min\": 30,\n",
+  "expected": "screentime"
+ },
+ {
+  "name": "rorlabs/sns/screentime/2026-11.json",
+  "head": "",
+  "expected": "screentime"
+ },
+ {
+  "name": "my-blog-notes.txt",
+  "head": "오늘 할 일\n장보기\n산책하기\n",
+  "expected": null
+ },
+ {
+  "name": "random.txt",
+  "head": "hello\nworld\n",
+  "expected": null
+ },
+ {
+  "name": "IMG_20261201_120501.jpg",
+  "head": "ÿØÿà\u0000\u0010JFIF\u0000\u0001",
+  "expected": null
+ },
+ {
+  "name": "notes.json",
+  "head": "{\"title\":\"메모\",\"items\":[]}\n",
+  "expected": null
+ },
+ {
+  "name": "late.json",
+  "head": "{                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    \"sender_name\": \"이바다\"}",
+  "expected": null
+ },
+ {
+  "name": "",
+  "head": "",
+  "expected": null
+ },
+ {
+  "name": "instagram-haneul-2026-12-01.zip",
+  "entries": [
+   {
+    "name": "messages/inbox/badaa_1/message_1.json",
+    "size": 1796
+   },
+   {
+    "name": "media/photos/a.jpg",
+    "size": 20000
+   }
+  ],
+  "expected": "instagram"
+ },
+ {
+  "name": "export.zip",
+  "entries": [
+   {
+    "name": "your_facebook_activity/messages/inbox/badaa_1/message_1.json",
+    "size": 1796
+   }
+  ],
+  "expected": "facebook"
+ },
+ {
+  "name": "export.zip",
+  "entries": [
+   {
+    "name": "your_instagram_activity/threads/threads_and_replies.json",
+    "size": 950
+   }
+  ],
+  "expected": "instagram"
+ },
+ {
+  "name": "export.zip",
+  "entries": [
+   {
+    "name": "messages/inbox/badaa_1/message_1.json",
+    "size": 1796
+   }
+  ],
+  "expected": null
+ },
+ {
+  "name": "data.zip",
+  "entries": [
+   {
+    "name": "user_data_tiktok.json",
+    "size": 1532
+   }
+  ],
+  "expected": "tiktok"
+ },
+ {
+  "name": "data.zip",
+  "entries": [
+   {
+    "name": "user_data_tiktok.json",
+    "size": 70000000
+   }
+  ],
+  "expected": null
+ },
+ {
+  "name": "takeout-20261201.zip",
+  "entries": [
+   {
+    "name": "Takeout/YouTube 및 YouTube Music/기록/시청 기록.json",
+    "size": 1117
+   }
+  ],
+  "expected": "youtube"
+ },
+ {
+  "name": "takeout-20261201.zip",
+  "entries": [
+   {
+    "name": "Takeout/YouTube and YouTube Music/comments/comments.csv",
+    "size": 400
+   }
+  ],
+  "expected": "youtube"
+ },
+ {
+  "name": "WhatsApp Chat - 이바다.zip",
+  "entries": [
+   {
+    "name": "_chat.txt",
+    "size": 587
+   },
+   {
+    "name": "00000012-PHOTO-2026-12-01.jpg",
+    "size": 30000
+   }
+  ],
+  "expected": "whatsapp"
+ },
+ {
+  "name": "chats.zip",
+  "entries": [
+   {
+    "name": "KakaoTalk_Chat_스터디방_2026-12-01.txt",
+    "size": 738
+   }
+  ],
+  "expected": "kakao"
+ },
+ {
+  "name": "backup.zip",
+  "entries": [
+   {
+    "name": "rorlabs/sns/screentime/2026-12.json",
+    "size": 509
+   }
+  ],
+  "expected": "screentime"
+ },
+ {
+  "name": "mixed.zip",
+  "entries": [
+   {
+    "name": "notes.txt",
+    "size": 10
+   },
+   {
+    "name": "user_data.json",
+    "size": 1532
+   }
+  ],
+  "expected": "tiktok"
+ },
+ {
+  "name": "archive.zip",
+  "entries": [
+   {
+    "name": "notes.txt",
+    "size": 10
+   }
+  ],
+  "expected": null
+ },
+ {
+  "name": "photos.zip",
+  "entries": [
+   {
+    "name": "DCIM/a.jpg",
+    "size": 100
+   },
+   {
+    "name": "DCIM/b.mp4",
+    "size": 100
+   }
+  ],
+  "expected": null
+ }
+]

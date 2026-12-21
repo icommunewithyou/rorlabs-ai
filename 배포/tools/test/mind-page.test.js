@@ -97,6 +97,9 @@ async function setup(o) {
   if (o.remind || o.usage) win.RORNative = Object.assign(win.RORNative || {}, o.remind ? { remind: (x) => api.reminded.push(plain(x)) } : {}, o.usage ? { usage: () => null } : {});
   win.Blob = class { constructor(parts, opt) { this.parts = parts; this.type = opt && opt.type; } };
   win.URL = { createObjectURL: (b) => { api.blobs.push(b); return 'blob:x' + api.blobs.length; }, revokeObjectURL() {} };
+  win.listeners = {};
+  win.addEventListener = (k, f) => { (win.listeners[k] = win.listeners[k] || []).push(f); };
+  if (o.openRisk) win.RORLabs.openRisk = (k) => { api.risks = (api.risks || []).concat([k]); };
   win.window = win; win.self = win;
   vm.createContext(win);
   ['ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-ui.js'].forEach((f) => vm.runInContext(read('assets/' + f), win, { filename: f }));
@@ -551,6 +554,83 @@ test('a file from the app folder is read in chunks and joined into one blob of t
     assert.equal(Buffer.from(await b.arrayBuffer()).toString('utf8'), FIX, (realBlob ? 'a real Blob' : 'the in-page blob') + ' holds the same bytes');
     assert.equal(Buffer.from(await b.slice(cut[1] - 3, cut[1] + 3).arrayBuffer()).toString('hex'), bytes.subarray(cut[1] - 3, cut[1] + 3).toString('hex'), 'a slice across two pieces is right');
   }
+});
+
+/* a file shared to the app (Task C2): the app saved it into rorlabs/sns/<source>/ and native.js fires 'ror-shared' */
+const shared = (p, detail) => (p.win.listeners['ror-shared'] || []).forEach((f) => f({ detail }));
+test('a file shared to the app is read from the folder and the 마음·관계 card opens', async () => {
+  const b64 = Buffer.from(FIX).toString('base64'), calls = [];
+  let files = [];
+  const native = {
+    status: () => Promise.resolve({ ok: true }), request: () => Promise.resolve({ ok: true }),
+    list: (sub) => { calls.push(['list', sub]); return Promise.resolve({ ok: true, files: sub === 'kakao' ? files : [] }); },
+    read: (pth) => { calls.push(['read', pth]); return Promise.resolve({ ok: true, base64: b64, size: FIX.length, eof: true }); },
+    write: () => Promise.resolve({ ok: true }),
+    ready: () => { calls.push(['ready']); return Promise.resolve(); }
+  };
+  const p = await setup({ native, openRisk: true });
+  await tick();
+  assert.ok(calls.some((c) => c[0] === 'ready'), 'the page tells the bridge it listens, so shares that waited come now');
+  assert.equal((p.win.listeners['ror-shared'] || []).length, 1, 'one listener on window');
+  await consentOn(p, { kakao: true });
+  files = [{ name: 'KakaoTalkChats.txt', path: 'sns/kakao/KakaoTalkChats.txt', size: FIX.length, mtime: 9 }];
+  calls.length = 0;
+  shared(p, { source: 'kakao', path: 'sns/kakao/KakaoTalkChats.txt' });
+  shared(p, { source: 'kakao', path: 'sns/kakao/KakaoTalkChats (2).txt' });
+  for (let i = 0; i < 200 && !(p.risks || []).length; i++) await tick();
+  await tick();
+  assert.ok(calls.some((c) => c[0] === 'read' && c[1] === 'sns/kakao/KakaoTalkChats.txt'), 'the new file is read');
+  assert.ok(calls.filter((c) => c[0] === 'list').length <= 2, 'two events close together make at most one more scan (a file saved after the first scan is not missed)');
+  assert.deepEqual(p.risks, ['M8'], 'the 마음·관계 window (with the card) opens once');
+  assert.equal(p.R.pending(), 1, 'no question pops up: the card asks who I am');
+  assert.ok(p.toasts.some((t) => /저장했어요/.test(t)), 'says it was saved: ' + p.toasts.join(' | '));
+});
+
+test('a share with no folder linked yet opens the folder screen and asks to share again', async () => {
+  const native = { status: () => Promise.resolve({ ok: false, error: 'none' }), request: () => Promise.resolve({ ok: true }),
+    list: () => Promise.resolve({ ok: true, files: [] }), read: () => Promise.resolve({ ok: false }), write: () => Promise.resolve({ ok: true }) };
+  const p = await setup({ native, openRisk: true });
+  await tick();
+  await consentOn(p, { kakao: true });
+  const before = p.opened.length;
+  shared(p, { error: 'none' });
+  await tick();
+  assert.ok(p.opened.length > before, 'a screen opened');
+  assert.ok(text(p.last()).includes('rorlabs/sns 폴더'), 'the folder screen: ' + text(p.last()).slice(0, 200));
+  assert.ok(byAct(p.last(), 'mind-link'), 'with the link button');
+  const said = p.toasts[p.toasts.length - 1] || '';
+  assert.match(said, /폴더를 연결/); assert.match(said, /다시 공유/); assert.match(said, /요$/);
+  assert.ok(!(p.risks || []).length, 'no card: nothing was saved');
+  shared(p, { source: 'nope', path: '../x' }); shared(p, null); shared(p, { source: 'kakao' });
+  await tick();
+  assert.ok(!(p.risks || []).length, 'a malformed note does nothing');
+});
+
+/* native.js keeps the app's share notes until the page says it listens, then fires one 'ror-shared' per note */
+test('native.js hands shares over as ror-shared events only once the page listens', { skip: !fs.existsSync(NATIVE) && 'no app folder' }, async () => {
+  let queue = [{ source: 'kakao', path: 'sns/kakao/a.txt' }];
+  let ping = null;
+  const { win, calls } = nativeWin('android', (calls) => ({
+    status: () => Promise.resolve({ ok: true }),
+    takeShared: () => { calls.push(['take']); const items = queue; queue = []; return Promise.resolve({ ok: true, items }); },
+    addListener: (name, f) => { calls.push(['listen', name]); if (name === 'shared') ping = f; return Promise.resolve({ remove() {} }); }
+  }));
+  const fired = [];
+  win.CustomEvent = class { constructor(type, o) { this.type = type; this.detail = o && o.detail; } };
+  win.dispatchEvent = (e) => { fired.push([e.type, plain(e.detail)]); return true; };
+  assert.ok(calls.some((c) => c[0] === 'listen' && c[1] === 'shared'), 'listens to the plugin');
+  assert.equal(typeof ping, 'function');
+  ping({}); await tick();
+  assert.deepEqual(fired, [], 'nothing fires before the page is ready');
+  assert.ok(!calls.some((c) => c[0] === 'take'), 'and nothing is taken from the app');
+  await win.RORNative.folder.ready();
+  assert.deepEqual(fired, [['ror-shared', { source: 'kakao', path: 'sns/kakao/a.txt' }]], 'what waited (cold start) comes once ready');
+  queue = [{ source: 'whatsapp', path: 'sns/whatsapp/b.txt' }, { source: 'whatsapp', path: 'sns/whatsapp/c.txt' }];
+  ping({}); await tick();
+  assert.deepEqual(fired.slice(1), [['ror-shared', { source: 'whatsapp', path: 'sns/whatsapp/b.txt' }], ['ror-shared', { source: 'whatsapp', path: 'sns/whatsapp/c.txt' }]], 'one event per file while running');
+  const old = nativeWin('android', () => ({ status: () => Promise.resolve({ ok: true }) })).win;
+  old.dispatchEvent = () => { throw new Error('no event from an older APK'); };
+  await old.RORNative.folder.ready();
 });
 
 test('without a folder the screen offers a plain file upload', async () => {
