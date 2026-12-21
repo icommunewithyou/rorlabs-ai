@@ -1,0 +1,72 @@
+'use strict';
+/* The 하락장 점검 page: KOFIA numbers side by side, no ranking, no tracking, nothing but the association's links. */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+
+const SITE = path.join(__dirname, '..', '..', 'site');
+const read = rel => fs.readFileSync(path.join(SITE, rel), 'utf8');
+const page = () => read('downturn.html');
+const script = () => read('assets/ror-downturn.js');
+
+const NOTICE = '협회에 공시된 숫자를 같은 기준으로 옮겨 놓은 것이에요. 어느 회사가 낫다고 말하지 않고, 가입을 권하지 않아요. 과거 숫자는 앞으로를 보장하지 않아요.';
+const CAVEATS = [
+  '이자율은 공시된 기간별 대표 이자율이에요. 고객 등급과 계좌 개설 방식에 따라 다를 수 있어요.',
+  '60일 이자는 1,000만 원을 빌렸을 때의 예시예요. 실제 이자는 고객 등급과 회사 기준에 따라 달라요.',
+  '민원은 활동계좌 10만 개당 건수예요. 계좌가 적은 회사는 몇 건만으로도 숫자가 크게 움직여요.',
+];
+const BANNED = ['추천', '1위', '최고', '가장 안정', '베스트', '순위'];
+const HOSTS = ['kofia.or.kr', 'dis.kofia.or.kr'];
+
+test('page is Korean and carries the notice and the three caveats word for word', () => {
+  const h = page();
+  assert.match(h, /<html lang="ko"/);
+  assert.ok(h.includes(NOTICE), 'notice');
+  CAVEATS.forEach(c => assert.ok(h.includes(c), c));
+});
+
+test('no ranking words in the page or its script', () => {
+  const text = page() + script();
+  BANNED.forEach(w => assert.ok(!text.includes(w), w));
+});
+
+test('outside links go only to the association', () => {
+  const urls = page().match(/https?:\/\/[^"'\s<>)]+/g) || [];
+  assert.ok(urls.length >= 2, 'noscript links');
+  urls.filter(u => new URL(u).hostname !== 'rorlabs.ai')   /* the canonical address is the page itself */
+    .forEach(u => assert.ok(HOSTS.includes(new URL(u).hostname), u));
+});
+
+test('no offers script, and a noscript fallback with the association links', () => {
+  const h = page();
+  assert.ok(!h.includes('ror-offers.js'));
+  const ns = (h.match(/<noscript>([\s\S]*?)<\/noscript>/) || [])[1] || '';
+  assert.ok(ns.includes('이 표는 JavaScript가 필요해요'));
+  assert.ok(ns.includes('https://kofia.or.kr/'));
+  assert.ok(ns.includes('https://dis.kofia.or.kr/'));
+});
+
+test('the three scripts load in order, deferred and versioned', () => {
+  const srcs = [...page().matchAll(/<script src="([^"]+)"([^>]*)><\/script>/g)];
+  assert.deepStrictEqual(srcs.map(m => m[1].replace(/\?v=.*/, '')),
+    ['/assets/brokers-data.js', '/assets/ror-brokers.js', '/assets/ror-downturn.js']);
+  srcs.forEach(m => { assert.match(m[1], /\?v=\d{8}[a-z]$/); assert.match(m[2], /\bdefer\b/); });
+});
+
+test('the only inline script is the theme line, the same as check.html', () => {
+  const inline = h => [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  assert.deepStrictEqual(inline(page()), inline(read('check.html')));
+  assert.strictEqual(inline(page()).length, 1);
+});
+
+test('page has the situation boxes and the sortable table', () => {
+  const h = page();
+  ['credit', 'app', 'report'].forEach(v => assert.ok(h.includes(`name="situation" value="${v}"`), v));
+  assert.match(h, /<table id="dtTable"/);
+});
+
+test('script sends nothing, stores nothing and never parses data as HTML', () => {
+  const s = script();
+  ['fetch(', 'XMLHttpRequest', 'sendBeacon', 'localStorage.setItem', 'innerHTML', 'insertAdjacentHTML', 'outerHTML'].forEach(w => assert.ok(!s.includes(w), w));
+});

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<script>(function(){try{var t=localStorage.getItem('ror-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하락장 점검 · 증권사 공시 숫자 · ROR Labs</title>
+<meta name="description" content="급락장에서 계좌가 잃는 세 가지 길과, 증권사마다 금융투자협회에 공시한 민원·전산장애·신용 이자율 숫자를 같은 기준으로 나란히 보여 줘요.">
+<link rel="canonical" href="https://rorlabs.ai/downturn.html">
+<link rel="icon" type="image/svg+xml" href="/assets/ror-mark-orbit.svg">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/assets/fonts/sora/sora.css">
+<link rel="stylesheet" href="/assets/fonts/pretendard/pretendard.css">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261221h">
+<style>
+.dt{max-width:880px;margin:0 auto;padding:40px 20px 24px;line-height:1.65}
+.dt h1{font-family:Sora,var(--kr);font-size:clamp(30px,6vw,44px);letter-spacing:-.03em;line-height:1.15;margin:8px 0 12px}
+.dt h2{font-size:19px;margin:30px 0 10px}
+.dt .asof{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:var(--radius-pill);background:var(--surface-2);border:1px solid var(--line);color:var(--muted)}
+.dt .lead{font-size:17px;color:var(--muted);margin:0 0 18px;max-width:56ch}
+.dt .stale{padding:12px 16px;border-radius:14px;background:var(--warn-soft);border:1px solid var(--warn);font-weight:700;margin:0 0 16px}
+.dt .stale[hidden]{display:none}
+.dt .notice{padding:14px 16px;border-radius:var(--radius-card);background:var(--surface);border:1px solid var(--line);margin:0}
+.dt ol.ways{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.dt ol.ways li{padding:12px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.dt ol.ways b{display:block}
+.dt ol.ways span{color:var(--muted);font-size:14px}
+.dt fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}
+.dt fieldset legend{font-size:19px;font-weight:800;padding:0;margin:30px 0 10px}
+.dt .pick{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer}
+.dt .pick input{width:20px;height:20px;accent-color:var(--navy);flex:none}
+.dt .fine{font-size:13px;color:var(--muted);margin:6px 0 0}
+.dt .sortrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px;font-size:14px}
+.dt select{font:inherit;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;min-height:40px;padding:0 10px}
+.dt .wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);-webkit-overflow-scrolling:touch}
+.dt table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.dt th,.dt td{padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+.dt th:first-child,.dt td:first-child{text-align:left;position:sticky;left:0;background:var(--surface);z-index:1;border-right:1px solid var(--line)}
+.dt thead th{vertical-align:bottom;font-size:13px}
+.dt thead button{font:inherit;font-weight:800;color:var(--ink);background:none;border:0;padding:4px 0;cursor:pointer;text-align:inherit;white-space:normal;line-height:1.3;min-width:5.5em}
+.dt thead th:first-child button{min-width:0}
+.dt thead button .arr{color:var(--muted);font-weight:400}
+.dt .dt-hi{box-shadow:inset 0 0 0 9999px var(--navy-soft);font-weight:800}
+.dt th.dt-hi:first-child,.dt td.dt-hi:first-child{box-shadow:none}
+.dt [data-col][hidden]{display:none}
+.dt tbody tr.firm{cursor:pointer}
+.dt tbody tr.firm:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
+.dt tbody tr.firm td:first-child{font-weight:700}
+.dt tbody tr.firm td:first-child::before{content:"▸ ";color:var(--muted)}
+.dt tbody tr.firm[aria-expanded="true"] td:first-child::before{content:"▾ "}
+.dt .none{color:var(--muted);font-size:13px}
+.dt tr.detail td{white-space:normal;text-align:left;background:var(--surface-2);position:static}
+.dt tr.detail[hidden]{display:none}
+.dt .det{display:grid;gap:14px;max-width:640px;font-size:14px}
+.dt .det h3{font-size:15px;margin:0 0 4px}
+.dt .det ul{margin:0;padding-left:18px}
+.dt .det p{margin:0}
+.dt .det a{color:var(--ink)}
+.dt tfoot td{color:var(--muted);font-size:13px;border-bottom:0}
+.dt .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.dt ul.caveat{margin:12px 0 0;padding-left:18px;font-size:13px;color:var(--muted)}
+.dt ul.src{padding-left:18px;font-size:14px}
+.dt ul.src a{color:var(--ink);word-break:break-all}
+.dt noscript p{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.dt-nav{display:flex;align-items:center;gap:16px;max-width:880px;margin:0 auto;padding:20px 20px 0;font-size:14px}
+.dt-nav a{color:var(--ink);text-decoration:none;font-weight:700}
+.dt-nav .home{font-family:Sora,var(--kr);font-weight:800;font-size:18px;margin-right:auto}
+.dt-foot{max-width:880px;margin:0 auto;padding:24px 20px 64px;color:var(--muted);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+.dt-foot a{color:var(--muted)}
+</style>
+</head>
+<body>
+<nav class="dt-nav" aria-label="사이트"><a class="home" href="/">ROR Labs</a><a href="/privacy.html">개인정보처리방침</a></nav>
+<main class="dt">
+<span class="asof" id="dtAsOf">기준: 금융투자협회 공시</span>
+<h1>하락장 점검</h1>
+<p class="lead">급락장에서 계좌가 잃는 세 가지 길과, 증권사마다 공시한 숫자예요.</p>
+<p class="stale" id="dtStale" role="status" hidden></p>
+<p class="notice">ⓘ 협회에 공시된 숫자를 같은 기준으로 옮겨 놓은 것이에요. 어느 회사가 낫다고 말하지 않고, 가입을 권하지 않아요. 과거 숫자는 앞으로를 보장하지 않아요.</p>
+
+<h2>세 가지 길</h2>
+<ol class="ways">
+<li><b>① 빚으로 산 주식이 반대매매돼요</b><span>→ 신용 이자와 계산 방식</span></li>
+<li><b>② 급락할 때 주문이 안 들어가요</b><span>→ 전산장애 민원</span></li>
+<li><b>③ 버티는 동안 이자가 쌓여요</b><span>→ 61일 넘게 빌렸을 때의 이자율</span></li>
+</ol>
+
+<fieldset id="dtSituation">
+<legend>나에게 해당하는 것</legend>
+<label class="pick"><input type="checkbox" name="situation" value="credit">신용(빚)으로 주식을 산 적이 있어요</label>
+<label class="pick"><input type="checkbox" name="situation" value="app">주로 휴대폰 앱으로 사고팔아요</label>
+<label class="pick"><input type="checkbox" name="situation" value="report">증권사 리포트를 보고 사요</label>
+<p class="fine">고른 것은 이 화면에서만 쓰고 저장하지 않아요. 고른 상황에 맞는 열이 굵게 보여요.</p>
+</fieldset>
+
+<h2>증권사 공시 숫자</h2>
+<div class="sortrow"><label for="dtSort">정렬</label>
+<select id="dtSort">
+<option value="name">회사 이름 가나다</option>
+<option value="outage4">전산장애 민원 적은 쪽부터</option>
+<option value="per100k">민원 적은 쪽부터</option>
+<option value="rate61">61일 이상 이자율 낮은 쪽부터</option>
+<option value="int60">60일 이자 적은 쪽부터</option>
+</select>
+<span class="fine">열 이름을 눌러도 정렬돼요. 행을 누르면 자세한 숫자가 펼쳐져요.</span></div>
+<noscript><p>이 표는 JavaScript가 필요해요. 같은 숫자는 금융투자협회 공시에서 볼 수 있어요: <a href="https://kofia.or.kr/complian/m_80/list.do">금융투자회사 민원건수</a>, <a href="https://dis.kofia.or.kr/websquare/index.jsp?w2xPath=/wq/compann/DISCompCdtTrdIntRate.xml&amp;divisionId=MDIS02003004000000&amp;serviceId=SDIS02003004000">신용거래융자 이자율</a></p></noscript>
+<div class="wrap" role="region" aria-label="증권사 공시 숫자 표" tabindex="0">
+<table id="dtTable">
+<caption class="sr-only">증권사별 금융투자협회 공시 숫자. 회사 이름 가나다순이 기본이에요.</caption>
+<thead><tr>
+<th scope="col" data-col="name" aria-sort="ascending"><button type="button" data-key="name">회사 <span class="arr">↑</span></button></th>
+<th scope="col" data-col="outage4"><button type="button" data-key="outage4">전산장애 민원<br>(최근 4분기)</button></th>
+<th scope="col" data-col="per100k"><button type="button" data-key="per100k">민원<br>(10만 계좌당)</button></th>
+<th scope="col" data-col="rate61"><button type="button" data-key="rate61">신용 이자율<br>61일 이상</button></th>
+<th scope="col" data-col="int60"><button type="button" data-key="int60">1,000만 원<br>60일 이자</button></th>
+<th scope="col" data-col="method"><button type="button" data-key="method">계산<br>방식</button></th>
+<th scope="col" data-col="buy" hidden><button type="button" data-key="buy">리포트<br>매수</button></th>
+<th scope="col" data-col="hold" hidden><button type="button" data-key="hold">리포트<br>중립</button></th>
+<th scope="col" data-col="sell" hidden><button type="button" data-key="sell">리포트<br>매도</button></th>
+</tr></thead>
+<tbody id="dtBody"></tbody>
+<tfoot id="dtFoot"></tfoot>
+</table>
+</div>
+<ul class="caveat">
+<li>이자율은 공시된 기간별 대표 이자율이에요. 고객 등급과 계좌 개설 방식에 따라 다를 수 있어요.</li>
+<li>60일 이자는 1,000만 원을 빌렸을 때의 예시예요. 실제 이자는 고객 등급과 회사 기준에 따라 달라요.</li>
+<li>민원은 활동계좌 10만 개당 건수예요. 계좌가 적은 회사는 몇 건만으로도 숫자가 크게 움직여요.</li>
+</ul>
+
+<h2>자료</h2>
+<ul class="src" id="dtSources"><li>금융투자협회 공시</li></ul>
+</main>
+<footer class="dt-foot"><span>© 2026 ROR Labs · 이 화면은 협회 공시 숫자를 옮긴 정보예요. 어느 회사나 상품을 권하지 않아요.</span><a href="/">홈</a><a href="/privacy.html">개인정보처리방침</a><a href="/terms.html">이용약관</a></footer>
+<script src="/assets/brokers-data.js?v=20261221h" defer></script>
+<script src="/assets/ror-brokers.js?v=20261221h" defer></script>
+<script src="/assets/ror-downturn.js?v=20261221h" defer></script>
+</body>
+</html>
