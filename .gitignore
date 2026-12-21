@@ -47,3 +47,5 @@ ror-agent/**/node_modules/
 ror-agent/_backup*/
 # downloaded public boundary data for build-districts.js (re-downloadable)
 배포/tools/.cache/
+# local Claude Code settings (launch.json etc.)
+.claude/
