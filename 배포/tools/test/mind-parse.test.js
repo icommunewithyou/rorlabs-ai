@@ -118,3 +118,50 @@ test('detect reads the file name and the first 2KB', () => {
   assert.strictEqual(P.detect('screentime.csv', 'app,min'), 'screentime');
   assert.strictEqual(P.detect('notes.txt', '장보기 목록'), null);
 });
+
+test('onMessage hands each message over and stores none', () => {
+  CASES.forEach((c) => {
+    const text = read(c.file);
+    const got = [];
+    const onMessage = (m) => got.push(m);
+    const p = c.source === 'kakao' ? P.createKakaoParser({ onMessage }) : P.createWhatsAppParser('', { onMessage });
+    for (let i = 0; i < text.length; i += 11) p.push(text.slice(i, i + 11));
+    const r = p.end();
+    const whole = c.parse(text);
+    assert.deepStrictEqual(got, whole.messages, c.file);
+    assert.deepStrictEqual(r.messages, []);
+    assert.deepStrictEqual(r.names, whole.names);
+    assert.strictEqual(r.room, whole.room);
+  });
+});
+
+test('separators and times inside message text stay intact', () => {
+  const k = P.parseKakao('2026년 12월 1일 화요일\n2026년 12월 1일 오후 3:24, 김하늘 : 메모 : 오후 3:24, 이바다 : 약속\n');
+  assert.strictEqual(k.messages.length, 1);
+  assert.strictEqual(k.messages[0].text, '메모 : 오후 3:24, 이바다 : 약속');
+  const pc = P.parseKakao('--- 2026년 12월 1일 화요일 ---\n[김하늘] [오후 3:24] 회의는 [오후 4:00] 에\n');
+  assert.strictEqual(pc.messages[0].text, '회의는 [오후 4:00] 에');
+  const wa = P.parseWhatsApp('2026. 12. 1. 오후 3:24 - 김하늘: 시간: 3:24 - 약속\n');
+  assert.strictEqual(wa.messages[0].text, '시간: 3:24 - 약속');
+});
+
+test('a WhatsApp 24-hour line reads the printed hour', () => {
+  const r = P.parseWhatsApp('2026. 12. 1. 15:24 - 김하늘: 안녕\n[2026. 12. 2. 00:30:10] 이바다: 밤\n');
+  assert.strictEqual(r.messages.length, 2);
+  assert.strictEqual(new Date(r.messages[0].t).getHours(), 15);
+  assert.strictEqual(new Date(r.messages[1].t).getHours(), 0);
+});
+
+test('a Kakao PC name that contains a closing bracket still parses', () => {
+  const r = P.parseKakao('--- 2026년 12월 1일 화요일 ---\n[김 하늘 [팀장]] [오후 3:24] 안녕\n');
+  assert.strictEqual(r.messages.length, 1);
+  assert.strictEqual(r.messages[0].who, '김 하늘 [팀장]');
+  assert.strictEqual(r.messages[0].text, '안녕');
+});
+
+test('a Kakao PC message before any date separator is dropped', () => {
+  const r = P.parseKakao('스터디방 님과 카카오톡 대화\n저장한 날짜 : 2026-12-01 21:03:11\n\n' +
+    '[김하늘] [오후 3:24] 날짜 없음\n--- 2026년 12월 2일 수요일 ---\n[이바다] [오전 9:05] 좋은 아침\n');
+  assert.strictEqual(r.messages.length, 1);
+  assert.strictEqual(r.messages[0].text, '좋은 아침');
+});

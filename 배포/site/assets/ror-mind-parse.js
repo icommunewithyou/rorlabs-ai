@@ -27,13 +27,12 @@
   var WA_ANDROID = /^(\d{4})\. (\d{1,2})\. (\d{1,2})\. (?:(오전|오후) )?(\d{1,2}):(\d{2}) - (.*)$/;
   var WA_IOS = /^\[(\d{4})\. (\d{1,2})\. (\d{1,2})\. (?:(오전|오후) )?(\d{1,2}):(\d{2})(?::\d{2})?\] (.*)$/;
 
-  var KAKAO_PC_MESSAGE = /^\[([^\]]+)\] \[(오전|오후) (\d{1,2}):(\d{2})\] (.*)$/;
+  var KAKAO_PC_MESSAGE = /^\[(.+?)\] \[(오전|오후) (\d{1,2}):(\d{2})\] (.*)$/;
   var KAKAO_PC_DATE = /^-{3,} (\d{4})년 (\d{1,2})월 (\d{1,2})일 .*-{3,}$/;
   var DATE_LINE = /^(\d{4})년 (\d{1,2})월 (\d{1,2})일(?: [월화수목금토일]요일)?$/;
   var KAKAO_HEAD = /^(.+?) 님과 카카오톡 대화$/;
   var KAKAO_HEAD_GROUP = /^(.+) 카카오톡 대화$/;
   var SAVED_LINE = /^저장한 날짜 : /;
-  var SAVED_DATE = /^저장한 날짜 : (\d{4})-(\d{2})-(\d{2})/;
   var KAKAO_SYSTEM = /^.{1,100}(?:님이 들어왔습니다|님이 나갔습니다|님을 초대했습니다|님을 초대하였습니다)\.$/;
   var NAME_LOOKS_LIKE_SENTENCE = /["“”]|님[이을가께]\s/;
 
@@ -105,7 +104,8 @@
       .replace(/^\s+|\s+$/g, '');
   }
 
-  function createParser(source, room) {
+  function createParser(source, room, opts) {
+    var onMessage = opts && typeof opts.onMessage === 'function' ? opts.onMessage : null;
     var formats = FORMATS[source];
     var st = { date: null, seen: false, cur: null, carry: '', first: true, room: room || '' };
     var messages = [];
@@ -118,15 +118,14 @@
       if (!cur) return;
       var text = cur.text.replace(/\s+$/, '');
       if (isPlaceholder(text)) return;
-      messages.push({ t: cur.t, who: cur.who, text: text });
+      var msg = { t: cur.t, who: cur.who, text: text };
+      if (onMessage) onMessage(msg); else messages.push(msg);
       if (!known[cur.who]) { known[cur.who] = true; names.push(cur.who); }
     }
 
     function header(line) {
-      var m = SAVED_DATE.exec(line);
-      if (m) { if (!st.date) st.date = [m[1], m[2], m[3]]; return; }
       if (SAVED_LINE.test(line) || source !== 'kakao' || st.room) return;
-      m = KAKAO_HEAD.exec(line) || KAKAO_HEAD_GROUP.exec(line);
+      var m = KAKAO_HEAD.exec(line) || KAKAO_HEAD_GROUP.exec(line);
       if (m) st.room = m[1];
     }
 
@@ -165,8 +164,12 @@
     };
   }
 
-  function createKakaoParser() { return createParser('kakao', ''); }
-  function createWhatsAppParser(fileName) { return createParser('whatsapp', cleanRoomName(fileName)); }
+  /* opts.onMessage(msg): each finished message is handed over and not stored, so end() returns messages: [] */
+  function createKakaoParser(opts) { return createParser('kakao', '', opts); }
+  function createWhatsAppParser(fileName, opts) {
+    if (fileName && typeof fileName === 'object') { opts = fileName; fileName = ''; }
+    return createParser('whatsapp', cleanRoomName(fileName), opts);
+  }
 
   function parseKakao(text) {
     var p = createKakaoParser();
