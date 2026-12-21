@@ -30,9 +30,9 @@ const dayAgo = (n) => { const d = new Date(); return M.dayKey(new Date(d.getFull
 /* ---------------------------------------------------------------- the real server */
 const PORT = 43000 + Math.floor(Math.random() * 900);
 let child, dataDir, round = 0;
-function call(method, pathname, body) {
+function call(method, pathname, body, ip) {
   const data = body === undefined ? null : JSON.stringify(body);
-  const headers = { 'X-Forwarded-For': '198.51.100.' + (10 + (round++ % 200)), Origin: 'https://rorlabs.ai' };
+  const headers = { 'X-Forwarded-For': ip || '198.51.100.' + (10 + (round++ % 200)), Origin: 'https://rorlabs.ai' };
   if (data) headers['Content-Type'] = 'application/json';
   return new Promise((resolve, reject) => {
     const req = http.request({ host: '127.0.0.1', port: PORT, path: pathname, method, headers }, (res) => {
@@ -57,7 +57,7 @@ let accounts = 0;
 async function account() {
   const id = 'sync_' + (++accounts) + '_' + Math.floor(Math.random() * 1e6);
   const token = 'tok_' + Math.random().toString(36).slice(2, 12) + 'AbCdEfGhIjKlMnOpQr';
-  const r = await call('POST', '/api/account/register', { id, token, terms: true });
+  const r = await call('POST', '/api/account/register', { id, token, terms: true }, '203.0.113.' + accounts);   /* one address per sign-up: the server allows 5 a day from one */
   assert.equal(r.status, 200, JSON.stringify(r.data));
   return { id, token };
 }
@@ -146,6 +146,15 @@ function chatRows(salt, o) {
 const useRows = (dev, days, min) => Array.from({ length: days }, (_, i) => ({ src: 'screentime', dev, day: dayAgo(i), min, night: 1 }));
 const slotsOf = async (acc, dev) => (await call('POST', '/api/account/sns-sync/pull', { id: acc.id, token: acc.token, dev: dev || 'Zzzzzzzzzzzzzzzz' })).data.slots;
 const talk = (rows) => rows.filter((r) => r.src !== 'screentime');
+/* a slot as another device would leave it, locked with the key of `pass` */
+async function slotFrom(acc, dev, pass, o) {
+  o = o || {};
+  const k = await S.keyFrom(acc.id, pass);
+  const b = await S.pack(o.rows || [], o.useRows || [], [], [], o.salt || SALT_A, k, { since: 1, dev: o.inner || dev });
+  const r = await call('PUT', '/api/account/sns-sync', { id: acc.id, token: acc.token, dev, blob: b });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+}
+const lockVault = (D) => { D.state.key = null; D.state.locked = true; (D.win.document.listeners['ror:lock'] || []).forEach((f) => f({})); };
 
 /* ---------------------------------------------------------------- the key and the blob */
 test('the key comes from the ID and passphrase alone (PBKDF2-SHA256, AES-GCM 256)', async () => {
@@ -165,7 +174,7 @@ test('a blob opens only with the same key and carries numbers, hashes and the sa
   const k = await S.keyFrom('haneul_1', PASS), other = await S.keyFrom('haneul_1', PASS2);
   const rows = chatRows(SALT_A, { days: 3 }), use = useRows('phone1', 2, 30);
   const me = [{ conv: rows[0].conv, src: 'kakao', me: M.nameHash(SALT_A, '나') }], friends = [M.nameHash(SALT_A, '이바다')];
-  const b = await S.pack(rows, use, me, friends, SALT_A, k, { since: 5, meAt: 7 });
+  const b = await S.pack(rows, use, me, friends, SALT_A, k, { since: 5, meAt: 7, dev: 'Dev0aaaaaaaaaaaa' });
   assert.equal(b.v, 1);
   assert.ok(typeof b.salt === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(b.salt) && b.salt.length <= 64);
   assert.ok(/^[A-Za-z0-9+/]+={0,2}$/.test(b.iv) && /^[A-Za-z0-9+/]+={0,2}$/.test(b.ct));
@@ -177,6 +186,7 @@ test('a blob opens only with the same key and carries numbers, hashes and the sa
   assert.equal(u.salt, SALT_A);
   assert.equal(u.since, 5);
   assert.equal(u.meAt, 7);
+  assert.equal(u.dev, 'Dev0aaaaaaaaaaaa', 'the slot number is inside the lock too');
   assert.equal(typeof u.at, 'number');
   await assert.rejects(S.unpack(b, other), 'another passphrase does not open it');
 });
@@ -309,11 +319,11 @@ test('two devices: one device\'s KakaoTalk numbers show on the other, screen tim
 
 test('a slot that will not open is skipped and reported', async () => {
   const acc = await account();
-  const A = await device(acc, { rows: chatRows(SALT_A) });
-  await A.Y.on(PASS);
   const C = await device(acc, { pass: PASS2, salt: SALT_B, rows: chatRows(SALT_B, { days: 5 }) });
   const before = plain(C.sealed.get('mind'));
   await C.Y.on(PASS2);
+  /* an older device turned on with another passphrase before that was refused */
+  await slotFrom(acc, 'Dev8hhhhhhhhhhhh', PASS, { rows: chatRows(SALT_A) });
   const r = await C.Y.pull();
   assert.equal(r.skipped, 1, JSON.stringify(r));
   assert.deepEqual(plain(C.sealed.get('mind')), before, 'my rows are as they were');
@@ -427,8 +437,7 @@ test('a wrong passphrase makes no key and sends nothing', async () => {
 
 test('a sixth device is told that five is the limit', async () => {
   const acc = await account();
-  const fake = { v: 1, salt: 'c2FsdA==', iv: 'aXZpdml2aXZpdml2', ct: 'Y2lwaGVydGV4dA==' };
-  for (let i = 0; i < 5; i++) assert.equal((await call('PUT', '/api/account/sns-sync', { id: acc.id, token: acc.token, dev: 'Dev' + i + 'aaaaaaaaaaaa', blob: fake })).status, 200);
+  for (let i = 0; i < 5; i++) await slotFrom(acc, 'Dev' + i + 'aaaaaaaaaaaa', PASS);
   const F = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
   await assert.rejects(F.Y.on(PASS), (e) => /5대/.test(e.words));
   assert.equal(F.Y.isOn(), false);
@@ -484,5 +493,106 @@ test('the privacy page says what the per-device locked copies hold and how long 
   const row = (t3.match(/<tr><td>[^<]*다른 기기와 맞추기[\s\S]*?<\/tr>/) || [''])[0];
   assert.ok(row, 'a row in table 3');
   ['90일', '5대', '비밀구절'].forEach((w) => assert.ok(row.includes(w), w));
+  assert.ok(/SNS 기록을 모두 끄면 그 기기의 칸만/.test(row), 'turning SNS off here removes this device\'s slot');
+  assert.ok(/「모든 기기에서 지우기」를 누르거나 계정을 지우면 모든 칸/.test(row), 'every slot only on 모든 기기에서 지우기 or account deletion');
   ['우울증', '조울증', '공격적인 사람', '자기중심적', '나르시시즘', '진단', '위험군'].forEach((w) => assert.ok(!row.includes(w), w));
+});
+
+/* ---------------------------------------------------------------- fix round 1 */
+test('another device\'s passphrase turns it on even when this device\'s own passphrase differs', async () => {
+  const acc = await account();
+  const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
+  await A.Y.on(PASS);
+  const C = await device(acc, { pass: PASS2, rows: [] });   /* this device's vault was locked with PASS2 (a later passphrase change) */
+  await C.Y.on(PASS);
+  assert.equal(C.Y.isOn(), true);
+  assert.equal((await slotsOf(acc)).length, 2);
+  assert.ok((await C.Y.merged([])).length > 0, 'A\'s numbers opened here');
+});
+
+test('a passphrase that opens no slot there is refused and uploads nothing', async () => {
+  const acc = await account();
+  const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
+  await A.Y.on(PASS);
+  const C = await device(acc, { pass: PASS2, rows: chatRows(SALT_A, { days: 2 }) });
+  await assert.rejects(C.Y.on(PASS2), (e) => e.words === MISMATCH);
+  assert.equal(C.Y.isOn(), false);
+  assert.equal(C.stored['ror-sealed-mind-sync'], undefined);
+  assert.deepEqual((await slotsOf(acc)).map((s) => s.dev), [A.ls('ror-mind-dev')], 'only A\'s slot');
+});
+
+test('a failed turn-on again keeps this device\'s slot number and what was on', async () => {
+  const acc = await account();
+  const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
+  await A.Y.on(PASS);
+  const dev = A.ls('ror-mind-dev');
+  const real = A.win.RORLabs._.api;
+  A.win.RORLabs._.api = (p, b, m, r) => (m === 'PUT' ? Promise.reject(new Error('http 500')) : real(p, b, m, r));
+  await assert.rejects(A.Y.on(PASS), (e) => typeof e.words === 'string');
+  A.win.RORLabs._.api = real;
+  assert.equal(A.ls('ror-mind-dev'), dev, 'the same slot number, so no stray slot');
+  assert.equal(A.Y.isOn(), true, 'still on as before');
+  const F = await device(acc, { rows: [] });
+  A.win.RORLabs._.api = (p, b, m, r) => (m === 'PUT' ? Promise.reject(new Error('http 500')) : real(p, b, m, r));
+  F.win.RORLabs._.api = A.win.RORLabs._.api;
+  await assert.rejects(F.Y.on(PASS));
+  const fdev = F.ls('ror-mind-dev');
+  assert.ok(fdev && fdev.length === 16, 'a new device keeps its number too');
+});
+
+test('without the vault key turning off waits: nothing is half removed', async () => {
+  const acc = await account();
+  const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
+  await A.Y.on(PASS);
+  const dev = A.ls('ror-mind-dev');
+  lockVault(A);
+  await assert.rejects(A.Y.off(false), (e) => /열어/.test(e.words));
+  assert.equal(A.ls('ror-mind-dev'), dev);
+  assert.ok(A.stored['ror-sealed-mind-sync'], 'the sealed record stays for the next unlock');
+  assert.equal((await slotsOf(acc)).length, 1, 'the slot stays');
+});
+
+test('locking the vault drops the key from memory', async () => {
+  const acc = await account();
+  const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
+  await A.Y.on(PASS);
+  assert.equal(A.Y.isOn(), true);
+  lockVault(A);
+  assert.equal(A.Y.isOn(), false);
+  const r = await A.Y.send();
+  assert.ok(!r.ok);
+  assert.ok(/dispatchEvent\(new CustomEvent\('ror:lock'\)\)/.test(read('assets/ror-onboard.js').match(/function vaultLock\(\)\{[^\n]*/)[0]), 'vaultLock says so');
+});
+
+test('pulled numbers are bounded: huge counts, impossible dates and future days are not kept', async () => {
+  const good = chatRows(SALT_A, { days: 2 });
+  const out = S.merge({ rows: [], useRows: [], me: [], friends: [], salt: SALT_A }, [{ dev: 'Dev1bbbbbbbbbbbb', at: 1, salt: SALT_A,
+    rows: good.concat([Object.assign({}, good[0], { day: dayAgo(9), me: Object.assign({}, good[0].me, { n: 2e6 }) }), Object.assign({}, good[0], { day: '2026-02-30' }),
+      Object.assign({}, good[0], { day: dayAgo(8), partners: { aaaaaaaaaaaaaaaa: 5e6 } }), Object.assign({}, good[0], { day: dayAgo(7), replySec: [1e7] })]),
+    useRows: [{ src: 'screentime', dev: 'x', day: dayAgo(1), min: 2e6, night: 0 }, { src: 'screentime', dev: 'x', day: '2026-13-01', min: 3, night: 0 }], me: [], friends: [] }]);
+  assert.deepEqual(out.rows.map((r) => r.day).sort(), [dayAgo(1), dayAgo(0)].sort());
+  assert.equal(out.useRows.length, 0);
+  const acc = await account();
+  const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
+  await A.Y.on(PASS);
+  const ahead = Object.assign({}, good[0], { day: dayAgo(-3) });
+  await slotFrom(acc, 'Dev6gggggggggggg', PASS, { rows: good.concat([ahead]), useRows: [{ src: 'screentime', dev: 'z', day: dayAgo(-2), min: 5, night: 0 }] });
+  await A.Y.pull();
+  const others = plain(A.sealed.get('mind-others'));
+  assert.equal(others.length, 1);
+  assert.deepEqual(others[0].rows.map((r) => r.day).sort(), [dayAgo(1), dayAgo(0)].sort(), 'no day after today');
+  assert.deepEqual(others[0].useRows, []);
+});
+
+test('a slot served under another device\'s number is not taken', async () => {
+  const acc = await account();
+  const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
+  await A.Y.on(PASS);
+  const mine = (await slotsOf(acc))[0];
+  assert.equal((await call('PUT', '/api/account/sns-sync', { id: acc.id, token: acc.token, dev: 'Dev7aaaaaaaaaaaa', blob: mine.blob })).status, 200);
+  await slotFrom(acc, 'Dev5aaaaaaaaaaaa', PASS, { inner: 'Dev4aaaaaaaaaaaa', rows: chatRows(SALT_A, { days: 2, src: 'whatsapp' }) });
+  const r = await A.Y.pull();
+  assert.equal(r.opened, 0, JSON.stringify(r));
+  assert.equal(r.skipped, 0);
+  assert.deepEqual(plain(A.sealed.get('mind-others')), []);
 });

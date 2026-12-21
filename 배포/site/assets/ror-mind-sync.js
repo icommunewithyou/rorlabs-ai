@@ -24,7 +24,7 @@
   /* the server takes this many base64 characters in a slot */
   var CT_MAX = 512 * 1024, GCM_TAG = 16, IV_BYTES = 12;
   var WAIT_MS = 4000, MIN_PASS = 10, DEV_LEN = 16, MAX_SLOTS = 5;
-  var MAX_REPLY = 5000, MAX_PARTNERS = 2000, MAX_ME = 1000, MAX_FRIENDS = 5000, MAX_DEV = 64;
+  var MAX_COUNT = 1e6, MAX_REPLY = 5000, MAX_PARTNERS = 2000, MAX_ME = 1000, MAX_FRIENDS = 5000, MAX_DEV = 64;
   var USAGE = 'screentime', SRCS = ['kakao', 'whatsapp', 'instagram', 'facebook', 'youtube', 'tiktok', 'blog'];
   var HASH_RE = /^[0-9a-f]{16}$/, DAY_RE = /^\d{4}-\d{2}-\d{2}$/, SALT_RE = /^[A-Za-z0-9+\/]{4,64}={0,2}$/, DEV_RE = /^[A-Za-z0-9]{16}$/;
   var B64_RE = /^[A-Za-z0-9+\/]+={0,2}$/, DEV_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -37,7 +37,15 @@
   function b64(u8) { var s = ''; for (var i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, Array.prototype.slice.call(u8.subarray(i, i + 0x8000))); return btoa(s); }
   function unb64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
-  function count(x) { return typeof x === 'number' && isFinite(x) && x >= 0; }
+  /* a count pulled from another device is a number this size at most; a time is any moment since 1970 */
+  function count(x) { return typeof x === 'number' && isFinite(x) && x >= 0 && x <= MAX_COUNT; }
+  function stamp(x) { return typeof x === 'number' && isFinite(x) && x >= 0; }
+  /* a real calendar day, not only its shape (no 2026-02-30) */
+  function realDay(d) {
+    if (typeof d !== 'string' || !DAY_RE.test(d)) return false;
+    var y = +d.slice(0, 4), m = +d.slice(5, 7), n = +d.slice(8, 10), t = new Date(Date.UTC(y, m - 1, n));
+    return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === n;
+  }
   function onlyKeys(o, keys) { for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k) && keys.indexOf(k) < 0) return false; return true; }
   function list(x) { return Array.isArray(x) ? x : []; }
   function normId(id) { var s = String(id || ''); return (s.normalize ? s.normalize('NFC') : s).trim().toLowerCase(); }
@@ -69,7 +77,7 @@
   /* a chat row as RORMind makes it, field by field; anything else (an older shape, a stray field) is not taken */
   function cleanRow(r) {
     if (!isObj(r) || !onlyKeys(r, ROW_KEYS)) return null;
-    if (SRCS.indexOf(r.src) < 0 || typeof r.conv !== 'string' || !HASH_RE.test(r.conv) || typeof r.day !== 'string' || !DAY_RE.test(r.day)) return null;
+    if (SRCS.indexOf(r.src) < 0 || typeof r.conv !== 'string' || !HASH_RE.test(r.conv) || !realDay(r.day)) return null;
     if (typeof r.meSet !== 'boolean' || !count(r.init) || !isObj(r.them) || !onlyKeys(r.them, ['n', 'chars']) || !count(r.them.n) || !count(r.them.chars)) return null;
     if (!Array.isArray(r.replySec) || r.replySec.length > MAX_REPLY || !r.replySec.every(count)) return null;
     var me = cleanMeNums(r.me), partners = cleanPartners(r.partners);
@@ -81,7 +89,7 @@
   }
   /* a screen-time row; one with no device of its own takes the slot's device number */
   function cleanUse(r, slotDev) {
-    if (!isObj(r) || !onlyKeys(r, USE_KEYS) || r.src !== USAGE || typeof r.day !== 'string' || !DAY_RE.test(r.day) || !count(r.min) || !count(r.night)) return null;
+    if (!isObj(r) || !onlyKeys(r, USE_KEYS) || r.src !== USAGE || !realDay(r.day) || !count(r.min) || !count(r.night)) return null;
     if (r.dev !== undefined && (typeof r.dev !== 'string' || r.dev.length > MAX_DEV)) return null;
     return { src: USAGE, dev: r.dev ? r.dev : (slotDev || ''), day: r.day, min: r.min, night: r.night };
   }
@@ -104,7 +112,8 @@
   /* the plain content, cut to fit a slot: the oldest days go first */
   function plainText(rows, useRows, me, friends, salt, extra) {
     var x = extra || {};
-    var body = { v: 1, at: count(x.at) ? x.at : Date.now(), since: count(x.since) ? x.since : 0, meAt: count(x.meAt) ? x.meAt : 0,
+    var body = { v: 1, at: stamp(x.at) ? x.at : Date.now(), since: stamp(x.since) ? x.since : 0, meAt: stamp(x.meAt) ? x.meAt : 0,
+      dev: typeof x.dev === 'string' && DEV_RE.test(x.dev) ? x.dev : null,
       salt: typeof salt === 'string' && SALT_RE.test(salt) ? salt : null,
       rows: cleanAll(rows, cleanRow), useRows: cleanAll(useRows, function (r) { return cleanUse(r, null); }),
       me: cleanAll(me, cleanMe, MAX_ME), friends: cleanAll(friends, cleanFriend, MAX_FRIENDS) };
@@ -141,7 +150,8 @@
       return { rows: cleanAll(o.rows, cleanRow), useRows: cleanAll(o.useRows, function (r) { return cleanUse(r, null); }),
         me: cleanAll(o.me, cleanMe, MAX_ME), friends: cleanAll(o.friends, cleanFriend, MAX_FRIENDS),
         salt: typeof o.salt === 'string' && SALT_RE.test(o.salt) ? o.salt : null,
-        at: count(o.at) ? o.at : 0, since: count(o.since) ? o.since : 0, meAt: count(o.meAt) ? o.meAt : 0 };
+        at: stamp(o.at) ? o.at : 0, since: stamp(o.since) ? o.since : 0, meAt: stamp(o.meAt) ? o.meAt : 0,
+        dev: typeof o.dev === 'string' && DEV_RE.test(o.dev) ? o.dev : null };
     }, function (e) { if (e && (e.bad || e.skip)) throw e; throw { skip: true }; });
   }
 
@@ -157,9 +167,9 @@
       var same = !salt || o.salt === salt;
       if (same) rows = Mind.upsert(rows, cleanAll(o.rows, cleanRow));
       use = Mind.upsert(use, cleanAll(o.useRows, function (r) { return cleanUse(r, o.dev); }));
-      if (same && (o.me || o.friends)) sides.push({ me: o.me, friends: o.friends, meAt: count(o.meAt) ? o.meAt : 0, mine: false });
+      if (same && (o.me || o.friends)) sides.push({ me: o.me, friends: o.friends, meAt: stamp(o.meAt) ? o.meAt : 0, mine: false });
     });
-    sides.push({ me: m.me, friends: m.friends, meAt: count(m.meAt) ? m.meAt : 0, mine: true });
+    sides.push({ me: m.me, friends: m.friends, meAt: stamp(m.meAt) ? m.meAt : 0, mine: true });
     /* the side changed last wins; on a tie this device's own choice stays */
     sides.sort(function (a, b) { return a.meAt - b.meAt || (a.mine ? 1 : 0) - (b.mine ? 1 : 0); });
     var byConv = {}, order = [];
@@ -226,11 +236,15 @@
       rec = next;
       return sealed.set('mind-sync', [next]);
     }
-    function forget() {
+    /* removes the key and the other devices' numbers. Only with the vault key open, so the sealed record and the slot
+       number always go together (callers check first). keepDev: a turn-on that failed keeps its number, so a slot that
+       may have reached the server is the one used next time, never a stray sixth. */
+    function forget(keepDev) {
+      if (!haveKey()) return done();
       clearTimeout(timer); timer = null; rec = null; loaded = true;
-      if (!haveKey()) { ls(DEV_KEY, null); return done(); }
       return Promise.all([sealed.set('mind-sync', []), sealed.set('mind-others', [])]).then(function () {
-        ['ror-sealed-mind-sync', 'ror-sealed-mind-others', 'ror-mind-sync', 'ror-mind-others', DEV_KEY].forEach(function (k) { ls(k, null); });
+        ['ror-sealed-mind-sync', 'ror-sealed-mind-others', 'ror-mind-sync', 'ror-mind-others'].forEach(function (k) { ls(k, null); });
+        if (!keepDev) ls(DEV_KEY, null);
       });
     }
     function keyOf(r) { return C().subtle.importKey('raw', unb64(r.raw), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']); }
@@ -257,7 +271,7 @@
           return digest(JSON.stringify([d, salt, meAt, r.since])).then(function (sig) {
             /* once a visit the slot goes up even unchanged, so a device in use is not taken for one left for 90 days */
             if (sentThisVisit && sig === r.sig) return { same: true };
-            return keyOf(r).then(function (k) { return pack(d.rows, d.useRows, d.me, d.friends, salt, k, { since: r.since, meAt: meAt }); })
+            return keyOf(r).then(function (k) { return pack(d.rows, d.useRows, d.me, d.friends, salt, k, { since: r.since, meAt: meAt, dev: devId() }); })
               .then(function (blob) { return call('/account/sns-sync', { id: acc.id, token: acc.token, dev: devId(), blob: blob }, 'PUT'); })
               .then(function (res) {
                 if (res && res.ok) { sentThisVisit = true; return save({ sig: sig, meHash: meHash, meAt: meAt, full: false, gone: false }).then(function () { return { ok: true, at: res.at }; }); }
@@ -274,7 +288,7 @@
     function push() {
       if (loaded && !rec) return;
       clearTimeout(timer);
-      timer = setTimeout(function () { send(); }, wait);
+      timer = setTimeout(function () { timer = null; send(); }, wait);
     }
 
     /* ---- down: the other slots ---- */
@@ -285,24 +299,24 @@
         if (!r) return { off: true };
         if (!anyOn()) return offNow(false).then(function () { return { off: true }; }, function () { return { error: 'net' }; });
         return call('/account/sns-sync/pull', { id: acc.id, token: acc.token, dev: devId() }).then(function (res) {
-          if (res && res.ok && Array.isArray(res.slots)) return opened(r, res.slots);
+          if (res && res.ok && Array.isArray(res.slots)) return keyOf(r).then(function (k) { return openSlots(k, res.slots); }).then(function (o) { return settle(r, o.got, o.skipped); });
           var why = res && res.error || 'shape';
           return why === 'auth' ? save({ gone: true }).then(function () { return { error: why }; }) : { error: why };
         }, function () { return { error: 'net' }; });   /* the server could not answer: nothing here changes */
       });
     }
     function pull() { return queue(pullNow); }
-    function opened(r, slots) {
+    /* the slots that open with this key; one whose own number (inside the lock) is not the one it is served under is
+       not taken: the server could otherwise hand this device its own numbers, or one slot twice */
+    function openSlots(k, slots) {
       var got = [], skipped = 0, me = devId();
-      return keyOf(r).then(function (k) {
-        return slots.slice(0, MAX_SLOTS).reduce(function (p, s) {
-          return p.then(function () {
-            if (!isObj(s) || typeof s.dev !== 'string' || !DEV_RE.test(s.dev) || s.dev === me) return;
-            return unpack(s.blob, k).then(function (u) { u.dev = s.dev; u.at = count(s.at) ? s.at : u.at; got.push(u); },
-              function (e) { if (e && e.skip) skipped++; });
-          });
-        }, done());
-      }).then(function () { return settle(r, got, skipped); });
+      return slots.slice(0, MAX_SLOTS).reduce(function (p, s) {
+        return p.then(function () {
+          if (!isObj(s) || typeof s.dev !== 'string' || !DEV_RE.test(s.dev) || s.dev === me) return;
+          return unpack(s.blob, k).then(function (u) { if (u.dev !== s.dev) return; u.at = stamp(s.at) ? s.at : u.at; got.push(u); },
+            function (e) { if (e && e.skip) skipped++; });
+        });
+      }, done()).then(function () { return { got: got, skipped: skipped }; });
     }
     /* the account salt: the one of the device that turned this on first */
     function accountSalt(r, got) {
@@ -314,9 +328,10 @@
     function settle(r, got, skipped) {
       var my = ls(SALT_KEY), salt = accountSalt(r, got), adopt = !!salt && salt !== my;
       var same = got.filter(function (g) { return g.salt === salt; });
-      var step = adopt ? adoptSalt(salt, same) : takeMe(r, same);
+      var step = adopt ? adoptSalt(salt, same) : takeMe(r, same), today = M.dayKey(now());
+      function past(x) { return x.day <= today; }   /* a day after today on this device's clock is not kept */
       return step.then(function () {
-        return sealed.set('mind-others', got.map(function (g) { return { dev: g.dev, at: g.at, salt: g.salt, rows: g.salt === salt ? g.rows : [], useRows: g.useRows }; }));
+        return sealed.set('mind-others', got.map(function (g) { return { dev: g.dev, at: g.at, salt: g.salt, rows: g.salt === salt ? g.rows.filter(past) : [], useRows: g.useRows.filter(past) }; }));
       }).then(function () { return save({ skipped: skipped }); }).then(function () {
         if (adopt && I.toast) I.toast(T.again);
         if (adopt && M.refresh) M.refresh().then(null, function () {});
@@ -358,28 +373,47 @@
     /* ---- on and off ---- */
     function refusal(why) { return { words: why === 'full' ? T.full : why === 'auth' ? T.gone : why === 'rate' ? T.rate : T.netErr }; }
     function on(pass) {
-      var acc = acct(), A = win.RORAccount;
+      var acc = acct();
       if (!acc || !acc.id) return Promise.reject({ words: T.needAccount });
       if (!acc.registered) return Promise.reject({ words: T.notYet });
       if (!haveKey()) return Promise.reject({ words: T.needOpen });
       if (!anyOn()) return Promise.reject({ words: T.needSource });
       if (!pass) return Promise.reject({ words: T.passNeed });
       if (String(pass).length < MIN_PASS) return Promise.reject({ words: T.passShort });
-      /* only this device's own passphrase makes a key: a mistyped one would lock a slot no other device can open */
-      return Promise.resolve().then(function () { return A.prove(pass); }).then(null, function () { throw { words: T.passBad }; })
-        .then(function () { return keyFrom(acc.id, pass); })
-        .then(function (k) { return C().subtle.exportKey('raw', k); })
-        .then(function (raw) {
-          return queue(function () {
-            devId(); sentThisVisit = false; rec = { on: true, raw: b64(new Uint8Array(raw)), since: rec && rec.since || now(), meAt: 0, meHash: '', sig: '', skipped: 0 };
-            return sealed.set('mind-sync', [rec])
-              .then(pullNow).then(function (p) { if (p.error) throw p; return sendNow(); })
-              .then(function (s) { if (!s.ok) throw s; return true; })
-              .then(null, function (e) { return forget().then(function () { throw refusal(e && e.error); }); });
-          });
-        });
+      return keyFrom(acc.id, pass).then(function (k) { return queue(function () { return turnOn(acc, pass, k); }); });
     }
+    /* Which passphrase may turn this on: one whose key opens at least one slot already there (it is the account's sync
+       passphrase, even if this device's own vault passphrase has since changed), or, with no slot yet, this device's own.
+       With slots there and none opening, nothing is uploaded: a device never leaves a slot the others cannot open. */
+    function turnOn(acc, pass, k) {
+      var prev = null;
+      return load().then(function (p) {
+        prev = p;
+        return call('/account/sns-sync/pull', { id: acc.id, token: acc.token, dev: devId() }).then(null, function () { return { error: 'net' }; });
+      }).then(function (res) {
+        if (!res || !res.ok || !Array.isArray(res.slots)) throw refusal(res && res.error);
+        return openSlots(k, res.slots);
+      }).then(function (o) {
+        if (!o.got.length && o.skipped > 0) throw { words: T.mismatch };
+        var checked = o.got.length ? done() : Promise.resolve().then(function () { return win.RORAccount.prove(pass); }).then(null, function () { throw { words: T.passBad }; });
+        return checked.then(function () { return C().subtle.exportKey('raw', k); }).then(function (raw) {
+          sentThisVisit = false;
+          rec = { on: true, raw: b64(new Uint8Array(raw)), since: prev && prev.since || now(), meAt: prev && prev.meAt || 0, meHash: prev && prev.meHash || '', sig: '', skipped: 0 };
+          return sealed.set('mind-sync', [rec]).then(function () { return settle(rec, o.got, o.skipped); }).then(sendNow)
+            .then(function (s) { if (!s.ok) throw refusal(s.error); return true; })
+            .then(null, function (e) { return rollback(prev).then(function () { throw e && e.words ? e : refusal(); }); });
+        });
+      });
+    }
+    /* a turn-on that failed half way: what was on before stays on, with the same slot number */
+    function rollback(prev) {
+      if (!prev) return forget(true);
+      rec = prev;
+      return sealed.set('mind-sync', [prev]);
+    }
+    /* without the vault key nothing is removed (the sealed record cannot be): it waits until the answers are open */
     function offNow(all) {
+      if (!haveKey()) return Promise.reject({ words: T.needOpen });
       var acc = acct(), dev = ls(DEV_KEY);
       if (!acc || !acc.registered || (!all && !(typeof dev === 'string' && DEV_RE.test(dev)))) return forget().then(function () { return true; });
       var body = { id: acc.id, token: acc.token, dev: typeof dev === 'string' && DEV_RE.test(dev) ? dev : undefined };
@@ -445,10 +479,14 @@
       load().then(function (r) { if (r) return pull().then(function () { return send(); }); }).then(null, function () {});
     }
     doc.addEventListener('ror:score', start);
+    /* the vault was locked (ror-onboard.js vaultLock): the key read from the sealed record leaves memory */
+    doc.addEventListener('ror:lock', function () { clearTimeout(timer); timer = null; rec = null; loaded = false; started = false; sentThisVisit = false; });
     start();
 
+    /* for tests: settles once a waiting upload has started and everything queued is done */
+    function idle() { return new Promise(function (res) { (function check() { if (timer) setTimeout(check, 10); else busy.then(res, res); })(); }); }
     var api = { on: on, off: off, push: push, send: send, pull: pull, merged: merged, row: row, note: note,
-      isOn: function () { return !!rec; }, idle: function () { return busy.then(function () {}); }, _wait: function (ms) { wait = ms; }, words: T };
+      isOn: function () { return !!rec; }, idle: idle, _wait: function (ms) { wait = ms; }, words: T };
     for (var k in lib) if (Object.prototype.hasOwnProperty.call(lib, k) && k !== 'attach') api[k] = lib[k];
     return api;
   }
