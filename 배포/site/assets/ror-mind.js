@@ -189,17 +189,20 @@
     if (st.waitFrom === null || t - st.waitFrom >= REPLY_MAX_MS) st.waitFrom = t;
   }
 
-  function finishRow(r, src, conv, meSet, friendChat) {
+  function finishRow(r, src, conv, meSet, friendChat, solo) {
     var me = { n: r.me.n, w: r.me.w, i: r.me.i, we: r.me.we, q: r.me.q, harsh: friendChat ? null : r.me.harsh,
       neg: r.me.neg, night: r.me.night, chars: r.me.chars };
     var partners = {};
     for (var h in r.partners) if (Object.prototype.hasOwnProperty.call(r.partners, h)) partners[h] = r.partners[h];
-    return { src: src, conv: conv, day: r.day, meSet: meSet, me: me, them: { n: r.them.n, chars: r.them.chars },
+    var row = { src: src, conv: conv, day: r.day, meSet: meSet, me: me, them: { n: r.them.n, chars: r.them.chars },
       init: r.init, replySec: r.replySec.slice(), partners: partners };
+    if (solo) row.solo = true;
+    return row;
   }
 
-  /* opts: {source, room, meName, salt, friends, conv}. room is not kept (a 1:1 room is the other person's name).
-     conv: a fixed conversation id (own posts: a later, shorter export must land on the same rows). */
+  /* opts: {source, room, meName, salt, friends, conv, solo}. room is not kept (a 1:1 room is the other person's name).
+     conv: a fixed conversation id (own posts: a later, shorter export must land on the same rows).
+     solo: own posts with no one to talk to (Threads, TikTok comments): rows carry solo: true, care and width skip them. */
   function createRowBuilder(opts) {
     var o = opts || {};
     var src = String(o.source || '');
@@ -227,7 +230,7 @@
       var conv = o.conv ? String(o.conv) : convId(hashes, firstT);
       var others = hashes.filter(function (h) { return h !== st.meHash; });
       var friendChat = st.meHash !== null && others.length > 0 && others.every(function (h) { return friends[h] === true; });
-      return Object.keys(days).sort().map(function (d) { return finishRow(days[d], src, conv, st.meHash !== null, friendChat); });
+      return Object.keys(days).sort().map(function (d) { return finishRow(days[d], src, conv, st.meHash !== null, friendChat, o.solo === true); });
     }
 
     return { add: add, end: end };
@@ -294,6 +297,7 @@
     return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
   }
   function isPeople(src) { return NOT_PEOPLE.indexOf(src) < 0; }
+  function isTalk(r) { return isPeople(r.src) && r.solo !== true; }
 
   function sourceStatus(rows, base) {
     var by = {};
@@ -423,10 +427,12 @@
   function measures(rows, useRows, today) {
     var all = rows || [], todayW = windowsAt(today), todayKey = todayW.now.to;
     var status = sourceStatus(all, todayW.base);
-    var mine = all.filter(function (r) {
-      return r && r.me && r.meSet && r.src !== USAGE_SRC && status[r.src] && status[r.src].why === '' && r.day <= todayKey;
-    });
-    var people = mine.filter(function (r) { return isPeople(r.src); });
+    /* own posts count toward use, night, harsh and burden (and their source's gate); care and width read only
+       conversations, gated by the conversations alone */
+    var talk = all.filter(function (r) { return r && isTalk(r); }), talkStatus = sourceStatus(talk, todayW.base);
+    function ready(st, r) { return r && r.me && r.meSet && r.src !== USAGE_SRC && st[r.src] && st[r.src].why === '' && r.day <= todayKey; }
+    var mine = all.filter(function (r) { return ready(status, r); });
+    var people = talk.filter(function (r) { return ready(talkStatus, r); });
     var anyOk = mine.length > 0, peopleOk = people.length > 0;
     var range = dayRange(mine);
     var endT = anyOk ? keyTime(range.last) : today, cw = windowsAt(endT);
@@ -436,7 +442,7 @@
     var useDays = usageDays(useRows, todayW.base), useOk = Object.keys(useDays).length > MIN_USE_DAYS;
     var convWhy = pickWhy(status, function () { return true; });
     var useWhy = (useRows || []).length > 0 && !anyOk ? WHY.useShort : convWhy;
-    var peopleWhy = pickWhy(status, isPeople);
+    var peopleWhy = pickWhy(talkStatus, isPeople);
 
     function conv(now, base, ch, enough, why) {
       if (enough && stale) return { now: null, base: base, change: null, enough: true, why: WHY.stale };

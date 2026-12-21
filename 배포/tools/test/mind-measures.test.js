@@ -346,3 +346,31 @@ test('an empty salt is refused', () => {
     assert.throws(() => M.createRowBuilder({ source: 'kakao', meName: ME, salt: bad }), Error);
   });
 });
+
+/* own posts (Threads, TikTok comments) sit under a people source but are no conversation */
+function posts(days, perDay) {
+  const b = M.createRowBuilder({ source: 'instagram', meName: '\u0001me', salt: SALT, conv: 'own-posts', solo: true });
+  for (let d = days - 1; d >= 0; d--) for (let i = 0; i < perDay; i++) b.add({ t: at(d, 21, i * 10), who: '\u0001me', text: '우리 오늘 뭐 할까요?' });
+  return b.end();
+}
+
+test('own posts are solo rows and leave care and width as they were', () => {
+  const dm = M.toRows(chat({ source: 'instagram', span: 170, mine: 340 }), ME, SALT, []);
+  const before = M.measures(dm, [], TODAY);
+  const own = posts(25, 1);
+  assert.ok(own.length === 25 && own.every((r) => r.solo === true));
+  assert.ok(dm.every((r) => !('solo' in r)), 'conversation rows keep their shape');
+  const after = M.measures(dm.concat(own), [], TODAY);
+  assert.strictEqual(before.care.change, 0);
+  assert.deepStrictEqual(after.care, before.care);
+  assert.deepStrictEqual(after.width, before.width);
+});
+
+test('own posts alone can count for use and burden but never for care and width', () => {
+  const m = M.measures(posts(100, 4), [], TODAY);
+  assert.strictEqual(m.use.enough, true);
+  assert.strictEqual(m.burden.enough, true);
+  assert.strictEqual(m.care.enough, false);
+  assert.strictEqual(m.width.enough, false);
+  assert.strictEqual(m.care.change, null);
+});

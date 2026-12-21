@@ -66,7 +66,7 @@
     help:'마음 부담 신호가 평소보다 크게 늘었어요. 혼자 견디지 않아도 돼요.',helpAdd:'할 일에 넣기',helpLine:'자살예방 상담전화 109',
     helpMore:'정신건강 상담전화 1577-0199에서도 이야기를 들어 줘요.',
     read:function(n){return '새 기록 '+n+'개를 읽었어요';},nothing:'새로 읽은 기록이 없어요',
-    off:'켜지 않은 서비스의 파일은 읽지 않았어요',unknown:'아직 읽지 못하는 파일이 있어요',zip:'이 압축 파일은 열 수 없어요. 미디어 없이 JSON으로 다시 내보내 주세요.',big:'너무 큰 항목은 건너뛰었어요',
+    off:'켜지 않은 서비스의 파일은 읽지 않았어요',unknown:'아직 읽지 못하는 파일이 있어요',zip:'이 압축 파일은 열 수 없어요. 미디어 없이 JSON으로 다시 내보내 주세요.',big:'너무 큰 항목은 건너뛰었어요',partly:'일부 대화를 읽었어요. 나를 고를 대화가 남았어요',
     fail:'읽지 못한 파일이 있어요',waiting:function(n){return '나를 고를 대화가 '+n+'개 있어요';},linkFail:'폴더를 열지 못했어요'};
 
   var css='.mc-src{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}.mc-src small{display:block;color:var(--muted);font-size:12px;margin-top:2px}'+
@@ -102,7 +102,7 @@
   function salt(){var s=ls(SALT_KEY);return typeof s==='string'&&s?s:null;}
   function ensureSalt(){if(!salt()){var u=new Uint8Array(SALT_BYTES);crypto.getRandomValues(u);ls(SALT_KEY,b64(u));}return salt();}
   function seen(){var s=ls(SEEN_KEY);return Array.isArray(s)?s:[];}
-  function seenKey(d){return d.src+'|'+d.size+'|'+d.mtime;}
+  function seenKey(d){return (d.dir||d.src)+'|'+d.size+'|'+d.mtime;}   /* dir: the folder; src may change once the file is read */
 
   /* the switches as given; a source this page cannot read stays off. Turning one off deletes its numbers now. */
   function setConsent(given){
@@ -215,21 +215,22 @@
   function keepRows(rows){
     return change('mind',function(old){return M.prune(M.upsert(old,rows),Date.now());});
   }
-  /* pass 2: the numbers. conv: a fixed id (own posts), else the one the row builder makes */
-  function count(pass,src,me,s,conv){
+  /* pass 2: the numbers. conv: a fixed id (own posts), else the one the row builder makes. solo: own posts */
+  function count(pass,src,me,s,conv,solo){
     return list('mind-friends').then(function(friends){
-      var bld=M.createRowBuilder({source:src,room:'',meName:me,salt:s,friends:friends,conv:conv});
+      var bld=M.createRowBuilder({source:src,room:'',meName:me,salt:s,friends:friends,conv:conv,solo:solo===true});
       return pass(bld.add).then(function(){return keepRows(bld.end());});
     }).then(function(){return '';});
   }
-  function readChat(pass,src,opt,s){
+  /* cx: one file's reading {ask: may ask who I am, some: a conversation was read, big: entries were skipped} */
+  function readChat(pass,src,cx,s){
     return namesOf(pass).then(function(info){
       if(!info.names.length)return 'unknown';
       var conv=convOf(info,s);
       return Promise.all([knownMe(src,conv,info.names,s),list('mind-friends')]).then(function(r){
         if(r[0])return {name:r[0]};
         var fr=r[1];
-        return opt&&opt.ask?askMe(info.names,function(n){return fr.indexOf(M.nameHash(s,n))>-1;}):null;
+        return cx.ask?askMe(info.names,function(n){return fr.indexOf(M.nameHash(s,n))>-1;}):null;
       }).then(function(pick){
         if(!pick)return 'noMe';
         var meHash=M.nameHash(s,pick.name),hash=function(n){return M.nameHash(s,n);};
@@ -246,50 +247,50 @@
     return rows.length?keepRows(rows).then(function(){return '';}):'unknown';
   }
   function readUsage(b){return b.size>MAX_JSON?Promise.resolve('unknown'):textOf(b).then(usageText);}
-  /* one conversation of a whole file. Own posts (YouTube, blog, Threads, TikTok comments) are not asked and keep one
-     id per source and blog, so a later, shorter export lands on the same rows. */
-  function readUnit(u,src,opt,s){
-    if(u.me!==ME)return readChat(unitPass(u),src,opt,s);
+  /* one conversation of a whole file. Own posts (YouTube, blog, Threads, TikTok comments) are not asked, keep one id
+     per source and blog (a later, shorter export lands on the same rows) and are solo rows (no care, no width).
+     Once the person puts off choosing me, the file's other conversations wait without asking again. */
+  function readUnit(u,src,cx,s){
     var own=u.names.length===1&&u.names[0]===ME;
-    return count(unitPass(u),src,ME,s,own?M.nameHash(s,src+'|'+(u.room||'')):null);
+    var go=u.me!==ME?readChat(unitPass(u),src,cx,s):count(unitPass(u),src,ME,s,own?M.nameHash(s,src+'|'+(u.room||'')):null,own);
+    return go.then(function(why){if(why==='')cx.some=true;if(why==='noMe')cx.ask=false;return why;});
   }
-  function readUnits(text,name,src,opt,s){return inOrder(P.units(src,[{name:name,text:text}]),function(u){return readUnit(u,src,opt,s);}).then(worst);}
-  function readAs(b,src,name,opt,s){
+  function readUnits(list,src,cx,s){return inOrder(list,function(u){return readUnit(u,src,cx,s);}).then(worst);}
+  function readAs(b,src,name,cx,s){
     if(!src)return Promise.resolve('unknown');
     if(!isOn(src))return Promise.resolve('off');
     if(src===USAGE)return /\.json$/i.test(name||'')?readUsage(b):Promise.resolve('unknown');
-    if(src==='kakao'||src==='whatsapp')return readChat(textPass(b,src,name),src,opt,s);
+    if(src==='kakao'||src==='whatsapp')return readChat(textPass(b,src,name),src,cx,s);
     if(b.size>MAX_WHOLE)return Promise.resolve('big');
-    return textOf(b).then(function(text){return readUnits(text,name,src,opt,s);});
+    return textOf(b).then(function(text){return readUnits(P.units(src,[{name:name,text:text}]),src,cx,s);});
   }
   function sourceOf(b,name,hint){return headOf(b).then(function(head){return P.detect(name,head,hint)||hint||null;});}
 
   /* an export ZIP: only the entries zipPlan picks are inflated (never media); each Meta thread is one conversation */
-  function readGroup(d,b,g,opt,s){
+  function readGroup(d,b,g,cx,s){
     if(g.kind!=='text'&&(!g.src||!isOn(g.src)))return Promise.resolve(g.src?'off':'unknown');
     return inOrder(g.entries,function(e){return Z.read(b,e);}).then(function(parts){
       if(g.kind==='usage')return usageText(u8Text(parts[0]));
-      if(g.kind==='whole')return inOrder(P.units(g.src,parts.map(function(u8,i){return {name:g.entries[i].name,text:u8Text(u8)};})),
-        function(u){return readUnit(u,g.src,opt,s);}).then(worst);
+      if(g.kind==='whole')return readUnits(P.units(g.src,parts.map(function(u8,i){return {name:g.entries[i].name,text:u8Text(u8)};})),g.src,cx,s);
       var inner=bytesBlob(g.entries[0].name,parts[0]);
-      return sourceOf(inner,g.entries[0].name,P.detect(d.name,'',d.src)||d.src).then(function(src){return readAs(inner,src,d.name,opt,s);});
-    }).catch(function(e){return e&&e.code==='big'?'big':e&&e.code?'zip':'fail';});
+      return sourceOf(inner,g.entries[0].name,P.detect(d.name,'',d.src)||d.src).then(function(src){return readAs(inner,src,d.name,cx,s);});
+    }).catch(function(e){return e&&e.zip?(e.code==='big'?'big':'zip'):'fail';});
   }
-  function readZip(d,b,opt,s){
+  function readZip(d,b,cx,s){
     if(!Z)return Promise.resolve('zip');
     return Z.list(b).then(function(entries){
       var plan=P.zipPlan(d.name,entries,d.src);
-      d.big=plan.big>0;
+      cx.big=plan.big>0;
       if(!d.src)d.src=(plan.groups.filter(function(g){return g.src;})[0]||{}).src||null;
-      return inOrder(plan.groups,function(g){return readGroup(d,b,g,opt,s);}).then(function(whys){return whys.length?worst(whys):d.big?'big':'unknown';});
+      return inOrder(plan.groups,function(g){return readGroup(d,b,g,cx,s);}).then(function(whys){return whys.length?worst(whys):cx.big?'big':'unknown';});
     },function(){return 'zip';});
   }
   function importOne(d,opt){
-    var s=ensureSalt();
+    var s=ensureSalt(),cx={ask:!!(opt&&opt.ask),some:false,big:false};
     return d.get().then(function(b){
-      if(/\.zip$/i.test(d.name||''))return readZip(d,b,opt,s);
-      return sourceOf(b,d.name,d.src).then(function(src){d.src=src;return readAs(b,src,d.name,opt,s);});
-    }).then(function(why){return {name:d.name,src:d.src||null,ok:why==='',why:why,big:d.big===true};},
+      if(/\.zip$/i.test(d.name||''))return readZip(d,b,cx,s);
+      return sourceOf(b,d.name,d.src).then(function(src){d.src=src;return readAs(b,src,d.name,cx,s);});
+    }).then(function(why){return {name:d.name,src:d.src||null,ok:why==='',why:why,big:cx.big,partly:why==='noMe'&&cx.some};},
       function(){return {name:d.name,src:d.src||null,ok:false,why:'fail'};});
   }
 
@@ -314,8 +315,9 @@
   function say(out){
     var n=out.filter(function(r){return r.ok;}).length,why={};
     out.forEach(function(r){why[r.why]=true;});
-    var big=out.some(function(r){return r.big||r.why==='big';});
-    if(I.toast)I.toast(n?T.read(n)+(big?' · '+T.big:''):why.zip?T.zip:big?T.big:why.off?T.off:why.unknown?T.unknown:why.fail?T.fail:T.nothing);
+    var big=out.some(function(r){return r.big||r.why==='big';}),partly=out.some(function(r){return r.partly;});
+    var notes=(partly?[T.partly]:[]).concat(big?[T.big]:[]);
+    if(I.toast)I.toast(n?[T.read(n)].concat(notes).join(' · '):partly?notes.join(' · '):why.zip?T.zip:big?T.big:why.off?T.off:why.unknown?T.unknown:why.fail?T.fail:T.nothing);
   }
 
   /* ------------------------------------------------------------------ the folder */
@@ -362,7 +364,7 @@
           if(r.done)return out;
           var name=r.value[0],h=r.value[1];
           if(!h||h.kind!=='file'||/^\.|\.crdownload$|\.part$/i.test(name))return step();
-          return h.getFile().then(function(f){out.push({src:sub,name:name,size:f.size,mtime:f.lastModified,fromFolder:true,get:function(){return Promise.resolve(f);}});return step();});
+          return h.getFile().then(function(f){out.push({src:sub,dir:sub,name:name,size:f.size,mtime:f.lastModified,fromFolder:true,get:function(){return Promise.resolve(f);}});return step();});
         });
       }
       return step();
@@ -371,7 +373,7 @@
   function nativeList(N,sub){
     return Promise.resolve(N.list(sub)).then(function(r){
       return (r&&r.ok&&Array.isArray(r.files)?r.files:[]).map(function(f){
-        return {src:sub,name:String(f.name||''),size:f.size,mtime:f.mtime,fromFolder:true,get:function(){
+        return {src:sub,dir:sub,name:String(f.name||''),size:f.size,mtime:f.mtime,fromFolder:true,get:function(){
           return Promise.resolve(N.read(f.path)).then(function(x){if(!x||!x.ok||typeof x.base64!=='string')throw new Error('read');return bytesBlob(String(f.name||''),unb64(x.base64));});
         }};
       });

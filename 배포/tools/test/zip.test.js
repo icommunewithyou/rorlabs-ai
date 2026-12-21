@@ -17,7 +17,7 @@ function makeZip(entries) {
   let offset = 0;
   entries.forEach((e) => {
     const data = Buffer.from(e.data);
-    const body = e.method === 8 ? zlib.deflateRawSync(data) : data;
+    const body = e.method === 8 && !e.raw ? zlib.deflateRawSync(data) : data;
     const nameBytes = e.nameBytes || Buffer.from(e.name, 'utf8');
     const flags = (e.utf8 === false ? 0 : 0x800) | (e.descriptor ? 0x8 : 0) | (e.encrypted ? 0x1 : 0);
     const crc = zlib.crc32 ? zlib.crc32(data) : 0;
@@ -131,4 +131,15 @@ test('an entry over the limit is not inflated, and output past the stated size s
   assert.equal(Z.MAX_ENTRY, 64 << 20);
   const lying = Object.assign({}, list[1], { size: 50 });
   await assert.rejects(Z.read(blob, lying), (e) => e.code === 'bad');
+});
+
+test('broken deflate data is refused as bad, never with the inflater error', async () => {
+  const blob = new Blob([makeZip([{ name: 'a.json', data: Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]), method: 8, raw: true }])]);
+  await assert.rejects(Z.read(blob, (await Z.list(blob))[0]), (e) => e.code === 'bad');
+});
+
+test('a central directory over 32 MB is refused', async () => {
+  const zip = makeZip([{ name: 'a.json', data: '{}', method: 0 }]);
+  zip.writeUInt32LE(40 << 20, zip.length - 10);   /* EOCD: central directory size */
+  await assert.rejects(Z.list(new Blob([zip])), (e) => e.code === 'big');
 });

@@ -29,11 +29,13 @@
   var STORED = 0;
   var DEFLATE = 8;
   var MAX_ENTRY = 64 << 20;   /* a single inflated entry; bigger ones are skipped */
+  var MAX_CD = 32 << 20;      /* the central directory (hundreds of thousands of entries) */
   var FEED = 1 << 20;         /* compressed bytes handed to the inflater at a time */
 
   function fail(code, msg) {
     var e = new Error(msg || code);
     e.code = code;
+    e.zip = true;   /* ours: other errors (the inflater's own) are reported as bad */
     return e;
   }
 
@@ -98,6 +100,7 @@
       var count = u16(tail, at + 10), cdSize = u32(tail, at + 12), cdOffset = u32(tail, at + 16);
       var locator = at >= Z64_LOCATOR_LEN && u32(tail, at - Z64_LOCATOR_LEN) === Z64_LOCATOR_SIG;
       if (locator || count === FULL16 || cdSize === FULL32 || cdOffset === FULL32) throw fail('zip64', 'ZIP64 is not supported');
+      if (cdSize > MAX_CD) throw fail('big', 'central directory is too large');
       if (cdOffset + cdSize > from + at) throw fail('bad', 'central directory out of range');
       return range(blob, cdOffset, cdOffset + cdSize).then(function (cd) { return readEntries(cd, count); });
     });
@@ -134,7 +137,7 @@
       });
     }
     var fed = feed(a).catch(function (e) { if (!stopped) { stopped = true; r.cancel(e).catch(function () {}); throw fail('bad', 'cannot inflate'); } });
-    return Promise.all([pump().catch(function (e) { stopped = true; w.abort(e).catch(function () {}); throw e.code ? e : fail('bad', 'cannot inflate'); }), fed])
+    return Promise.all([pump().catch(function (e) { stopped = true; w.abort(e).catch(function () {}); throw e && e.zip ? e : fail('bad', 'cannot inflate'); }), fed])
       .then(function (both) { return both[0]; });
   }
 

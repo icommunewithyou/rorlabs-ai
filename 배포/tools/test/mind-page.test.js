@@ -514,13 +514,14 @@ function spyFile(name, buf, log) {
 }
 const moji = (s) => Buffer.from(s, 'utf8').toString('latin1');
 /* an Instagram thread with `other`, 70 days of messages ending today, newest first like the export */
-function thread(other) {
+function thread(other, me) {
+  me = me || '김하늘';
   const now = new Date(), messages = [];
   for (let d = 0; d < 70; d++) {
     const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() - d, 10, 0).getTime();
-    messages.push({ sender_name: moji('김하늘'), timestamp_ms: t + 60000, content: moji('오늘 날씨 좋네요') }, { sender_name: moji(other), timestamp_ms: t, content: moji('점심 먹었어요?') });
+    messages.push({ sender_name: moji(me), timestamp_ms: t + 60000, content: moji('오늘 날씨 좋네요') }, { sender_name: moji(other), timestamp_ms: t, content: moji('점심 먹었어요?') });
   }
-  return JSON.stringify({ participants: [{ name: moji(other) }, { name: moji('김하늘') }], messages, title: moji(other) });
+  return JSON.stringify({ participants: [{ name: moji(other) }, { name: moji(me) }], messages, title: moji(other) });
 }
 const until = async (f) => { for (let i = 0; i < 200 && !f(); i++) await tick(); };
 const kept = (p) => JSON.stringify(p.stored);
@@ -590,6 +591,7 @@ test('TikTok: comments and chats under the account name are mine, nothing asked'
   assert.equal(p.opened.length, 0);
   const rows = p.sealed.get('mind');
   assert.equal(new Set(rows.map((r) => r.conv)).size, 2, 'the comments and the one chat');
+  assert.ok(rows.some((r) => r.solo === true) && rows.some((r) => !r.solo), 'comments are solo, the chat is not');
   assert.equal(rows.reduce((n, r) => n + r.me.n, 0), 3);
   assert.ok(!kept(p).includes('sea_lee') && !kept(p).includes('귀여워요'));
 });
@@ -627,6 +629,50 @@ test('a ZIP of a service that is off is not opened', async () => {
   assert.equal(out[0].why, 'off');
   assert.ok(!log.some(([a, b]) => b !== z.bytes.length && a < z.at[0][1] && b > z.at[0][0]), 'the entry is not read');
   assert.deepEqual(p.sealed.get('mind'), []);
+});
+
+const metaZip = (a, b) => makeZip([{ name: 'messages/inbox/a_1/message_1.json', data: a, deflate: true }, { name: 'messages/inbox/b_2/message_1.json', data: b, deflate: true }]);
+
+test('"later" on a ZIP of many threads asks once; the rest wait too', async () => {
+  const p = await setup();
+  await consentOn(p, { instagram: true });
+  const z = metaZip(thread('이바다'), thread('박해솔'));
+  const done = p.R.importFiles([spyFile('instagram-a.zip', z.bytes, [])], { ask: true });
+  await until(() => p.opened.length > 0);
+  await press(p.last(), 'me-later');
+  const out = await done;
+  assert.equal(p.opened.length, 1, 'no second window');
+  assert.equal(out[0].why, 'noMe');
+  assert.equal(p.R.pending(), 1);
+  assert.deepEqual(p.sealed.get('mind'), []);
+});
+
+test('some threads read and one waiting is said so', async () => {
+  const p = await setup();
+  await consentOn(p, { instagram: true });
+  const z = metaZip(thread('이바다'), thread('최가람', '윤슬기'));
+  const done = p.R.importFiles([spyFile('instagram-b.zip', z.bytes, [])], { ask: true });
+  await until(() => p.opened.length > 0);
+  await pickMe(p.last(), '김하늘');
+  await until(() => p.opened.length > 1);
+  await press(p.last(), 'me-later');
+  const out = await done;
+  assert.equal(out[0].why, 'noMe');
+  assert.ok(p.sealed.get('mind').length > 0, 'the first thread is kept');
+  assert.equal(p.toasts[p.toasts.length - 1], '일부 대화를 읽었어요. 나를 고를 대화가 남았어요');
+});
+
+test('a file read from a folder is not read again even when it turns out to be another service', async () => {
+  const log = [], parent = dirFake('문서', log);
+  const p = await setup({ picker: () => Promise.resolve(parent) });
+  await consentOn(p, { facebook: true, instagram: true });
+  await p.R.folder.link();
+  await p.R.folder.write('facebook', 'threads_and_replies.json', fileOf('threads_and_replies.json', fixture('threads.json')));
+  await p.R.refresh({ ask: true });
+  assert.ok(p.sealed.get('mind').length > 0);
+  assert.ok(p.sealed.get('mind').every((r) => r.src === 'instagram' && r.solo === true), 'Threads posts are solo rows');
+  assert.ok(p.ls('ror-mind-seen').every((k) => k.indexOf('facebook|') === 0), 'kept under the folder it came from');
+  assert.equal((await p.R.folder.scan()).length, 0, 'not offered again');
 });
 
 /* ---------------------------------------------------------------- words and wiring */
