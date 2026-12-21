@@ -51,7 +51,7 @@
     { id: 'health_app', g: 'private', name: '삼성헬스 · 애플 건강', doc: '걸음 수 · 활동 내보내기', how: '건강 앱 → 데이터 내보내기 (CSV). 보관용이에요.', url: null, types: ['csv', 'xml'], fills: [] },
     { id: 'screentime', g: 'private', name: '스크린타임 · 디지털 웰빙', doc: '하루 평균 사용 시간', how: '설정 → 스크린타임/디지털 웰빙 화면 캡처. 보관용이에요.', url: null, types: ['png', 'jpg'], fills: [] },
     { id: 'telecom', g: 'private', name: '통신사', doc: '요금 · 기기 정보', how: '통신사 앱 → 요금 명세서 (PDF). 보관용이에요.', url: null, types: ['pdf'], fills: [] },
-    { id: 'sns', g: 'private', name: 'SNS 데이터 내보내기', doc: '대화 내보내기 · 이용시간', how: '카카오톡·왓츠앱 대화 내보내기(텍스트)는 마음·관계 영역의 「내 SNS 기록」에서 넣어요. 기기 안에서 읽고 날짜별 숫자만 남겨요.', url: null, types: ['txt', 'json'], fills: [] }
+    { id: 'sns', g: 'private', name: 'SNS 데이터 내보내기', doc: '내보낸 파일 · 이용시간', how: '카카오톡, 왓츠앱, 인스타그램·스레드, 페이스북, 틱톡, 유튜브 기록, 블로그에서 내보낸 파일과 휴대폰 이용시간은 마음·관계 영역의 「내 SNS 기록」에서 넣어요. 대화뿐 아니라 내가 쓴 글과 댓글도 읽지만, 기기 안에서 단어를 세고 날짜별 숫자만 남겨요.', url: null, types: ['txt', 'json'], fills: [] }
   ];
 
   function sourceOf(id) { for (var i = 0; i < sources.length; i++) if (sources[i].id === id) return sources[i]; return null; }

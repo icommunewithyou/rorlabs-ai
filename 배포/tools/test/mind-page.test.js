@@ -906,6 +906,29 @@ test('the privacy policy names the SNS files, keeps them on the device and dates
   assert.match(sec2, /<li>마음·관계 SNS 기록[^<]*날짜별 숫자만[^<]*<\/li>/, 'listed among what stays on the device');
 });
 
+const snsLi = () => {
+  const pv = read('privacy.html');
+  const sec2 = pv.slice(pv.indexOf('<h2>2. 내 기기에만 있는 것</h2>'), pv.indexOf('<h2>3. 서버로 오는 것</h2>'));
+  return (sec2.match(/<li>마음·관계 SNS 기록[^<]*<\/li>/) || [''])[0];
+};
+test('the privacy policy says plainly that the overall index sent to the server includes the SNS share, and offers use the value without it', () => {
+  const li = snsLi();
+  assert.match(li, /서버로 보내는 종합 지수[^.]*SNS 몫이 들어 있어요/);
+  assert.match(li, /얼마나 바뀌었는지는 서버에서도 보일 수 있어요/);
+  assert.match(li, /기업 제안 조건에는 SNS 기록을 뺀 종합 지수와 마음·관계 값을 써요/);
+});
+
+const SOURCES_KO = ['카카오톡', '왓츠앱', '인스타그램·스레드', '페이스북', '틱톡', '유튜브 기록', '블로그', '휴대폰 이용시간'];
+test('the privacy policy and the vault list name every source the page reads, and that my own posts and comments are read too', () => {
+  const li = snsLi();
+  SOURCES_KO.forEach((w) => assert.ok(li.includes(w), 'privacy names ' + w));
+  assert.match(li, /내가 쓴 글과 댓글/);
+  assert.match(li, /그 단어는 이 기기에서 세기만 해요/);
+  const how = (read('assets/ror-read.js').match(/id: 'sns'[^\n]*how: '([^']*)'/) || [])[1] || '';
+  SOURCES_KO.forEach((w) => assert.ok(how.includes(w), 'vault list names ' + w));
+  assert.match(how, /내가 쓴 글과 댓글/);
+});
+
 /* ---------------------------------------------------------------- reminders (Task A7) */
 const DAY_MS = 86400000;
 const band = (p) => all(p.doc.body).find((x) => x.className === 'mc-band');
