@@ -89,3 +89,8 @@ test('the sort menu falls back to a neutral label when the order came from a col
   assert.ok(page().includes('<option value="" hidden>열 이름으로 고른 순서</option>'));
   assert.match(script(), /sel\.value = listed && dir === 'asc' \? key : ''/);
 });
+
+test('the rating ratios say what they count: stocks, latest call, own grades folded into three', () => {
+  assert.ok(page().includes('<li>리포트 매수·중립·매도는 최근 1년 동안 리포트를 낸 종목 수에 대한 비율이에요. 리포트 건수가 아니고, 한 종목의 의견이 바뀌었으면 가장 최근 것만 세요. 비중축소처럼 회사마다 다른 등급은 각 회사가 이 셋 중 하나로 나눠 공시해요.</li>'));
+  assert.ok(script().includes("'종목 수 기준이에요(리포트 건수 아님). 종목마다 가장 최근 의견만 세고, 비중축소 같은 회사 등급은 셋 중 하나로 나눠 공시해요.'"));
+});

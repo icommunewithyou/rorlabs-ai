@@ -98,7 +98,9 @@
   function ratingsPart(f) {
     var body = f.buy === null || f.buy === undefined ? none()
       : el('p', null, '매수 ' + fixed(f.buy, 1) + '% · 중립 ' + fixed(f.hold, 1) + '% · 매도 ' + fixed(f.sell, 1) + '%');
-    return section('리포트 투자등급 비율(기준일부터 1년)', body, (f.notes || {}).ratings);
+    var d = section('리포트 투자등급 비율(기준일부터 1년)', body, (f.notes || {}).ratings);
+    d.appendChild(el('p', 'fine', '종목 수 기준이에요(리포트 건수 아님). 종목마다 가장 최근 의견만 세고, 비중축소 같은 회사 등급은 셋 중 하나로 나눠 공시해요.'));
+    return d;
   }
   function sourcesList() {
     var ul = el('ul');
