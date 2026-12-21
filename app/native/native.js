@@ -201,7 +201,23 @@
     status: function () { return G.status(); }
   } : null;
 
-  window.RORNative = { platform: platform, push: push, geofence: geofence, go: go, version: null };
+  /* ---------------------------------------------------------------- the rorlabs/sns folder (RorFolderPlugin, Android, Storage Access Framework)
+     Used by ror-mind-ui.js. Paths are relative to the rorlabs folder: 'sns/<source>/<file>'. Every call resolves
+     {ok:true, …} or {ok:false, error}; a failed bridge call becomes {ok:false, error:'bridge'}. iOS has no plugin → null. */
+  var FP = platform === 'android' ? (P.RorFolder || (typeof C.registerPlugin === 'function' ? C.registerPlugin('RorFolder') : null)) : null;
+  function fcall(name, arg) {
+    return Promise.resolve().then(function () { return FP[name](arg); })
+      .then(function (r) { return r && typeof r === 'object' ? r : { ok: false, error: 'bridge' }; }, function () { return { ok: false, error: 'bridge' }; });
+  }
+  var folder = FP ? {
+    status: function () { return fcall('status'); },                                   /* {ok, uri} when a folder is held */
+    request: function () { return fcall('request'); },                                 /* system folder picker, starts at Documents/rorlabs */
+    list: function (sub) { return fcall('list', { source: sub }); },                   /* {ok, files:[{name,size,mtime,path}]} of sns/<sub> */
+    read: function (path) { return fcall('read', { path: path }); },                   /* {ok, base64}; over 64 MB → {ok:false, error:'big'} */
+    write: function (path, base64) { return fcall('write', { path: path, base64: base64 }); }   /* {ok} */
+  } : null;
+
+  window.RORNative = { platform: platform, push: push, geofence: geofence, folder: folder, go: go, version: null };
   fetch('/native/version.json').then(function (r) { return r.json(); }).then(function (v) { window.RORNative.version = v; }).catch(noop);
   log('bridge ready on ' + platform);
 })();

@@ -461,11 +461,13 @@ test('the app bridge is used for the folder when it is there', async () => {
   const native = {
     status: () => { calls.push(['status']); return Promise.resolve({ ok: true }); },
     request: () => { calls.push(['request']); return Promise.resolve({ ok: true }); },
-    list: (sub) => { calls.push(['list', sub]); return Promise.resolve({ ok: true, files: sub === 'kakao' ? [{ name: 'chat.txt', path: 'sns/kakao/chat.txt', size: FIX.length, mtime: 5 }] : [] }); },
-    read: (pth) => { calls.push(['read', pth]); return Promise.resolve({ ok: true, base64: b64 }); },
+    list: (sub) => { calls.push(['list', sub]); return Promise.resolve({ ok: true, files: sub === 'kakao' ? [{ name: 'big.txt', path: 'sns/kakao/big.txt', size: 70e6, mtime: 4 }, { name: 'chat.txt', path: 'sns/kakao/chat.txt', size: FIX.length, mtime: 5 }] : [] }); },
+    read: (pth) => { calls.push(['read', pth]); return Promise.resolve(/big/.test(pth) ? { ok: false, error: 'big' } : { ok: true, base64: b64 }); },
     write: (pth, data) => { calls.push(['write', pth, data]); return Promise.resolve({ ok: true }); }
   };
   const p = await setup({ native, picker: () => Promise.reject(new Error('the web picker is not used')) });
+  await tick();
+  assert.equal(p.R.folder.status(), 'granted', 'a folder the app already holds counts as chosen, with no picker');
   await consentOn(p, { kakao: true });
   await p.R.folder.link();
   assert.ok(calls.some((c) => c[0] === 'request'));
@@ -476,7 +478,46 @@ test('the app bridge is used for the folder when it is there', async () => {
   assert.ok(calls.some((c) => c[0] === 'list' && c[1] === 'kakao'));
   assert.ok(!calls.some((c) => c[0] === 'list' && c[1] === 'whatsapp'), 'sources that are off are not listed');
   assert.ok(calls.some((c) => c[0] === 'read' && c[1] === 'sns/kakao/chat.txt'));
+  assert.ok(calls.some((c) => c[0] === 'read' && c[1] === 'sns/kakao/big.txt'), 'a file the app will not read ({ok:false}) is skipped, not thrown');
   assert.ok(p.sealed.get('mind').length > 0);
+  assert.ok(!p.ls('ror-mind-seen').some((k) => k.indexOf('|70000000|') > 0), 'a file not read is offered again later');
+});
+
+/* app/native/native.js: RORNative.folder is the RorFolder plugin (Android), with every failure as {ok:false} */
+const NATIVE = path.join(__dirname, '../../../app/native/native.js');
+function nativeWin(platform, plugin) {
+  const calls = [];
+  const cls = { add() {} };
+  const win = { console: { log() {} }, Promise, JSON, Object, Array, String, RegExp, Error, setTimeout,
+    document: { documentElement: { classList: cls, getAttribute: () => null }, readyState: 'loading', addEventListener() {} },
+    location: { pathname: '/ko/index.html' }, navigator: {}, addEventListener() {},
+    fetch: () => Promise.reject(new Error('offline')), MutationObserver: class { observe() {} } };
+  win.Storage = class {}; win.window = win;
+  const P = {};
+  if (plugin) P.RorFolder = plugin(calls);
+  win.Capacitor = { isNativePlatform: () => true, getPlatform: () => platform, Plugins: P, registerPlugin: (n) => (n === 'RorFolder' && plugin ? P.RorFolder : {}) };
+  vm.createContext(win);
+  vm.runInContext(fs.readFileSync(NATIVE, 'utf8'), win, { filename: 'native.js' });
+  return { win, calls };
+}
+test('the app bridge gives RORNative.folder from the RorFolder plugin, never throwing into the page', { skip: !fs.existsSync(NATIVE) && 'no app folder' }, async () => {
+  const { win, calls } = nativeWin('android', (calls) => ({
+    status: () => { calls.push(['status']); return Promise.resolve({ ok: true, uri: 'content://t' }); },
+    request: () => { calls.push(['request']); return Promise.reject(new Error('activity gone')); },
+    list: (o) => { calls.push(['list', o]); return Promise.resolve({ ok: true, files: [] }); },
+    read: (o) => { calls.push(['read', o]); return Promise.resolve({ ok: false, error: 'big' }); },
+    write: (o) => { calls.push(['write', o]); return Promise.resolve({ ok: true }); }
+  }));
+  const F = win.RORNative.folder;
+  assert.ok(F, 'there is a folder bridge on Android');
+  assert.deepEqual(plain(await F.status()), { ok: true, uri: 'content://t' });
+  assert.deepEqual(plain(await F.request()), { ok: false, error: 'bridge' }, 'a rejected call comes back as {ok:false}');
+  assert.deepEqual(plain(await F.list('kakao')), { ok: true, files: [] });
+  assert.deepEqual(plain(await F.read('sns/kakao/x.txt')), { ok: false, error: 'big' });
+  assert.deepEqual(plain(await F.write('sns/screentime/2026-12.json', 'e30=')), { ok: true });
+  assert.deepEqual(plain(calls), [['status'], ['request'], ['list', { source: 'kakao' }], ['read', { path: 'sns/kakao/x.txt' }],
+    ['write', { path: 'sns/screentime/2026-12.json', base64: 'e30=' }]]);
+  assert.equal(nativeWin('ios', (c) => ({})).win.RORNative.folder, null, 'no folder bridge on iOS (the page falls back to a file upload)');
 });
 
 test('without a folder the screen offers a plain file upload', async () => {
