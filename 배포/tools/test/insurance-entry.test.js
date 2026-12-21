@@ -74,3 +74,14 @@ test('the inquiry draft describes the page and asks about it', () => {
   const q6 = q.slice(q.indexOf('6. 3-2'), q.indexOf('\n7.', q.indexOf('6. 3-2')));
   assert.ok(q6.includes('보험금 점검'));
 });
+
+test('the English site (staywith.tech) is built without the page and its data', () => {
+  const s = read('kvm4/setup.py');
+  const lines = s.split('\n');
+  const i = lines.findIndex(l => l.includes("'/downturn.html'") && l.includes('os.remove(E + f)'));
+  assert.ok(i >= 0, 'downturn line');
+  const next = lines[i + 1] || '';
+  ['/insurance.html', '/assets/ror-insurance.js', '/assets/ror-insurers.js', '/assets/insurers-data.js']
+    .forEach(f => assert.ok(next.includes(`'${f}'`), f));
+  assert.ok(next.includes('os.remove(E + f)') && next.includes('# 보험금 점검은 rorlabs.ai 전용'));
+});
