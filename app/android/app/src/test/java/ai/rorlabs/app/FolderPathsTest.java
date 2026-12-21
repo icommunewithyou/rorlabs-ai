@@ -136,4 +136,14 @@ public class FolderPathsTest {
         assertEquals("README (2)", FolderPaths.freeName("README", 2));
         assertEquals(".hidden (2)", FolderPaths.freeName(".hidden", 2));
     }
+
+    /** Only the month files' own names are overwritten in screentime; any other file there keeps the never-overwrite rule. */
+    @Test
+    public void overwrites_onlyMonthFileNamesInScreentime() {
+        assertTrue(FolderPaths.overwrites(FolderPaths.check("sns/screentime/2026-12.json")));
+        assertTrue(FolderPaths.overwrites(FolderPaths.check("sns/screentime/2026-12-Ab3dEf7hIj0lMn9p.json")));
+        String[] keep = { "sns/screentime/screentime-2026-12.json", "sns/screentime/2026-12-phone.json", "sns/screentime/2026-12-Ab3dEf7hIj0lMn9p.json.bak",
+            "sns/screentime/2026-1.json", "sns/screentime/capture.png", "sns/kakao/2026-12.json" };
+        for (String p : keep) assertFalse(p, FolderPaths.overwrites(FolderPaths.check(p)));
+    }
 }

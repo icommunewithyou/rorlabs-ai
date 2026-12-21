@@ -36,6 +36,7 @@ public final class UsageMath {
     public static final int FOREGROUND = 1;   // ACTIVITY_RESUMED (29+), MOVE_TO_FOREGROUND before
     public static final int BACKGROUND = 2;   // ACTIVITY_PAUSED (29+), MOVE_TO_BACKGROUND before
     public static final int SCREEN_OFF = 16;  // SCREEN_NON_INTERACTIVE (28+)
+    public static final int KEYGUARD_SHOWN = 17;   // KEYGUARD_SHOWN (28+)
     public static final int STOPPED = 23;     // ACTIVITY_STOPPED (29+)
     public static final int SHUTDOWN = 26;    // DEVICE_SHUTDOWN (29+)
     private static final long MINUTE = 60_000L;
@@ -153,9 +154,11 @@ public final class UsageMath {
 
     /**
      * Foreground intervals per SNS app inside [from, to]. An app is in front from its first resumed screen until its last
-     * paused one (moving between its own screens is one interval). The screen going off or a shutdown ends every interval.
-     * An app already in front when the window began (its first event is a pause) counts from 'from' — but not past the
-     * first screen-off. One still in front at the end counts up to 'to'. Other apps are skipped.
+     * paused one (moving between its own screens is one interval). The screen going off, the lock screen, a shutdown or
+     * another (non-SNS) app coming to the front ends every SNS interval: a missed pause never runs on. An app already in front
+     * when the window began (its first event is a pause) counts from 'from' — but not past the first of those cuts. One
+     * still in front at the end counts up to 'to'. Other apps' events count for nothing else.
+     * Events come from UsageJob: the SNS apps' own, every app's coming to the front, and the cuts above.
      */
     public static Map<String, List<long[]>> intervals(List<Event> events, long from, long to) {
         List<Event> sorted = new ArrayList<>();
@@ -168,7 +171,7 @@ public final class UsageMath {
         long firstCut = Long.MAX_VALUE;
         for (Event e : sorted) {
             long t = Math.max(from, Math.min(to, e.time));
-            if (e.type == SCREEN_OFF || e.type == SHUTDOWN) {
+            if (isCut(e)) {
                 for (String pkg : new ArrayList<>(open.keySet())) close(out, open, since, pkg, t);
                 firstCut = Math.min(firstCut, t);
                 continue;
@@ -194,6 +197,16 @@ public final class UsageMath {
         }
         for (String pkg : new ArrayList<>(open.keySet())) close(out, open, since, pkg, to);
         return out;
+    }
+
+    /** Whether an event ends every open SNS interval. */
+    public static boolean isCut(Event e) {
+        return e.type == SCREEN_OFF || e.type == KEYGUARD_SHOWN || e.type == SHUTDOWN || (e.type == FOREGROUND && !SnsPackages.has(e.pkg));
+    }
+
+    /** Whether UsageJob keeps an event for {@link #intervals}: the SNS apps' own, and every cut. */
+    public static boolean wanted(String pkg, int type) {
+        return SnsPackages.has(pkg) || type == SCREEN_OFF || type == KEYGUARD_SHOWN || type == SHUTDOWN || type == FOREGROUND;
     }
 
     private static void close(Map<String, List<long[]>> out, Map<String, Set<String>> open, Map<String, Long> since, String pkg, long t) {

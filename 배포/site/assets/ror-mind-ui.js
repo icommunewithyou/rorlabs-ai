@@ -79,11 +79,11 @@
     fail:'읽지 못한 파일이 있어요',waiting:function(n){return '나를 고를 대화가 '+n+'개 있어요';},linkFail:'폴더를 열지 못했어요',
     shared:'공유한 파일을 rorlabs/sns 폴더에 저장했어요',shareLink:'먼저 rorlabs 폴더를 연결해 주세요. 연결한 뒤 다시 공유하면 저장해요',
     usageBtn:'이용 기록 접근',usageWhy:'휴대폰 설정의 "이용 기록 접근"에서 ROR Labs를 켜면 SNS 앱 9개의 하루 이용 분만 앱이 매일 모아요.',
-    usageOn:'이용 기록 접근을 켰어요. 앱이 매일 SNS 이용시간을 모아요',usageOff:'이용 기록 접근이 꺼져 있어요. 다른 기록은 그대로 읽어요',
+    usageOn:'이용 기록 접근을 켰어요. 동의하고 시작하면 앱이 매일 SNS 이용시간을 모아요',usageOff:'이용 기록 접근이 꺼져 있어요. 다른 기록은 그대로 읽어요',
     usageFail:'이용 기록 설정을 열지 못했어요. 다른 기록은 그대로 읽어요',usageAsk:'휴대폰 이용시간은 "이용 기록 접근"을 켜야 모을 수 있어요',
     blogWhy:'네이버 블로그나 티스토리의 공개 RSS 주소를 적으면 앱이 30일마다 받아 rorlabs/sns/blog에 저장해요.',blogPh:'https://rss.blog.naver.com/아이디.xml',
-    blogBtn:'블로그 주소 저장',blogSaved:'블로그 주소를 저장했어요. 앱이 곧 받아 둬요',blogCleared:'블로그 주소를 지웠어요',
-    blogBad:'네이버 블로그나 티스토리의 RSS 주소만 받아요',blogFail:'블로그 주소를 저장하지 못했어요'};
+    blogBtn:'블로그 주소 저장',blogNoted:'블로그 주소를 적어 두었어요. 동의하고 시작하면 앱이 30일마다 받아 둬요',
+    blogCleared:'블로그 주소를 비웠어요. 동의하고 시작하면 앱에서도 지워요',blogBad:'네이버 블로그나 티스토리의 RSS 주소만 받아요'};
 
   var css='.mc-src{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}.mc-src small{display:block;color:var(--muted);font-size:12px;margin-top:2px}'+
     '.mc-src input{margin-top:4px}.mc-names{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.mc-row{padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}'+
@@ -558,25 +558,31 @@
   }
 
   /* ------------------------------------------------------------------ the app's own collecting (RORNative.usage, Android)
-     Screen time off → the app stops (and nothing more is written); blog off → the app forgets the feed address. Screen
-     time newly on → the app is turned on when Usage Access is already granted, else the person is told to press the
-     button (access is only given in the phone's settings). Also run when the page opens, for consent never saved or
-     deleted with all data. A failed call changes nothing on the page. */
+     The two buttons on the consent screen only open the phone's settings or note an address; the app is told on 동의
+     (setConsent) and when the page opens: screentime on → start() (the app collects once Usage Access is granted; the
+     person is told to press the button when it is not, once, as it is turned on), off → stop(); blog on with an address
+     typed on this screen → setBlog(address), blog off → setBlog(''). Opening the page covers consent never saved,
+     deleted with all data, or an app that was reinstalled. A failed call changes nothing on the page. */
+  var BLOG_RE=/^https:\/\/(?:rss\.blog\.naver\.com\/[A-Za-z0-9_-]{1,50}\.xml|[A-Za-z0-9_-]{1,50}\.tistory\.com\/rss)$/;   /* the app's BlogUrl rule */
+  var blogWant=null;   /* the address typed on the open consent screen ('' forgets it), given to the app on 동의 only */
   function usageFollow(now,before){
     var U=usage();if(!U)return;
-    var nop=function(){};
-    if(now[USAGE]!==true)U.stop().then(null,nop);
-    else if(!before||before[USAGE]!==true)U.status().then(function(s){
-      if(!s||!s.ok||s.on)return;
-      if(s.granted)return U.request();
-      toast(T.usageAsk);
+    var nop=function(){},fresh=!before||before[USAGE]!==true,want=blogWant;
+    blogWant=null;
+    if(now[USAGE]!==true){if(typeof U.stop==='function')U.stop().then(null,nop);}
+    else U.status().then(function(s){
+      if(!s||!s.ok)return;
+      if(!s.on&&typeof U.start==='function')U.start().then(null,nop);
+      if(!s.granted&&fresh)toast(T.usageAsk);
     }).then(null,nop);
-    if(now.blog!==true&&typeof U.setBlog==='function')U.setBlog('').then(null,nop);
+    if(typeof U.setBlog!=='function')return;
+    if(now.blog!==true)U.setBlog('').then(null,nop);
+    else if(want!==null)U.setBlog(want).then(null,nop);
   }
   function usageRow(U,box){
     var w=t('div','mc-app');w.appendChild(t('small','',T.usageWhy));
     btn(w,'ob-b gh sm',T.usageBtn,'mind-usage',function(){
-      box.checked=true;   /* asking for access is asking for screen time */
+      box.checked=true;   /* asking for access is asking for screen time; it is kept only on 동의 */
       return U.request().then(function(r){toast(r&&r.ok?(r.granted?T.usageOn:T.usageOff):T.usageFail);},function(){toast(T.usageFail);});
     });
     return w;
@@ -588,11 +594,10 @@
     U.status().then(function(s){if(s&&s.ok&&typeof s.blog==='string'&&!inp.value)inp.value=s.blog;},function(){});
     btn(w,'ob-b gh sm',T.blogBtn,'mind-blog',function(){
       var url=String(inp.value||'').trim();
-      return U.setBlog(url).then(function(r){
-        if(!r||!r.ok){toast(r&&r.error==='url'?T.blogBad:T.blogFail);return;}
-        if(url)box.checked=true;
-        toast(url?T.blogSaved:T.blogCleared);
-      },function(){toast(T.blogFail);});
+      if(url&&!BLOG_RE.test(url)){toast(T.blogBad);return;}
+      blogWant=url;
+      if(url)box.checked=true;
+      toast(url?T.blogNoted:T.blogCleared);
     });
     return w;
   }
@@ -608,6 +613,7 @@
   function consent(){
     I.open(function(m){
       var on=sourcesOn(),body=t('div','ob-body mc'),rows=[];
+      blogWant=null;   /* an address typed on an earlier visit and left with 나중에 is not given later */
       body.appendChild(t('div','ob-eb',T.eb));body.appendChild(t('h3','ob-q',T.title));body.appendChild(t('p','ob-h',T.lead));
       var U=usage();
       SOURCES.forEach(function(s){
@@ -618,7 +624,7 @@
       if(sync())sync().row(body);   /* 다른 기기와 맞추기 */
       body.appendChild(t('p','ob-note',T.others));body.appendChild(t('p','ob-h',T.ownP));body.appendChild(t('p','ob-h',T.keep));body.appendChild(t('p','ob-h',T.remindP));
       var ft=t('div','ob-ft');
-      btn(ft,'ob-b gh',T.later,'mind-later',function(){if(I.close)I.close();});
+      btn(ft,'ob-b gh',T.later,'mind-later',function(){blogWant=null;if(I.close)I.close();});
       btn(ft,'ob-b pri',T.agree,'mind-agree',function(){
         var pick={};rows.forEach(function(b){if(b.checked&&!b.disabled)pick[b.getAttribute('data-src')]=true;});
         function go(){return setConsent(pick).then(function(){if(anyOn())return folderInit().then(folderScreen);if(I.close)I.close();});}

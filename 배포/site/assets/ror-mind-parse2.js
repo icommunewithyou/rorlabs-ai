@@ -41,7 +41,7 @@
   var Z_WATCH = /(?:^|\/)(?:watch-history|시청 기록)\.(?:json|html)$/;
   var Z_YT_PATH = /youtube|유튜브/;
   var Z_YT_FILE = /(?:^|\/)(?:my-comments|comments?|댓글|my-live-chat-messages|live chats?|실시간 채팅)(?:\s*\(\d+\))?\.(?:html|csv)$/;
-  var Z_USAGE = /(?:^|\/)screentime\/\d{4}-\d{2}\.json$/;
+  var Z_USAGE = /(?:^|\/)screentime\/\d{4}-\d{2}(?:-[A-Za-z0-9]{16})?\.json$/;
   var Z_CHAT_TEXT = /^[^\/]+\.txt$|(?:^|\/)(?:_chat\.txt|[^\/]*kakaotalk[^\/]*\.txt)$/;
 
   function str(x) { return typeof x === 'string' ? x : ''; }

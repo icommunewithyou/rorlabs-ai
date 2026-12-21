@@ -105,6 +105,16 @@
   "expected": "screentime"
  },
  {
+  "name": "rorlabs/sns/screentime/2026-11-Ab3dEf7hIj0lMn9p.json",
+  "head": "",
+  "expected": "screentime"
+ },
+ {
+  "name": "rorlabs/sns/screentime/2026-11-phone.json",
+  "head": "",
+  "expected": null
+ },
+ {
   "name": "export.txt",
   "head": "가족 카카오톡 대화\n저장한 날짜 : 2026-12-01 21:03:11\n",
   "expected": "kakao"
@@ -297,6 +307,16 @@
   "entries": [
    {
     "name": "rorlabs/sns/screentime/2026-12.json",
+    "size": 509
+   }
+  ],
+  "expected": "screentime"
+ },
+ {
+  "name": "phone.zip",
+  "entries": [
+   {
+    "name": "rorlabs/sns/screentime/2026-12-Ab3dEf7hIj0lMn9p.json",
     "size": 509
    }
   ],

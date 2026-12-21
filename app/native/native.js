@@ -252,10 +252,11 @@
   }
   var usage = UP ? {
     status: function () { return ucall('status'); },          /* {ok, supported, granted, on, linked, last?, blog} */
-    request: function () { return ucall('request'); },        /* turns it on; opens Settings → Usage access when not granted; then status */
+    request: function () { return ucall('request'); },        /* opens Settings → Usage access when not granted; then status. Turns nothing on */
+    start: function () { return ucall('start'); },            /* on (after 동의): collected daily once access is granted; status */
     stop: function () { return ucall('stop'); },              /* off: nothing more is collected */
     collectNow: function () { return ucall('collectNow'); },  /* {ok, days} */
-    setBlog: function (url) { return ucall('setBlog', { url: String(url || '') }); }   /* Naver or Tistory RSS only; '' forgets it */
+    setBlog: function (url) { return ucall('setBlog', { url: String(url || '') }); }   /* after 동의: Naver or Tistory RSS only; '' forgets it */
   } : null;
 
   window.RORNative = { platform: platform, push: push, geofence: geofence, folder: folder, usage: usage, go: go, version: null };

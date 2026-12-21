@@ -217,7 +217,7 @@
   var META_INBOX_NAME = /(?:^|[\\/])messages[\\/](?:inbox|e2ee_cutover|archived_threads)[\\/][^\\/]+[\\/]message_\d+\.json$/i;
   var TIKTOK_NAME = /(?:^|[\\/])user_data(?:_tiktok)?\.json$/i;
   var WATCH_NAME = /(?:^|[\\/])(?:watch-history|시청 기록)\.(?:json|html)$/i;
-  var USAGE_NAME = /(?:^|[\\/])screentime[\\/]\d{4}-\d{2}\.json$/i;
+  var USAGE_NAME = /(?:^|[\\/])screentime[\\/]\d{4}-\d{2}(?:-[A-Za-z0-9]{16})?\.json$/i;   /* YYYY-MM.json, or the app's YYYY-MM-<device>.json */
   var FEED_HEAD = /<rss[\s>]|<feed[\s>]/i;
   var THREADS_HEAD = /"text_post_app_\w+"\s*:/;
   var META_HEAD = /"(?:sender_name|participants)"\s*:/;

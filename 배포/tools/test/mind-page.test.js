@@ -11,6 +11,7 @@ const { webcrypto } = require('node:crypto');
 const zlib = require('node:zlib');
 const Sealed = require('../../site/assets/ror-sealed.js');
 const M = require('../../site/assets/ror-mind.js');
+const P_detect = (n, h) => require('../../site/assets/ror-mind-parse.js').detect(n, h);
 
 const SITE = path.join(__dirname, '../../site');
 const read = (f) => fs.readFileSync(path.join(SITE, f), 'utf8');
@@ -1003,13 +1004,15 @@ function usageStub(o) {
   const calls = [];
   return { calls,
     status: () => { calls.push(['status']); return Promise.resolve(Object.assign({ ok: true, granted: false, on: false, linked: true, blog: '' }, o.status)); },
-    request: () => { calls.push(['request']); return o.requestFails ? Promise.resolve({ ok: false, error: 'bridge' }) : Promise.resolve(Object.assign({ ok: true, granted: true, on: true, linked: true }, o.request)); },
+    request: () => { calls.push(['request']); return o.requestFails ? Promise.resolve({ ok: false, error: 'bridge' }) : Promise.resolve(Object.assign({ ok: true, granted: true, on: false, linked: true }, o.request)); },
+    start: () => { calls.push(['start']); return Promise.resolve({ ok: true, granted: !!(o.status && o.status.granted), on: true, linked: true }); },
     stop: () => { calls.push(['stop']); return Promise.resolve({ ok: true }); },
     collectNow: () => { calls.push(['collectNow']); return Promise.resolve({ ok: true, days: 7 }); },
-    setBlog: (url) => { calls.push(['setBlog', url]); return Promise.resolve(o.blogBad ? { ok: false, error: 'url' } : { ok: true, url }); } };
+    setBlog: (url) => { calls.push(['setBlog', url]); return Promise.resolve({ ok: true, url }); } };
 }
 const srcBox = (m, s) => boxes(m).find((x) => x.getAttribute('data-src') === s);
 const named = (u, k) => u.calls.filter((c) => c[0] === k);
+const blogField = (m) => all(m).find((x) => x.tag === 'input' && x.getAttribute('data-act') === 'mind-blog-url');
 
 test('the screentime row asks for usage access through the app; no button on the web', async () => {
   const u = usageStub();
@@ -1019,8 +1022,9 @@ test('the screentime row asks for usage access through the app; no button on the
   assert.ok(text(m).includes('이용 기록 접근'), 'the button is there');
   await press(m, 'mind-usage');
   await tick();
-  assert.equal(named(u, 'request').length, 1, 'request() was called');
-  assert.equal(srcBox(m, 'screentime').checked, true, 'asking for access turns the screentime switch on');
+  assert.equal(named(u, 'request').length, 1, 'request() opens the phone settings');
+  assert.equal(named(u, 'start').length, 0, 'but nothing is turned on before 동의');
+  assert.equal(srcBox(m, 'screentime').checked, true, 'asking for access ticks the screentime switch');
   assert.ok(p.toasts.some((x) => x.includes('이용 기록 접근을 켰어요')), p.toasts.join(' | '));
   const web = await setup();
   web.R.consent();
@@ -1049,67 +1053,107 @@ test('refusing usage access leaves everything else working', async () => {
   assert.ok(f.toasts.some((x) => x.includes('다른 기록은 그대로 읽어요')), 'a failed bridge call is said plainly too');
 });
 
-test('turning screentime off stops the app collecting; turning the blog off clears its address', async () => {
+test('pressing the app buttons and then 나중에 leaves the app off and no blog address set', async () => {
+  const u = usageStub({ status: { granted: true } });
+  const p = await setup({ usage: u });
+  p.R.consent();
+  const m = p.last();
+  await press(m, 'mind-usage');
+  blogField(m).value = 'https://me.tistory.com/rss';
+  await press(m, 'mind-blog');
+  await press(m, 'mind-later');
+  await tick();
+  assert.equal(named(u, 'start').length, 0, 'not turned on');
+  assert.deepEqual(named(u, 'setBlog').filter((c) => c[1] !== ''), [], 'no feed address given to the app');
+  assert.equal(p.ls('ror-mind-consent'), null, 'no consent kept');
+  p.R.consent();   /* the next visit starts clean: the address typed last time is not given on a later 동의 */
+  srcBox(p.last(), 'blog').checked = true;
+  await press(p.last(), 'mind-agree');
+  await tick();
+  assert.deepEqual(named(u, 'setBlog').filter((c) => c[1] !== ''), []);
+});
+
+test('동의 turns the app on for screentime and gives it the blog address; turning them off stops and clears', async () => {
   const u = usageStub();
   const p = await setup({ usage: u });
   await tick();
   u.calls.length = 0;   /* what the page told the app on opening (nothing on yet) */
-  await consentOn(p, { screentime: true, blog: true, kakao: true });
+  p.R.consent();
+  const m = p.last();
+  srcBox(m, 'screentime').checked = true;
+  srcBox(m, 'kakao').checked = true;
+  blogField(m).value = '  https://rss.blog.naver.com/me.xml ';
+  await press(m, 'mind-blog');
   await tick();
-  assert.equal(named(u, 'stop').length, 0, 'nothing stopped while it is on');
-  assert.equal(named(u, 'setBlog').length, 0);
+  assert.equal(srcBox(m, 'blog').checked, true, 'giving an address ticks the blog switch');
+  assert.ok(p.toasts.some((x) => x.includes('블로그 주소를 적어 두었어요')), p.toasts.join(' | '));
+  await press(m, 'mind-agree');
+  await tick();
+  assert.equal(named(u, 'start').length, 1, 'screentime on: the app is turned on');
   assert.equal(named(u, 'request').length, 0, 'Settings is never opened by itself');
+  assert.equal(named(u, 'stop').length, 0, 'nothing stopped while it is on');
+  assert.deepEqual(named(u, 'setBlog'), [['setBlog', 'https://rss.blog.naver.com/me.xml']], 'the address goes to the app on 동의');
   assert.ok(p.toasts.some((x) => x.includes('"이용 기록 접근"을 켜야')), 'without access the person is told to press the button');
-  const g = usageStub({ status: { granted: true, on: false } });
-  const q = await setup({ usage: g });
-  await consentOn(q, { screentime: true });
-  await tick();
-  assert.equal(named(g, 'request').length, 1, 'access already granted: the app is simply turned on');
   await consentOn(p, { kakao: true });
+  await tick();
   assert.ok(named(u, 'stop').length >= 1, 'stop() when screentime goes off');
   assert.deepEqual(named(u, 'setBlog').pop(), ['setBlog', ''], 'the blog address is cleared when the blog goes off');
 });
 
-test('a page that opens with screentime off tells the app to stop (consent never saved, or all data deleted)', async () => {
+test('a page that opens tells the app what is on (consent never saved, deleted, or the app reinstalled)', async () => {
   const u = usageStub();
   await setup({ usage: u });
   await tick();
   assert.ok(named(u, 'stop').length >= 1);
   assert.deepEqual(named(u, 'setBlog').pop(), ['setBlog', '']);
+  assert.equal(named(u, 'start').length, 0);
   const v = usageStub();
-  await setup({ usage: v, ls: { 'ror-mind-consent': { sources: { screentime: true, blog: true }, at: 1 } } });
+  const q = await setup({ usage: v, ls: { 'ror-mind-consent': { sources: { screentime: true, blog: true }, at: 1 } } });
   await tick();
   assert.equal(named(v, 'stop').length, 0, 'on stays on');
   assert.equal(named(v, 'setBlog').length, 0);
+  assert.equal(named(v, 'start').length, 1, 'an app that lost its switch (reinstalled) is turned on again');
+  assert.ok(!q.toasts.some((x) => x.includes('"이용 기록 접근"을 켜야')), 'no nagging on every visit');
 });
 
-test('the blog row takes a feed address for the app, shown and saved as plain text', async () => {
+test('the blog row shows the address the app keeps and checks a new one on the page', async () => {
   const u = usageStub({ status: { blog: 'https://me.tistory.com/rss' } });
   const p = await setup({ usage: u });
   p.R.consent();
   const m = p.last();
   await tick();
-  const field = all(m).find((x) => x.tag === 'input' && x.getAttribute('data-act') === 'mind-blog-url');
-  assert.ok(field, 'an address field');
-  assert.equal(field.value, 'https://me.tistory.com/rss', 'the saved address is shown');
-  field.value = '  https://rss.blog.naver.com/me.xml ';
+  assert.equal(blogField(m).value, 'https://me.tistory.com/rss', 'the saved address is shown');
+  for (const bad of ['https://evil.example/feed', 'http://me.tistory.com/rss', 'https://rss.blog.naver.com/me.xml?x', 'https://a.me.tistory.com/rss']) {
+    blogField(m).value = bad;
+    await press(m, 'mind-blog');
+  }
+  await tick();
+  assert.equal(p.toasts.filter((x) => x.includes('RSS 주소만 받아요')).length, 4, p.toasts.join(' | '));
+  blogField(m).value = '';
   await press(m, 'mind-blog');
+  assert.ok(p.toasts.some((x) => x.includes('블로그 주소를 비웠어요')));
+  await press(m, 'mind-agree');
   await tick();
-  assert.deepEqual(named(u, 'setBlog').pop(), ['setBlog', 'https://rss.blog.naver.com/me.xml']);
-  assert.equal(srcBox(m, 'blog').checked, true, 'saving an address turns the blog switch on');
-  assert.ok(p.toasts.some((x) => x.includes('블로그 주소를 저장했어요')), p.toasts.join(' | '));
-  const bad = await setup({ usage: usageStub({ blogBad: true }) });
-  bad.R.consent();
-  const bm = bad.last();
-  all(bm).find((x) => x.getAttribute('data-act') === 'mind-blog-url').value = 'https://evil.example/feed';
-  await press(bm, 'mind-blog');
+  assert.deepEqual(named(u, 'setBlog').pop(), ['setBlog', ''], 'an emptied field forgets the address on 동의');
+});
+
+test('the app\'s per-device screen-time file is found in the folder and its rows keyed by that device', async () => {
+  const DEV = 'Ab3dEf7hIj0lMn9p';
+  const now = new Date(), day = (d) => { const x = new Date(now.getFullYear(), now.getMonth(), now.getDate() - d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  const body = JSON.stringify({ device: DEV, days: { [day(1)]: { 'com.kakao.talk': { min: 30, night: 10 } }, [day(0)]: {} } });
+  const name = day(0).slice(0, 7) + '-' + DEV + '.json';
+  assert.equal(P_detect('sns/screentime/' + name, body.slice(0, 2048)), 'screentime');
+  const native = {
+    status: () => Promise.resolve({ ok: true }),
+    list: (sub) => Promise.resolve({ ok: true, files: sub === 'screentime' ? [{ name, path: 'sns/screentime/' + name, size: body.length, mtime: 9 }] : [] }),
+    read: () => Promise.resolve({ ok: true, base64: Buffer.from(body).toString('base64'), size: body.length, eof: true })
+  };
+  const p = await setup({ native });
   await tick();
-  assert.ok(bad.toasts.some((x) => x.includes('RSS 주소만 받아요')), bad.toasts.join(' | '));
-  field.value = '';
-  await press(m, 'mind-blog');
-  await tick();
-  assert.deepEqual(named(u, 'setBlog').pop(), ['setBlog', '']);
-  assert.ok(p.toasts.some((x) => x.includes('블로그 주소를 지웠어요')));
+  await consentOn(p, { screentime: true });
+  await p.R.refresh();
+  const rows = p.sealed.get('mind').filter((r) => r.src === 'screentime');
+  assert.deepEqual(rows.map((r) => [r.dev, r.day, r.min, r.night]).sort(), [[DEV, day(0), 0, 0], [DEV, day(1), 30, 10]].sort());
 });
 
 const SNS_JAVA = path.join(__dirname, '../../../app/android/app/src/main/java/ai/rorlabs/app/SnsPackages.java');
@@ -1128,6 +1172,7 @@ test('native.js gives RORNative.usage from the RorUsage plugin, never throwing i
   const plug = {
     status: () => { calls.push(['status']); return Promise.resolve({ ok: true, granted: true, on: true, linked: true }); },
     request: () => { calls.push(['request']); return Promise.reject(new Error('gone')); },
+    start: () => { calls.push(['start']); return Promise.resolve({ ok: true, on: true }); },
     stop: () => { calls.push(['stop']); return Promise.resolve({ ok: true }); },
     collectNow: () => { calls.push(['collectNow']); return Promise.resolve({ ok: true, days: 7 }); },
     setBlog: (o) => { calls.push(['setBlog', o]); return Promise.resolve(null); }
@@ -1149,10 +1194,11 @@ test('native.js gives RORNative.usage from the RorUsage plugin, never throwing i
   assert.ok(U, 'usage bridge on Android');
   assert.deepEqual(plain(await U.status()), { ok: true, granted: true, on: true, linked: true });
   assert.deepEqual(plain(await U.request()), { ok: false, error: 'bridge' });
+  assert.deepEqual(plain(await U.start()), { ok: true, on: true });
   assert.deepEqual(plain(await U.stop()), { ok: true });
   assert.deepEqual(plain(await U.collectNow()), { ok: true, days: 7 });
   assert.deepEqual(plain(await U.setBlog('https://me.tistory.com/rss')), { ok: false, error: 'bridge' }, 'a non-object answer is a bridge failure');
-  assert.deepEqual(plain(calls), [['status'], ['request'], ['stop'], ['collectNow'], ['setBlog', { url: 'https://me.tistory.com/rss' }]]);
+  assert.deepEqual(plain(calls), [['status'], ['request'], ['start'], ['stop'], ['collectNow'], ['setBlog', { url: 'https://me.tistory.com/rss' }]]);
   assert.equal(mk('ios', true).RORNative.usage, null, 'no usage bridge on iOS');
   assert.equal(mk('android', false).RORNative.usage, null, 'an older APK without the plugin gives none');
 });

@@ -38,7 +38,7 @@ public final class ShareSniff {
     private static final Pattern META_INBOX_NAME = js("(?:^|[\\\\/])messages[\\\\/](?:inbox|e2ee_cutover|archived_threads)[\\\\/][^\\\\/]+[\\\\/]message_\\d+\\.json\\z", Pattern.CASE_INSENSITIVE);
     private static final Pattern TIKTOK_NAME = js("(?:^|[\\\\/])user_data(?:_tiktok)?\\.json\\z", Pattern.CASE_INSENSITIVE);
     private static final Pattern WATCH_NAME = js("(?:^|[\\\\/])(?:watch-history|시청 기록)\\.(?:json|html)\\z", Pattern.CASE_INSENSITIVE);
-    private static final Pattern USAGE_NAME = js("(?:^|[\\\\/])screentime[\\\\/]\\d{4}-\\d{2}\\.json\\z", Pattern.CASE_INSENSITIVE);
+    private static final Pattern USAGE_NAME = js("(?:^|[\\\\/])screentime[\\\\/]\\d{4}-\\d{2}(?:-[A-Za-z0-9]{16})?\\.json\\z", Pattern.CASE_INSENSITIVE);
     private static final Pattern FEED_HEAD = js("<rss[\\s>]|<feed[\\s>]", Pattern.CASE_INSENSITIVE);
     private static final Pattern THREADS_HEAD = js("\"text_post_app_\\w+\"\\s*:", 0);
     private static final Pattern META_HEAD = js("\"(?:sender_name|participants)\"\\s*:", 0);
@@ -52,7 +52,7 @@ public final class ShareSniff {
     private static final Pattern Z_WATCH = js("(?:^|/)(?:watch-history|시청 기록)\\.(?:json|html)\\z", 0);
     private static final Pattern Z_YT_PATH = js("youtube|유튜브", 0);
     private static final Pattern Z_YT_FILE = js("(?:^|/)(?:my-comments|comments?|댓글|my-live-chat-messages|live chats?|실시간 채팅)(?:\\s*\\(\\d+\\))?\\.(?:html|csv)\\z", 0);
-    private static final Pattern Z_USAGE = js("(?:^|/)screentime/\\d{4}-\\d{2}\\.json\\z", 0);
+    private static final Pattern Z_USAGE = js("(?:^|/)screentime/\\d{4}-\\d{2}(?:-[A-Za-z0-9]{16})?\\.json\\z", 0);
     private static final Pattern Z_CHAT_TEXT = js("^[^/]+\\.txt\\z|(?:^|/)(?:_chat\\.txt|[^/]*kakaotalk[^/]*\\.txt)\\z", 0);
 
     /** Characters the web's write() turns into '_' (ror-mind-ui.js), plus control characters FolderPaths refuses. */

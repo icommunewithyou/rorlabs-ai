@@ -184,6 +184,36 @@ public class UsageMathTest {
     }
 
     @Test
+    public void intervals_theLockScreenClosesEverything() {
+        long t = 1_000_000L;
+        Map<String, List<long[]>> m = UsageMath.intervals(Arrays.asList(
+            ev(KAKAO, "Main", UsageMath.FOREGROUND, t + 10), ev("android", null, UsageMath.KEYGUARD_SHOWN, t + 25),
+            ev(KAKAO, "Main", UsageMath.BACKGROUND, t + 60)), t, t + 100);
+        assertEquals(1, m.get(KAKAO).size());
+        span(m.get(KAKAO), 0, t + 10, t + 25);
+    }
+
+    /** Another app coming to the front ends an SNS interval whose pause never came; the other app adds nothing itself. */
+    @Test
+    public void intervals_anotherAppInFrontClosesAnOpenSnsApp() {
+        long t = 1_000_000L;
+        Map<String, List<long[]>> m = UsageMath.intervals(Arrays.asList(
+            ev(KAKAO, "Main", UsageMath.FOREGROUND, t + 10), ev("com.example.maps", "Map", UsageMath.FOREGROUND, t + 30),
+            ev("com.example.maps", "Map", UsageMath.BACKGROUND, t + 50)), t, t + 100);
+        assertEquals(1, m.size());
+        span(m.get(KAKAO), 0, t + 10, t + 30);
+    }
+
+    /** An SNS app already in front when the window began counts only until another app came to the front. */
+    @Test
+    public void intervals_openFromTheStartEndsAtTheFirstOtherApp() {
+        long t = 1_000_000L;
+        Map<String, List<long[]>> m = UsageMath.intervals(Arrays.asList(
+            ev("com.example.maps", "Map", UsageMath.FOREGROUND, t + 20), ev(KAKAO, "Main", UsageMath.BACKGROUND, t + 70)), t, t + 100);
+        span(m.get(KAKAO), 0, t, t + 20);
+    }
+
+    @Test
     public void intervals_aStopWithNothingOpenAddsNothing() {
         long t = 1_000_000L;
         Map<String, List<long[]>> m = UsageMath.intervals(Collections.singletonList(ev(KAKAO, "Main", UsageMath.STOPPED, t + 10)), t, t + 100);

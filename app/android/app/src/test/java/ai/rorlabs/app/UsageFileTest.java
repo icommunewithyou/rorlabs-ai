@@ -117,11 +117,37 @@ public class UsageFileTest {
         assertEquals(1, fresh.size());
     }
 
+    /** Each phone writes its own file, named by its id, so no phone ever rewrites another's days. */
     @Test
-    public void months_andPaths() {
+    public void months_andPathsNamedByDevice() {
         assertEquals(Arrays.asList("2026-11", "2026-12"), UsageFile.months(days("2026-11-30", apps(), "2026-12-01", apps(), "2026-12-02", apps())));
-        assertEquals("sns/screentime/2026-12.json", UsageFile.path("2026-12"));
-        assertTrue(FolderPaths.overwrites(FolderPaths.check(UsageFile.path("2026-12"))));
+        assertEquals("sns/screentime/2026-12-" + DEV + ".json", UsageFile.path("2026-12", DEV));
+        assertTrue(FolderPaths.overwrites(FolderPaths.check(UsageFile.path("2026-12", DEV))));
+    }
+
+    /** A file under this phone's name but holding another id (copied in, or a different install) is not relabelled or rewritten. */
+    @Test
+    public void owned_onlyAMissingFileOrOneWithThisPhonesId() {
+        assertTrue("no file yet", UsageFile.owned(null, DEV));
+        assertTrue("an empty file (a write cut short)", UsageFile.owned("", DEV));
+        assertTrue(UsageFile.owned(UsageFile.write(DEV, days("2026-12-20", apps(KAKAO, 1, 0))), DEV));
+        assertFalse("another phone's id", UsageFile.owned(UsageFile.write("Zz9yXx8wVv7uTt6s", days("2026-12-20", apps(KAKAO, 1, 0))), DEV));
+        assertFalse("no id at all", UsageFile.owned("{\"days\":{}}", DEV));
+        assertFalse("not ours to judge: broken", UsageFile.owned("{\"device\":", DEV));
+        assertFalse(UsageFile.owned("[]", DEV));
+    }
+
+    /** The id survives a reinstall: derived from ANDROID_ID (per signing key and user since Android 8), never the raw value. */
+    @Test
+    public void deviceFrom_isAStableDigestOfTheAndroidId() {
+        assertEquals("RCgZFfN8AdoaCLHF", UsageFile.deviceFrom("9a8b7c6d5e4f3a2b"));
+        assertEquals("bY7phQntZZy0NLSg", UsageFile.deviceFrom("0123456789abcdef"));
+        assertEquals(UsageFile.deviceFrom("9a8b7c6d5e4f3a2b"), UsageFile.deviceFrom("9a8b7c6d5e4f3a2b"));
+        assertTrue(UsageFile.validDevice(UsageFile.deviceFrom("x")));
+        assertFalse(UsageFile.deviceFrom("9a8b7c6d5e4f3a2b").contains("9a8b"));
+        assertEquals(null, UsageFile.deviceFrom(null));
+        assertEquals(null, UsageFile.deviceFrom(""));
+        assertEquals("the id old emulators all share", null, UsageFile.deviceFrom("9774d56d682e549c"));
     }
 
     @Test

@@ -20,8 +20,10 @@ public final class FolderPaths {
     public static final List<String> SOURCES = Collections.unmodifiableList(Arrays.asList(
         "kakao", "whatsapp", "instagram", "facebook", "youtube", "tiktok", "blog", "screentime"
     ));
-    /** The app writes the screentime files itself (one per month) and keeps them current; every other folder holds originals. */
+    /** The app writes the screentime files itself (one per month and phone) and keeps them current; every other folder holds originals. */
     public static final String SCREENTIME = "screentime";
+    /** The month files' names: YYYY-MM.json (older, or written by the page) and the app's YYYY-MM-&lt;16-letter device id&gt;.json. */
+    private static final Pattern MONTH_FILE = Pattern.compile("\\d{4}-\\d{2}(?:-[A-Za-z0-9]{16})?\\.json");
     /** Same cap as the web reader: a bigger file is not read. */
     public static final long MAX_READ = 64L * 1024 * 1024;
     /** One read hands over at most this much (one bridge message), so a 64 MB file is never one giant string. */
@@ -94,9 +96,12 @@ public final class FolderPaths {
         return base64Chars > (MAX_WRITE + 2) / 3 * 4;
     }
 
-    /** Whether a write to these parts (from check) replaces a file of the same name instead of taking a free name. */
+    /**
+     * Whether a write to these parts (from check) replaces a file of the same name instead of taking a free name: only a month
+     * file in screentime. Anything else there (a capture, a renamed copy) keeps the never-overwrite rule.
+     */
     public static boolean overwrites(String[] parts) {
-        return parts != null && parts.length == 3 && SCREENTIME.equals(parts[1]);
+        return parts != null && parts.length == 3 && SCREENTIME.equals(parts[1]) && MONTH_FILE.matcher(parts[2]).matches();
     }
 
     /** The n-th candidate name, as the web makes it: "chat.txt", "chat (2).txt", "chat (3).txt", … */

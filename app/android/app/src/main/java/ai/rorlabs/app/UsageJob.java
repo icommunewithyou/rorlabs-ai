@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Process;
+import android.provider.Settings;
 
 import androidx.work.Constraints;
 import androidx.work.ExistingPeriodicWorkPolicy;
@@ -107,12 +108,20 @@ final class UsageJob {
         e.apply();
     }
 
-    /** This phone's own id in the month files: 16 letters and digits, made once (not the page's sync id). */
+    /**
+     * This phone's own id in the month files (and their names): 16 letters and digits, not the page's sync id. Derived from
+     * ANDROID_ID, so a reinstall or cleared data gives the same id and the same file; a random one when there is no usable
+     * ANDROID_ID. Kept once made.
+     */
     static synchronized String device(Context c) {
         SharedPreferences p = prefs(c);
         String id = p.getString(KEY_DEVICE, null);
         if (UsageFile.validDevice(id)) return id;
-        id = UsageFile.newDevice(new SecureRandom());
+        String androidId;
+        try { androidId = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ANDROID_ID); }
+        catch (RuntimeException e) { androidId = null; }
+        id = UsageFile.deviceFrom(androidId);
+        if (id == null) id = UsageFile.newDevice(new SecureRandom());
         p.edit().putString(KEY_DEVICE, id).commit();
         return id;
     }
@@ -151,7 +160,10 @@ final class UsageJob {
         try { fetchBlog(c); } catch (Throwable e) { /* offline, not a feed, not linked: the next run tries again */ }
     }
 
-    /** Collects the last 7 days into their month files; returns how many days were written. */
+    /**
+     * Collects the last 7 days into this phone's month files; returns how many days were written. A month file under this
+     * phone's name that holds another id is left alone (its days are not this phone's to relabel).
+     */
     static int collect(Context c) throws Fail {
         if (!supported()) throw new Fail("old");
         if (!on(c)) throw new Fail("off");
@@ -167,19 +179,22 @@ final class UsageJob {
             Set<String> weak = new HashSet<>();
             weak.add(fresh.firstKey());
             String device = device(c);
+            int written = 0;
             for (String month : UsageFile.months(fresh)) {
-                String[] parts = FolderPaths.check(UsageFile.path(month));
+                String[] parts = FolderPaths.check(UsageFile.path(month, device));
                 byte[] old = docs.readSmall(t, parts, UsageFile.MAX_BYTES);
-                SortedMap<String, SortedMap<String, UsageMath.Day>> kept = UsageFile.parse(old == null ? null : new String(old, StandardCharsets.UTF_8), month);
-                String json = UsageFile.write(device, UsageFile.merge(kept, fresh, month, weak));
+                String text = old == null ? null : new String(old, StandardCharsets.UTF_8);
+                if (!UsageFile.owned(text, device)) continue;
+                String json = UsageFile.write(device, UsageFile.merge(UsageFile.parse(text, month), fresh, month, weak));
                 docs.put(t, parts, json.getBytes(StandardCharsets.UTF_8));
+                for (String day : fresh.keySet()) if (day.startsWith(month + "-")) written++;
             }
             prefs(c).edit().putLong(KEY_LAST, now).apply();
-            return fresh.size();
+            return written;
         }
     }
 
-    /** The SNS apps' events, and every screen-off and shutdown, between from and to. */
+    /** The SNS apps' events and every cut (screen off, lock screen, shutdown, any app coming to the front) between from and to. */
     private static List<UsageMath.Event> events(Context c, long from, long to) throws Fail {
         UsageStatsManager usm = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
         if (usm == null) throw new Fail("io");
@@ -191,7 +206,7 @@ final class UsageJob {
             if (!all.getNextEvent(e)) break;
             int type = e.getEventType();
             String pkg = e.getPackageName();
-            if (type == UsageMath.SCREEN_OFF || type == UsageMath.SHUTDOWN || SnsPackages.has(pkg)) {
+            if (UsageMath.wanted(pkg, type)) {
                 out.add(new UsageMath.Event(pkg, e.getClassName(), type, e.getTimeStamp()));
             }
         }
@@ -229,8 +244,8 @@ final class UsageJob {
             try {
                 if (!(conn instanceof HttpsURLConnection)) throw new Fail("url");
                 conn.setInstanceFollowRedirects(false);
-                conn.setConnectTimeout(BlogUrl.TIMEOUT_MS);
-                conn.setReadTimeout(BlogUrl.TIMEOUT_MS);
+                conn.setConnectTimeout(left(deadline));
+                conn.setReadTimeout(left(deadline));
                 conn.setUseCaches(false);
                 conn.setRequestProperty("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml");
                 int code = conn.getResponseCode();
@@ -242,7 +257,7 @@ final class UsageJob {
                 if (code != HttpURLConnection.HTTP_OK) throw new Fail("http");
                 if (conn.getContentLengthLong() > BlogUrl.MAX_BYTES) throw new Fail("big");
                 try (InputStream in = conn.getInputStream()) {
-                    return readCapped(in, deadline);
+                    return readCapped(conn, in, deadline);
                 }
             } catch (IOException | RuntimeException e) {
                 throw new Fail("net");
@@ -253,14 +268,24 @@ final class UsageJob {
         throw new Fail("redirect");
     }
 
-    private static byte[] readCapped(InputStream in, long deadline) throws IOException, Fail {
+    /** Reads at most MAX_BYTES; each read may wait only for what is left of the 15 s, so a slow trickle cannot outlast it. */
+    private static byte[] readCapped(HttpURLConnection conn, InputStream in, long deadline) throws IOException, Fail {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buf = new byte[READ_BUFFER];
-        for (int n; (n = in.read(buf)) >= 0; ) {
+        while (true) {
+            conn.setReadTimeout(left(deadline));
+            int n = in.read(buf);
+            if (n < 0) break;
             if (out.size() + n > BlogUrl.MAX_BYTES) throw new Fail("big");
-            if (System.nanoTime() > deadline) throw new Fail("timeout");
             out.write(buf, 0, n);
         }
         return out.toByteArray();
+    }
+
+    /** Milliseconds left until the deadline (at least 1: 0 would mean "wait forever"); Fail("timeout") when none are. */
+    private static int left(long deadline) throws Fail {
+        long ms = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
+        if (ms <= 0) throw new Fail("timeout");
+        return (int) Math.min(Integer.MAX_VALUE, ms);
     }
 }

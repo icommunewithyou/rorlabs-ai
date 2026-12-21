@@ -3,6 +3,10 @@ package ai.rorlabs.app;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -16,10 +20,14 @@ import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 /**
- * The month files the app keeps in rorlabs/sns/screentime/YYYY-MM.json, in the shape ror-mind.js usageRows reads:
+ * The month files the app keeps in rorlabs/sns/screentime/YYYY-MM-&lt;device&gt;.json, one per phone, in the shape ror-mind.js
+ * usageRows reads (the web also still reads a plain YYYY-MM.json; the app never rewrites one):
  * {"device":"&lt;16 letters and digits&gt;","days":{"YYYY-MM-DD":{"&lt;package&gt;":{"min":n,"night":n}}}}.
  * A day with no SNS use is written as {} (a day of zero, not a missing day). Only SNS packages and real days are ever
- * written, so nothing needs escaping. Pure Java (org.json is part of Android; the tests bring the real one).
+ * written, so nothing needs escaping. The app only rewrites the file named by its own id, and only while that file still
+ * holds its own id ({@link #owned}), so no other phone's (or other install's) days are ever relabelled. The id is derived from
+ * ANDROID_ID ({@link #deviceFrom}) so it survives a reinstall. Pure Java (org.json is part of Android; the tests bring the
+ * real one).
  */
 public final class UsageFile {
 
@@ -32,12 +40,48 @@ public final class UsageFile {
     private static final String ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     private static final Pattern DAY = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
     private static final Pattern DEVICE = Pattern.compile("[A-Za-z0-9]{" + DEVICE_LEN + "}");
+    /** The ANDROID_ID many old emulators and some broken builds share: not an id of one phone. */
+    private static final String SHARED_ANDROID_ID = "9774d56d682e549c";
+    private static final String DEVICE_SALT = "ror-usage:";
+    /** 256 bits in base 62 take 43 digits. */
+    private static final int DIGEST_DIGITS = 43;
 
     private UsageFile() {}
 
-    /** "sns/screentime/YYYY-MM.json" (relative to the rorlabs folder, as FolderPaths checks it). */
-    public static String path(String month) {
-        return DIR + month + ".json";
+    /** "sns/screentime/YYYY-MM-&lt;device&gt;.json" (relative to the rorlabs folder, as FolderPaths checks it). */
+    public static String path(String month, String device) {
+        if (!validDevice(device)) throw new IllegalArgumentException("device");
+        return DIR + month + "-" + device + ".json";
+    }
+
+    /**
+     * Whether this phone may rewrite the file: there is none yet (null or empty), or it holds this phone's id. A file with
+     * another id, no id, or that cannot be read is left exactly as it is.
+     */
+    public static boolean owned(String json, String device) {
+        if (json == null || json.trim().isEmpty()) return true;
+        try { return device != null && device.equals(new JSONObject(json).optString("device", null)); }
+        catch (JSONException | RuntimeException e) { return false; }
+    }
+
+    /**
+     * This phone's id from its ANDROID_ID: the first 16 base-62 digits (most significant first) of SHA-256("ror-usage:" + id).
+     * The same phone, app signing key and user give the same id after a reinstall; the raw ANDROID_ID never leaves the phone.
+     * null when there is no usable ANDROID_ID (the caller then makes a random id).
+     */
+    public static String deviceFrom(String androidId) {
+        if (androidId == null || androidId.isEmpty() || SHARED_ANDROID_ID.equalsIgnoreCase(androidId)) return null;
+        byte[] digest;
+        try { digest = MessageDigest.getInstance("SHA-256").digest((DEVICE_SALT + androidId).getBytes(StandardCharsets.UTF_8)); }
+        catch (NoSuchAlgorithmException e) { return null; }
+        BigInteger n = new BigInteger(1, digest), base = BigInteger.valueOf(ALPHABET.length());
+        char[] digits = new char[DIGEST_DIGITS];
+        for (int i = DIGEST_DIGITS - 1; i >= 0; i--) {
+            BigInteger[] qr = n.divideAndRemainder(base);
+            digits[i] = ALPHABET.charAt(qr[1].intValue());
+            n = qr[0];
+        }
+        return new String(digits, 0, DEVICE_LEN);
     }
 
     /** The months ("YYYY-MM") these days fall in, in order. */

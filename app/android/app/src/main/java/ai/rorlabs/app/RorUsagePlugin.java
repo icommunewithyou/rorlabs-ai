@@ -26,11 +26,15 @@ import java.util.concurrent.RejectedExecutionException;
  * <ul>
  *   <li>status() → {ok, supported, granted, on, linked, last?, blog}: Usage Access granted, turned on by the page, folder linked,
  *       the time of the last collection, the feed address kept ('' for none).</li>
- *   <li>request() → turns screen time on and, without Usage Access, opens its Settings screen (it cannot be granted in the app);
- *       resolves with status() once the person comes back. Refusing changes nothing else.</li>
+ *   <li>request() → only opens the Usage Access screen in Settings when access is not granted (it cannot be granted in the
+ *       app); resolves with status() once the person comes back. It turns nothing on: refusing, or never pressing 동의,
+ *       leaves the app as it was.</li>
+ *   <li>start() → screen time on (the page calls it on 동의): the daily run is scheduled and, with access granted, one run
+ *       goes now. Resolves with status().</li>
  *   <li>stop() → screen time off; the daily run goes when there is no feed address either. Files already written stay.</li>
  *   <li>collectNow() → one collection now, off the main thread: {ok, days}.</li>
- *   <li>setBlog({url}) → keeps a Naver or Tistory feed address (BlogUrl) and fetches it soon; '' forgets it.</li>
+ *   <li>setBlog({url}) → keeps a Naver or Tistory feed address (BlogUrl) and fetches it soon; '' forgets it. The page calls it
+ *       on 동의 only.</li>
  * </ul>
  * Every call resolves {ok:true, …} or {ok:false, error:'&lt;code&gt;'}; nothing is thrown into the page.
  */
@@ -47,14 +51,7 @@ public class RorUsagePlugin extends Plugin {
     @PluginMethod
     public void request(PluginCall call) {
         if (!UsageJob.supported()) { call.resolve(fail("old")); return; }
-        Context c = getContext();
-        UsageJob.setOn(c, true);
-        UsageJob.schedule(c);
-        if (UsageJob.granted(c)) {
-            UsageJob.runSoon(c);
-            run(call, this::state);
-            return;
-        }
+        if (UsageJob.granted(getContext())) { run(call, this::state); return; }
         try {
             startActivityForResult(call, new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), "back");
         } catch (ActivityNotFoundException e) {
@@ -68,6 +65,16 @@ public class RorUsagePlugin extends Plugin {
         if (call == null) return;
         Context c = getContext();
         if (UsageJob.on(c) && UsageJob.supported() && UsageJob.granted(c)) UsageJob.runSoon(c);
+        run(call, this::state);
+    }
+
+    @PluginMethod
+    public void start(PluginCall call) {
+        if (!UsageJob.supported()) { call.resolve(fail("old")); return; }
+        Context c = getContext();
+        UsageJob.setOn(c, true);
+        UsageJob.schedule(c);
+        if (UsageJob.granted(c)) UsageJob.runSoon(c);
         run(call, this::state);
     }
 
