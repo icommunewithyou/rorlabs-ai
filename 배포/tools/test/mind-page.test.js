@@ -68,21 +68,24 @@ function dirFake(name, log) {
   return d;
 }
 
-function setup(o) {
+async function setup(o) {
   o = o || {};
+  const key = o.noVault ? null : await webcrypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
   const stored = {}, opened = [], toasts = [], added = [], writes = [];
   const ls = (k, v) => { if (v === undefined) return k in stored ? JSON.parse(stored[k]) : null; if (v === null) delete stored[k]; else stored[k] = JSON.stringify(v); };
   Object.keys(o.ls || {}).forEach((k) => ls(k, o.ls[k]));
-  const state = { s1: o.s1 === undefined ? { age: 40 } : o.s1, s2: o.s2 || null, r2: null, key: null, vault: null, locked: false };
+  const state = { s1: o.s1 === undefined ? { age: 40 } : o.s1, s2: o.s2 || null, r2: null, key, vault: key ? { salt: 'S1' } : null, locked: false };
   const sealed = Sealed.create({ ls, subtle: webcrypto.subtle, getKey: () => state.key, getVault: () => state.vault });
-  const api = { stored, opened, toasts, added, writes, state, sealed, ls, recomputed: 0 };
+  const api = { stored, opened, toasts, added, writes, state, sealed, ls, recomputed: 0, setS2: 0, setups: 0, unlocks: 0 };
   const I = { state, ls, sealed, T: {}, toast: (t) => toasts.push(t), close() {},
     open(build) { const m = node('div'); m.className = 'ob-m'; opened.push(m); build(m); return m; },
-    setS2(v) { state.s2 = v; },
+    setS2(v) { api.setS2++; state.s2 = v; },
     recompute() { api.recomputed++; state.r2 = state.s1 && state.s2 ? { stage: 2, s2: plain(state.s2) } : null; return state.r2; } };
   const doc = { documentElement: { lang: 'ko' }, head: node('head'), body: node('body'), listeners: {},
     createElement: (t) => node(t), addEventListener(k, f) { (doc.listeners[k] = doc.listeners[k] || []).push(f); } };
-  const win = { document: doc, RORLabs: { _: I },
+  const win = { document: doc, RORLabs: { _: I,
+      openSetup(cb) { api.setups++; if (o.setupMakesVault) webcrypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']).then((k) => { state.key = k; state.vault = { salt: 'S2' }; cb && cb(); }); },
+      openUnlock(cb) { api.unlocks++; } },
     RORActions: { CHECKS: [{ id: 'lifeline109', area: 'M8', ko: '자살예방 상담전화 109 저장해 두기', org: '보건복지부', url: 'https://www.mohw.go.kr/' }], addItem: (x) => added.push(x) },
     crypto: { getRandomValues: (a) => webcrypto.getRandomValues(a), subtle: webcrypto.subtle },
     navigator: {}, TextDecoder, TextEncoder, Promise, JSON, Math, Date, Object, Array, String, Number, RegExp, Error, Uint8Array, ArrayBuffer,
@@ -111,10 +114,15 @@ function chatRows(p, o) {
   return M.toRows({ source: o.src, names: ['이바다', '나'], messages: msgs }, '나', p.ls('ror-mind-salt'));
 }
 const consentOn = (p, sources) => p.R.setConsent(sources);
+const pickMe = async (m, name, friends) => {
+  press(m, 'me:' + name);
+  (friends || []).forEach((f) => { const b = all(m).find((x) => x.getAttribute('data-friend') === f); assert.ok(b, 'friend box ' + f); b.checked = true; });
+  return press(m, 'me-done');
+};
 
 /* ---------------------------------------------------------------- consent */
-test('the consent screen starts with every source off and says what it reads', () => {
-  const p = setup();
+test('the consent screen starts with every source off and says what it reads', async () => {
+  const p = await setup();
   p.R.consent();
   const m = p.last(), b = boxes(m);
   assert.ok(b.length >= 8, 'a switch per source');
@@ -127,7 +135,7 @@ test('the consent screen starts with every source off and says what it reads', (
 });
 
 test('agreeing keeps the consent and makes a 16-byte salt once', async () => {
-  const p = setup();
+  const p = await setup();
   p.R.consent();
   boxes(p.last()).find((x) => x.getAttribute('data-src') === 'kakao').checked = true;
   await press(p.last(), 'mind-agree');
@@ -142,7 +150,7 @@ test('agreeing keeps the consent and makes a 16-byte salt once', async () => {
 });
 
 test('turning a source off deletes its numbers and nothing else', async () => {
-  const p = setup();
+  const p = await setup();
   await consentOn(p, { kakao: true, whatsapp: true });
   await p.sealed.set('mind', chatRows(p).concat(chatRows(p, { src: 'whatsapp' })));
   p.R.consent();
@@ -157,13 +165,13 @@ test('turning a source off deletes its numbers and nothing else', async () => {
 
 /* ---------------------------------------------------------------- reading a file */
 test('a chat file asks who I am, then keeps numbers only', async () => {
-  const p = setup();
+  const p = await setup();
   await consentOn(p, { kakao: true });
   const done = p.R.importFiles([fileOf('KakaoTalk_스터디방.txt', FIX)], { ask: true });
   await tick();
   const m = p.last();
   assert.ok(text(m).includes('이바다') && text(m).includes('김하늘'), 'the names, on screen only');
-  await press(m, 'me:김하늘');
+  await pickMe(m, '김하늘');
   await done;
   const rows = p.sealed.get('mind');
   assert.ok(rows.length >= 2);
@@ -177,10 +185,10 @@ test('a chat file asks who I am, then keeps numbers only', async () => {
 });
 
 test('the same conversation again is not asked again and does not count twice', async () => {
-  const p = setup();
+  const p = await setup();
   await consentOn(p, { kakao: true });
   const first = p.R.importFiles([fileOf('a.txt', FIX)], { ask: true });
-  await tick(); await press(p.last(), 'me:김하늘'); await first;
+  await tick(); await pickMe(p.last(), '김하늘'); await first;
   const before = plain(p.sealed.get('mind'));
   const n = p.opened.length;
   await p.R.importFiles([fileOf('a.txt', FIX)], { ask: true });
@@ -190,18 +198,18 @@ test('the same conversation again is not asked again and does not count twice', 
 
 test('reading in small pieces gives the same numbers as one piece', async () => {
   const run = async (size) => {
-    const p = setup({ ls: { 'ror-mind-salt': 'c2FsdHNhbHRzYWx0c2FsdA==' } });
+    const p = await setup({ ls: { 'ror-mind-salt': 'c2FsdHNhbHRzYWx0c2FsdA==' } });
     await consentOn(p, { kakao: true });
     if (size) p.U.setChunk(size);
     const d = p.R.importFiles([fileOf('a.txt', FIX)], { ask: true });
-    await tick(); await press(p.last(), 'me:김하늘'); await d;
+    await tick(); await pickMe(p.last(), '김하늘'); await d;
     return plain(p.sealed.get('mind'));
   };
   assert.deepEqual(await run(7), await run(0));
 });
 
 test('without a chosen me nothing is counted and the card asks for one', async () => {
-  const p = setup();
+  const p = await setup();
   await consentOn(p, { kakao: true });
   const d = p.R.importFiles([fileOf('a.txt', FIX)], { ask: true });
   await tick(); await press(p.last(), 'me-later'); await d;
@@ -213,7 +221,7 @@ test('without a chosen me nothing is counted and the card asks for one', async (
 });
 
 test('a file from a source that is off is not read', async () => {
-  const p = setup();
+  const p = await setup();
   await consentOn(p, { whatsapp: true });
   const out = await p.R.importFiles([fileOf('a.txt', FIX)], { ask: true });
   assert.deepEqual(p.sealed.get('mind'), []);
@@ -222,7 +230,7 @@ test('a file from a source that is off is not read', async () => {
 
 /* ---------------------------------------------------------------- the index */
 test('numbers that are enough reach stage 2, even with no other stage-2 input', async () => {
-  const p = setup({ s2: null });
+  const p = await setup({ s2: null });
   await consentOn(p, { kakao: true });
   await p.sealed.set('mind', chatRows(p));
   await p.R.update();
@@ -239,7 +247,7 @@ test('numbers that are enough reach stage 2, even with no other stage-2 input', 
 });
 
 test('other stage-2 answers stay when SNS numbers come and go', async () => {
-  const p = setup({ s2: { credit: 742 } });
+  const p = await setup({ s2: { credit: 742 } });
   await consentOn(p, { kakao: true });
   await p.sealed.set('mind', chatRows(p));
   await p.R.update();
@@ -251,12 +259,108 @@ test('other stage-2 answers stay when SNS numbers come and go', async () => {
 });
 
 test('too little record changes nothing in the index', async () => {
-  const p = setup({ s2: { credit: 742 } });
+  const p = await setup({ s2: { credit: 742 } });
   await consentOn(p, { kakao: true });
   await p.sealed.set('mind', chatRows(p, { days: 20 }));
   await p.R.update();
   assert.deepEqual(plain(p.state.s2), { credit: 742 });
   assert.equal(p.recomputed, 0);
+});
+
+/* ---------------------------------------------------------------- fix round 1 */
+test('with no vault, agreeing stores nothing and opens the vault setup first', async () => {
+  const p = await setup({ noVault: true });
+  p.R.consent();
+  boxes(p.last()).find((x) => x.getAttribute('data-src') === 'kakao').checked = true;
+  await press(p.last(), 'mind-agree');
+  assert.equal(p.setups, 1, 'vault setup opened');
+  assert.equal(p.ls('ror-mind-consent'), null);
+  assert.equal(p.ls('ror-mind-salt'), null);
+  const out = await p.R.importFiles([fileOf('a.txt', FIX)], { ask: true });
+  assert.deepEqual(plain(out), []);
+  assert.ok(!Object.keys(p.stored).some((k) => /^ror-(sealed-)?mind($|-me|-friends)/.test(k)), 'no mind list written: ' + Object.keys(p.stored));
+});
+
+test('once the vault is made, agreeing goes on and the lists are sealed', async () => {
+  const p = await setup({ noVault: true, setupMakesVault: true });
+  p.R.consent();
+  boxes(p.last()).find((x) => x.getAttribute('data-src') === 'kakao').checked = true;
+  await press(p.last(), 'mind-agree');
+  await tick(); await tick();
+  assert.equal(p.ls('ror-mind-consent').sources.kakao, true);
+  const d = p.R.importFiles([fileOf('a.txt', FIX)], { ask: true });
+  await tick(); await pickMe(p.last(), '김하늘'); await d;
+  assert.ok(p.stored['ror-sealed-mind'], 'sealed');
+  assert.ok(!('ror-mind' in p.stored) && !('ror-mind-me' in p.stored), 'never in clear');
+});
+
+test('a locked vault asks to unlock before reading', async () => {
+  const p = await setup();
+  await consentOn(p, { kakao: true });
+  p.state.key = null; p.state.locked = true;
+  const out = await p.R.importFiles([fileOf('a.txt', FIX)], { ask: true });
+  assert.deepEqual(plain(out), []);
+  assert.equal(p.unlocks, 1);
+});
+
+test('turning one source off moves the index at once', async () => {
+  const p = await setup({ s2: null });
+  await consentOn(p, { kakao: true, whatsapp: true });
+  await p.sealed.set('mind', chatRows(p));
+  await p.R.update();
+  assert.ok(p.state.s2 && p.state.s2.sns);
+  const n = p.recomputed;
+  p.R.consent();
+  boxes(p.last()).find((x) => x.getAttribute('data-src') === 'kakao').checked = false;
+  await press(p.last(), 'mind-agree');
+  await tick();
+  assert.equal(p.state.s2, null, 'kakao numbers left the index without a separate update');
+  assert.equal(p.recomputed, n + 1);
+});
+
+test('days past 186 are pruned before measuring', async () => {
+  const p = await setup();
+  await consentOn(p, { kakao: true });
+  const rows = chatRows(p);
+  const old = Object.assign({}, rows[0], { day: '2020-01-01' });
+  await p.sealed.set('mind', rows.concat([old]));
+  await p.R.update();
+  assert.ok(!p.sealed.get('mind').some((r) => r.day === '2020-01-01'));
+});
+
+test('the pick-me window lets me mark each other person as a close friend, kept as a hash', async () => {
+  const p = await setup();
+  await consentOn(p, { kakao: true });
+  const d = p.R.importFiles([fileOf('a.txt', FIX)], { ask: true });
+  await tick();
+  press(p.last(), 'me:김하늘');
+  const friendBoxes = all(p.last()).filter((x) => x.getAttribute('data-friend'));
+  assert.deepEqual(friendBoxes.map((x) => x.getAttribute('data-friend')), ['이바다'], 'only the others, one box each');
+  assert.ok(text(p.last()).includes('친한 사이'));
+  friendBoxes[0].checked = true;
+  await press(p.last(), 'me-done'); await d;
+  const f = p.sealed.get('mind-friends');
+  assert.deepEqual(plain(f), [M.nameHash(p.ls('ror-mind-salt'), '이바다')]);
+  assert.ok(p.sealed.get('mind').every((r) => r.me.harsh === null), 'a chat with close friends only counts no harsh words');
+  assert.ok(!JSON.stringify(p.stored).includes('이바다'));
+});
+
+test('turning everything off also clears the friends and the salt', async () => {
+  const p = await setup();
+  await consentOn(p, { kakao: true });
+  await p.sealed.set('mind-friends', ['abc']);
+  await consentOn(p, {});
+  assert.deepEqual(plain(p.sealed.get('mind-friends')), []);
+  assert.equal(p.ls('ror-mind-salt'), null);
+});
+
+test('the SNS numbers go into state.s2 without resetting an open stage-2 form', async () => {
+  const p = await setup({ s2: { credit: 742 } });
+  await consentOn(p, { kakao: true });
+  await p.sealed.set('mind', chatRows(p));
+  await p.R.update();
+  assert.ok(p.state.s2.sns);
+  assert.equal(p.setS2, 0, 'setS2 resets the form draft');
 });
 
 /* ---------------------------------------------------------------- the card */
@@ -269,8 +373,8 @@ const MEAS = (o) => Object.assign({
   width: { now: 3, base: 4, change: -0.25, enough: true, why: '' }
 }, o);
 
-test('the card has a row for each of the six measures', () => {
-  const p = setup();
+test('the card has a row for each of the six measures', async () => {
+  const p = await setup();
   const box = node('div');
   p.U.draw(box, MEAS({}), 0);
   const rows = all(box).filter((x) => /\bmc-row\b/.test(x.className));
@@ -280,8 +384,8 @@ test('the card has a row for each of the six measures', () => {
   assert.ok(t.includes(OWN));
 });
 
-test('a big rise in burden signals offers the 109 line', () => {
-  const p = setup();
+test('a big rise in burden signals offers the 109 line', async () => {
+  const p = await setup();
   const box = node('div');
   p.U.draw(box, MEAS({}), 0);
   assert.ok(byAct(box, 'chk:lifeline109'), 'the 109 action');
@@ -296,8 +400,8 @@ test('a big rise in burden signals offers the 109 line', () => {
   assert.ok(text(thin).includes('기록이 60일보다 짧아요'));
 });
 
-test('with no consent the card offers the consent screen', () => {
-  const p = setup();
+test('with no consent the card offers the consent screen', async () => {
+  const p = await setup();
   const box = node('div');
   p.R.card(box);
   assert.ok(text(box).includes('내 SNS 기록으로 더 정확하게'));
@@ -308,7 +412,7 @@ test('with no consent the card offers the consent screen', () => {
 /* ---------------------------------------------------------------- the folder */
 test('the web folder makes rorlabs/sns/<source> and leaves RORLabs records alone', async () => {
   const parent = dirFake('문서', []);
-  const p = setup({ picker: () => Promise.resolve(parent) });
+  const p = await setup({ picker: () => Promise.resolve(parent) });
   await p.R.folder.link();
   assert.deepEqual(parent.made, ['rorlabs']);
   const sns = parent.dirs.rorlabs.dirs.sns;
@@ -319,7 +423,7 @@ test('the web folder makes rorlabs/sns/<source> and leaves RORLabs records alone
 
 test('a folder scan reads new files of sources that are on, once', async () => {
   const log = [], parent = dirFake('문서', log);
-  const p = setup({ picker: () => Promise.resolve(parent) });
+  const p = await setup({ picker: () => Promise.resolve(parent) });
   await consentOn(p, { kakao: true });
   await p.R.folder.link();
   await p.R.folder.write('kakao', 'chat.txt', fileOf('chat.txt', FIX));
@@ -328,14 +432,14 @@ test('a folder scan reads new files of sources that are on, once', async () => {
   assert.equal(found.length, 1);
   assert.equal(found[0].src, 'kakao');
   const d = p.R.refresh({ ask: true });
-  await tick(); await press(p.last(), 'me:김하늘'); await d;
+  await tick(); await pickMe(p.last(), '김하늘'); await d;
   assert.ok(p.sealed.get('mind').length > 0);
   assert.equal((await p.R.folder.scan()).length, 0, 'read files are not offered again');
 });
 
 test('a background scan never asks: the conversation waits for a chosen me', async () => {
   const parent = dirFake('문서', []);
-  const p = setup({ picker: () => Promise.resolve(parent) });
+  const p = await setup({ picker: () => Promise.resolve(parent) });
   await consentOn(p, { kakao: true });
   await p.R.folder.link();
   await p.R.folder.write('kakao', 'chat.txt', fileOf('chat.txt', FIX));
@@ -356,14 +460,14 @@ test('the app bridge is used for the folder when it is there', async () => {
     read: (pth) => { calls.push(['read', pth]); return Promise.resolve({ ok: true, base64: b64 }); },
     write: (pth, data) => { calls.push(['write', pth, data]); return Promise.resolve({ ok: true }); }
   };
-  const p = setup({ native, picker: () => Promise.reject(new Error('the web picker is not used')) });
+  const p = await setup({ native, picker: () => Promise.reject(new Error('the web picker is not used')) });
   await consentOn(p, { kakao: true });
   await p.R.folder.link();
   assert.ok(calls.some((c) => c[0] === 'request'));
   await p.R.folder.write('kakao', 'x.txt', fileOf('x.txt', 'hi'));
   assert.deepEqual(calls.find((c) => c[0] === 'write'), ['write', 'sns/kakao/x.txt', Buffer.from('hi').toString('base64')]);
   const d = p.R.refresh({ ask: true });
-  await tick(); await press(p.last(), 'me:김하늘'); await d;
+  await tick(); await pickMe(p.last(), '김하늘'); await d;
   assert.ok(calls.some((c) => c[0] === 'list' && c[1] === 'kakao'));
   assert.ok(!calls.some((c) => c[0] === 'list' && c[1] === 'whatsapp'), 'sources that are off are not listed');
   assert.ok(calls.some((c) => c[0] === 'read' && c[1] === 'sns/kakao/chat.txt'));
@@ -371,7 +475,7 @@ test('the app bridge is used for the folder when it is there', async () => {
 });
 
 test('without a folder the screen offers a plain file upload', async () => {
-  const p = setup();
+  const p = await setup();
   assert.equal(p.R.folder.status(), 'none');
   await consentOn(p, { kakao: true });
   p.R.consent();
@@ -385,11 +489,13 @@ test('without a folder the screen offers a plain file upload', async () => {
 const mindFiles = () => fs.readdirSync(path.join(SITE, 'assets')).filter((f) => /^ror-mind.*\.js$/.test(f));
 const privacySns = () => (read('privacy.html').match(/<(?:li|p)[^>]*>[^<]*SNS[\s\S]*?<\/(?:li|p)>/g) || []).join('\n');
 
+const riskSns = () => read('assets/ror-risk.js').split('\n').filter((l) => /sns[A-Z]|snsChg|snsOwn/.test(l)).join('\n');
+const readSns = () => read('assets/ror-read.js').split('\n').filter((l) => /id: 'sns'/.test(l)).join('\n');
 test('no banned words in the mind files and the new privacy text', () => {
   assert.ok(mindFiles().includes('ror-mind-ui.js'));
   const p = privacySns();
   assert.ok(p.length > 0, 'privacy text about SNS');
-  mindFiles().map((f) => [f, read('assets/' + f)]).concat([['privacy.html (SNS)', p]]).forEach(([f, s]) => {
+  mindFiles().map((f) => [f, read('assets/' + f)]).concat([['privacy.html (SNS)', p], ['ror-risk.js (SNS)', riskSns()], ['ror-read.js (sns)', readSns()]]).forEach(([f, s]) => {
     BANNED.forEach((w) => assert.ok(!s.includes(w), f + ' has ' + w));
   });
 });
@@ -427,6 +533,7 @@ test('the vault page no longer calls SNS "준비 중", and the page can recomput
 test('the privacy policy names the SNS files, keeps them on the device and dates the change', () => {
   const pv = read('privacy.html');
   assert.match(pv, /SNS 내보낸 파일과 휴대폰 이용시간/);
+  assert.match(pv, /여섯 측정값의 변화 비율은 2단계 답과 함께/, 'the change ratios kept with the stage-2 answers');
   assert.match(pv, /<p class="eff">[^<]*SNS[^<]*<\/p>/);
   const sec2 = pv.slice(pv.indexOf('<h2>2. 내 기기에만 있는 것</h2>'), pv.indexOf('<h2>3. 서버로 오는 것</h2>'));
   assert.match(sec2, /<li>마음·관계 SNS 기록[^<]*날짜별 숫자만[^<]*<\/li>/, 'listed among what stays on the device');

@@ -6,9 +6,11 @@
      ls 'ror-mind-seen'     ['src|size|mtime', …] folder files already read (no names)
      sealed 'mind'          daily rows (RORMind rows, counts only)
      sealed 'mind-me'       [{conv, src, me}] the chosen me, as a salted hash, per conversation
-     sealed 'mind-friends'  [hash] people marked as close friends (harsh words are not counted with them)
+     sealed 'mind-friends'  [hash] people marked as close friends (a chat with close friends only counts no harsh words)
    A file is read in pieces (Blob.slice + TextDecoder stream) into a parser that hands each message over and keeps
    nothing: the first pass learns the names and the first time (the conversation id), the second counts.
+   The lists are written only under the vault key: with no vault the person makes one first, a locked one is opened
+   first. Nothing of this is ever kept in clear.
    The folder: the app bridge (window.RORNative.folder) when there is one, else the File System Access API, else a
    plain file upload. Paths for the bridge are relative to the rorlabs folder: 'sns/<source>/<file>'. */
 (function(){
@@ -53,7 +55,8 @@
     folderNo:'이 브라우저에서는 폴더를 열 수 없어요. 내보낸 파일을 직접 넣어 주세요. 읽는 방법은 같아요.',
     link:'폴더 고르기',relink:'폴더 다시 고르기',scan:'새 파일 찾기',upload:'파일 직접 넣기',change:'동의 바꾸기',
     pickT:'이 대화에서 나를 골라 주세요',pickP:'고른 이름은 알아볼 수 없는 값으로만 이 기기에 남아요. 이름과 대화 내용은 남기지 않아요.',
-    friends:'모두 친한 사이예요 (이 대화의 거친 말은 세지 않아요)',pickNow:'나를 고르기',
+    friendsT:'친한 사이를 골라 주세요',friendsP:'친한 사이끼리만 있는 대화에서는 거친 말을 세지 않아요. 고르지 않아도 돼요. 고른 사람은 알아볼 수 없는 값으로만 남아요.',
+    friend:'친한 사이',readNow:'이대로 읽기',pickNow:'나를 고르기',needVault:'SNS 기록은 보관함 열쇠로 잠가서만 남겨요. 먼저 보관함을 만들어 주세요.',
     head:'내 SNS 기록',thisMonth:'이번 달 ',usual:'평소 ',similar:'평소와 비슷해요',fewYet:'평소와 비교할 기록이 아직 적어요',
     none:'기록이 없어요',stale:'최근 30일 기록이 없어요',noMeWhy:'나를 고르지 않았어요',
     help:'마음 부담 신호가 평소보다 크게 늘었어요. 혼자 견디지 않아도 돼요.',helpAdd:'할 일에 넣기',helpLine:'자살예방 상담전화 109',
@@ -78,6 +81,16 @@
   function change(name,fn){return sealed?sealed.update(name,fn):Promise.resolve();}
   function finite(v){return typeof v==='number'&&isFinite(v);}
 
+  /* ------------------------------------------------------------------ the vault: SNS lists are only kept sealed */
+  function haveKey(){return !!(state.vault&&state.key&&!state.locked);}
+  function needKey(go){
+    if(haveKey()){go();return;}
+    var then=function(){if(haveKey())go();};   /* setup can also end with no vault (skipped): then nothing goes on */
+    if(state.vault){if(R.openUnlock)R.openUnlock(then);return;}
+    if(I.toast)I.toast(T.needVault);
+    if(R.openSetup)R.openSetup(then,false);
+  }
+
   /* ------------------------------------------------------------------ consent and salt */
   function sourcesOn(){var c=ls(CONSENT_KEY);return c&&c.sources&&typeof c.sources==='object'?c.sources:{};}
   function isOn(src){return sourcesOn()[src]===true;}
@@ -89,12 +102,18 @@
 
   /* the switches as given; a source this page cannot read stays off. Turning one off deletes its numbers now. */
   function setConsent(given){
+    if(!haveKey())return Promise.resolve(false);   /* deleting and keeping both need the key */
     var before=sourcesOn(),next={},off=[];
     SOURCES.forEach(function(s){if(s.read&&given&&given[s.id]===true)next[s.id]=true;});
     Object.keys(before).forEach(function(k){if(before[k]===true&&!next[k])off.push(k);});
-    if(Object.keys(next).length)ensureSalt();
+    var any=Object.keys(next).length>0;
+    if(any)ensureSalt();
     ls(CONSENT_KEY,{sources:next,at:Date.now()});
-    return dropSources(off);
+    return dropSources(off).then(function(){
+      if(any)return;
+      ls(SALT_KEY,null);ls(SEEN_KEY,null);pending=[];   /* everything off: nothing of it stays */
+      return Promise.all([change('mind-friends',function(){return [];}),change('mind-me',function(){return [];})]);
+    }).then(update).then(function(){return true;});
   }
   function dropSources(off){
     if(!off.length)return Promise.resolve();
@@ -150,17 +169,32 @@
     return change('mind-me',function(rows){return rows.filter(function(x){return x.conv!==conv;}).concat([{conv:conv,src:src,me:hash}]).slice(-MAX_ME);});
   }
 
-  function askMe(names){
+  /* step 1: which name is me. step 2: which of the others are close friends (each one, optional). Names stay on screen only. */
+  function askMe(names,isFriend){
     return new Promise(function(res){
       I.open(function(m){
-        var body=t('div','ob-body mc'),fr=t('input','');fr.type='checkbox';fr.setAttribute('data-act','me-friends');
+        var body=t('div','ob-body mc');
         function done(v){if(I.close)I.close();res(v);}
-        body.appendChild(t('div','ob-eb',T.eb));body.appendChild(t('h3','ob-q',T.pickT));body.appendChild(t('p','ob-h',T.pickP));
+        function later(){var ft=t('div','ob-ft');btn(ft,'ob-b gh',T.later,'me-later',function(){done(null);});return ft;}
+        function head(q,p){clear(body);body.appendChild(t('div','ob-eb',T.eb));body.appendChild(t('h3','ob-q',q));body.appendChild(t('p','ob-h',p));}
+        function friends(me){
+          var others=names.filter(function(n){return n!==me;}).slice(0,MAX_NAMES),marks=[];
+          head(T.friendsT,T.friendsP);
+          others.forEach(function(n){
+            var lab=t('label','mc-src'),cb=t('input','');cb.type='checkbox';cb.setAttribute('data-friend',n);cb.checked=isFriend(n);
+            lab.appendChild(cb);lab.appendChild(t('span','',n+' · '+T.friend));body.appendChild(lab);marks.push(cb);
+          });
+          var ft=later();
+          btn(ft,'ob-b pri',T.readNow,'me-done',function(){
+            done({name:me,friends:marks.filter(function(c){return c.checked;}).map(function(c){return c.getAttribute('data-friend');}),
+              others:others});
+          });
+          body.appendChild(ft);
+        }
+        head(T.pickT,T.pickP);
         var box=t('div','mc-names');
-        names.slice(0,MAX_NAMES).forEach(function(n){btn(box,'ob-b gh sm',n,'me:'+n,function(){done({name:n,friends:fr.checked===true});});});
-        body.appendChild(box);
-        var lab=t('label','mc-src');lab.appendChild(fr);lab.appendChild(t('span','',T.friends));body.appendChild(lab);
-        var ft=t('div','ob-ft');btn(ft,'ob-b gh',T.later,'me-later',function(){done(null);});body.appendChild(ft);
+        names.slice(0,MAX_NAMES).forEach(function(n){btn(box,'ob-b gh sm',n,'me:'+n,function(){friends(n);});});
+        body.appendChild(box);body.appendChild(later());
         m.appendChild(body);
       });
     });
@@ -173,15 +207,17 @@
     return namesOf(b,src,d.name).then(function(info){
       if(!info.names.length)return 'unknown';
       var conv=convOf(info,s);
-      return knownMe(src,conv,info.names,s).then(function(me){
-        if(me)return {name:me,friends:false};
-        return opt&&opt.ask?askMe(info.names):null;
+      return Promise.all([knownMe(src,conv,info.names,s),list('mind-friends')]).then(function(r){
+        if(r[0])return {name:r[0]};
+        var fr=r[1];
+        return opt&&opt.ask?askMe(info.names,function(n){return fr.indexOf(M.nameHash(s,n))>-1;}):null;
       }).then(function(pick){
         if(!pick)return 'noMe';
-        var meHash=M.nameHash(s,pick.name);
-        var others=info.names.filter(function(n){return n!==pick.name;}).map(function(n){return M.nameHash(s,n);});
+        var meHash=M.nameHash(s,pick.name),hash=function(n){return M.nameHash(s,n);};
         return rememberMe(src,conv,meHash).then(function(){
-          return pick.friends?change('mind-friends',function(f){return f.concat(others.filter(function(h){return f.indexOf(h)<0;}));}):null;
+          if(!pick.others)return null;   /* asked: the boxes say who is a close friend among this chat's others */
+          var shown=pick.others.map(hash),marked=pick.friends.map(hash);
+          return change('mind-friends',function(f){return f.filter(function(h){return shown.indexOf(h)<0;}).concat(marked);});
         }).then(function(){return list('mind-friends');}).then(function(friends){
           var bld=M.createRowBuilder({source:src,room:'',meName:pick.name,salt:s,friends:friends}),p=parserFor(src,d.name,bld.add);
           return eachText(b,p.push).then(function(){p.end();return keepRows(bld.end());}).then(function(){return '';});
@@ -218,7 +254,7 @@
   var pending=[];
   function asDesc(f){return f&&typeof f.get==='function'?f:{src:null,name:f.name,size:f.size,mtime:f.lastModified,get:function(){return Promise.resolve(f);}};}
   function importFiles(files,opt){
-    if(state.locked){if(opt&&opt.ask&&R.openUnlock)R.openUnlock();return Promise.resolve([]);}   /* locked: the sealed lists keep nothing, so read nothing */
+    if(!haveKey()){if(opt&&opt.ask)needKey(function(){importFiles(files,opt);});return Promise.resolve([]);}   /* no key: nothing may be kept, so read nothing */
     var q=Array.prototype.slice.call(files||[]).map(asDesc),out=[];
     function next(){
       var d=q.shift();if(!d)return Promise.resolve();
@@ -329,17 +365,24 @@
   var last=null,busy=Promise.resolve(),cardBox=null;
   function usable(sns){return KEYS.some(function(k){return sns[k]&&sns[k].enough===true&&finite(sns[k].change);});}
   function apply(m){
-    if(state.locked)return;
+    if(!haveKey())return;
     var sns=m?M.forEngine(m):null,next=sns&&usable(sns)?JSON.stringify(sns):null;
     var now=state.s2&&state.s2.sns?JSON.stringify(state.s2.sns):null;
     if(now===next)return;
     var s2=state.s2?JSON.parse(JSON.stringify(state.s2)):{};
     if(next)s2.sns=sns;else delete s2.sns;
-    I.setS2(Object.keys(s2).length?s2:null);   /* SNS alone is stage-2 input too (spec §6) */
+    state.s2=Object.keys(s2).length?s2:null;   /* SNS alone is stage-2 input too (spec §6). Not setS2: an open stage-2 form keeps what was typed */
     if(I.recompute)I.recompute();
   }
-  function run(){
+  function pruned(){
     return list('mind').then(function(rows){
+      var kept=M.prune(rows,Date.now());
+      if(kept.length===rows.length||!haveKey())return rows;
+      return change('mind',function(now){return M.prune(now,Date.now());}).then(function(){return kept;});
+    });
+  }
+  function run(){
+    return pruned().then(function(rows){
       var on=sourcesOn(),mine=rows.filter(function(r){return r&&on[r.src]===true;});
       last=anyOn()?M.measures(mine.filter(function(r){return r.src!==USAGE;}),mine.filter(function(r){return r.src===USAGE;}),Date.now()):null;
       apply(last);redraw();
@@ -347,7 +390,7 @@
   }
   function update(){busy=busy.then(run,run);return busy;}
   function refresh(opt){
-    if(!anyOn()||state.locked)return update();
+    if(!anyOn()||!haveKey())return update();
     return folderInit().then(scan).then(function(found){return found.length?importFiles(found,opt||{}):update();}).then(function(){});
   }
 
@@ -369,7 +412,10 @@
       btn(ft,'ob-b gh',T.later,'mind-later',function(){if(I.close)I.close();});
       btn(ft,'ob-b pri',T.agree,'mind-agree',function(){
         var pick={};rows.forEach(function(b){if(b.checked&&!b.disabled)pick[b.getAttribute('data-src')]=true;});
-        return setConsent(pick).then(function(){if(anyOn())return folderInit().then(folderScreen);if(I.close)I.close();return update();});
+        function go(){return setConsent(pick).then(function(){if(anyOn())return folderInit().then(folderScreen);if(I.close)I.close();});}
+        if(haveKey())return go();
+        needKey(go);   /* the vault first; the switches are applied once it exists or is open */
+        return Promise.resolve();
       });
       body.appendChild(ft);m.appendChild(body);
     });
