@@ -48,3 +48,10 @@ test('the profile is read from the saved answers and the result: yearly income f
   assert.deepStrictEqual(p, { idx: 97, areas: { M1: 13.5 }, sex: 'f', age: 41, income: 54000, sido: '서울특별시', sidos: ['서울특별시'] });
   assert.deepStrictEqual(profileOf({ age: 41 }, null), { idx: null, areas: {}, sex: null, age: 41, income: null, sido: null, sidos: [] });
 });
+
+test('offer conditions read the mind area without the SNS steps, which stay on the device (spec §6)', () => {
+  const r = { idx: 97, mi: { M1: 13.5, M8: 40 }, shared: { mi: { M1: 13.5, M8: 12 }, top: ['M1'], shares: {} } };
+  assert.deepStrictEqual(profileOf({ age: 41 }, r).areas, { M1: 13.5, M8: 12 });
+  assert.strictEqual(profileOf({ age: 41 }, r).idx, 97, 'the overall index is the device\'s own');
+  assert.deepStrictEqual(profileOf({ age: 41 }, { idx: 97, mi: { M8: 40 }, shared: {} }).areas, { M8: 40 }, 'a shared part without indices falls back');
+});

@@ -460,6 +460,7 @@
     }
     var lo = Math.round(S.totalMin * 10), hi = Math.round(S.totalMax * 10), bound = total < lo ? lo : total > hi ? hi : total;
     if (bound !== total) {
+      /* out of bounds: every item, positive or negative, is scaled by the same factor bound ÷ total */
       var k = bound / total, left = bound, iMin = Math.round(S.itemMin * 10), iMax = Math.round(S.itemMax * 10);
       list.forEach(function (s) { s.t = Math.round(s.t * k); left -= s.t; });
       /* the few tenths lost to rounding go to items that still have room inside their own limits */

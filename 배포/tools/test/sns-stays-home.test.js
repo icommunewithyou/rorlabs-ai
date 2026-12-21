@@ -70,3 +70,41 @@ test('the visitor group from a synthetic result prefers the shared indices', () 
   assert.deepEqual(groupOf(w).mi, { M2: 5, M8: 7 });
   assert.equal(groupOf(w).idx, 70);
 });
+
+/* ---- the browser wrapper (web-src/ror-core.js): the page holds clean(result), not the engine's own object ----
+   The wrapper is a browser-only IIFE (fetch, localStorage, document), so its filter (SHOW, KEEP, step, trace, clean) is
+   cut out of the source and run on its own here: the same text the build inlines. */
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+const CORE = fs.readFileSync(path.join(__dirname, '../../web-src/ror-core.js'), 'utf8');
+function wrapperClean() {
+  const from = CORE.indexOf('var SHOW={'), to = CORE.indexOf('function facade(');
+  assert.ok(from > -1 && to > from, 'the filter is where it was');
+  const box = {}; vm.runInNewContext(CORE.slice(from, to) + '\nthis.clean = clean; this.KEEP = KEEP; this.SHOW = SHOW;', box);
+  return box;
+}
+
+test('the page keeps r.shared through the browser wrapper, so what it sends has M8 without SNS', () => {
+  const W = wrapperClean();
+  assert.ok(W.KEEP.includes('shared'));
+  const r = W.clean(withSns()), plain = without();
+  assert.deepEqual(r.shared, { mi: plain.mi, top: plain.top, shares: plain.shares });
+  const p = E.serverPayload(TOKEN, S1, r);
+  assert.equal(p.index_modules.M8, plain.mi.M8);
+  assert.deepEqual(p.factors, E.serverPayload(TOKEN, S1, plain).factors);
+  assert.equal(p.index_total, r.idx);
+  const st = { synced: { t: 1 }, s1: S1, r2: r };
+  assert.equal(groupOf({ RORLabs: { _: { state: st } } }).mi.M8, plain.mi.M8);
+  assert.deepEqual(snapOf(st).top, Object.keys(plain.mi).filter(k => k !== 'M1').sort((a, b) => plain.mi[b] - plain.mi[a]).slice(0, 3));
+  assert.equal(W.clean(without()).shared, undefined);
+});
+
+test('the wrapper shows each SNS step its change and that it is the person\'s own record', () => {
+  const W = wrapperClean();
+  const plainObj = (v) => JSON.parse(JSON.stringify(v));   /* objects built inside the vm have that realm's prototypes */
+  const steps = plainObj(W.clean(withSns()).trace2.M8).filter(s => /^sns/.test(s.f));
+  assert.deepEqual(steps.map(s => s.f), ['snsUse', 'snsNight', 'snsHarsh']);
+  steps.forEach(s => assert.deepEqual(s.x, { change: s.f === 'snsHarsh' ? 0.6 : 1.2, own: true }));
+  for (const f of ['snsUse', 'snsNight', 'snsHarsh', 'snsBurden', 'snsCare', 'snsWidth']) assert.deepEqual(plainObj(W.SHOW[f]), ['change', 'own'], f);
+});
