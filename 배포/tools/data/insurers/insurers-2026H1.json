@@ -83,7 +83,7 @@
    "name": "금융감독원 파인 · 금융회사 핵심경영지표(생명보험·손해보험)",
    "url": "https://fine.fss.or.kr/fine/fncco/coreMngmt/fisisLife.do?menuNo=900049",
    "asOf": "2026-06-30",
-   "cycle": "quarter",
+   "cycle": "half",
    "basis": "after",
    "minimum": 100
   },

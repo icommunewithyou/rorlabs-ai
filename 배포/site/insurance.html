@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<script>(function(){try{var t=localStorage.getItem('ror-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보험금 점검 · 보험사 공시 숫자 · ROR Labs</title>
+<meta name="description" content="보험에 들어 있어도 돈을 잃는 세 가지 길과, 생명보험사·손해보험사마다 공시한 보험금 부지급률·지급 기간·불완전판매·지급여력·민원 숫자를 같은 기준으로 나란히 보여 줘요.">
+<link rel="canonical" href="https://rorlabs.ai/insurance.html">
+<link rel="icon" type="image/svg+xml" href="/assets/ror-mark-orbit.svg">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/assets/fonts/sora/sora.css">
+<link rel="stylesheet" href="/assets/fonts/pretendard/pretendard.css">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261221j">
+<style>
+.ins{max-width:880px;margin:0 auto;padding:40px 20px 24px;line-height:1.65}
+.ins h1{font-family:Sora,var(--kr);font-size:clamp(30px,6vw,44px);letter-spacing:-.03em;line-height:1.15;margin:8px 0 12px}
+.ins h2{font-size:19px;margin:30px 0 10px}
+.ins .asof{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:var(--radius-pill);background:var(--surface-2);border:1px solid var(--line);color:var(--muted)}
+.ins .lead{font-size:17px;color:var(--muted);margin:0 0 18px;max-width:56ch}
+.ins .stale{padding:12px 16px;border-radius:14px;background:var(--warn-soft);border:1px solid var(--warn);font-weight:700;margin:0 0 16px}
+.ins .stale[hidden]{display:none}
+.ins .notice{padding:14px 16px;border-radius:var(--radius-card);background:var(--surface);border:1px solid var(--line);margin:0}
+.ins ol.ways{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.ins ol.ways li{padding:12px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.ins ol.ways b{display:block}
+.ins ol.ways span{color:var(--muted);font-size:14px}
+.ins fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}
+.ins fieldset legend{font-size:19px;font-weight:800;padding:0;margin:30px 0 10px}
+.ins .pick{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer}
+.ins .pick input{width:20px;height:20px;accent-color:var(--navy);flex:none}
+.ins .fine{font-size:13px;color:var(--muted);margin:6px 0 0}
+.ins .sortrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px;font-size:14px}
+.ins select{font:inherit;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;min-height:40px;padding:0 10px}
+.ins .in-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);-webkit-overflow-scrolling:touch}
+.ins table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.ins th,.ins td{padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+.ins th:first-child,.ins td:first-child{text-align:left;position:sticky;left:0;background:var(--surface);z-index:1;border-right:1px solid var(--line)}
+.ins thead th{vertical-align:bottom;font-size:13px}
+.ins thead button{font:inherit;font-weight:800;color:var(--ink);background:none;border:0;padding:4px 0;cursor:pointer;text-align:inherit;white-space:normal;line-height:1.3;min-width:5.5em}
+.ins thead th:first-child button{min-width:0}
+.ins thead button .arr{color:var(--muted);font-weight:400}
+.ins .in-hi{box-shadow:inset 0 0 0 9999px var(--navy-soft);font-weight:800}
+.ins th.in-hi:first-child,.ins td.in-hi:first-child{box-shadow:none}
+.ins [data-col][hidden]{display:none}
+.ins tbody tr.firm{cursor:pointer}
+.ins tbody tr.firm:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
+.ins tbody tr.firm th:first-child{font-weight:700}
+.ins tbody tr.firm th:first-child::before{content:"▸ ";color:var(--muted)}
+.ins tbody tr.firm[aria-expanded="true"] th:first-child::before{content:"▾ "}
+.ins .none{color:var(--muted);font-size:13px}
+.ins tr.detail td{white-space:normal;text-align:left;background:var(--surface-2);position:static}
+.ins tr.detail[hidden]{display:none}
+.ins .det{display:grid;gap:14px;font-size:14px;position:sticky;left:12px;max-width:min(640px,calc(100vw - 74px))}
+.ins .det h3{font-size:15px;margin:0 0 4px}
+.ins .det ul{margin:0;padding-left:18px}
+.ins .det p{margin:0}
+.ins .det a{color:var(--ink)}
+.ins tfoot td{color:var(--muted);font-size:13px;border-bottom:0}
+.ins .views{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.ins .views button{font:inherit;font-size:14px;font-weight:800;min-height:44px;padding:0 16px;border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.ins .views button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.ins .views button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.ins .industry{font-size:13px;color:var(--muted);margin:8px 0 0}
+.ins .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ins ul.caveat{margin:12px 0 0;padding-left:18px;font-size:13px;color:var(--muted)}
+.ins ul.src{padding-left:18px;font-size:14px}
+.ins ul.src a{color:var(--ink);word-break:break-all}
+.ins noscript p{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.in-nav{display:flex;align-items:center;gap:16px;max-width:880px;margin:0 auto;padding:20px 20px 0;font-size:14px}
+.in-nav a{color:var(--ink);text-decoration:none;font-weight:700}
+.in-nav .home{font-family:Sora,var(--kr);font-weight:800;font-size:18px;margin-right:auto}
+.in-foot{max-width:880px;margin:0 auto;padding:24px 20px 64px;color:var(--muted);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+.in-foot a{color:var(--muted)}
+</style>
+</head>
+<body>
+<nav class="in-nav" aria-label="사이트"><a class="home" href="/">ROR Labs</a><a href="/privacy.html">개인정보처리방침</a></nav>
+<main class="ins">
+<span class="asof" id="inAsOf">기준: 생명보험협회·손해보험협회·금융감독원 공시</span>
+<h1>보험금 점검</h1>
+<p class="lead">보험에 들어 있어도 돈을 잃는 세 가지 길과, 보험사마다 공시한 숫자예요.</p>
+<p class="stale" id="inStale" role="status" hidden></p>
+<p class="notice">ⓘ 생명보험협회·손해보험협회·금융감독원에 공시된 숫자를 같은 기준으로 옮겨 놓은 것이에요. 어느 회사가 낫다고 말하지 않고, 가입을 권하지 않아요. 과거 숫자는 앞으로를 보장하지 않아요.</p>
+
+<h2>세 가지 길</h2>
+<ol class="ways">
+<li><b>① 청구했는데 안 주거나 늦게 줘요</b><span>→ 부지급률, 늦게 준 비율(행을 펼치면 지급 기간과 소송)</span></li>
+<li><b>② 가입 때 설명이 잘못됐어요</b><span>→ 불완전판매비율(행을 펼치면 청약철회비율과 유지율)</span></li>
+<li><b>③ 회사가 끝까지 줄 수 있나요</b><span>→ 지급여력비율</span></li>
+</ol>
+
+<fieldset id="inSituation">
+<legend>나에게 해당하는 것</legend>
+<label class="pick"><input type="checkbox" name="situation" value="claim">곧 보험금을 청구할 일이 있어요</label>
+<label class="pick"><input type="checkbox" name="situation" value="agent">설계사나 전화로 가입했어요</label>
+<label class="pick"><input type="checkbox" name="situation" value="longterm">10년 넘게 유지할 보험이 있어요(종신·연금·건강)</label>
+<p class="fine">고른 것은 이 화면에서만 쓰고 저장하지 않아요. 고른 상황에 맞는 열이 굵게 보여요.</p>
+</fieldset>
+
+<h2>보험사 공시 숫자</h2>
+<div class="views" role="group" aria-label="표 고르기">
+<button type="button" data-view="life" aria-pressed="true">생명보험사</button>
+<button type="button" data-view="long" aria-pressed="false">손해보험사 · 장기(실손·건강)</button>
+<button type="button" data-view="auto" aria-pressed="false">손해보험사 · 자동차</button>
+</div>
+<div class="sortrow"><label for="inSort">정렬</label>
+<select id="inSort">
+<option value="name">회사 이름 가나다</option>
+<option value="unpaid">부지급률 낮은 쪽부터</option>
+<option value="late">늦게 준 비율 낮은 쪽부터</option>
+<option value="missale">불완전판매비율 낮은 쪽부터</option>
+<option value="solvency">지급여력비율 낮은 쪽부터</option>
+<option value="complaints">민원 적은 쪽부터</option>
+<option value="" hidden>열 이름으로 고른 순서</option>
+</select>
+<span class="fine">열 이름을 눌러도 정렬돼요. 행을 누르면 자세한 숫자가 펼쳐져요.</span></div>
+<noscript><p>이 표는 JavaScript가 필요해요. 같은 숫자는 협회 공시에서 볼 수 있어요: <a href="https://pub.insure.or.kr/disclosure/item/view.do?typeNm=insrnUnpaidUnsati23&amp;sn=1">생명보험협회 보험금 지급관련 비교공시</a>, <a href="https://kpub.knia.or.kr/etcDisc/inCompSale/longTermLossInsurance.do">손해보험협회 보험금 부지급률 등 비교공시</a></p></noscript>
+<div class="in-scroll" role="region" aria-label="보험사 공시 숫자 표" tabindex="0">
+<table id="inTable">
+<caption class="sr-only" id="inCaption">보험사별 공시 숫자. 회사 이름 가나다순이 기본이에요.</caption>
+<thead><tr>
+<th scope="col" data-col="name" aria-sort="ascending"><button type="button" data-key="name">회사 <span class="arr">↑</span></button></th>
+<th scope="col" data-col="unpaid"><button type="button" data-key="unpaid">부지급률<br>(청구 중 안 준 비율)</button></th>
+<th scope="col" data-col="late"><button type="button" data-key="late">늦게 준 비율<br>(추가소요 지급)</button></th>
+<th scope="col" data-col="missale"><button type="button" data-key="missale">불완전<br>판매비율</button></th>
+<th scope="col" data-col="solvency"><button type="button" data-key="solvency">지급여력<br>비율</button></th>
+<th scope="col" data-col="complaints"><button type="button" data-key="complaints">민원<br>(보유계약 10만 건당)</button></th>
+</tr></thead>
+<tbody id="inBody"></tbody>
+<tfoot id="inFoot"></tfoot>
+</table>
+</div>
+<p class="industry" id="inIndustry"></p>
+<ul class="caveat">
+<li>협회 보험금 지급 비교공시에 실린 회사를 모두 실었어요.</li>
+<li>청구 건수가 적은 회사는 몇 건만으로도 비율이 크게 움직여요. 행을 펼치면 그 반기 보험금 청구 건수가 보여요.</li>
+<li>늦게 준 비율은 지급한 보험금 가운데 정해진 기한(보통 서류를 받은 뒤 3영업일)을 넘겨 준 건의 비율이에요.</li>
+<li>지급여력비율은 보험금을 줄 능력을 보여 주는 비율로, 높을수록 그 능력이 커요. 경과조치 적용 후 값이에요. 법이 정한 최소 비율은 100%예요(보험업법 시행령 제65조 제2항 제1호).</li>
+<li>금융감독원 파인은 경과조치를 쓰지 않는 회사의 지급여력비율을 0으로 보여 줘요. 그런 회사는 "공시 없음"으로 두었어요.</li>
+<li>협회 지급 공시에 숫자가 모두 0으로 실린 회사는 0%가 아니라 "모두 0으로 공시"로 보여 주고, 정렬과 가운데 값에서 뺐어요.</li>
+<li>민원은 보유계약 10만 건당 건수(자체민원과 대외민원 합계)의 최근 4개 분기 평균이에요.</li>
+<li>자동차보험 표에는 불완전판매비율 열을 두지 않았어요. 손해보험사의 판매 공시는 회사 전체 숫자라 장기보험 표에만 실었어요.</li>
+</ul>
+
+<h2>자료</h2>
+<ul class="src" id="inSources"><li>생명보험협회·손해보험협회·금융감독원 공시</li></ul>
+</main>
+<footer class="in-foot"><span>© 2026 ROR Labs · 이 화면은 협회와 금융감독원 공시 숫자를 옮긴 정보예요. 어느 회사나 상품을 권하지 않아요.</span><a href="/">홈</a><a href="/privacy.html">개인정보처리방침</a><a href="/terms.html">이용약관</a></footer>
+<script src="/assets/insurers-data.js?v=20261221j" defer></script>
+<script src="/assets/ror-brokers.js?v=20261221j" defer></script>
+<script src="/assets/ror-insurers.js?v=20261221j" defer></script>
+<script src="/assets/ror-insurance.js?v=20261221j" defer></script>
+</body>
+</html>
