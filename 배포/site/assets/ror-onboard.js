@@ -553,6 +553,8 @@
     state.r2=E.stage2(state.s1,state.s2);state.where='device';
     sync(state.r2).then(function(ok){state.r2.synced=ok;if(m&&m.isConnected)renderRes2(m);else reopenWith(renderRes2);});
   }
+  /* stage 2 again with what state.s2 holds now, no window opened (ror-mind-ui.js: the SNS numbers changed). Same flow as computeStage2. */
+  function recompute(){if(!state.s1)return null;state.r2=state.s2?E.stage2(state.s1,state.s2):null;if(state.r2){state.where='device';sync(state.r2);}applyToPage(cur());return state.r2;}
   function renderRes2(m){
     if(window.RORWeek)window.RORWeek.record();
     var r=state.r2,body=m.querySelector('.ob-body');body.innerHTML='';body.className='ob-body ob-res';
@@ -745,7 +747,7 @@
     open(function(m){
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.rcTitle));body.appendChild(el('h3','ob-q',T.delTitle));body.appendChild(el('p','ob-h',T.delBody));if(state.locked)body.appendChild(el('div','ob-note',T.delLocked));
       var ft=el('div','ob-ft');ft.style.justifyContent='center';
-      var y=el('button','ob-b bad',T.delYes);y.type='button';y.onclick=function(){y.disabled=true;var done=function(){if(sealed)sealed.wipe();['ror-vault','ror-s1','ror-s2','ror-list','ror-saved','ror-ups','ror-cm','ror-token','ror-synced','ror-onboard','ror-account','ror-recover','ror-places','ror-files','ror-family-names','ror-family-in','ror-family-sent','ror-myw','ror-push','ror-keep','ror-visits-on','ror-visits-offer-closed','ror-feed-blocked','ror-feed-mine','ror-feed-view','ror-streak'].forEach(function(k){ls(k,null);});toast(T.delDone);setTimeout(function(){location.reload();},900);};wipeRemote().then(function(){return wipeLocalStores();}).then(done,function(){y.disabled=false;toast(T.delFail);});};
+      var y=el('button','ob-b bad',T.delYes);y.type='button';y.onclick=function(){y.disabled=true;var done=function(){if(sealed)sealed.wipe();['ror-vault','ror-s1','ror-s2','ror-list','ror-saved','ror-ups','ror-cm','ror-token','ror-synced','ror-onboard','ror-account','ror-recover','ror-places','ror-files','ror-family-names','ror-family-in','ror-family-sent','ror-myw','ror-mind-consent','ror-mind-salt','ror-mind-seen','ror-push','ror-keep','ror-visits-on','ror-visits-offer-closed','ror-feed-blocked','ror-feed-mine','ror-feed-view','ror-streak'].forEach(function(k){ls(k,null);});toast(T.delDone);setTimeout(function(){location.reload();},900);};wipeRemote().then(function(){return wipeLocalStores();}).then(done,function(){y.disabled=false;toast(T.delFail);});};
       var n=el('button','ob-b gh',T.delNo);n.type='button';n.onclick=function(){close();};ft.appendChild(y);ft.appendChild(n);body.appendChild(ft);m.appendChild(body);
     });
   }
@@ -807,5 +809,5 @@
   updateLockBadge();
   if(state.needsMigration&&!/(^|[#&])week($|&)/.test(location.hash||'')){setTimeout(function(){openSetup(null,true);},800);}
   if(state.s1&&!state.synced){sync(cur());}
-  window.RORLabs={_:{sealed:sealed,receipt:openReceipt,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
+  window.RORLabs={_:{sealed:sealed,receipt:openReceipt,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,recompute:recompute,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
 })();

@@ -45,6 +45,9 @@
     healthIns:function(){return '실손·건강보험 가입';},carIns:function(){return '자동차·운전자보험 가입';},pension:function(x){return '연금 월 '+x.monthly+'만 원';},
     empIns:function(){return '고용보험 가입';},driving:function(x){return '운전점수 '+x.score;},accidents:function(x){return '최근 3년 사고 '+x.n+'건';},
     steps:function(x){return '하루 '+x.n.toLocaleString('ko-KR')+'걸음';},screen:function(x){return '스마트폰 하루 '+x.h+'시간';},owned:function(){return '사는 집 소유(등기)';},
+    snsUse:function(x){return '하루 SNS 이용'+snsChg(x);},snsNight:function(x){return '밤 사용'+snsChg(x);},snsHarsh:function(x){return '거친 말'+snsChg(x);},
+    snsBurden:function(x){return '마음 부담 신호'+snsChg(x);},snsCare:function(x){return '상대에게 관심'+snsChg(x);},snsWidth:function(x){return '관계 폭'+snsChg(x);},
+    snsOwn:'공공 통계가 아니라 내 기록의 변화로 계산했어요',
     
     age:function(x){return '나이 '+x+'세';},sex:function(x){return '성별 · '+(x==='f'?'여성':'남성');},
     occ:function(x){return '하는 일 · '+opt(2,x);},house:function(x){return '함께 사는 사람 · '+opt(3,x);},
@@ -226,6 +229,7 @@
   function numYe(v){var d=String(v).slice(-1);return '2459'.indexOf(d)>-1?'예요':'이에요';}
   function eun(w){var c=String(w).charCodeAt(String(w).length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'은':'는');}
   function pct(v){return Math.round(v*1000)/10+'%';}
+  function snsChg(x){var c=x&&x.change;if(typeof c!=='number'||!isFinite(c))return '';var p=Math.round(Math.abs(c)*100);return p<5?' · 평소와 비슷해요':' · 평소보다 '+p+'% '+(c>0?'늘었어요':'줄었어요');}   /* SNS steps (마음·관계): how far my own record moved */
   function payName(c){return L.payN[c]||c;}
   /* each step says what it reflects in plain words — the coefficients stay inside the engine */
   /* a district-level line for a 구 that borrows the former 구's statistics (인천 2026-07-01): say so, where the numbers are read */
@@ -240,6 +244,7 @@
   }
   function detail(k,s){
     var Q=L.qd||{};
+    if(s.x&&s.x.own===true)return L.snsOwn||'';   /* SNS steps come from the person's own record, not a public statistic */
     if(s.f==='occInj'&&s.x&&!s.x.work)return Q.occInj0||'';
     var t=Q[s.f]||'';
     if(s.f==='occ'&&k==='M8'&&s.x===13)t+=L.joblessQ;
@@ -384,6 +389,7 @@
 
     if(k==='M1'&&window.RORNpay)npaySection(body,st);
     factSections(k,body,st);
+    if(k==='M8'&&KO&&window.RORMind&&window.RORMind.card)window.RORMind.card(body);   /* 내 SNS 기록 (ror-mind-ui.js) */
 
     var ab=window.RORActions?window.RORActions.areaBlock(k):null;if(ab)body.appendChild(ab);
     body.appendChild(el('div','rk-h',esc(L.srcT)));

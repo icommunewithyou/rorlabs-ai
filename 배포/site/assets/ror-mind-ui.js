@@ -1,0 +1,469 @@
+/* ROR Labs — 마음·관계 SNS 분석, the screen part: consent, the rorlabs/sns folder, reading a file on the device, the
+   mind card, and handing the six measures to stage 2. Korean page only. Extends window.RORMind (ror-mind.js).
+
+   What is kept (never the words, never a name):
+     ls 'ror-mind-consent'  {sources:{kakao:true,…}, at}     ls 'ror-mind-salt'  16 random bytes, base64
+     ls 'ror-mind-seen'     ['src|size|mtime', …] folder files already read (no names)
+     sealed 'mind'          daily rows (RORMind rows, counts only)
+     sealed 'mind-me'       [{conv, src, me}] the chosen me, as a salted hash, per conversation
+     sealed 'mind-friends'  [hash] people marked as close friends (harsh words are not counted with them)
+   A file is read in pieces (Blob.slice + TextDecoder stream) into a parser that hands each message over and keeps
+   nothing: the first pass learns the names and the first time (the conversation id), the second counts.
+   The folder: the app bridge (window.RORNative.folder) when there is one, else the File System Access API, else a
+   plain file upload. Paths for the bridge are relative to the rorlabs folder: 'sns/<source>/<file>'. */
+(function(){
+  'use strict';
+  var R=window.RORLabs,M=window.RORMind,P=window.RORMindParse,doc=document;
+  if(!R||!R._||!M||!P||!M.measures)return;
+  if(!/^ko/i.test((doc.documentElement&&doc.documentElement.lang)||''))return;
+  var I=R._,state=I.state,ls=I.ls,sealed=I.sealed||null;
+
+  var CONSENT_KEY='ror-mind-consent',SALT_KEY='ror-mind-salt',SEEN_KEY='ror-mind-seen',DIR_KEY='mind-dir';
+  var USAGE='screentime',SALT_BYTES=16,HEAD_BYTES=2048,MAX_SEEN=500,MAX_ME=1000,MAX_NAMES=100,MAX_JSON=20<<20;
+  var NEAR=0.05,HELP_AT=0.5,PCT=100;
+  var chunk=1<<20;
+  var SOURCES=[
+    {id:'kakao',name:'카카오톡',how:'대화방 메뉴에서 대화 내용 내보내기(텍스트)',read:true,when:'한 달마다 알려 드려요'},
+    {id:'whatsapp',name:'왓츠앱',how:'대화 메뉴에서 대화 내보내기(미디어 없이)',read:true,when:'한 달마다 알려 드려요'},
+    {id:'instagram',name:'인스타그램 · 쓰레드',how:'내 정보 내보내기',read:false,when:'한 달마다'},
+    {id:'facebook',name:'페이스북',how:'내 정보 내보내기',read:false,when:'한 달마다'},
+    {id:'youtube',name:'유튜브',how:'구글 테이크아웃',read:false,when:'2개월마다'},
+    {id:'tiktok',name:'틱톡',how:'데이터 다운로드',read:false,when:'한 달마다'},
+    {id:'blog',name:'블로그',how:'공개 RSS 주소',read:false,when:'한 달마다'},
+    {id:'screentime',name:'휴대폰 이용시간',how:'ROR Labs 앱이 매일 모아요',read:true,when:'앱이 매일 모아요'}];
+  var KEYS=['use','night','harsh','burden','care','width'];
+  var LABEL={use:'이용량',night:'밤 사용',harsh:'거친 말',burden:'마음 부담 신호',care:'상대에게 관심',width:'관계 폭'};
+  var SUBJ={use:'이용량이',night:'밤 사용이',harsh:'거친 말이',burden:'마음 부담 신호가',care:'상대에게 관심이',width:'관계 폭이'};
+  var BASIS={use:'하루에 쓴 SNS 시간이나 내가 보낸 메시지 수예요.',night:'밤 11시부터 새벽 5시 사이의 몫이에요.',
+    harsh:'내가 보낸 메시지 가운데 거친 말이 들어간 몫이에요. 친한 사이로 고른 대화는 세지 않아요.',
+    burden:'내가 쓴 단어 가운데 "나"와 부정적인 감정 단어의 몫이에요.',
+    care:'"우리", 질문, 먼저 말 걸기, 답장 빠르기, 주고받은 양의 균형을 함께 봐요.',width:'최근 30일에 세 번 넘게 주고받은 사람 수예요.'};
+  var T={
+    eb:'마음·관계 · 내 SNS 기록',title:'내 SNS 기록으로 마음·관계 보기',offer:'내 SNS 기록으로 더 정확하게',
+    offerP:'SNS에서 내보낸 대화와 휴대폰 이용시간으로 마음·관계의 변화를 봐요. 기기 안에서 읽고 날짜별 숫자만 남겨요.',
+    lead:'서비스마다 따로 켜고 끌 수 있어요. 처음에는 모두 꺼져 있어요.',
+    others:'상대방이 쓴 말은 읽지 않아요. 보낸 시각과 길이만 써요.',
+    own:'공공 통계가 아니라 내 기록의 변화로 계산했어요',
+    ownP:'마음·관계 영역에 작게 반영해요. 공공 통계가 아니라 내 기록의 변화로 계산했어요.',
+    keep:'원본 파일은 내 폴더(rorlabs/sns)에 그대로 있어요. 서비스를 끄면 그 서비스의 숫자를 바로 지워요. 폴더의 원본은 건드리지 않아요.',
+    reads:'읽는 것: 보낸 시각과 길이, 내가 쓴 말의 단어 수',readsUse:'읽는 것: 앱별 이용 분과 밤 이용 분',
+    keeps:'남기는 것: 날짜별 숫자만',where:'원본: rorlabs/sns/',notYet:'아직 이 서비스 파일은 읽지 못해요',
+    agree:'동의하고 시작',later:'나중에',close:'닫기',
+    folderT:'rorlabs/sns 폴더',folderP:'상위 폴더를 한 번 고르면 그 안에 rorlabs/sns/서비스 이름 폴더를 만들어요. 내보낸 파일을 그 폴더에 넣어 두면 열 때마다 새 파일을 찾아요. 기존 RORLabs records 폴더는 그대로 둬요.',
+    folderNo:'이 브라우저에서는 폴더를 열 수 없어요. 내보낸 파일을 직접 넣어 주세요. 읽는 방법은 같아요.',
+    link:'폴더 고르기',relink:'폴더 다시 고르기',scan:'새 파일 찾기',upload:'파일 직접 넣기',change:'동의 바꾸기',
+    pickT:'이 대화에서 나를 골라 주세요',pickP:'고른 이름은 알아볼 수 없는 값으로만 이 기기에 남아요. 이름과 대화 내용은 남기지 않아요.',
+    friends:'모두 친한 사이예요 (이 대화의 거친 말은 세지 않아요)',pickNow:'나를 고르기',
+    head:'내 SNS 기록',thisMonth:'이번 달 ',usual:'평소 ',similar:'평소와 비슷해요',fewYet:'평소와 비교할 기록이 아직 적어요',
+    none:'기록이 없어요',stale:'최근 30일 기록이 없어요',noMeWhy:'나를 고르지 않았어요',
+    help:'마음 부담 신호가 평소보다 크게 늘었어요. 혼자 견디지 않아도 돼요.',helpAdd:'할 일에 넣기',helpLine:'자살예방 상담전화 109',
+    helpMore:'정신건강 상담전화 1577-0199에서도 이야기를 들어 줘요.',
+    read:function(n){return '새 기록 '+n+'개를 읽었어요';},nothing:'새로 읽은 기록이 없어요',
+    off:'켜지 않은 서비스의 파일은 읽지 않았어요',unknown:'아직 읽지 못하는 파일이 있어요',zip:'ZIP 파일은 아직 읽지 못해요. 압축을 풀어 .txt 파일을 넣어 주세요.',
+    fail:'읽지 못한 파일이 있어요',waiting:function(n){return '나를 고를 대화가 '+n+'개 있어요';},linkFail:'폴더를 열지 못했어요'};
+
+  var css='.mc-src{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}.mc-src small{display:block;color:var(--muted);font-size:12px;margin-top:2px}'+
+    '.mc-src input{margin-top:4px}.mc-names{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.mc-row{padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}'+
+    '.mc-row b{display:block}.mc-row span,.mc-row small{display:block;font-size:13px;color:var(--muted)}.mc-row .say{color:inherit;font-size:14px}'+
+    '.mc-help{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,#F6F6F9)}.mc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}';
+  var st=doc.createElement('style');st.textContent=css;doc.head.appendChild(st);
+
+  /* ------------------------------------------------------------------ small helpers (text only, never markup) */
+  function t(tag,cls,s){var e=doc.createElement(tag);if(cls)e.className=cls;if(s!=null)e.textContent=String(s);return e;}
+  function btn(parent,cls,words,act,fn){var b=t('button',cls,words);b.type='button';b.setAttribute('data-act',act);b.onclick=fn;parent.appendChild(b);return b;}
+  function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+  function b64(u8){var s='';for(var i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,Array.prototype.slice.call(u8.subarray(i,i+0x8000)));return btoa(s);}
+  function unb64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+  function list(name){return sealed?sealed.read(name):Promise.resolve([]);}
+  function change(name,fn){return sealed?sealed.update(name,fn):Promise.resolve();}
+  function finite(v){return typeof v==='number'&&isFinite(v);}
+
+  /* ------------------------------------------------------------------ consent and salt */
+  function sourcesOn(){var c=ls(CONSENT_KEY);return c&&c.sources&&typeof c.sources==='object'?c.sources:{};}
+  function isOn(src){return sourcesOn()[src]===true;}
+  function anyOn(){var s=sourcesOn();return Object.keys(s).some(function(k){return s[k]===true;});}
+  function salt(){var s=ls(SALT_KEY);return typeof s==='string'&&s?s:null;}
+  function ensureSalt(){if(!salt()){var u=new Uint8Array(SALT_BYTES);crypto.getRandomValues(u);ls(SALT_KEY,b64(u));}return salt();}
+  function seen(){var s=ls(SEEN_KEY);return Array.isArray(s)?s:[];}
+  function seenKey(d){return d.src+'|'+d.size+'|'+d.mtime;}
+
+  /* the switches as given; a source this page cannot read stays off. Turning one off deletes its numbers now. */
+  function setConsent(given){
+    var before=sourcesOn(),next={},off=[];
+    SOURCES.forEach(function(s){if(s.read&&given&&given[s.id]===true)next[s.id]=true;});
+    Object.keys(before).forEach(function(k){if(before[k]===true&&!next[k])off.push(k);});
+    if(Object.keys(next).length)ensureSalt();
+    ls(CONSENT_KEY,{sources:next,at:Date.now()});
+    return dropSources(off);
+  }
+  function dropSources(off){
+    if(!off.length)return Promise.resolve();
+    var gone=function(src){return off.indexOf(src)>-1;};
+    ls(SEEN_KEY,seen().filter(function(k){return !gone(k.split('|')[0]);}));
+    pending=pending.filter(function(d){return !gone(d.src);});
+    return Promise.all([change('mind',function(rows){return rows.filter(function(r){return !gone(r.src);});}),
+      change('mind-me',function(rows){return rows.filter(function(r){return !gone(r.src);});})]).then(function(){});
+  }
+
+  /* ------------------------------------------------------------------ reading a file in pieces */
+  function bytesOf(b){
+    if(b.arrayBuffer)return b.arrayBuffer().then(function(ab){return new Uint8Array(ab);});
+    return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(new Uint8Array(r.result));};r.onerror=function(){rej(r.error);};r.readAsArrayBuffer(b);});
+  }
+  function bytesBlob(name,u8){
+    return {name:name,size:u8.length,slice:function(a,z){return bytesBlob(name,u8.subarray(a,z===undefined?u8.length:z));},
+      arrayBuffer:function(){return Promise.resolve(u8.buffer.slice(u8.byteOffset,u8.byteOffset+u8.length));}};
+  }
+  function eachText(b,push){
+    var dec=new TextDecoder('utf-8'),pos=0,size=b.size||0;
+    function step(){
+      if(pos>=size){var tail=dec.decode();if(tail)push(tail);return Promise.resolve();}
+      var end=Math.min(size,pos+chunk);
+      return bytesOf(b.slice(pos,end)).then(function(u8){pos=end;var s=dec.decode(u8,{stream:true});if(s)push(s);return step();});
+    }
+    return step();
+  }
+  function headOf(b){return bytesOf(b.slice(0,HEAD_BYTES)).then(function(u8){return new TextDecoder('utf-8').decode(u8);});}
+  function parserFor(src,name,onMessage){
+    return src==='kakao'?P.createKakaoParser({onMessage:onMessage}):P.createWhatsAppParser(name,{onMessage:onMessage});
+  }
+
+  /* pass 1: the names and the first message time, which make the conversation id */
+  function namesOf(b,src,name){
+    var first=null,p=parserFor(src,name,function(m){if(first===null)first=m.t;});
+    return eachText(b,p.push).then(function(){var out=p.end();return {names:out.names,first:first};});
+  }
+  function convOf(info,s){return M.fingerprint({names:info.names,messages:info.first===null?[]:[{t:info.first}]},s);}
+
+  /* the chosen me of this conversation; else the one name here that was me in another conversation of this source */
+  function knownMe(src,conv,names,s){
+    return list('mind-me').then(function(mine){
+      var byHash={};names.forEach(function(n){byHash[M.nameHash(s,n)]=n;});
+      var hit=mine.filter(function(x){return x.conv===conv;})[0];
+      if(hit)return byHash[hit.me]||null;
+      var same={};mine.forEach(function(x){if(x.src===src&&byHash[x.me])same[x.me]=true;});
+      var found=Object.keys(same);
+      return found.length===1?rememberMe(src,conv,found[0]).then(function(){return byHash[found[0]];}):null;
+    });
+  }
+  function rememberMe(src,conv,hash){
+    return change('mind-me',function(rows){return rows.filter(function(x){return x.conv!==conv;}).concat([{conv:conv,src:src,me:hash}]).slice(-MAX_ME);});
+  }
+
+  function askMe(names){
+    return new Promise(function(res){
+      I.open(function(m){
+        var body=t('div','ob-body mc'),fr=t('input','');fr.type='checkbox';fr.setAttribute('data-act','me-friends');
+        function done(v){if(I.close)I.close();res(v);}
+        body.appendChild(t('div','ob-eb',T.eb));body.appendChild(t('h3','ob-q',T.pickT));body.appendChild(t('p','ob-h',T.pickP));
+        var box=t('div','mc-names');
+        names.slice(0,MAX_NAMES).forEach(function(n){btn(box,'ob-b gh sm',n,'me:'+n,function(){done({name:n,friends:fr.checked===true});});});
+        body.appendChild(box);
+        var lab=t('label','mc-src');lab.appendChild(fr);lab.appendChild(t('span','',T.friends));body.appendChild(lab);
+        var ft=t('div','ob-ft');btn(ft,'ob-b gh',T.later,'me-later',function(){done(null);});body.appendChild(ft);
+        m.appendChild(body);
+      });
+    });
+  }
+
+  function keepRows(rows){
+    return change('mind',function(old){return M.prune(M.upsert(old,rows),Date.now());});
+  }
+  function readChat(d,b,src,opt,s){
+    return namesOf(b,src,d.name).then(function(info){
+      if(!info.names.length)return 'unknown';
+      var conv=convOf(info,s);
+      return knownMe(src,conv,info.names,s).then(function(me){
+        if(me)return {name:me,friends:false};
+        return opt&&opt.ask?askMe(info.names):null;
+      }).then(function(pick){
+        if(!pick)return 'noMe';
+        var meHash=M.nameHash(s,pick.name);
+        var others=info.names.filter(function(n){return n!==pick.name;}).map(function(n){return M.nameHash(s,n);});
+        return rememberMe(src,conv,meHash).then(function(){
+          return pick.friends?change('mind-friends',function(f){return f.concat(others.filter(function(h){return f.indexOf(h)<0;}));}):null;
+        }).then(function(){return list('mind-friends');}).then(function(friends){
+          var bld=M.createRowBuilder({source:src,room:'',meName:pick.name,salt:s,friends:friends}),p=parserFor(src,d.name,bld.add);
+          return eachText(b,p.push).then(function(){p.end();return keepRows(bld.end());}).then(function(){return '';});
+        });
+      });
+    });
+  }
+  function readUsage(b){
+    if(b.size>MAX_JSON)return Promise.resolve('unknown');
+    var parts=[];
+    return eachText(b,function(s){parts.push(s);}).then(function(){
+      var rows=M.usageRows(JSON.parse(parts.join('')));
+      return rows.length?keepRows(rows).then(function(){return '';}):'unknown';
+    });
+  }
+  function importOne(d,opt){
+    var s=ensureSalt();
+    return d.get().then(function(b){
+      if(/\.zip$/i.test(d.name||''))return 'zip';
+      return headOf(b).then(function(head){
+        var src=P.detect(d.name,head)||d.src;
+        d.src=src;
+        if(!src)return 'unknown';
+        if(!isOn(src))return 'off';
+        if(src===USAGE)return /\.json$/i.test(d.name||'')?readUsage(b):'unknown';
+        if(src!=='kakao'&&src!=='whatsapp')return 'unknown';
+        return readChat(d,b,src,opt,s);
+      });
+    }).then(function(why){return {name:d.name,src:d.src||null,ok:why==='',why:why};},
+      function(){return {name:d.name,src:d.src||null,ok:false,why:'fail'};});
+  }
+
+  /* files: File objects from an upload, or what folder.scan() found. opt.ask: may ask who I am. */
+  var pending=[];
+  function asDesc(f){return f&&typeof f.get==='function'?f:{src:null,name:f.name,size:f.size,mtime:f.lastModified,get:function(){return Promise.resolve(f);}};}
+  function importFiles(files,opt){
+    if(state.locked){if(opt&&opt.ask&&R.openUnlock)R.openUnlock();return Promise.resolve([]);}   /* locked: the sealed lists keep nothing, so read nothing */
+    var q=Array.prototype.slice.call(files||[]).map(asDesc),out=[];
+    function next(){
+      var d=q.shift();if(!d)return Promise.resolve();
+      return importOne(d,opt).then(function(r){
+        out.push(r);
+        pending=pending.filter(function(x){return x!==d&&!(x.name===d.name&&x.size===d.size&&x.mtime===d.mtime);});
+        if(r.why==='noMe')pending.push(d);
+        if(r.ok&&d.fromFolder)ls(SEEN_KEY,seen().concat([seenKey(d)]).slice(-MAX_SEEN));
+        return next();
+      });
+    }
+    return next().then(function(){if(opt&&opt.ask)say(out);return update();}).then(function(){return out;});
+  }
+  function say(out){
+    var n=out.filter(function(r){return r.ok;}).length,why={};
+    out.forEach(function(r){why[r.why]=true;});
+    if(I.toast)I.toast(n?T.read(n):why.zip?T.zip:why.off?T.off:why.unknown?T.unknown:why.fail?T.fail:T.nothing);
+  }
+
+  /* ------------------------------------------------------------------ the folder */
+  var HAS_FSA=typeof window.showDirectoryPicker==='function',dir=null;
+  function nat(){return window.RORNative&&window.RORNative.folder||null;}
+  var dirState=nat()||HAS_FSA?'link':'none';   /* none: cannot · link: not chosen · prompt: chosen, needs a yes · granted */
+  function idb(){
+    if(!window.indexedDB)return Promise.reject(new Error('no indexedDB'));
+    return new Promise(function(res,rej){var r=indexedDB.open('ror-fs',1);r.onupgradeneeded=function(){r.result.createObjectStore('h');};r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});
+  }
+  function idbGet(k){return idb().then(function(db){return new Promise(function(res){var q=db.transaction('h','readonly').objectStore('h').get(k);q.onsuccess=function(){res(q.result||null);};q.onerror=function(){res(null);};});}).catch(function(){return null;});}
+  function idbSet(k,v){return idb().then(function(db){return new Promise(function(res){var tx=db.transaction('h','readwrite');tx.objectStore('h').put(v,k);tx.oncomplete=tx.onerror=function(){res();};});}).catch(function(){});}
+
+  function folderInit(){
+    var N=nat();
+    if(N)return Promise.resolve(N.status()).then(function(r){dirState=r&&r.ok?'granted':'link';}).catch(function(){dirState='link';});
+    if(!HAS_FSA||dir)return Promise.resolve();
+    return idbGet(DIR_KEY).then(function(h){
+      if(!h||dir)return;
+      dir=h;
+      return h.queryPermission({mode:'readwrite'}).then(function(p){dirState=p==='granted'?'granted':'prompt';});
+    }).catch(function(){});
+  }
+  function makeTree(parent){
+    var root=parent.name==='rorlabs'?Promise.resolve(parent):parent.getDirectoryHandle('rorlabs',{create:true});
+    return root.then(function(r){return r.getDirectoryHandle('sns',{create:true});}).then(function(sns){
+      return Promise.all(SOURCES.map(function(s){return sns.getDirectoryHandle(s.id,{create:true});})).then(function(){
+        dir=sns;dirState='granted';return idbSet(DIR_KEY,sns);
+      });
+    });
+  }
+  function link(){
+    var N=nat();
+    if(N)return Promise.resolve(N.request()).then(function(r){dirState=r&&r.ok?'granted':'link';if(dirState!=='granted')throw new Error('refused');});
+    if(!HAS_FSA)return Promise.reject(new Error('no folder'));
+    if(dirState==='prompt'&&dir)return dir.requestPermission({mode:'readwrite'}).then(function(p){dirState=p==='granted'?'granted':'prompt';});
+    return window.showDirectoryPicker({id:'ror-mind',mode:'readwrite'}).then(makeTree);
+  }
+  function webList(sub){
+    return dir.getDirectoryHandle(sub).then(function(d){
+      var it=d.entries(),out=[];
+      function step(){
+        return it.next().then(function(r){
+          if(r.done)return out;
+          var name=r.value[0],h=r.value[1];
+          if(!h||h.kind!=='file'||/^\.|\.crdownload$|\.part$/i.test(name))return step();
+          return h.getFile().then(function(f){out.push({src:sub,name:name,size:f.size,mtime:f.lastModified,fromFolder:true,get:function(){return Promise.resolve(f);}});return step();});
+        });
+      }
+      return step();
+    }).catch(function(){return [];});
+  }
+  function nativeList(N,sub){
+    return Promise.resolve(N.list(sub)).then(function(r){
+      return (r&&r.ok&&Array.isArray(r.files)?r.files:[]).map(function(f){
+        return {src:sub,name:String(f.name||''),size:f.size,mtime:f.mtime,fromFolder:true,get:function(){
+          return Promise.resolve(N.read(f.path)).then(function(x){if(!x||!x.ok||typeof x.base64!=='string')throw new Error('read');return bytesBlob(String(f.name||''),unb64(x.base64));});
+        }};
+      });
+    }).catch(function(){return [];});
+  }
+  /* new files in the folders of sources that are on */
+  function scan(){
+    if(dirState!=='granted')return Promise.resolve([]);
+    var N=nat(),old=seen(),subs=SOURCES.filter(function(s){return s.read&&isOn(s.id);}).map(function(s){return s.id;}),found=[];
+    function next(){
+      var sub=subs.shift();if(!sub)return Promise.resolve(found);
+      return (N?nativeList(N,sub):webList(sub)).then(function(fs){
+        fs.forEach(function(d){if(old.indexOf(seenKey(d))<0)found.push(d);});return next();
+      });
+    }
+    return next();
+  }
+  function freeName(d,name,n){
+    var dot=name.lastIndexOf('.'),cand=n>1?(dot>0?name.slice(0,dot):name)+' ('+n+')'+(dot>0?name.slice(dot):''):name;
+    return d.getFileHandle(cand).then(function(){return n<50?freeName(d,name,n+1):d.getFileHandle(cand,{create:true});},function(){return d.getFileHandle(cand,{create:true});});
+  }
+  /* an original into rorlabs/sns/<sub>/, never over a file already there (the web side); the app writes through its bridge */
+  function write(sub,name,b){
+    var clean=String(name||'file').replace(/[\\\/:*?"<>|]/g,'_');
+    if(SOURCES.every(function(s){return s.id!==sub;}))return Promise.reject(new Error('unknown folder'));
+    var N=nat();
+    if(N)return bytesOf(b).then(function(u8){return N.write('sns/'+sub+'/'+clean,b64(u8));}).then(function(r){if(!r||!r.ok)throw new Error('write');});
+    if(!dir||dirState!=='granted')return Promise.reject(new Error('no folder'));
+    return dir.getDirectoryHandle(sub,{create:true}).then(function(d){return freeName(d,clean,1);})
+      .then(function(h){return h.createWritable();}).then(function(w){return w.write(b).then(function(){return w.close();});});
+  }
+  var folder={status:function(){return dirState;},init:folderInit,link:link,scan:scan,write:write};
+
+  /* ------------------------------------------------------------------ measures → stage 2 */
+  var last=null,busy=Promise.resolve(),cardBox=null;
+  function usable(sns){return KEYS.some(function(k){return sns[k]&&sns[k].enough===true&&finite(sns[k].change);});}
+  function apply(m){
+    if(state.locked)return;
+    var sns=m?M.forEngine(m):null,next=sns&&usable(sns)?JSON.stringify(sns):null;
+    var now=state.s2&&state.s2.sns?JSON.stringify(state.s2.sns):null;
+    if(now===next)return;
+    var s2=state.s2?JSON.parse(JSON.stringify(state.s2)):{};
+    if(next)s2.sns=sns;else delete s2.sns;
+    I.setS2(Object.keys(s2).length?s2:null);   /* SNS alone is stage-2 input too (spec §6) */
+    if(I.recompute)I.recompute();
+  }
+  function run(){
+    return list('mind').then(function(rows){
+      var on=sourcesOn(),mine=rows.filter(function(r){return r&&on[r.src]===true;});
+      last=anyOn()?M.measures(mine.filter(function(r){return r.src!==USAGE;}),mine.filter(function(r){return r.src===USAGE;}),Date.now()):null;
+      apply(last);redraw();
+    });
+  }
+  function update(){busy=busy.then(run,run);return busy;}
+  function refresh(opt){
+    if(!anyOn()||state.locked)return update();
+    return folderInit().then(scan).then(function(found){return found.length?importFiles(found,opt||{}):update();}).then(function(){});
+  }
+
+  /* ------------------------------------------------------------------ screens */
+  function sourceRow(s,on){
+    var lab=t('label','mc-src'),box=t('input','');box.type='checkbox';box.setAttribute('data-src',s.id);box.checked=on[s.id]===true;box.disabled=!s.read;
+    var words=t('div','');words.appendChild(t('b','',s.name));
+    words.appendChild(t('small','',s.read?(s.id===USAGE?T.readsUse:T.reads)+' · '+T.keeps+' · '+T.where+s.id:T.notYet));
+    words.appendChild(t('small','',s.how+' · '+s.when));
+    lab.appendChild(box);lab.appendChild(words);return lab;
+  }
+  function consent(){
+    I.open(function(m){
+      var on=sourcesOn(),body=t('div','ob-body mc'),rows=[];
+      body.appendChild(t('div','ob-eb',T.eb));body.appendChild(t('h3','ob-q',T.title));body.appendChild(t('p','ob-h',T.lead));
+      SOURCES.forEach(function(s){var r=sourceRow(s,on);rows.push(r.firstChild);body.appendChild(r);});
+      body.appendChild(t('p','ob-note',T.others));body.appendChild(t('p','ob-h',T.ownP));body.appendChild(t('p','ob-h',T.keep));
+      var ft=t('div','ob-ft');
+      btn(ft,'ob-b gh',T.later,'mind-later',function(){if(I.close)I.close();});
+      btn(ft,'ob-b pri',T.agree,'mind-agree',function(){
+        var pick={};rows.forEach(function(b){if(b.checked&&!b.disabled)pick[b.getAttribute('data-src')]=true;});
+        return setConsent(pick).then(function(){if(anyOn())return folderInit().then(folderScreen);if(I.close)I.close();return update();});
+      });
+      body.appendChild(ft);m.appendChild(body);
+    });
+  }
+  function pickUpload(){
+    var inp=doc.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.txt,.json';
+    inp.onchange=function(){if(inp.files&&inp.files.length)importFiles(inp.files,{ask:true});};
+    inp.click();
+  }
+  function linkNow(){
+    return link().then(function(){return refresh({ask:true});}).catch(function(e){if(!(e&&e.name==='AbortError')&&I.toast)I.toast(T.linkFail);});
+  }
+  function folderScreen(){
+    I.open(function(m){
+      var body=t('div','ob-body mc'),s=dirState;
+      body.appendChild(t('div','ob-eb',T.eb));body.appendChild(t('h3','ob-q',T.folderT));
+      body.appendChild(t('p','ob-h',s==='none'?T.folderNo:T.folderP));
+      var ft=t('div','ob-ft');
+      btn(ft,'ob-b gh',T.close,'mind-close',function(){if(I.close)I.close();});
+      if(s!=='none')btn(ft,'ob-b '+(s==='granted'?'gh':'pri'),s==='granted'?T.relink:T.link,'mind-link',linkNow);
+      if(s==='granted')btn(ft,'ob-b nv',T.scan,'mind-scan',function(){return refresh({ask:true});});
+      btn(ft,'ob-b '+(s==='none'?'pri':'gh'),T.upload,'mind-upload',pickUpload);
+      body.appendChild(ft);m.appendChild(body);
+    });
+  }
+
+  /* ------------------------------------------------------------------ the card (in the 마음·관계 area window) */
+  function pct(v){return Math.round(v*PCT*10)/10+'%';}
+  function one(v){return String(Math.round(v*10)/10);}
+  function fmt(k,v,from){
+    if(!finite(v))return '—';
+    if(k==='use')return from===USAGE?'하루 '+Math.round(v)+'분':'하루 메시지 '+one(v)+'개';
+    if(k==='burden')return '단어 100개에 '+one(v*PCT)+'개';
+    if(k==='width')return one(v)+'명';
+    return pct(v);
+  }
+  function sentence(k,ch){
+    if(!finite(ch))return T.fewYet;
+    if(Math.abs(ch)<NEAR)return T.similar;
+    return '평소보다 '+SUBJ[k]+' '+Math.round(Math.abs(ch)*PCT)+'% '+(ch>0?'늘었어요':'줄었어요');
+  }
+  function measureRow(k,x,pend){
+    var r=t('div','mc-row');r.appendChild(t('b','',LABEL[k]));
+    var why=x&&x.why||T.none;
+    if(!x||!x.enough){r.appendChild(t('span','mc-why',why===T.noMeWhy||(pend&&why===T.none)?T.pickT:why));return r;}
+    if(!finite(x.change)&&x.now===null){r.appendChild(t('span','mc-why',x.why||T.stale));return r;}
+    if(k!=='care')r.appendChild(t('span','',T.thisMonth+fmt(k,x.now,x.from)+' · '+T.usual+fmt(k,x.base,x.from)));
+    r.appendChild(t('span','say',sentence(k,x.change)));
+    r.appendChild(t('small','',BASIS[k]));
+    return r;
+  }
+  function helpBlock(){
+    var box=t('div','mc-help'),A=window.RORActions,c=A&&A.CHECKS?A.CHECKS.filter(function(x){return x.id==='lifeline109';})[0]:null;
+    box.appendChild(t('p','',T.help));
+    box.appendChild(t('b','',c?c.ko:T.helpLine));
+    if(c){
+      var a=t('a','',c.org);a.href=c.url;a.target='_blank';a.rel='noopener';box.appendChild(t('div','ra-src','')).appendChild(a);
+      btn(box,'ob-b gh sm',T.helpAdd,'chk:lifeline109',function(){A.addItem({id:c.id,kind:'check',title:c.ko,area:c.area});});
+    }
+    box.appendChild(t('p','',T.helpMore));
+    return box;
+  }
+  function draw(box,m,pend){
+    clear(box);
+    box.appendChild(t('div','rk-h',T.head));
+    if(pend>0){var w=t('div','ob-note',T.pickT+' · '+T.waiting(pend));box.appendChild(w);btn(box,'ob-b pri sm',T.pickNow,'mind-pick',function(){return importFiles(pending.slice(),{ask:true});});}
+    KEYS.forEach(function(k){box.appendChild(measureRow(k,m&&m[k],pend));});
+    var b=m&&m.burden;
+    if(b&&b.enough===true&&finite(b.change)&&b.change>=HELP_AT)box.appendChild(helpBlock());
+    box.appendChild(t('p','ob-h',T.ownP));
+    var acts=t('div','mc-acts');
+    if(dirState==='granted')btn(acts,'ob-b gh sm',T.scan,'mind-scan',function(){return refresh({ask:true});});
+    else if(dirState!=='none')btn(acts,'ob-b gh sm',T.link,'mind-link',linkNow);
+    btn(acts,'ob-b gh sm',T.upload,'mind-upload',pickUpload);
+    btn(acts,'ob-b gh sm',T.change,'mind-consent',consent);
+    box.appendChild(acts);
+  }
+  function offer(box){
+    clear(box);
+    box.appendChild(t('div','rk-h',T.head));box.appendChild(t('p','rk-p',T.offerP));
+    btn(box,'ob-b pri sm',T.offer,'mind-consent',consent);
+  }
+  function redraw(){if(!cardBox)return;if(anyOn())draw(cardBox,last,pending.length);else offer(cardBox);}
+  function card(el){
+    var box=t('div','mc-card');el.appendChild(box);cardBox=box;
+    redraw();
+    if(anyOn())update();
+    return box;
+  }
+
+  /* ------------------------------------------------------------------ wiring */
+  M.card=card;M.consent=consent;M.refresh=refresh;M.update=update;M.folder=folder;M.importFiles=importFiles;M.setConsent=setConsent;
+  M.pending=function(){return pending.length;};M.measuresNow=function(){return last;};
+  M._ui={draw:draw,SOURCES:SOURCES,setChunk:function(n){if(n>0)chunk=n;}};   /* for tools/test/mind-page.test.js */
+  doc.addEventListener('ror:score',function(){update();});   /* stage 2 was recomputed elsewhere (form, unlock): put SNS back if it fell out */
+  folderInit().then(function(){return dirState==='granted'&&anyOn()?refresh():update();}).catch(function(){});
+})();

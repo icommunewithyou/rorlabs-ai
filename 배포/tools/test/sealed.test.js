@@ -250,3 +250,26 @@ test('update during a load keeps the stored entries and the new one', async () =
   await fresh.loadAll();
   assert.deepStrictEqual(fresh.get('hist'), [{ a: 1 }, { a: 2 }]);
 });
+
+/* 마음·관계 SNS (2026-12-21): daily numbers, the chosen me and the friends lists live here too */
+test('the mind lists are kept like the others, sealed with a vault', async () => {
+  const { ls, store } = rig({ key: await newKey(), vault: { salt: 'S1' } });
+  const ROW = [{ src: 'kakao', conv: 'c1', day: '2026-12-01', me: { n: 3 } }];
+  for (const n of ['mind', 'mind-me', 'mind-friends']) {
+    await store.set(n, ROW);
+    assert.deepStrictEqual(store.get(n), ROW, n);
+    assert.ok(ls('ror-sealed-' + n), n + ' sealed');
+    assert.strictEqual(ls('ror-' + n), null);
+  }
+  store.wipe();
+  assert.strictEqual(ls('ror-sealed-mind'), null);
+});
+
+test('read waits for the load before it answers', async () => {
+  const { st, store, open } = await sealedRig();
+  const l = store.loadAll();
+  const r = store.read('hist');
+  open(); await l;
+  assert.deepStrictEqual(await r, [{ a: 1 }]);
+  st.key = null;
+});

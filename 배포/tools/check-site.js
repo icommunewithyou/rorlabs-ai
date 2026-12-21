@@ -7,8 +7,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const SITE = path.join(ROOT, '배포', 'site');
 const PAGES = { ko: path.join(SITE, 'ko', 'index.html'), en: path.join(SITE, 'index.html') };
-const VERSION = '20261221l';
-const CACHE = 'rorlabs-ko-v77';
+const VERSION = '20261221m';
+const CACHE = 'rorlabs-ko-v78';
 
 const read = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
 const rel = f => path.relative(ROOT, f).split(path.sep).join('/');
@@ -55,6 +55,9 @@ for (const [lang, f] of Object.entries(PAGES)) {
   if (lang === 'ko' && /fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr/.test(html)) fail('FONTS', name + ' still loads a font CDN');
   const load = (html.match(/data-load="([^"]*)"/) || [])[1] || '';
   if (!load.includes('/assets/ror-hero.js?v=' + VERSION)) fail('WIRING', name + ' data-load lacks ror-hero.js');
+  /* MIND (2026-12-21): the 마음·관계 SNS scripts load in order right after ror-files.js */
+  const mind = ['ror-files.js', 'ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind.js', 'ror-mind-ui.js'].map(f => '/assets/' + f + '?v=' + VERSION).join('|');
+  if (!load.includes(mind)) fail('WIRING', name + ' data-load lacks the mind scripts after ror-files.js');
   'today feed share future app pricing privacy shareCard amtToggle yrs leverToggle feedApp feedList themeBtn'.split(' ')
     .forEach(id => { if (!html.includes('id="' + id + '"')) fail('WIRING', name + ' missing #' + id); });
   /* FEED (2026-12-05): the live feed replaced the sample poll and vote */
