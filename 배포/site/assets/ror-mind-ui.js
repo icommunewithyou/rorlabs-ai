@@ -322,7 +322,8 @@
     },function(){return 'zip';});
   }
   /* a screenshot of the phone's weekly report (ror-mind-cap.js); found by a scan with nobody asked it waits, unread */
-  var Cap=typeof window.RORMindCap==='function'?window.RORMindCap({I:I,t:t,btn:btn,eb:T.eb,isOn:function(){return isOn(USAGE);},list:list,keepRows:keepRows}):null;
+  var Cap=typeof window.RORMindCap==='function'?window.RORMindCap({I:I,t:t,btn:btn,eb:T.eb,isOn:function(){return isOn(USAGE);},keepRows:keepRows,
+    kept:function(){return list('mind').then(function(rows){return sync()?sync().merged(rows):rows;});}}):null;
   function isCap(d){return !!Cap&&Cap.isCapture(d);}
   function importOne(d,opt){
     var s=ensureSalt(),cx={ask:!!(opt&&opt.ask),some:false,big:false,srcs:{}};
@@ -330,7 +331,7 @@
       if(/\.zip$/i.test(d.name||''))return readZip(d,b,cx,s);
       if(isCap(d)){d.src=USAGE;cx.nth=opt&&opt.nth;cx.of=opt&&opt.of;return Cap.read(b,d,cx);}
       return sourceOf(b,d.name,d.src).then(function(src){d.src=src;return readAs(b,src,d.name,cx,s);});
-    }).then(function(why){return {name:d.name,src:d.src||null,srcs:Object.keys(cx.srcs),ok:why==='',why:why,big:cx.big,partly:why==='noMe'&&cx.some};},
+    }).then(function(why){return {name:d.name,src:d.src||null,srcs:Object.keys(cx.srcs),ok:why==='',why:why,big:cx.big,closed:cx.closed===true,partly:why==='noMe'&&cx.some};},
       function(){return {name:d.name,src:d.src||null,ok:false,why:'fail'};});
   }
 
@@ -339,11 +340,11 @@
   function asDesc(f){return f&&typeof f.get==='function'?f:{src:null,name:f.name,size:f.size,mtime:f.lastModified,get:function(){return Promise.resolve(f);}};}
   function importFiles(files,opt){
     if(!haveKey()){if(opt&&opt.ask)needKey(function(){importFiles(files,opt);});return Promise.resolve([]);}   /* no key: nothing may be kept, so read nothing */
-    var q=Array.prototype.slice.call(files||[]).map(asDesc),out=[],caps=q.filter(isCap).length,nth=0;
+    var q=Array.prototype.slice.call(files||[]).map(asDesc),out=[],caps=q.filter(isCap).length,nth=0,stop=false;
     function next(){
       var d=q.shift();if(!d)return Promise.resolve();
-      return importOne(d,isCap(d)?{ask:!!(opt&&opt.ask),nth:++nth,of:caps}:opt).then(function(r){
-        out.push(r);
+      return importOne(d,isCap(d)?{ask:!!(opt&&opt.ask)&&!stop,nth:++nth,of:caps}:opt).then(function(r){
+        out.push(r);if(r.closed)stop=true;   /* the reading window was closed: the other captures wait */
         pending=pending.filter(function(x){return x!==d&&!(x.name===d.name&&x.size===d.size&&x.mtime===d.mtime);});
         if(r.why==='noMe'||r.why==='week')pending.push(d);
         if(r.ok)touch(r.src);(r.srcs||[]).forEach(touch);
@@ -745,7 +746,7 @@
     if(!capRun)capRun=importFiles(captures(),{ask:true}).then(function(r){capRun=null;return r;},function(){capRun=null;return [];});
     return capRun;
   }
-  function captures(){return pending.filter(isCap);}
+  function captures(){return isOn(USAGE)?pending.filter(isCap):[];}
   function chats(){return pending.filter(function(d){return !isCap(d);});}
   function redraw(){if(!cardBox)return;if(anyOn())draw(cardBox,last,chats().length);else offer(cardBox);}
   function card(el){

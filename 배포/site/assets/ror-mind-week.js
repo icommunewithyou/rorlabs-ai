@@ -30,7 +30,7 @@
   ];
   var HOURS = /(\d{1,3})시간(?:(\d{1,3})분|(\d{1,4})(?![\d%]))?/, ENGLISH = /(\d{1,3})h(?:rs?|ours?)?,?(?:(\d{1,2})m(?:ins?)?)?(?![a-z])/i;
   var MINUTES = /(\d{1,4})(?:분|m(?:ins?)?(?![a-z]))/i, MAX_MIN = 59;
-  var LETTERS = /[가-힣a-z]/gi, HOUR_WORD = /시간|\dh/i, STRAY = /[\d<>|()!?/]/;   /* STRAY beside a bare "12분": the hours were lost */
+  var LETTERS = /[가-힣a-z]/gi, WEEK_MIN = 10080, HOUR_WORD = /시간|[\dlI|]h/i, HALF_READ = /[\dlI|]$/, MIN_LEFT = /^[\dlI|]|분/, STRAY = /[\d<>|()!?/]/;   /* STRAY beside a bare "12분": the hours were lost */
   var AVERAGE = /평균|average/i, LAST_WEEK = /지난주|lastweek/i;
   var MORE = /증가|늘|많|상승|more|increase|up|↑/i, LESS = /감소|줄|적|하락|less|decrease|down|↓/i;
   var RANGE = /(\d{1,2})(?:월|\.)(\d{1,2})(?:일|\.)?[~∼〜\-–—]+(?:(\d{1,2})(?:월|\.))?(\d{1,2})(?:일|\.|$)/;
@@ -55,26 +55,28 @@
   }
   function minutes(s) {
     var m = HOURS.exec(s), t;
-    if (m) t = m[2] !== undefined ? hourTime(m[1], m[2], true) : m[3] !== undefined ? hourTime(m[1], m[3], false) : { v: +m[1] * 60, sure: true };
+    if (m) t = m[2] !== undefined ? hourTime(m[1], m[2], true) : m[3] !== undefined ? hourTime(m[1], m[3], false) : { v: +m[1] * 60, sure: true, noMin: true };
     else {
       m = ENGLISH.exec(s);
-      if (m) t = { v: +m[1] * 60 + (m[2] === undefined ? 0 : +m[2]), sure: true };
-      else { m = MINUTES.exec(s); if (!m || HOUR_WORD.test(s)) return null;   /* 'l시간5분': the hours are there but unread */
-        t = { v: +m[1], sure: true, bare: true }; }
+      if (m) t = { v: +m[1] * 60 + (m[2] === undefined ? 0 : +m[2]), sure: true, noMin: m[2] === undefined };
+      else {
+        m = MINUTES.exec(s);
+        if (!m || HOUR_WORD.test(s)) return null;   /* 'l시간5분': the hours are there but unread */
+        t = { v: +m[1], sure: true, bare: true };
+      }
     }
-    t.left = s.slice(0, m.index) + s.slice(m.index + m[0].length);
-    if (t.bare && STRAY.test(t.left)) t.sure = false;
+    var before = s.slice(0, m.index), after = s.slice(m.index + m[0].length);
+    t.left = before + after;
+    /* a digit read as l or |, a 분 left over, more hours than a week has */
+    if (HALF_READ.test(before) || MIN_LEFT.test(after) || t.v > WEEK_MIN || (t.bare && STRAY.test(t.left))) t.sure = false;
     return t;
   }
+  /* a: beside the app's name. The Korean-only time settles a doubtful one only when the hours agree and it has its minutes */
   function pick(a, k) {
-    if (!a || !k) {
-      var one = a || k;
-      return one ? { v: one.v, sure: one.sure } : null;
-    }
-    if (a.v === k.v) return { v: k.v, sure: a.sure || k.sure };
-    if (k.sure && a.sure) return { v: k.v, sure: false };
-    var best = k.sure ? k : a;
-    return { v: best.v, sure: best.sure && !best.bare };
+    if (!a || !k) return a || k;
+    if (a.v === k.v) return { v: k.v, sure: a.sure || k.sure, noMin: a.noMin && k.noMin, left: a.left };
+    if (k.sure && !k.bare && !k.noMin && Math.floor(a.v / 60) === Math.floor(k.v / 60)) return { v: k.v, sure: !a.sure, left: a.left };
+    return { v: a.v, sure: a.sure && !a.bare && !k.sure, noMin: a.noMin, left: a.left };
   }
   function appIn(line) {
     for (var i = 0; i < APPS.length; i++) {
@@ -83,20 +85,26 @@
     }
     return null;
   }
-  function words(s) { return (s.match(LETTERS) || []).length > 1; }   /* one stray letter is noise, two are a word */
-  /* a time standing alone on one of the next lines; a line with other words belongs to something else */
-  function below(lines, i) {
+  function letters(s) { return (s.match(LETTERS) || []).length; }
+  /* a time standing alone on one of the next lines; a line with other words belongs to something else (X is an app too).
+     noise: letters let through beside the big average, where the reader often sees one that is not there */
+  function below(lines, i, noise) {
     for (var j = i + 1; j <= i + LOOK_AHEAD && j < lines.length; j++) {
       if (appIn(lines[j].a)) return null;
       var a = minutes(lines[j].a), k = lines[j].k === null ? null : minutes(lines[j].k), t = pick(a, k);
-      if (t) return words((a || k).left) ? null : t;
-      if (words(lines[j].a)) return null;
+      if (letters(t ? t.left : lines[j].a) > noise) return null;
+      if (t) return wrapped(lines, j, t);
     }
     return null;
   }
-  function timeAt(lines, i, rest) {
-    var a = minutes(rest), k = lines[i].k === null ? null : minutes(lines[i].k), t = a || k ? pick(a, k) : null;
-    return t || (words(rest) ? null : below(lines, i));
+  /* '1시간' with '12분' on a line of its own under it */
+  function wrapped(lines, j, t) {
+    var m = t.noMin && j + 1 < lines.length ? /^(\d{1,2})분$/.exec(lines[j + 1].a) : null;
+    return m && +m[1] <= MAX_MIN ? { v: t.v + +m[1], sure: false } : t;
+  }
+  function timeAt(lines, i, rest, noise) {
+    var a = minutes(rest), k = lines[i].k === null ? null : minutes(lines[i].k), t = pick(a, k);
+    return t ? wrapped(lines, i, t) : letters(rest) > noise ? null : below(lines, i, noise);
   }
 
   function changeIn(line) {
@@ -130,7 +138,7 @@
     lines.forEach(function (pair, i) {
       var line = pair.a, app = appIn(line);
       if (app) {
-        var t = timeAt(lines, i, app.rest.replace(AVERAGE, '').replace(/일일|하루/, ''));
+        var t = timeAt(lines, i, app.rest.replace(AVERAGE, '').replace(/일일|하루/, ''), 0);
         if (t === null) return;
         if (out.apps[app.id] !== undefined && out.apps[app.id] >= t.v) return;
         out.apps[app.id] = t.v;
@@ -141,7 +149,7 @@
       if (out.range === null) out.range = rangeIn(line, today);
       if (out.change === null) out.change = changeIn(line);
       var a = AVERAGE.exec(line);
-      var avg = a && out.avg === null ? timeAt(lines, i, line.slice(a.index + a[0].length)) : null;
+      var avg = a && out.avg === null ? timeAt(lines, i, line.slice(a.index + a[0].length), 1) : null;
       if (avg && avg.sure) out.avg = avg.v;
     });
     return out;

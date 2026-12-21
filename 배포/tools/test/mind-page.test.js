@@ -1504,7 +1504,10 @@ test('three weeks put in at once each find their own week; a second screen of th
   const p = await setup({ ocr: (b, l) => Promise.resolve(texts[l ? i++ : i]) });
   await consentOn(p, { screentime: true });
   const done = p.R.importFiles([png('1.png'), png('2.png'), png('3.png'), png('4.png')], { ask: true });
-  for (let k = 0; k < 4; k++) { await tick(); assert.ok(text(p.last()).includes((k + 1) + '/4 · ' + (k + 1) + '.png')); press(p.last(), 'week-save'); }
+  for (let k = 0; k < 4; k++) { await tick(); assert.ok(text(p.last()).includes((k + 1) + '/4 · ' + (k + 1) + '.png'));
+    press(p.last(), 'week-save');
+    if (k === 1 || k === 2) { assert.ok(text(p.last()).includes('그 앞 주로'), 'says it took an earlier week, and asks once'); press(p.last(), 'week-save'); }
+  }
   await done;
   const sum = {}; useRowsOf(p).forEach((r) => { const k = r.dev + ' ' + r.min; sum[k] = (sum[k] || 0) + 1; });
   assert.deepEqual(sum, { 'week:kakao 60': 7, 'week:kakao 120': 7, 'week:kakao 180': 7, 'week:tiktok 60': 7 });
@@ -1525,6 +1528,36 @@ test('turned off or closed while the picture is being read: nothing opens, nothi
   done = p.R.importFiles([png()], { ask: true });
   await tick(); p.close(); go(); await tick(); go();
   assert.equal((await done)[0].why, 'week');
+});
+
+test('closing the reading window ends the batch at once: nothing opens over what comes next', async () => {
+  const p = await setup({ ocr: () => new Promise(() => {}) });   /* a reader that never comes back */
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png('1.png'), png('2.png')], { ask: true });
+  await tick(); const n = p.opened.length;
+  p.close();
+  assert.deepEqual(plain((await done).map((r) => r.why)), ['week', 'week']);
+  assert.equal(p.opened.length, n); assert.equal(p.R.pending(), 2);
+  const box = node('div'); p.R.card(box); await tick();
+  const b = byAct(box, 'week-pick'); b.onclick(); await tick();
+  assert.equal(p.opened.length, n + 1, 'can be started again');
+  p.close(); await tick();
+  await consentOn(p, { kakao: true }); await tick();
+  assert.ok(!text(box).includes('확인할 이용시간 캡처'), 'not offered while screen time is off');
+});
+
+test('a week kept on another device is seen before it is replaced', async () => {
+  const p = await setup({ ocr: () => Promise.resolve('카카오톡 14시간') });
+  const wk = p.win.RORMindWeek.weeks(Date.now(), null)[0], other = p.win.RORMindWeek.rows(wk, 'week', { kakao: 420 }, 5);
+  p.win.RORMindSync = { merged: (rows) => Promise.resolve(rows.concat(other)), push() {}, pull() {}, note() {}, row() {} };
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png()], { ask: true }); await tick();
+  assert.ok(text(p.last()).includes('저장한 기록 있음'));
+  field(p.last(), 'week-which').value = '0'; field(p.last(), 'week-which').onchange();
+  press(p.last(), 'week-save');
+  assert.ok(text(p.last()).includes('한 번 더')); assert.equal(useRowsOf(p).length, 0);
+  press(p.last(), 'week-save'); await done;
+  assert.equal(useRowsOf(p)[0].min, 120);
 });
 
 test('a second tap while captures are read starts nothing, and a file from the app folder reaches the reader as a Blob', async () => {

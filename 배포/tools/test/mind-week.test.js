@@ -171,6 +171,26 @@ test('a half-read time is never given as certain', () => {
   assert.equal(r.apps.tiktok, undefined);
 });
 
+test('a time that may be wrong is marked or left blank, never shown as certain', () => {
+  const at = (a, k) => { const r = W.read(a, TODAY, k); return [r.apps, r.doubt]; };
+  assert.deepEqual(at('카카오톡 5시간 l2분'), [{ kakao: 300 }, { kakao: true }]);
+  assert.deepEqual(at('유튜브 l5시간 12분'), [{ youtube: 312 }, { youtube: true }]);
+  assert.deepEqual(at('YouTube lh 5m'), [{}, {}]);
+  assert.deepEqual(at('YouTube 9시간 32', '\\04146 9시간 ㅋ분'), [{ youtube: 543 }, { youtube: true }]);
+  assert.deepEqual(at('YouTube 9시간 32', '\\0414669시간 3분'), [{ youtube: 543 }, { youtube: true }]);
+  assert.deepEqual(at('YouTube 9시간 32', '\\04146 9시간'), [{ youtube: 543 }, { youtube: true }]);
+  assert.deepEqual(at('TikTok\nX\n2시간 10분'), [{}, {}], 'X is an app too');
+  assert.deepEqual(at('TikTok\nX 2시간 10분'), [{}, {}]);
+  assert.deepEqual(at('카카오톡 1시간\n12분'), [{ kakao: 72 }, { kakao: true }]);
+  assert.deepEqual(at('카카오톡 700시간'), [{ kakao: 42000 }, { kakao: true }]);
+});
+
+test('two readings whose lines slipped past each other do not swap times between apps', () => {
+  const r = W.read('YouTube 9시간 32\nInstagram 3시간 482\nSafari 2시간 102\n=', TODAY, '=\n\\041 9시간 3분\n105 3시간 48분\n931 2시간 10분');
+  assert.deepEqual(r.apps, { youtube: 543, instagram: 228 });
+  assert.deepEqual(r.doubt, { youtube: true, instagram: true });
+});
+
 test('two readings that disagree are marked to check', () => {
   const r = W.read('카카오톡 5시간 12분', TODAY, '카카오톡 5시간 72분');
   assert.equal(r.apps.kakao, 312, '72 minutes cannot be');
