@@ -108,7 +108,9 @@ test('summary is Korean, description points to the site, uid is stable between r
   assert.ok(a.includes('SUMMARY:카카오톡 대화 내보내기'));
   assert.ok(a.includes('https://rorlabs.ai/ko/'));
   assert.ok(R.ics(only('youtube'), TODAY).includes('SUMMARY:유튜브 기록 내보내기'));
-  assert.ok(R.ics(only('screentime'), TODAY).includes('SUMMARY:휴대폰 이용시간 캡처'));
+  const cap = R.ics(only('screentime'), TODAY).replace(/\r\n /g, '');
+  assert.ok(cap.includes('SUMMARY:휴대폰 주간 이용시간 캡처'));
+  assert.ok(cap.includes('주간 리포트') && !cap.includes('내보낸 파일을'), 'says what to do for this one');
 });
 
 test('no line is longer than 75 octets and folded lines continue with a space', () => {

@@ -32,6 +32,7 @@
   var MIN_SPAN_DAYS = 60;
   var MIN_OWN = 300;
   var MIN_USE_DAYS = 14;
+  var WEEK_DEV = 'week';
   var WIDTH_MIN = 3;
   var HASH_LEN = 16;
   var USAGE_SRC = 'screentime';
@@ -47,7 +48,8 @@
     noMe: '나를 고르지 않았어요',
     useShort: '이용시간 기록이 14일보다 짧아요',
     stale: '최근 30일 기록이 없어요',
-    none: '기록이 없어요'
+    none: '기록이 없어요',
+    noNight: '주간 이용시간 캡처에는 밤 사용이 나오지 않아요'
   };
   var WHY_ORDER = [WHY.short, WHY.few, WHY.noMe];
 
@@ -420,20 +422,28 @@
     return n;
   }
 
-  /* screen time over a window: SNS minutes a day (mean over the days with a record) and the night share of them */
+  /* screen time over a window: SNS minutes a day (mean over the days with a record) and the night share of them, over the
+     days whose night use is known */
   function usageIn(days, w) {
-    var night = 0, min = 0, n = 0;
-    Object.keys(days).forEach(function (d) { if (inWin(d, w)) { night += days[d].night; min += days[d].min; n++; } });
-    return { min: n ? min / n : null, share: ratio(night, min) };
+    var night = 0, known = 0, min = 0, n = 0;
+    Object.keys(days).forEach(function (d) {
+      if (!inWin(d, w)) return;
+      min += days[d].min; n++;
+      if (days[d].app) { night += days[d].night; known += days[d].min; }
+    });
+    return { min: n ? min / n : null, share: ratio(night, known) };
   }
 
+  /* days the app recorded add up across devices. A day taken from a weekly report (dev WEEK_DEV, ror-mind-week.js) counts
+     only where the app recorded nothing, so one phone is never counted twice. */
   function usageDays(useRows, base) {
-    var days = {};
-    (useRows || []).forEach(function (r) {
-      if (!r || !inWin(r.day, base)) return;
-      var d = days[r.day] || (days[r.day] = { min: 0, night: 0 });
+    var days = {}, inBase = (useRows || []).filter(function (r) { return r && inWin(r.day, base); });
+    function isWeek(r) { return r.dev === WEEK_DEV; }
+    inBase.filter(function (r) { return !isWeek(r); }).forEach(function (r) {
+      var d = days[r.day] || (days[r.day] = { min: 0, night: 0, app: true });
       d.min += num(r.min); d.night += num(r.night);
     });
+    inBase.filter(isWeek).forEach(function (r) { if (!days[r.day]) days[r.day] = { min: num(r.min), night: 0, app: false }; });
     return days;
   }
 
@@ -494,6 +504,7 @@
     var pN = totals(people, cw.now), pB = totals(people, cw.base);
     var useDays = usageDays(useRows, todayW.base), useOk = Object.keys(useDays).length > MIN_USE_DAYS;
     var convWhy = pickWhy(status, function () { return true; });
+    var nightOk = Object.keys(useDays).filter(function (d) { return useDays[d].app; }).length > MIN_USE_DAYS;
     var useWhy = (useRows || []).length > 0 && !anyOk ? WHY.useShort : convWhy;
     var peopleWhy = pickWhy(talkStatus, isPeople);
 
@@ -504,19 +515,22 @@
     function pair(fn) { return anyOk ? [fn(tN, cw.now), fn(tB, cw.base)] : [null, null]; }
     function simple(p, enough, why) { return conv(p[0], p[1], change(p[0], p[1]), enough, why); }
 
-    var useM, nightM, from = null;
+    var useM, nightM, from = null, uN = usageIn(useDays, todayW.now), uB = usageIn(useDays, todayW.base);
     if (useOk) {
-      var uN = usageIn(useDays, todayW.now), uB = usageIn(useDays, todayW.base);
       useM = measure(uN.min, uB.min, change(uN.min, uB.min), true, '');
-      nightM = measure(uN.share, uB.share, change(uN.share, uB.share), true, '');
       from = USAGE_SRC;
     } else {
       useM = simple(pair(function (t, w) { return ratio(t.n, covered(w, range.first)); }), anyOk, useWhy);
-      nightM = simple(pair(function (t) { return ratio(t.night, t.n); }), anyOk, useWhy);
       if (anyOk) from = 'messages';
     }
     useM.from = from;
-    nightM.from = from;
+    if (nightOk) {
+      nightM = measure(uN.share, uB.share, change(uN.share, uB.share), true, '');
+      nightM.from = USAGE_SRC;
+    } else {
+      nightM = simple(pair(function (t) { return ratio(t.night, t.n); }), anyOk, useOk ? WHY.noNight : useWhy);
+      nightM.from = anyOk ? 'messages' : null;
+    }
 
     var careN = peopleOk ? careOf(pN) : null, careB = peopleOk ? careOf(pB) : null;
     var widthN = peopleOk ? widthIn(people, cw.now) : null;
@@ -553,6 +567,7 @@
     upsert: upsert,
     adoptConv: adoptConv,
     prune: prune,
+    WEEK_DEV: WEEK_DEV,
     usageRows: usageRows,
     measures: measures,
     forEngine: forEngine

@@ -20,7 +20,7 @@
    plain file upload. Paths for the bridge are relative to the rorlabs folder: 'sns/<source>/<file>'. */
 (function(){
   'use strict';
-  var R=window.RORLabs,M=window.RORMind,P=window.RORMindParse,Z=window.RORZip||null,doc=document;
+  var R=window.RORLabs,M=window.RORMind,P=window.RORMindParse,Z=window.RORZip||null,W=window.RORMindWeek||null,doc=document;
   if(!R||!R._||!M||!P||!M.measures||!P.units)return;
   if(!/^ko/i.test((doc.documentElement&&doc.documentElement.lang)||''))return;
   var I=R._,state=I.state,ls=I.ls,sealed=I.sealed||null;
@@ -28,7 +28,7 @@
   var CONSENT_KEY='ror-mind-consent',SALT_KEY='ror-mind-salt',SEEN_KEY='ror-mind-seen',DIR_KEY='mind-dir',LAST_KEY='ror-mind-last',TAKEOUT_KEY='ror-mind-takeout',BAND_KEY='ror-mind-band';
   var USAGE='screentime',SALT_BYTES=16,HEAD_BYTES=2048,MAX_SEEN=500,MAX_ME=1000,MAX_NAMES=100,MAX_JSON=20<<20,MAX_WHOLE=64<<20;
   var RM=window.RORMindRemind||null,TAKEOUT_URL='https://takeout.google.com/',ICS_NAME='rorlabs-sns-reminders.ics';
-  var ME=P.ME,WHY_ORDER=['noMe','','zip','fail','big','off','unknown'];
+  var ME=P.ME,WHY_ORDER=['noMe','week','','zip','fail','big','off','unknown'];
   var NEAR=0.05,HELP_AT=0.5,PCT=100;
   var chunk=1<<20;
   var SOURCES=[
@@ -39,7 +39,8 @@
     {id:'youtube',name:'유튜브',how:'구글 테이크아웃(댓글, 실시간 채팅)',read:true,when:'2개월마다 알려 드려요'},
     {id:'tiktok',name:'틱톡',how:'데이터 다운로드(JSON)',read:true,when:'한 달마다 알려 드려요'},
     {id:'blog',name:'블로그',how:'공개 RSS 주소의 내용을 .xml 파일로 저장',read:true,when:'한 달마다 알려 드려요'},
-    {id:'screentime',name:'휴대폰 이용시간',how:'ROR Labs 앱이 매일 모아요',read:true,when:'앱은 매일 모아요. 웹은 일주일마다 알려 드려요'}];
+    {id:'screentime',name:'휴대폰 이용시간',how:'앱은 매일 모아요. 웹은 휴대폰 주간 리포트 캡처를 넣어 주세요',read:true,when:'웹은 일주일마다 알려 드려요'}];
+  var PIC_RE=/\.(?:png|jpe?g|webp)$/i,WHOLE_RE=/^\d{1,4}$/,HOUR=60;   /* a screenshot of the phone's weekly report (screentime) */
   var KEYS=['use','night','harsh','burden','care','width'];
   var LABEL={use:'이용량',night:'밤 사용',harsh:'거친 말',burden:'마음 부담 신호',care:'상대에게 관심',width:'관계 폭'};
   var SUBJ={use:'이용량이',night:'밤 사용이',harsh:'거친 말이',burden:'마음 부담 신호가',care:'상대에게 관심이',width:'관계 폭이'};
@@ -53,9 +54,9 @@
     lead:'서비스마다 따로 켜고 끌 수 있어요. 처음에는 모두 꺼져 있어요.',
     others:'상대방이 쓴 말은 읽지 않아요. 보낸 시각과 길이만 써요.',
     own:'공공 통계가 아니라 내 기록의 변화로 계산했어요',
-    ownP:'마음·관계 영역에 작게 반영해요. 공공 통계가 아니라 내 기록의 변화로 계산했어요.',
+    ownP:'마음·관계 영역에 작게 반영해요. 공공 통계가 아니라 내 기록의 변화로 계산했어요. 이용시간은 연구에서 쓴 하루 3시간 기준도 함께 봐요.',
     keep:'원본 파일은 내 폴더(rorlabs/sns)에 그대로 있어요. 서비스를 끄면 그 서비스의 숫자를 바로 지워요. 폴더의 원본은 건드리지 않아요.',
-    reads:'읽는 것: 보낸 시각과 길이, 내가 쓴 말의 단어 수',readsUse:'읽는 것: 앱별 이용 분과 밤 이용 분',
+    reads:'읽는 것: 보낸 시각과 길이, 내가 쓴 말의 단어 수',readsUse:'읽는 것: 앱별 이용 분과 밤 이용 분. 캡처에서는 앱별 이용 시간만',
     remindP:'알림은 이 사이트를 열 때 띠로 보여 드려요. 달력 파일(.ics)로도 받을 수 있고, 앱에서는 알림으로 알려 드려요. 알림에는 내 기록이 들어가지 않아요.',
     bandP:'다시 넣을 SNS 기록이 있어요: ',bandNow:'지금 넣기',bandLater:'다음에',renewWord:'(유튜브 예약 다시 걸기)',
     icsBtn:'달력에 알림 넣기 (.ics)',icsDone:'달력 파일을 내려받았어요',
@@ -82,6 +83,14 @@
     usageOn:'이용 기록 접근을 켰어요. 동의하고 시작하면 앱이 매일 SNS 이용시간을 모아요',usageOff:'이용 기록 접근이 꺼져 있어요. 다른 기록은 그대로 읽어요',
     usageFail:'이용 기록 설정을 열지 못했어요. 다른 기록은 그대로 읽어요',usageAsk:'휴대폰 이용시간은 "이용 기록 접근"을 켜야 모을 수 있어요',
     blogWhy:'네이버 블로그나 티스토리의 공개 RSS 주소를 적으면 앱이 30일마다 받아 rorlabs/sns/blog에 저장해요.',blogPh:'https://rss.blog.naver.com/아이디.xml',
+    capT:'주간 이용시간을 확인해 주세요',capP:'캡처는 이 기기 안에서만 읽어요. 다르게 읽었으면 고쳐 주세요. 캡처에 없는 앱은 비워 두세요.',
+    capNo:'캡처에서 SNS 앱 시간을 읽지 못했어요. 화면을 보고 직접 적어 주세요.',capWait:'캡처를 읽고 있어요. 처음에는 조금 걸려요',
+    capAvg:function(h){return '휴대폰 전체 하루 평균 '+h;},capUp:function(n){return '지난주보다 '+Math.abs(n)+'% '+(n<0?'줄었어요':'늘었어요');},
+    capWeek:'어느 주인가요',capPer:'적힌 시간은',capPers:{week:'한 주를 더한 시간',day:'하루 평균'},capKind:{last:'지난주',now:'이번 주 오늘까지',read:'캡처에 적힌 주',past:''},
+    capH:'시간',capM:'분',capSave:'저장',capNone:'앱 시간을 하나 이상 적어 주세요.',capMuch:'하루에 24시간을 넘어요. 시간을 다시 확인해 주세요.',capBad:'시간과 분은 숫자로만 적어 주세요.',
+    capPend:function(n){return '확인할 이용시간 캡처가 '+n+'개 있어요';},capPick:'캡처 확인하기',
+    repT:'휴대폰 주간 리포트로 이용시간 넣기',repP:'한 주 사용시간이 늘거나 줄었다는 알림이 오면 화면을 캡처해 여기에 넣어 주세요. 3주 치가 모이면 계산에 써요. 지난 주 화면이 남아 있으면 함께 넣어도 돼요.',
+    repSteps:['아이폰: 설정 → 스크린 타임 → 앱 및 웹 사이트 활동 보기에서 "주"를 골라 주세요.','안드로이드: 설정 → 디지털 웰빙에서 주간 리포트를 열어 주세요.','앱 이름과 시간이 함께 보이게 캡처한 뒤 "파일 직접 넣기"로 골라 주세요.'],
     blogBtn:'블로그 주소 저장',blogNoted:'블로그 주소를 적어 두었어요. 동의하고 시작하면 앱이 30일마다 받아 둬요',
     blogCleared:'블로그 주소를 비웠어요. 동의하고 시작하면 앱에서도 지워요',blogBad:'네이버 블로그나 티스토리의 RSS 주소만 받아요'};
 
@@ -89,6 +98,7 @@
     '.mc-src input{margin-top:4px}.mc-names{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.mc-row{padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}'+
     '.mc-row b{display:block}.mc-row span,.mc-row small{display:block;font-size:13px;color:var(--muted)}.mc-row .say{color:inherit;font-size:14px}'+
     '.mc-band{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--surface,#F6F6F9);border:1px solid var(--line,#E4E4EA);font-size:14px}.mc-guide{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,#F6F6F9)}.mc-guide ol{margin:8px 0 0;padding-left:20px;font-size:14px}.mc-help{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,#F6F6F9)}.mc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}'+
+    '.mc-cap{align-items:center}.mc-cap>span{flex:1}.mc-cap input{width:64px;margin:0;padding:8px;font-size:16px;text-align:right;box-sizing:border-box}.mc-cap select{margin-left:auto}'+
     '.mc-app{padding:0 0 10px 28px;border-bottom:1px solid var(--line,#E4E4EA)}.mc-app small{display:block;color:var(--muted);font-size:12px;margin:6px 0}.mc-app input{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:8px;font-size:14px}';
   var st=doc.createElement('style');st.textContent=css;doc.head.appendChild(st);
 
@@ -272,6 +282,84 @@
     return rows.length?keepRows(rows).then(function(){return '';}):'unknown';
   }
   function readUsage(b){return b.size>MAX_JSON?Promise.resolve('unknown'):textOf(b).then(usageText);}
+  /* ---- a screenshot of the phone's weekly report: read here (ror-ocr.js, ror-mind-week.js), checked by the person, kept
+     as day rows. Found by a scan with nobody asked (cx.ask false) it waits, unread, like a chat waiting for a chosen me. */
+  function isCapture(d){return !!W&&PIC_RE.test(d.name||'')&&(!d.src||d.src===USAGE);}
+  function hm(min){var h=Math.floor(min/HOUR),m=min%HOUR;return (h?h+T.capH+(m?' ':''):'')+(m||!h?m+T.capM:'');}
+  function dayWords(k){return +k.slice(5,7)+'월 '+(+k.slice(8,10))+'일';}
+  function pickOne(body,words,act,opts,val){
+    var lab=t('label','mc-src mc-cap',words),sel=t('select','ob-sel');sel.setAttribute('data-act',act);
+    opts.forEach(function(o){var op=t('option','',o[1]);op.value=o[0];sel.appendChild(op);});
+    sel.value=val;lab.appendChild(sel);body.appendChild(lab);return sel;
+  }
+  function numBox(row,act,words,val){
+    var inp=t('input','');inp.type='text';inp.setAttribute('inputmode','numeric');inp.setAttribute('maxlength','4');inp.setAttribute('data-act',act);inp.setAttribute('aria-label',words);
+    inp.value=val;row.appendChild(inp);return inp;
+  }
+  /* {apps} typed so far, or {bad}: a blank app is left out */
+  function typed(fields){
+    var apps={},bad=false;
+    fields.forEach(function(f){
+      var h=String(f.h.value||'').trim(),m=String(f.m.value||'').trim();
+      if(!h&&!m)return;
+      if((h&&!WHOLE_RE.test(h))||(m&&!WHOLE_RE.test(m))){bad=true;return;}
+      apps[f.id]=(+h||0)*HOUR+(+m||0);
+    });
+    return bad?{bad:true}:{apps:apps};
+  }
+  function askWeek(got){
+    return new Promise(function(res){
+      var over=false;
+      function done(v){if(over)return;over=true;if(I.close)I.close();res(v);}
+      I.open(function(m){
+        if(m.parentNode)m.parentNode._cleanup=function(){if(!over){over=true;res(null);}};   /* closed with × or Esc: the same as 나중에 */
+        var body=t('div','ob-body mc'),some=Object.keys(got.apps).length>0,weeks=W.weeks(Date.now(),got.range);
+        body.appendChild(t('div','ob-eb',T.eb));body.appendChild(t('h3','ob-q',T.capT));body.appendChild(t('p','ob-h',some?T.capP:T.capNo));
+        var said=(got.avg===null?[]:[T.capAvg(hm(got.avg))]).concat(got.change===null?[]:[T.capUp(got.change)]);
+        if(said.length)body.appendChild(t('p','ob-note',said.join(' · ')));
+        var wk=pickOne(body,T.capWeek,'week-which',weeks.map(function(w,i){return [String(i),(T.capKind[w.kind]?T.capKind[w.kind]+' ':'')+dayWords(w.from)+'~'+dayWords(w.to)];}),'0');
+        var per=pickOne(body,T.capPer,'week-per',['week','day'].map(function(k){return [k,T.capPers[k]];}),got.per);
+        var fields=W.APPS.map(function(a){
+          var row=t('div','mc-src mc-cap'),v=got.apps[a.id],has=v!==undefined;row.appendChild(t('span','',a.name));
+          var h=numBox(row,'week-h:'+a.id,a.name+' '+T.capH,has?String(Math.floor(v/HOUR)):'');row.appendChild(t('small','',T.capH));
+          var n=numBox(row,'week-m:'+a.id,a.name+' '+T.capM,has?String(v%HOUR):'');row.appendChild(t('small','',T.capM));
+          body.appendChild(row);return {id:a.id,h:h,m:n};
+        });
+        var err=t('p','ob-h','');err.setAttribute('role','alert');body.appendChild(err);
+        var ft=t('div','ob-ft');
+        btn(ft,'ob-b gh',T.later,'week-later',function(){done(null);});
+        btn(ft,'ob-b pri',T.capSave,'week-save',function(){
+          var x=typed(fields);
+          if(x.bad){err.textContent=T.capBad;return;}
+          if(!Object.keys(x.apps).length){err.textContent=T.capNone;return;}
+          var rows=W.rows(weeks[+wk.value]||weeks[0],per.value,x.apps);
+          if(!rows){err.textContent=T.capMuch;return;}
+          done(rows);
+        });
+        body.appendChild(ft);m.appendChild(body);
+      });
+    });
+  }
+  /* the numbers just checked replace what an earlier capture gave for the same days, larger or smaller */
+  function keepWeek(rows){
+    var days={};rows.forEach(function(r){days[r.day]=true;});
+    return change('mind',function(old){
+      return M.prune(old.filter(function(r){return !(r&&r.src===USAGE&&r.dev===M.WEEK_DEV&&days[r.day]);}).concat(rows),Date.now());
+    });
+  }
+  function readCapture(b,cx){
+    if(!isOn(USAGE))return Promise.resolve('off');
+    if(!cx.ask)return Promise.resolve('week');
+    toast(T.capWait);
+    var O=window.ROROcr,read=O?O.toText(b):Promise.reject(new Error('ocr-load'));
+    return read.then(null,function(){return '';}).then(function(text){   /* unread: the person can still type what the picture shows */
+      var got=W.read(text,Date.now());
+      return askWeek(got).then(function(rows){
+        if(rows)return keepWeek(rows).then(function(){return '';});
+        return Object.keys(got.apps).length?'week':'unknown';
+      });
+    });
+  }
   /* one conversation of a whole file. Own posts (YouTube, blog, Threads, TikTok comments) are not asked, keep one id
      per source and blog (a later, shorter export lands on the same rows) and are solo rows (no care, no width).
      Once the person puts off choosing me, the file's other conversations wait without asking again. */
@@ -323,6 +411,7 @@
     var s=ensureSalt(),cx={ask:!!(opt&&opt.ask),some:false,big:false,srcs:{}};
     return d.get().then(function(b){
       if(/\.zip$/i.test(d.name||''))return readZip(d,b,cx,s);
+      if(isCapture(d)){d.src=USAGE;return readCapture(b,cx);}
       return sourceOf(b,d.name,d.src).then(function(src){d.src=src;return readAs(b,src,d.name,cx,s);});
     }).then(function(why){return {name:d.name,src:d.src||null,srcs:Object.keys(cx.srcs),ok:why==='',why:why,big:cx.big,partly:why==='noMe'&&cx.some};},
       function(){return {name:d.name,src:d.src||null,ok:false,why:'fail'};});
@@ -339,7 +428,7 @@
       return importOne(d,opt).then(function(r){
         out.push(r);
         pending=pending.filter(function(x){return x!==d&&!(x.name===d.name&&x.size===d.size&&x.mtime===d.mtime);});
-        if(r.why==='noMe')pending.push(d);
+        if(r.why==='noMe'||r.why==='week')pending.push(d);
         if(r.ok)touch(r.src);(r.srcs||[]).forEach(touch);
         if(r.ok&&d.fromFolder)ls(SEEN_KEY,seen().concat([seenKey(d)]).slice(-MAX_SEEN));
         return next();
@@ -419,6 +508,10 @@
     setTimeout(function(){URL.revokeObjectURL(url);},1000);
     if(I.toast)I.toast(T.icsDone);
     return true;
+  }
+  function reportGuide(parent){
+    var box=t('div','mc-guide'),ol=t('ol','');box.appendChild(t('b','',T.repT));box.appendChild(t('p','ob-h',T.repP));
+    T.repSteps.forEach(function(x){ol.appendChild(t('li','',x));});box.appendChild(ol);parent.appendChild(box);
   }
   function takeoutGuide(parent){
     var box=t('div','mc-guide');box.appendChild(t('b','',T.tkT));
@@ -651,7 +744,7 @@
     });
   }
   function pickUpload(){
-    var inp=doc.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.txt,.json,.zip,.html,.csv,.xml,.rss';
+    var inp=doc.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.txt,.json,.zip,.html,.csv,.xml,.rss,.png,.jpg,.jpeg,.webp';
     inp.onchange=function(){if(inp.files&&inp.files.length)importFiles(inp.files,{ask:true});};
     inp.click();
   }
@@ -663,6 +756,7 @@
       var body=t('div','ob-body mc'),s=dirState;
       body.appendChild(t('div','ob-eb',T.eb));body.appendChild(t('h3','ob-q',T.folderT));
       body.appendChild(t('p','ob-h',s==='none'?T.folderNo:T.folderP));
+      if(isOn(USAGE)&&!usage()&&W)reportGuide(body);
       if(isOn('youtube'))takeoutGuide(body);
       var ft=t('div','ob-ft');
       btn(ft,'ob-b gh',T.close,'mind-close',function(){if(I.close)I.close();});
@@ -714,7 +808,9 @@
     clear(box);
     box.appendChild(t('div','rk-h',T.head));
     if(sync())sync().note(box);
-    if(pend>0){var w=t('div','ob-note',T.pickT+' · '+T.waiting(pend));box.appendChild(w);btn(box,'ob-b pri sm',T.pickNow,'mind-pick',function(){return importFiles(pending.slice(),{ask:true});});}
+    if(pend>0){var w=t('div','ob-note',T.pickT+' · '+T.waiting(pend));box.appendChild(w);btn(box,'ob-b pri sm',T.pickNow,'mind-pick',function(){return importFiles(chats(),{ask:true});});}
+    var caps=captures();
+    if(caps.length){box.appendChild(t('div','ob-note',T.capPend(caps.length)));btn(box,'ob-b pri sm',T.capPick,'week-pick',function(){return importFiles(captures(),{ask:true});});}
     KEYS.forEach(function(k){box.appendChild(measureRow(k,m&&m[k],pend));});
     var b=m&&m.burden;
     if(b&&b.enough===true&&finite(b.change)&&b.change>=HELP_AT)box.appendChild(helpBlock());
@@ -731,7 +827,9 @@
     box.appendChild(t('div','rk-h',T.head));box.appendChild(t('p','rk-p',T.offerP));
     btn(box,'ob-b pri sm',T.offer,'mind-consent',consent);
   }
-  function redraw(){if(!cardBox)return;if(anyOn())draw(cardBox,last,pending.length);else offer(cardBox);}
+  function captures(){return pending.filter(isCapture);}
+  function chats(){return pending.filter(function(d){return !isCapture(d);});}
+  function redraw(){if(!cardBox)return;if(anyOn())draw(cardBox,last,chats().length);else offer(cardBox);}
   function card(el){
     var box=t('div','mc-card');el.appendChild(box);cardBox=box;
     redraw();

@@ -31,7 +31,8 @@
     { id: 'youtube', every: 60, title: '유튜브 기록 내보내기' },
     { id: 'tiktok', every: 30, title: '틱톡 기록 내보내기' },
     { id: 'blog', every: 30, title: '블로그 글 저장하기' },
-    { id: 'screentime', every: 7, title: '휴대폰 이용시간 캡처' }
+    { id: 'screentime', every: 7, title: '휴대폰 주간 이용시간 캡처',
+      what: '휴대폰의 주간 리포트 화면을 캡처해 rorlabs/sns/screentime 폴더에 넣거나 사이트에서 직접 넣어 주세요. ' }
   ];
 
   function ms(t) { return t instanceof Date ? t.getTime() : t; }
@@ -93,7 +94,7 @@
       'DTEND:' + stamp(first, 9, 15),
       'RRULE:FREQ=DAILY;INTERVAL=' + item.every,
       'SUMMARY:' + escapeText(item.title),
-      'DESCRIPTION:' + escapeText('내보낸 파일을 rorlabs/sns 폴더에 넣어 주세요. ' + HOME),
+      'DESCRIPTION:' + escapeText((item.what || '내보낸 파일을 rorlabs/sns 폴더에 넣어 주세요. ') + HOME),
       'URL:' + HOME,
       'END:VEVENT'
     ];

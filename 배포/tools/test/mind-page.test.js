@@ -80,8 +80,8 @@ async function setup(o) {
   const state = { s1: o.s1 === undefined ? { age: 40 } : o.s1, s2: o.s2 || null, r2: null, key, vault: key ? { salt: 'S1' } : null, locked: false };
   const sealed = Sealed.create({ ls, subtle: webcrypto.subtle, getKey: () => state.key, getVault: () => state.vault });
   const api = { reminded: [], blobs: [], stored, opened, toasts, added, writes, state, sealed, ls, recomputed: 0, setS2: 0, setups: 0, unlocks: 0 };
-  const I = { state, ls, sealed, T: {}, toast: (t) => toasts.push(t), close() {},
-    open(build) { const m = node('div'); m.className = 'ob-m'; opened.push(m); build(m); return m; },
+  const I = { state, ls, sealed, T: {}, toast: (t) => toasts.push(t), close() { const ov = api.ov; api.ov = null; if (ov && ov._cleanup) ov._cleanup(); },
+    open(build) { I.close(); const ov = node('div'), m = node('div'); m.className = 'ob-m'; ov.appendChild(m); api.ov = ov; opened.push(m); build(m); return m; },
     setS2(v) { api.setS2++; state.s2 = v; },
     recompute() { api.recomputed++; state.r2 = state.s1 && state.s2 ? { stage: 2, s2: plain(state.s2) } : null; return state.r2; } };
   const doc = { documentElement: { lang: 'ko' }, head: node('head'), body: node('body'), listeners: {},
@@ -94,6 +94,7 @@ async function setup(o) {
     navigator: {}, TextDecoder, TextEncoder, Promise, JSON, Math, Date, Object, Array, String, Number, RegExp, Error, Uint8Array, ArrayBuffer,
     isFinite, isNaN, parseInt, parseFloat, setTimeout, clearTimeout, btoa, atob, console, DecompressionStream, escape };
   if (o.picker) win.showDirectoryPicker = o.picker;
+  if (o.ocr) win.ROROcr = { toText: o.ocr };
   if (o.native) win.RORNative = { folder: o.native };
   if (o.remind || o.usage) win.RORNative = Object.assign(win.RORNative || {}, o.remind ? { remind: (x) => api.reminded.push(plain(x)) } : {}, o.usage ? { usage: o.usage === true ? () => null : o.usage } : {});
   win.Blob = class { constructor(parts, opt) { this.parts = parts; this.type = opt && opt.type; } };
@@ -103,8 +104,9 @@ async function setup(o) {
   if (o.openRisk) win.RORLabs.openRisk = (k) => { api.risks = (api.risks || []).concat([k]); };
   win.window = win; win.self = win;
   vm.createContext(win);
-  ['ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-ui.js'].forEach((f) => vm.runInContext(read('assets/' + f), win, { filename: f }));
+  ['ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-week.js', 'ror-mind-ui.js'].forEach((f) => vm.runInContext(read('assets/' + f), win, { filename: f }));
   api.win = win; api.doc = doc; api.R = win.RORMind; api.U = win.RORMind._ui;
+  api.close = () => I.close();
   api.last = () => opened[opened.length - 1];
   api.score = () => (doc.listeners['ror:score'] || []).forEach((f) => f({}));
   return api;
@@ -903,7 +905,7 @@ test('both pages load the mind scripts and the ZIP reader in order, right after 
   ['ko/index.html', 'index.html'].forEach((pg) => {
     const load = (read(pg).match(/data-load="([^"]*)"/) || [])[1].split('|').map((s) => s.replace(/\?.*$/, '').replace('/assets/', ''));
     const at = load.indexOf('ror-files.js');
-    assert.deepEqual(load.slice(at, at + 8), ['ror-files.js', 'ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-ui.js'], pg);
+    assert.deepEqual(load.slice(at, at + 9), ['ror-files.js', 'ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-week.js', 'ror-mind-ui.js'], pg);
   });
 });
 
@@ -1380,4 +1382,114 @@ test('delete-all clears the app reminders before it wipes the keys', () => {
   const body = src.slice(i, i + 400);
   assert.match(body, /RORNative[\s\S]{0,80}remind\(\[\]\)/);
   assert.ok(body.indexOf('remind([])') < body.indexOf('sealed.wipe()'));
+});
+
+/* ---------------------------------------------------------------- the phone's weekly report, from a screenshot */
+const CAP = '일일 평균\n4시간 32분\n지난주보다 12% 증가\n카카오톡 5시간 15분\nYouTube 7시간';
+const png = (name) => fileOf(name || 'IMG_0001.PNG', 'not really a picture', 5);
+const field = (m, act) => { const n = byAct(m, act); assert.ok(n, 'no field ' + act); return n; };
+const useRowsOf = (p) => (p.sealed.get('mind') || []).filter((r) => r.src === 'screentime');
+
+test('a screenshot of the weekly report is read on the device, checked by the person, then kept as a week of days', async () => {
+  const p = await setup({ ocr: () => Promise.resolve(CAP) });
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png()], { ask: true });
+  await tick();
+  const m = p.last(), t = text(m);
+  assert.ok(t.includes('4시간 32분') && t.includes('12% 늘었어요'), 'shows what the phone said');
+  assert.ok(t.includes('이 기기 안에서만'), 'says where it is read');
+  assert.equal(field(m, 'week-h:kakao').value, '5'); assert.equal(field(m, 'week-m:kakao').value, '15');
+  assert.equal(field(m, 'week-h:youtube').value, '7'); assert.equal(field(m, 'week-h:instagram').value, '');
+  assert.equal(useRowsOf(p).length, 0, 'nothing is kept before 저장');
+  field(m, 'week-h:youtube').value = '1'; field(m, 'week-m:youtube').value = '45';
+  press(m, 'week-save');
+  const out = await done;
+  assert.equal(out[0].ok, true);
+  const rows = useRowsOf(p);
+  assert.equal(rows.length, 7);
+  assert.ok(rows.every((r) => r.dev === 'week' && r.min === 60 && r.night === 0));
+  assert.ok(p.ls('ror-mind-last').screentime > 0, 'the weekly reminder starts over');
+});
+
+test('the same week put in again replaces the old numbers, even with smaller ones', async () => {
+  const p = await setup({ ocr: () => Promise.resolve('카카오톡 7시간') });
+  await consentOn(p, { screentime: true });
+  for (const h of ['7', '3']) {
+    const done = p.R.importFiles([png()], { ask: true });
+    await tick();
+    field(p.last(), 'week-h:kakao').value = h; field(p.last(), 'week-m:kakao').value = '30';
+    press(p.last(), 'week-save'); await done;
+  }
+  assert.equal(useRowsOf(p).length, 7);
+  assert.equal(useRowsOf(p)[0].min, 30);
+});
+
+test('a picture that cannot be read still opens the form; a form with nothing or too much is not kept', async () => {
+  const p = await setup({ ocr: () => Promise.reject(new Error('ocr-load')) });
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png('a.jpg')], { ask: true });
+  await tick();
+  const m = p.last();
+  assert.ok(text(m).includes('읽지 못했어요'));
+  press(m, 'week-save');
+  assert.ok(text(m).includes('시간을 하나 이상'));
+  field(m, 'week-h:kakao').value = '200';
+  press(m, 'week-save');
+  assert.ok(text(m).includes('24시간'));
+  field(m, 'week-h:kakao').value = '2.5';
+  press(m, 'week-save');
+  assert.equal(useRowsOf(p).length, 0);
+  press(m, 'week-later');
+  assert.equal((await done)[0].ok, false);
+  assert.equal(p.R.pending(), 0, 'a picture with nothing in it does not wait');
+});
+
+test('found while the page opens, a capture waits for the person: no reading, no window', async () => {
+  let asked = 0;
+  const p = await setup({ ocr: () => { asked++; return Promise.resolve(CAP); } });
+  await consentOn(p, { screentime: true });
+  const n = p.opened.length;
+  await p.R.importFiles([Object.assign(png(), {})], {});
+  assert.equal(asked, 0); assert.equal(p.opened.length, n);
+  const box = node('div'); p.R.card(box); await tick();
+  assert.ok(text(box).includes('확인할 이용시간 캡처가 1개'));
+  const go = press(box, 'week-pick'); await tick();
+  assert.equal(asked, 1);
+  press(p.last(), 'week-save'); await go;
+  assert.equal(useRowsOf(p).length, 7);
+  assert.ok(!text(box).includes('확인할 이용시간 캡처'));
+});
+
+test('a capture is left alone when screen time is off, and a picture in another folder is not a capture', async () => {
+  let asked = 0;
+  const p = await setup({ ocr: () => { asked++; return Promise.resolve(CAP); } });
+  await consentOn(p, { kakao: true });
+  assert.equal((await p.R.importFiles([png()], { ask: true }))[0].why, 'off');
+  await consentOn(p, { kakao: true, screentime: true });
+  const d = { src: 'kakao', name: 'photo.png', size: 5, mtime: 1, get: () => Promise.resolve(png('photo.png')) };
+  assert.equal((await p.R.importFiles([d], { ask: true }))[0].ok, false);
+  assert.equal(asked, 0);
+});
+
+test('closing the window with × is the same as 나중에: the capture waits and the next file is read', async () => {
+  const p = await setup({ ocr: () => Promise.resolve(CAP) });
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png('a.png'), png('b.png')], { ask: true });
+  await tick(); p.close(); await tick();
+  press(p.last(), 'week-save');
+  assert.deepEqual(plain((await done).map((r) => r.why)), ['week', '']);
+  assert.equal(p.R.pending(), 1);
+});
+
+test('the folder screen says how to capture the weekly report, but not where the app collects it', async () => {
+  const p = await setup();
+  await consentOn(p, { screentime: true });
+  p.U.folderScreen();
+  const t = text(p.last());
+  assert.ok(t.includes('스크린 타임') && t.includes('디지털 웰빙') && t.includes('캡처'));
+  const ok = () => Promise.resolve({ ok: true, granted: true, on: true });
+  const q = await setup({ usage: { request: ok, status: ok, start: ok, stop: ok } });
+  await consentOn(q, { screentime: true });
+  q.U.folderScreen();
+  assert.ok(!text(q.last()).includes('스크린 타임'));
 });
