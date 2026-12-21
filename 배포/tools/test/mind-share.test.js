@@ -18,17 +18,6 @@ const SOURCES = ['kakao', 'whatsapp', 'instagram', 'facebook', 'youtube', 'tikto
 const BANNED = ['우울증', '조울증', '공격적인 사람', '자기중심적', '나르시시즘', '진단', '위험군'];
 const noApp = !fs.existsSync(APP) && 'no app folder';
 
-/* The rule a shared ZIP follows (the page's readZip without a folder hint, reading names only): the first entry group
-   zipPlan gives a source; else the first chat text whose own name, or the ZIP's name, says the source. */
-function zipSource(name, entries) {
-  const plan = P.zipPlan(name, entries);
-  const withSrc = plan.groups.find((g) => g.src);
-  if (withSrc) return withSrc.src;
-  const texts = plan.groups.filter((g) => g.kind === 'text');
-  for (const g of texts) { const s = P.detect(g.entries[0].name, ''); if (s) return s; }
-  return texts.length ? P.detect(name, '') : null;
-}
-
 test('the shared case list covers every source the page reads, ZIPs, and files that are no export', () => {
   for (const s of SOURCES) assert.ok(FILES.some((c) => c.expected === s), 'a file case for ' + s);
   assert.ok(FILES.filter((c) => c.expected === null).length >= 3, 'files that are no export');
@@ -41,9 +30,7 @@ test('the page detects every file case as the list says', () => {
   for (const c of FILES) assert.equal(P.detect(c.name, c.head), c.expected, c.name + ' → ' + c.expected);
 });
 
-test('a shared ZIP goes where its entry names point, as the page plans it', () => {
-  for (const c of ZIPS) assert.equal(zipSource(c.name, c.entries), c.expected, c.name + ' ' + c.entries.map((e) => e.name).join(',') + ' → ' + c.expected);
-});
+/* ZIP cases run through the page's own routing (RORMind._ui.zipSource) in mind-page.test.js */
 
 test('the app keeps a byte-identical copy of the case list for ShareSniffTest', { skip: noApp }, () => {
   assert.ok(fs.existsSync(APP_CASES), APP_CASES);
@@ -60,6 +47,8 @@ test('what the app says about a shared file is plain, kind and uses no banned wo
   }
   assert.ok(!/Log\.[a-z]\(|System\.out|printStackTrace/.test(src), 'the folder plugin logs nothing');
   assert.ok(!/Log\.[a-z]\(|System\.out|printStackTrace/.test(fs.readFileSync(path.join(JAVA, 'ShareReceiver.java'), 'utf8')), 'the share receiver logs nothing');
+  const zipCode = ['RorFolderPlugin.java', 'ShareReceiver.java', 'ZipNames.java', 'ShareSniff.java'].map((f) => fs.readFileSync(path.join(JAVA, f), 'utf8')).join('\n');
+  assert.ok(!/ZipInputStream|ZipFile|Inflater/.test(zipCode), 'a shared ZIP is never inflated: only its names are read');
 });
 
 test('the manifest takes shared exports into the one app window', { skip: noApp }, () => {

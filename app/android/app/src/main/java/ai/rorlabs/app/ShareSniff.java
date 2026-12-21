@@ -1,6 +1,7 @@
 package ai.rorlabs.app;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -131,14 +132,13 @@ public final class ShareSniff {
     }
 
     /**
-     * The source of a shared ZIP from its entry names (and sizes; -1 when not known), without reading what is inside:
-     * the first entry that zipPlan gives a source; else the first chat text whose own name, or the ZIP's name, says it.
-     * Media and unknown entries never count. null: nothing in it the page reads.
+     * The source of a shared ZIP from its entry names (and sizes; -1 when not known), without reading what is inside, by
+     * the page's own routing (ror-mind-ui.js zipSource): the first entry zipPlan gives a source; else the first chat text
+     * whose own name, or else the ZIP's name, says it. Media and unknown entries never count. null: nothing the page reads.
      */
     public static String detectZip(String zipName, List<String> names, List<Long> sizes) {
         String meta = zipMeta(zipName, names);
-        boolean text = false;
-        String textSource = null;
+        List<String> texts = new ArrayList<>();
         for (int i = 0; i < names.size(); i++) {
             String n = names.get(i) == null ? "" : names.get(i).toLowerCase(Locale.ROOT);
             String[] kind = entryKind(n, meta);
@@ -146,13 +146,15 @@ public final class ShareSniff {
             Long size = i < sizes.size() ? sizes.get(i) : null;
             if (size != null && size > MAX_ENTRY) continue;
             if (kind[0] != null) return kind[0];
-            if ("text".equals(kind[1])) {
-                text = true;
-                if (textSource == null) textSource = detect(names.get(i), "");
-            }
+            if ("text".equals(kind[1])) texts.add(names.get(i));
         }
-        if (textSource != null) return textSource;
-        return text ? detect(zipName, "") : null;
+        String zipHint = detect(zipName, "");
+        for (String t : texts) {
+            String s = detect(t, "");
+            if (s != null) return s;
+            if (zipHint != null) return zipHint;
+        }
+        return null;
     }
 
     private static String zipMeta(String zipName, List<String> names) {

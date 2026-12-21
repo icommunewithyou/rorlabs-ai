@@ -105,6 +105,56 @@
   "expected": "screentime"
  },
  {
+  "name": "export.txt",
+  "head": "가족 카카오톡 대화\n저장한 날짜 : 2026-12-01 21:03:11\n",
+  "expected": "kakao"
+ },
+ {
+  "name": "chat.txt",
+  "head": "2026. 12. 1. 13:05 - 이바다: 점심 먹었어요?\n2026. 12. 1. 15:24 - 김하늘: 안녕\n",
+  "expected": "whatsapp"
+ },
+ {
+  "name": "왓츠앱 대화.txt",
+  "head": "",
+  "expected": "whatsapp"
+ },
+ {
+  "name": "카카오톡 대화.txt",
+  "head": "",
+  "expected": "kakao"
+ },
+ {
+  "name": "Takeout/YouTube/기록/시청 기록.html",
+  "head": "",
+  "expected": "youtube"
+ },
+ {
+  "name": "comments.csv",
+  "head": "Comment ID,Channel ID,Comment Create Timestamp,Price,Video ID,Comment Text\nabc,UC1,2026-12-01T03:04:05.000+00:00,0,aaa,\"{\"\"text\"\":\"\"좋아요\"\"}\"\n",
+  "expected": "youtube"
+ },
+ {
+  "name": "data.json",
+  "head": "{\n  \"Profile\": {\n    \"Profile Information\": {\n      \"ProfileMap\": {\n",
+  "expected": "tiktok"
+ },
+ {
+  "name": "data.json",
+  "head": "{\n  \"Direct Message\": {\n    \"Direct Messages\": {\n",
+  "expected": "tiktok"
+ },
+ {
+  "name": "data.json",
+  "head": "{\n  \"Comment\": {\n    \"Comments\": {\n      \"CommentsList\": [\n",
+  "expected": "tiktok"
+ },
+ {
+  "name": "your_activity_across_facebook/messages/e2ee_cutover/haneul_123/message_1.json",
+  "head": "",
+  "expected": "facebook"
+ },
+ {
   "name": "my-blog-notes.txt",
   "head": "오늘 할 일\n장보기\n산책하기\n",
   "expected": null
@@ -251,6 +301,54 @@
    }
   ],
   "expected": "screentime"
+ },
+ {
+  "name": "export.zip",
+  "entries": [
+   {
+    "name": "your_instagram_activity/messages/e2ee_cutover/badaa_1/message_1.json",
+    "size": 1796
+   }
+  ],
+  "expected": "instagram"
+ },
+ {
+  "name": "takeout-20261201.zip",
+  "entries": [
+   {
+    "name": "Takeout/유튜브/댓글/댓글.csv",
+    "size": 400
+   }
+  ],
+  "expected": "youtube"
+ },
+ {
+  "name": "WhatsApp Chat - 이바다.zip",
+  "entries": [
+   {
+    "name": "notes.txt",
+    "size": 10
+   },
+   {
+    "name": "KakaoTalk_Chat_스터디방.txt",
+    "size": 738
+   }
+  ],
+  "expected": "whatsapp"
+ },
+ {
+  "name": "archive.zip",
+  "entries": [
+   {
+    "name": "notes.txt",
+    "size": 10
+   },
+   {
+    "name": "KakaoTalk_Chat_스터디방.txt",
+    "size": 738
+   }
+  ],
+  "expected": "kakao"
  },
  {
   "name": "mixed.zip",

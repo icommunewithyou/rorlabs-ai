@@ -7,13 +7,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.UriPermission;
-import android.content.pm.ProviderInfo;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.OpenableColumns;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 import android.util.Base64;
@@ -31,21 +29,16 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.io.ByteArrayInputStream;
 import java.io.FileNotFoundException;
-import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.SequenceInputStream;
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 /**
  * 마음·관계 SNS — the person's rorlabs/sns folder through the Storage Access Framework (no storage permission at all).
@@ -69,8 +62,6 @@ public class RorFolderPlugin extends Plugin {
     private static final int MAX_FREE_NAMES = 50;
     /** Share notes kept for the page at most; the oldest go first (the files themselves are in the folder anyway). */
     private static final int MAX_NOTES = 50;
-    /** A ZIP with more entries than this is judged on the first ones. */
-    private static final int MAX_ZIP_NAMES = 20000;
     private static final int COPY_BUFFER = 64 * 1024;
     static final String TOAST_UNKNOWN = "이 파일은 읽을 수 없어요";
     static final String TOAST_BIG = "파일이 너무 커요";
@@ -112,19 +103,6 @@ public class RorFolderPlugin extends Plugin {
         final Uri uri;
         final String name;
         Made(Uri uri, String name) { this.uri = uri; this.name = name; }
-    }
-
-    /** What the sharing app says about a shared document: display name (or null), size (-1: not said), type (or null). */
-    private static final class SharedFile {
-        final String name;
-        final long size;
-        final String mime;
-        SharedFile(String name, long size, String mime) { this.name = name; this.size = size; this.mime = mime; }
-    }
-
-    /** A shared stream went past FolderPaths.MAX_READ. */
-    private static final class TooBig extends IOException {
-        TooBig() { super("big"); }
     }
 
     /** A failure the page sees as {ok:false, error:code}. */
@@ -426,8 +404,8 @@ public class RorFolderPlugin extends Plugin {
 
     /** One shared file → SAVED, UNKNOWN, BIG or FAILED. */
     private String shareOne(Tree t, Uri uri, String type) throws Fail {
-        if (!fromAnotherApp(uri)) return UNKNOWN;
-        SharedFile f = describeShared(uri, type);
+        if (!ShareReceiver.fromAnotherApp(getContext(), uri)) return UNKNOWN;
+        ShareReceiver.SharedFile f = ShareReceiver.describe(resolver(), uri, type);
         String name = f.name, mime = f.mime;
         long size = f.size;
         byte[] head = new byte[ShareSniff.HEAD_BYTES];
@@ -447,8 +425,8 @@ public class RorFolderPlugin extends Plugin {
         }
         if (FolderPaths.tooBig(size)) return BIG;
         String source;
-        try { source = zipSource(uri, name); }
-        catch (TooBig e) { return BIG; }
+        try { source = ShareReceiver.zipSource(resolver(), uri, name); }
+        catch (ShareReceiver.TooBig e) { return BIG; }
         if (source == null) return UNKNOWN;
         try (InputStream in = resolver().openInputStream(uri)) {
             if (in == null) return FAILED;
@@ -456,66 +434,6 @@ public class RorFolderPlugin extends Plugin {
         } catch (IOException | SecurityException | IllegalArgumentException e) {
             return FAILED;
         }
-    }
-
-    /** Only content:// from another app: never a file:// path, never this app's own provider (its private files). */
-    private boolean fromAnotherApp(Uri uri) {
-        if (uri == null || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) return false;
-        String authority = uri.getAuthority();
-        String own = getContext().getPackageName();
-        if (authority == null || authority.isEmpty() || authority.startsWith(own)) return false;
-        try {
-            ProviderInfo p = getContext().getPackageManager().resolveContentProvider(authority, 0);
-            return p == null || !own.equals(p.packageName);
-        } catch (RuntimeException e) {
-            return false;
-        }
-    }
-
-    private SharedFile describeShared(Uri uri, String type) {
-        String name = null;
-        long size = -1L;
-        try (Cursor c = resolver().query(uri, new String[] { OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE }, null, null, null)) {
-            if (c != null && c.moveToFirst()) {
-                if (!c.isNull(0)) name = c.getString(0);
-                if (!c.isNull(1)) size = c.getLong(1);
-            }
-        } catch (RuntimeException e) {
-            // the provider does not say: the head decides, the copy counts the size
-        }
-        String mime = null;
-        try { mime = resolver().getType(uri); } catch (RuntimeException e) { /* not known */ }
-        return new SharedFile(name, size, mime != null ? mime : type);
-    }
-
-    /** The source of a shared ZIP from its entry names only (ShareSniff.detectZip); null when not an export. */
-    private String zipSource(Uri uri, String name) throws TooBig {
-        try {
-            return zipSource(uri, name, StandardCharsets.UTF_8);
-        } catch (IllegalArgumentException e) {
-            // names that are not UTF-8 (an old Windows ZIP): their ASCII parts still show the layout
-            try { return zipSource(uri, name, StandardCharsets.ISO_8859_1); } catch (IllegalArgumentException again) { return null; }
-        }
-    }
-
-    private String zipSource(Uri uri, String name, Charset charset) throws TooBig {
-        List<String> names = new ArrayList<>();
-        List<Long> sizes = new ArrayList<>();
-        try (InputStream raw = resolver().openInputStream(uri)) {
-            if (raw == null) return null;
-            ZipInputStream zin = new ZipInputStream(new Capped(raw), charset);
-            ZipEntry e;
-            while (names.size() < MAX_ZIP_NAMES && (e = zin.getNextEntry()) != null) {
-                if (e.isDirectory()) continue;
-                names.add(e.getName());
-                sizes.add(e.getSize());
-            }
-        } catch (TooBig e) {
-            throw e;
-        } catch (IOException | SecurityException e) {
-            if (names.isEmpty()) return null;   // not a ZIP, or broken before any name: judged on what was read
-        }
-        return ShareSniff.detectZip(name, names, sizes);
     }
 
     /** Streams into a new file with a free name in rorlabs/sns/&lt;source&gt;/; a partial file is removed again. */
@@ -577,30 +495,6 @@ public class RorFolderPlugin extends Plugin {
         return got;
     }
 
-    /** Throws TooBig once more than FolderPaths.MAX_READ bytes went through (a ZIP whose size the provider did not say). */
-    private static final class Capped extends FilterInputStream {
-        private long total;
-        Capped(InputStream in) { super(in); }
-        @Override public int read() throws IOException {
-            int b = super.read();
-            if (b >= 0) count(1);
-            return b;
-        }
-        @Override public int read(byte[] b, int off, int len) throws IOException {
-            int k = super.read(b, off, len);
-            if (k > 0) count(k);
-            return k;
-        }
-        @Override public long skip(long n) throws IOException {
-            long k = super.skip(n);
-            if (k > 0) count(k);
-            return k;
-        }
-        private void count(long k) throws TooBig {
-            total += k;
-            if (FolderPaths.tooBig(total)) throw new TooBig();
-        }
-    }
 
     // ---------------------------------------------------------------------------------------------------- documents
 

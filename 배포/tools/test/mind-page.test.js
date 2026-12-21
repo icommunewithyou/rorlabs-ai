@@ -606,6 +606,25 @@ test('a share with no folder linked yet opens the folder screen and asks to shar
   assert.ok(!(p.risks || []).length, 'a malformed note does nothing');
 });
 
+test('a share with no folder and no service turned on opens the consent screen first', async () => {
+  const native = { status: () => Promise.resolve({ ok: false, error: 'none' }), request: () => Promise.resolve({ ok: true }),
+    list: () => Promise.resolve({ ok: true, files: [] }), read: () => Promise.resolve({ ok: false }), write: () => Promise.resolve({ ok: true }) };
+  const p = await setup({ native, openRisk: true });
+  await tick();
+  shared(p, { error: 'none' });
+  await tick();
+  assert.ok(byAct(p.last(), 'mind-agree'), 'the consent screen: ' + text(p.last()).slice(0, 120));
+  assert.match(p.toasts[p.toasts.length - 1] || '', /폴더를 연결/);
+});
+
+/* the same case list the app's ShareSniffTest runs: a ZIP is filed by the page's own routing */
+test('a ZIP is filed by its entry names through the page routing, as the case list says', async () => {
+  const p = await setup();
+  const cases = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'mind', 'detect-cases.json'), 'utf8')).filter((c) => c.entries);
+  assert.ok(cases.length >= 12);
+  for (const c of cases) assert.equal(p.U.zipSource(c.name, c.entries, null), c.expected, c.name + ' ' + c.entries.map((e) => e.name).join(','));
+});
+
 /* native.js keeps the app's share notes until the page says it listens, then fires one 'ror-shared' per note */
 test('native.js hands shares over as ror-shared events only once the page listens', { skip: !fs.existsSync(NATIVE) && 'no app folder' }, async () => {
   let queue = [{ source: 'kakao', path: 'sns/kakao/a.txt' }];

@@ -280,6 +280,15 @@
   }
   function sourceOf(b,name,hint){return headOf(b).then(function(head){return P.detect(name,head,hint)||hint||null;});}
 
+  /* the service a ZIP is from, by entry names alone: the first entry zipPlan gives a service, else the first chat text
+     whose own name (or the ZIP's name) says it. The app files a shared ZIP by the same rule (ShareSniff.detectZip). */
+  function zipSource(name,entries,hint){
+    var plan=P.zipPlan(name,entries,hint),g=plan.groups.filter(function(x){return x.src;})[0];
+    if(g)return g.src;
+    var zipHint=P.detect(name,'',hint)||hint||null,texts=plan.groups.filter(function(x){return x.kind==='text';});
+    for(var i=0;i<texts.length;i++){var s=P.detect(texts[i].entries[0].name,'',zipHint)||zipHint;if(s)return s;}
+    return null;
+  }
   /* an export ZIP: only the entries zipPlan picks are inflated (never media); each Meta thread is one conversation */
   function readGroup(d,b,g,cx,s){
     if(g.kind!=='text'&&(!g.src||!isOn(g.src)))return Promise.resolve(g.src?'off':'unknown');
@@ -295,7 +304,7 @@
     return Z.list(b).then(function(entries){
       var plan=P.zipPlan(d.name,entries,d.src);
       cx.big=plan.big>0;
-      if(!d.src)d.src=(plan.groups.filter(function(g){return g.src;})[0]||{}).src||null;
+      if(!d.src)d.src=zipSource(d.name,entries,null);
       return inOrder(plan.groups,function(g){return readGroup(d,b,g,cx,s).then(function(w){if(w===''&&g.src)cx.srcs[g.src]=true;return w;});}).then(function(whys){return whys.length?worst(whys):cx.big?'big':'unknown';});
     },function(){return 'zip';});
   }
@@ -673,7 +682,7 @@
   function onShared(e){
     var d=e&&e.detail;
     if(!d||typeof d!=='object')return;
-    if(d.error==='none'){dirState=nat()||HAS_FSA?'link':'none';if(I.toast)I.toast(T.shareLink);folderScreen();return;}
+    if(d.error==='none'){dirState=nat()||HAS_FSA?'link':'none';if(I.toast)I.toast(T.shareLink);if(anyOn())folderScreen();else consent();return;}   /* consent leads on to the folder screen */
     var known=SOURCES.some(function(s){return s.id===d.source;});
     if(!known||typeof d.path!=='string'||d.path.indexOf('sns/'+d.source+'/')!==0)return;
     if(I.toast)I.toast(T.shared);
@@ -686,7 +695,7 @@
   M.card=card;M.consent=consent;M.refresh=refresh;M.update=update;M.folder=folder;M.importFiles=importFiles;M.setConsent=setConsent;
   M.dueNow=dueNow;   /* RORMind.due / RORMind.ics themselves (the pure rules) come from ror-mind-remind.js */
   M.pending=function(){return pending.length;};M.measuresNow=function(){return last;};
-  M._ui={folderScreen:folderScreen,draw:draw,SOURCES:SOURCES,setChunk:function(n){if(n>0)chunk=n;}};   /* for tools/test/mind-page.test.js */
+  M._ui={folderScreen:folderScreen,draw:draw,SOURCES:SOURCES,zipSource:zipSource,setChunk:function(n){if(n>0)chunk=n;}};   /* for tools/test/mind-page.test.js */
   doc.addEventListener('ror:score',function(){update();band();});   /* stage 2 was recomputed elsewhere (form, unlock): put SNS back if it fell out */
   folderInit().then(function(){return dirState==='granted'&&anyOn()?refresh():update();}).then(band).catch(function(){}).then(shareReady).catch(function(){});
 })();
