@@ -104,7 +104,7 @@ async function setup(o) {
   if (o.openRisk) win.RORLabs.openRisk = (k) => { api.risks = (api.risks || []).concat([k]); };
   win.window = win; win.self = win;
   vm.createContext(win);
-  ['ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-week.js', 'ror-mind-ui.js'].forEach((f) => vm.runInContext(read('assets/' + f), win, { filename: f }));
+  ['ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-week.js', 'ror-mind-cap.js', 'ror-mind-ui.js'].forEach((f) => vm.runInContext(read('assets/' + f), win, { filename: f }));
   api.win = win; api.doc = doc; api.R = win.RORMind; api.U = win.RORMind._ui;
   api.close = () => I.close();
   api.last = () => opened[opened.length - 1];
@@ -905,7 +905,7 @@ test('both pages load the mind scripts and the ZIP reader in order, right after 
   ['ko/index.html', 'index.html'].forEach((pg) => {
     const load = (read(pg).match(/data-load="([^"]*)"/) || [])[1].split('|').map((s) => s.replace(/\?.*$/, '').replace('/assets/', ''));
     const at = load.indexOf('ror-files.js');
-    assert.deepEqual(load.slice(at, at + 9), ['ror-files.js', 'ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-week.js', 'ror-mind-ui.js'], pg);
+    assert.deepEqual(load.slice(at, at + 10), ['ror-files.js', 'ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-week.js', 'ror-mind-cap.js', 'ror-mind-ui.js'], pg);
   });
 });
 
@@ -928,6 +928,8 @@ test('the privacy policy names the SNS files, keeps them on the device and dates
   const pv = read('privacy.html');
   assert.match(pv, /SNS 내보낸 파일과 휴대폰 이용시간/);
   assert.match(pv, /여섯 측정값의 변화 비율은 2단계 답과 함께/, 'the change ratios kept with the stage-2 answers');
+  assert.match(pv, /주간 리포트 캡처를 넣으면 그림은 이 기기 안에서만 읽고 보내거나 따로 저장하지 않아요/);
+  assert.match(pv, /하루 3시간 기준/);
   assert.match(pv, /<p class="eff">[^<]*SNS[^<]*<\/p>/);
   const sec2 = pv.slice(pv.indexOf('<h2>2. 내 기기에만 있는 것</h2>'), pv.indexOf('<h2>3. 서버로 오는 것</h2>'));
   assert.match(sec2, /<li>마음·관계 SNS 기록[^<]*날짜별 숫자만[^<]*<\/li>/, 'listed among what stays on the device');
@@ -1406,9 +1408,21 @@ test('a screenshot of the weekly report is read on the device, checked by the pe
   const out = await done;
   assert.equal(out[0].ok, true);
   const rows = useRowsOf(p);
-  assert.equal(rows.length, 7);
-  assert.ok(rows.every((r) => r.dev === 'week' && r.min === 60 && r.night === 0));
+  assert.equal(rows.length, 14);
+  assert.deepEqual(plain([...new Set(rows.map((r) => r.dev + ' ' + r.min))]), ['week:kakao 45', 'week:youtube 15']);
   assert.ok(p.ls('ror-mind-last').screentime > 0, 'the weekly reminder starts over');
+});
+
+test('the picture is read twice, mixed and Korean only, and a doubtful time is marked', async () => {
+  const langs = [];
+  const p = await setup({ ocr: (b, l) => { langs.push(l ? plain(l) : null); return Promise.resolve(l ? '카카오톡 5시간 17분\n1111 1시간 3분' : '카카오톡 5시간 12분\nYouTube 1시간 32'); } });
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png()], { ask: true });
+  await tick();
+  assert.deepEqual(langs, [null, ['kor']]);
+  assert.equal(field(p.last(), 'week-m:youtube').value, '3');
+  assert.equal(text(p.last()).split('다시 확인해 주세요').length - 1, 1, 'kakao only');
+  press(p.last(), 'week-later'); await done;
 });
 
 test('the same week put in again replaces the old numbers, even with smaller ones', async () => {
@@ -1418,7 +1432,10 @@ test('the same week put in again replaces the old numbers, even with smaller one
     const done = p.R.importFiles([png()], { ask: true });
     await tick();
     field(p.last(), 'week-h:kakao').value = h; field(p.last(), 'week-m:kakao').value = '30';
-    press(p.last(), 'week-save'); await done;
+    field(p.last(), 'week-which').value = '0';
+    press(p.last(), 'week-save');
+    if (h === '3') { assert.equal(useRowsOf(p)[0].min, 64.3, 'asks before replacing'); assert.ok(text(p.last()).includes('한 번 더')); press(p.last(), 'week-save'); }
+    await done;
   }
   assert.equal(useRowsOf(p).length, 7);
   assert.equal(useRowsOf(p)[0].min, 30);
@@ -1439,9 +1456,9 @@ test('a picture that cannot be read still opens the form; a form with nothing or
   field(m, 'week-h:kakao').value = '2.5';
   press(m, 'week-save');
   assert.equal(useRowsOf(p).length, 0);
-  press(m, 'week-later');
-  assert.equal((await done)[0].ok, false);
-  assert.equal(p.R.pending(), 0, 'a picture with nothing in it does not wait');
+  press(m, 'week-skip');
+  assert.equal((await done)[0].why, 'skip');
+  assert.equal(p.R.pending(), 0, 'a picture not wanted does not wait');
 });
 
 test('found while the page opens, a capture waits for the person: no reading, no window', async () => {
@@ -1454,9 +1471,9 @@ test('found while the page opens, a capture waits for the person: no reading, no
   const box = node('div'); p.R.card(box); await tick();
   assert.ok(text(box).includes('확인할 이용시간 캡처가 1개'));
   const go = press(box, 'week-pick'); await tick();
-  assert.equal(asked, 1);
+  assert.equal(asked, 2, 'one picture, read twice');
   press(p.last(), 'week-save'); await go;
-  assert.equal(useRowsOf(p).length, 7);
+  assert.equal(useRowsOf(p).length, 14);
   assert.ok(!text(box).includes('확인할 이용시간 캡처'));
 });
 
@@ -1479,6 +1496,49 @@ test('closing the window with × is the same as 나중에: the capture waits and
   press(p.last(), 'week-save');
   assert.deepEqual(plain((await done).map((r) => r.why)), ['week', '']);
   assert.equal(p.R.pending(), 1);
+});
+
+test('three weeks put in at once each find their own week; a second screen of the same week adds its apps', async () => {
+  const texts = ['카카오톡 7시간', '카카오톡 14시간', '카카오톡 21시간', '틱톡 7시간'];
+  let i = 0;
+  const p = await setup({ ocr: (b, l) => Promise.resolve(texts[l ? i++ : i]) });
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png('1.png'), png('2.png'), png('3.png'), png('4.png')], { ask: true });
+  for (let k = 0; k < 4; k++) { await tick(); assert.ok(text(p.last()).includes((k + 1) + '/4 · ' + (k + 1) + '.png')); press(p.last(), 'week-save'); }
+  await done;
+  const sum = {}; useRowsOf(p).forEach((r) => { const k = r.dev + ' ' + r.min; sum[k] = (sum[k] || 0) + 1; });
+  assert.deepEqual(sum, { 'week:kakao 60': 7, 'week:kakao 120': 7, 'week:kakao 180': 7, 'week:tiktok 60': 7 });
+  assert.equal(new Set(useRowsOf(p).map((r) => r.day)).size, 21);
+});
+
+test('turned off or closed while the picture is being read: nothing opens, nothing is kept', async () => {
+  let go; const slow = () => new Promise((r) => { go = () => r(CAP); });
+  const p = await setup({ ocr: slow });
+  await consentOn(p, { screentime: true });
+  let done = p.R.importFiles([png()], { ask: true });
+  await tick(); assert.ok(text(p.last()).includes('캡처를 읽고 있어요'));
+  await consentOn(p, { kakao: true });
+  const n = p.opened.length;
+  go(); await tick(); go();
+  assert.equal((await done)[0].why, 'off'); assert.equal(p.opened.length, n); assert.equal(useRowsOf(p).length, 0);
+  await consentOn(p, { screentime: true });
+  done = p.R.importFiles([png()], { ask: true });
+  await tick(); p.close(); go(); await tick(); go();
+  assert.equal((await done)[0].why, 'week');
+});
+
+test('a second tap while captures are read starts nothing, and a file from the app folder reaches the reader as a Blob', async () => {
+  const got = [];
+  const p = await setup({ ocr: (b) => { got.push(b); return Promise.resolve(CAP); } });
+  await consentOn(p, { screentime: true });
+  await p.R.importFiles([png()], {});
+  const box = node('div'); p.R.card(box); await tick();
+  const b = byAct(box, 'week-pick'), a1 = b.onclick(), a2 = b.onclick();
+  assert.equal(a1, a2);
+  await tick();
+  assert.equal(got.length, 2, 'one picture, two readings');
+  assert.ok(got.every((x) => x instanceof p.win.Blob));
+  press(p.last(), 'week-save'); await a1;
 });
 
 test('the folder screen says how to capture the weekly report, but not where the app collects it', async () => {

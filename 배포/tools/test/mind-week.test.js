@@ -36,6 +36,33 @@ test('times that add up to less than the daily average may be a day\'s: the scre
   assert.equal(W.read('카카오톡 하루 평균 40분', TODAY).per, 'day', 'said on the line itself');
 });
 
+test('ranges with weekdays, years or dots are read; hours that were not read leave the app blank', () => {
+  ['12월 6일 (일) ~ 12월 12일 (토)', '2026년 12월 6일 ~ 2026년 12월 12일', '2026. 12. 6. ~ 12. 12.', '12.6 - 12.12'].forEach((s) =>
+    assert.deepEqual(W.read(s, TODAY).range, { from: '2026-12-06', to: '2026-12-12' }, s));
+  assert.deepEqual(W.read('유튜브 l시간 5분', TODAY).apps, {});
+  assert.deepEqual(W.read('Instagram 1 hr, 5 min', TODAY).apps, { instagram: 65 });
+});
+
+test('a week already kept: the same numbers fit, other numbers go to the week before, a new app joins', () => {
+  const list = W.weeks(TODAY, null), kept = W.rows(list[0], 'week', { kakao: 420 }, 1);
+  assert.equal(W.likely(list, 'week', { kakao: 420 }, kept), 0);
+  assert.equal(W.likely(list, 'week', { kakao: 840 }, kept), 1);
+  assert.equal(W.likely(list, 'week', { tiktok: 60 }, kept), 0);
+  assert.equal(W.differs(list[0], 'day', { kakao: 60 }, kept), false);
+  const half = W.rows({ from: list[0].from, to: '2026-12-15' }, 'week', { kakao: 100 }, 1);
+  assert.equal(W.likely(list, 'week', { kakao: 420 }, half), 0, 'a week saved half-way is filled, not passed over');
+});
+
+test('a correction made later wins on every device, even when it is smaller', () => {
+  const Sync = require('../../site/assets/ror-mind-sync.js');
+  const wk = { from: '2026-12-13', to: '2026-12-19' };
+  const a = W.rows(wk, 'day', { kakao: 600 }, 100), b = W.rows(wk, 'day', { kakao: 60 }, 200);
+  [[a, b], [b, a]].forEach(([mine, theirs]) => {
+    const out = Sync.merge({ rows: [], useRows: mine, salt: 's' }, [{ dev: 'Dev1bbbbbbbbbbbb', at: 1, salt: 's', rows: [], useRows: theirs }]);
+    assert.ok(out.useRows.length === 7 && out.useRows.every((r) => r.min === 60 && r.at === 200));
+  });
+});
+
 test('a text with nothing of use gives no apps', () => {
   const r = W.read('안녕하세요 5시간 뒤에 만나요', TODAY);
   assert.deepEqual([r.apps, r.avg, r.change, r.range], [{}, null, null, null]);
@@ -67,9 +94,9 @@ test('the weeks to choose from: last week first, then earlier ones and this week
 });
 
 test('rows: a week\'s minutes spread over its days, night left unknown', () => {
-  const rows = W.rows({ from: '2026-12-13', to: '2026-12-19' }, 'week', { kakao: 350, youtube: 70 });
-  assert.equal(rows.length, 7);
-  assert.deepEqual(rows[0], { src: 'screentime', dev: 'week', day: '2026-12-13', min: 60, night: 0 });
+  const rows = W.rows({ from: '2026-12-13', to: '2026-12-19' }, 'week', { kakao: 350, youtube: 70 }, 5);
+  assert.equal(rows.length, 14);
+  assert.deepEqual(rows[0], { src: 'screentime', dev: 'week:kakao', day: '2026-12-13', min: 50, night: 0, at: 5 });
   assert.equal(rows[6].day, '2026-12-19');
   assert.equal(W.rows({ from: '2026-12-20', to: '2026-12-22' }, 'day', { kakao: 40 })[0].min, 40);
   assert.equal(W.rows({ from: '2026-12-20', to: '2026-12-22' }, 'week', { kakao: 90 })[0].min, 30, 'this week: over the days so far');
@@ -87,7 +114,7 @@ test('rows refuses nothing at all, more than a day a day, and what is not a numb
 
 /* ---------------------------------------------------------------- in the measures */
 const day = (back) => { const d = new Date(TODAY); return M.dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - back).getTime()); };
-const weekRows = (n, min) => Array.from({ length: n }, (_, i) => ({ src: 'screentime', dev: 'week', day: day(i), min, night: 0 }));
+const weekRows = (n, min) => Array.from({ length: n }, (_, i) => ({ src: 'screentime', dev: 'week:kakao', day: day(i), min, night: 0, at: 1 }));
 const appRows = (n, min, night) => Array.from({ length: n }, (_, i) => ({ src: 'screentime', dev: 'phone-1', day: day(i), min, night }));
 
 test('three weeks of captures give use with its level; night stays unknown, never 0', () => {
@@ -110,4 +137,42 @@ test('a day the app recorded is not counted again from the capture, in either or
 test('capture days do not water down the night share of the days the app recorded', () => {
   const m = M.measures([], appRows(20, 60, 6).concat(weekRows(27, 100).slice(20)), TODAY);
   assert.equal(m.night.now, 0.1);
+});
+
+/* ---------------------------------------------------------------- read twice. These texts are what the site's own reader
+   (tesseract, 2026-12-22) gave for week screens drawn for this test: the mixed reading gets Latin app names right and
+   takes 분 for a digit, the Korean-only one gets the times right and the Latin names wrong. */
+const MIXED1 = '일일 평균\n=\n4시간 328\n지난주보다 12% 증가\n총 스크린 타임 31시간 44분\n가장 많이 사용한 AH\nYouTube 9시간 32\n카카오톡 5시간 12분\nInstagram 3시간 48분\nSafari 2시간 102\n네이버 블로그 41분\nTikTok 1시간\n';
+const KOR1 = '일일 평균\n버\n4시간 32분\n지난주보다 12% 증가\n총 스크린 타임 31시간 44분\n가장 많이 사용한\n\\041466 9시간 3분\n카카오톡 5시간 12분\n1055391『301 3시간 48분\n93131 2시간 10분\n네이버 블로그 41분\n11101 1시간\n';
+const MIXED2 = '일일 평균\n브\n4시간 32분\n지난주보다 12% 증가\n총 스크린 타임 31시간 44분\n가장 많이 사용한 AH\nYouTube\n9시간 32\n카카오톡\n5시간 12분\nInstagram\n3시간 482\nSafari\n2시간 102\n네이버 블로그\n41분\nTikTok\n1시간\n';
+const KOR2 = '일일 평균\n브\n4시간 32분\n지난주보다 12% 증가\n총 스크린 타임 31시간 44분\n가장 많이 사용한\n\\041406\n9시간 3분\n카카오톡\n5시간 12분\n1055391『3\n3시간 48분\n5313\n2시간 10분\n네이버 블로그\n41분\n11010\n1시간\n';
+const ALL = { youtube: 543, kakao: 312, instagram: 228, blog: 41, tiktok: 60 };
+
+test('the two readings together give the right names and the right times, on one line or on two', () => {
+  [[MIXED1, KOR1], [MIXED2, KOR2]].forEach(([a, k]) => {
+    const r = W.read(a, TODAY, k);
+    assert.deepEqual(r.apps, ALL); assert.deepEqual(r.doubt, {});
+    assert.equal(r.avg, 272); assert.equal(r.change, 12);
+  });
+});
+
+test('with one reading only, the last digit after 시간 is taken for a misread 분 and the app is marked to check', () => {
+  const r = W.read(MIXED2, TODAY);
+  assert.deepEqual(r.apps, ALL);
+  assert.deepEqual(r.doubt, { youtube: true, instagram: true });
+  assert.deepEqual(W.read(MIXED1, TODAY, '줄\n수가\n다름').apps, ALL, 'readings that do not line up: the first one alone');
+});
+
+test('a half-read time is never given as certain', () => {
+  const a = 'YouTube\nOA|\n카카오톡\n290 5A < ㅣ 12 분\nInstagram\n—— 3A 4852\nTikTok\n992 A ZF';
+  const k = '\\041406\n12222222222220000000220 <) /.| < ㅣ 3 분\n카카오톡\n290 > /.| < ㅣ 12 분\n10558391『3907\n20 -) |! 48분\n10101\n992 |... [';
+  const r = W.read(a, TODAY, k);
+  Object.keys(r.apps).forEach((id) => assert.equal(r.doubt[id], true, id));
+  assert.equal(r.apps.tiktok, undefined);
+});
+
+test('two readings that disagree are marked to check', () => {
+  const r = W.read('카카오톡 5시간 12분', TODAY, '카카오톡 5시간 72분');
+  assert.equal(r.apps.kakao, 312, '72 minutes cannot be');
+  assert.equal(W.read('카카오톡 5시간 12분', TODAY, '카카오톡 5시간 17분').doubt.kakao, true);
 });

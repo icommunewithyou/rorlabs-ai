@@ -32,7 +32,7 @@
   var MIN_SPAN_DAYS = 60;
   var MIN_OWN = 300;
   var MIN_USE_DAYS = 14;
-  var WEEK_DEV = 'week';
+  var WEEK_DEV = 'week:';   /* + the app: a row from a weekly report (ror-mind-week.js), one per app and day */
   var WIDTH_MIN = 3;
   var HASH_LEN = 16;
   var USAGE_SRC = 'screentime';
@@ -247,10 +247,11 @@
 
   function rowKey(r) { return r.src + '\u0001' + (r.conv !== undefined ? r.conv : r.dev) + '\u0001' + r.day; }
 
-  /* the fuller day wins: more of my messages, then theirs, then characters, then the larger JSON (order-free) */
+  /* the fuller day wins: more of my messages, then theirs, then characters, then the larger JSON (order-free). A row the
+     person checked (at: when) is replaced by one checked later, larger or smaller */
   function weights(r) {
     var them = r.them || { n: 0, chars: 0 };
-    return r.me ? [r.me.n, them.n, (r.me.chars || 0) + (them.chars || 0)] : [num(r.min), num(r.night), 0];
+    return r.me ? [r.me.n, them.n, (r.me.chars || 0) + (them.chars || 0)] : [num(r.at), num(r.min), num(r.night)];
   }
   function outweighs(a, b) {
     var wa = weights(a), wb = weights(b);
@@ -434,16 +435,19 @@
     return { min: n ? min / n : null, share: ratio(night, known) };
   }
 
-  /* days the app recorded add up across devices. A day taken from a weekly report (dev WEEK_DEV, ror-mind-week.js) counts
-     only where the app recorded nothing, so one phone is never counted twice. */
+  /* days the app recorded add up across devices. A day taken from a weekly report (dev WEEK_DEV…) counts only where the app
+     recorded nothing, so one phone's day is never counted twice. */
   function usageDays(useRows, base) {
     var days = {}, inBase = (useRows || []).filter(function (r) { return r && inWin(r.day, base); });
-    function isWeek(r) { return r.dev === WEEK_DEV; }
+    function isWeek(r) { return String(r.dev || '').indexOf(WEEK_DEV) === 0; }
     inBase.filter(function (r) { return !isWeek(r); }).forEach(function (r) {
       var d = days[r.day] || (days[r.day] = { min: 0, night: 0, app: true });
       d.min += num(r.min); d.night += num(r.night);
     });
-    inBase.filter(isWeek).forEach(function (r) { if (!days[r.day]) days[r.day] = { min: num(r.min), night: 0, app: false }; });
+    inBase.filter(isWeek).forEach(function (r) {
+      var d = days[r.day] || (days[r.day] = { min: 0, night: 0, app: false });
+      if (!d.app) d.min += num(r.min);
+    });
     return days;
   }
 

@@ -32,7 +32,7 @@
   var HASH_RE = /^[0-9a-f]{16}$/, DAY_RE = /^\d{4}-\d{2}-\d{2}$/, SALT_RE = /^[A-Za-z0-9+\/]{4,64}={0,2}$/, DEV_RE = /^[A-Za-z0-9]{16}$/;
   var B64_RE = /^[A-Za-z0-9+\/]+={0,2}$/, DEV_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   var ROW_KEYS = ['src', 'conv', 'day', 'meSet', 'me', 'them', 'init', 'replySec', 'partners', 'solo'];
-  var ME_KEYS = ['n', 'w', 'i', 'we', 'q', 'harsh', 'neg', 'night', 'chars'], USE_KEYS = ['src', 'dev', 'day', 'min', 'night'];
+  var ME_KEYS = ['n', 'w', 'i', 'we', 'q', 'harsh', 'neg', 'night', 'chars'], USE_KEYS = ['src', 'dev', 'day', 'min', 'night', 'at'];
 
   /* ------------------------------------------------------------------ small pure helpers */
   function C() { return root && root.crypto && root.crypto.subtle ? root.crypto : typeof crypto !== 'undefined' && crypto.subtle ? crypto : require('crypto').webcrypto; }
@@ -94,7 +94,10 @@
   function cleanUse(r, slotDev) {
     if (!isObj(r) || !onlyKeys(r, USE_KEYS) || r.src !== USAGE || !realDay(r.day) || !count(r.min) || !count(r.night)) return null;
     if (r.dev !== undefined && (typeof r.dev !== 'string' || r.dev.length > MAX_DEV)) return null;
-    return { src: USAGE, dev: r.dev ? r.dev : (slotDev || ''), day: r.day, min: r.min, night: r.night };
+    if (r.at !== undefined && !stamp(r.at)) return null;
+    var row = { src: USAGE, dev: r.dev ? r.dev : (slotDev || ''), day: r.day, min: r.min, night: r.night };
+    if (r.at !== undefined) row.at = r.at;   /* when the person checked it (weekly report): the later one wins */
+    return row;
   }
   function cleanMe(x) { return isObj(x) && typeof x.conv === 'string' && HASH_RE.test(x.conv) && SRCS.indexOf(x.src) > -1 && typeof x.me === 'string' && HASH_RE.test(x.me) ? { conv: x.conv, src: x.src, me: x.me } : null; }
   function cleanFriend(h) { return typeof h === 'string' && HASH_RE.test(h) ? h : null; }
