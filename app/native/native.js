@@ -259,7 +259,86 @@
     setBlog: function (url) { return ucall('setBlog', { url: String(url || '') }); }   /* after 동의: Naver or Tistory RSS only; '' forgets it */
   } : null;
 
-  window.RORNative = { platform: platform, push: push, geofence: geofence, folder: folder, usage: usage, go: go, version: null };
+  /* ---------------------------------------------------------------- reminders to export the SNS files again (ror-mind-ui.js → RORNative.remind)
+     One local notification per source on, at 09:00 local, and one for the YouTube one-year schedule. Ids: 7000 + the source's place in
+     RORMindRemind.LIST (kakao 7000 … screentime 7007), the YouTube renewal 7099. The ids this app picks elsewhere are
+     Date.now() % 2e9, so 7000..7099 stays ours. The day count is RORMindRemind.due's: a source is due once last + (every + 1) days
+     have passed, so the notice comes at the first 09:00 local at or after that moment. Never read, or already past: the next 09:00.
+     remind never asks for the permission (that is remindAsk, called from the 동의 tap); without it nothing is scheduled.
+     Text carries the source only: no counts, no names. The channel is 'ror-mind' (기록 알림). */
+  var LN = P.LocalNotifications;
+  var MIND_ID0 = 7000, MIND_RENEW_ID = 7099, MIND_LAST_ID = 7099, MIND_MAX = 20, DAY_MS = 86400000, MIND_URL = '/ko/#mind-folder';
+  var MIND = [
+    { id: 'kakao', body: '카카오톡 대화를 다시 내보낼 때예요' },
+    { id: 'whatsapp', body: '왓츠앱 대화를 다시 내보낼 때예요' },
+    { id: 'instagram', body: '인스타그램·쓰레드 기록을 다시 내보낼 때예요' },
+    { id: 'facebook', body: '페이스북 기록을 다시 내보낼 때예요' },
+    { id: 'youtube', body: '유튜브 기록을 다시 내보낼 때예요' },
+    { id: 'tiktok', body: '틱톡 기록을 다시 내보낼 때예요' },
+    { id: 'blog', body: '블로그 글을 다시 저장할 때예요' },
+    { id: 'screentime', body: '휴대폰 이용시간을 다시 캡처할 때예요' }
+  ];
+  var MIND_RENEW_BODY = '유튜브 기록 예약을 다시 할 때예요';
+  var mindChain = Promise.resolve(), mindChannel = false;
+  function isNum(v) { return typeof v === 'number' && isFinite(v); }
+  function nineOf(y, m, d) { return new Date(y, m, d, 9, 0, 0, 0).getTime(); }
+  function nineAtOrAfter(t) { var d = new Date(t), n = nineOf(d.getFullYear(), d.getMonth(), d.getDate()); return n >= t ? n : nineOf(d.getFullYear(), d.getMonth(), d.getDate() + 1); }
+  function mindFireAt(t, now) { var at = t == null ? now : nineAtOrAfter(t); return at > now ? at : nineAtOrAfter(now + 1); }
+  function mindPlan(list, now) {
+    var out = [], seen = {};
+    list.forEach(function (e) {
+      if (!e || typeof e !== 'object') return;
+      var i = -1, k; for (k = 0; k < MIND.length; k++) if (MIND[k].id === e.src) i = k;
+      if (i < 0) return;
+      var id, body, t;
+      if (e.renew === true) {
+        if (e.src !== 'youtube' || !isNum(e.at)) return;
+        id = MIND_RENEW_ID; body = MIND_RENEW_BODY; t = e.at;
+      } else {
+        if (e.renew !== undefined && e.renew !== false) return;
+        if (!isNum(e.every) || e.every < 1 || e.every > 400 || Math.floor(e.every) !== e.every) return;
+        if (e.last !== null && !isNum(e.last)) return;
+        id = MIND_ID0 + i; body = MIND[i].body; t = e.last === null ? null : e.last + (e.every + 1) * DAY_MS;
+      }
+      if (seen[id]) return;
+      seen[id] = true;
+      out.push({ id: id, title: 'ROR Labs', body: body, schedule: { at: new Date(mindFireAt(t, now)), allowWhileIdle: true }, extra: { url: MIND_URL }, smallIcon: 'ic_stat_ror', channelId: 'ror-mind' });
+    });
+    return out;
+  }
+  function mindGranted() { return LN.checkPermissions().then(function (r) { return !!r && r.display === 'granted'; }, function () { return false; }); }
+  function mindRun(list) {
+    var plan = mindPlan(list, Date.now()), keep = {};
+    plan.forEach(function (n) { keep[n.id] = true; });
+    return LN.getPending().then(function (r) { return (r && r.notifications) || []; }, function () { return []; }).then(function (pend) {
+      var stale = pend.filter(function (n) { return n && n.id >= MIND_ID0 && n.id <= MIND_LAST_ID && !keep[n.id]; }).map(function (n) { return { id: n.id }; });
+      return stale.length ? LN.cancel({ notifications: stale }) : null;
+    }).then(function () {
+      if (!plan.length) return { ok: true, n: 0 };
+      return mindGranted().then(function (ok) {
+        if (!ok) return { ok: false, why: 'perm' };
+        var ch = platform === 'android' && !mindChannel ? LN.createChannel({ id: 'ror-mind', name: '기록 알림', description: '내보내기 알림', importance: 3, visibility: 1 }).then(function () { mindChannel = true; }) : null;
+        return Promise.resolve(ch).then(function () { return LN.schedule({ notifications: plan }); }).then(function () { return { ok: true, n: plan.length }; });
+      });
+    }).then(null, function (e) { log('remind failed', e); return { ok: false, why: 'bridge' }; });
+  }
+  var remind = LN ? function (list) {
+    if (!Array.isArray(list) || list.length > MIND_MAX) return Promise.resolve({ ok: false, why: 'bad' });
+    var run = mindChain.then(function () { return mindRun(list); });
+    mindChain = run.then(noop, noop);
+    return run;
+  } : null;
+  /* the one place that may ask: called from the 동의 tap, only when a source is on */
+  var remindAsk = LN ? function () {
+    return LN.checkPermissions().then(function (r) {
+      var d = r && r.display;
+      if (d === 'granted') return { ok: true };
+      if (d !== 'prompt' && d !== 'prompt-with-rationale') return { ok: false, why: 'perm' };
+      return LN.requestPermissions().then(function (q) { return { ok: !!q && q.display === 'granted' }; });
+    }).then(null, function () { return { ok: false, why: 'bridge' }; });
+  } : null;
+
+  window.RORNative = { platform: platform, push: push, geofence: geofence, folder: folder, usage: usage, remind: remind, remindAsk: remindAsk, go: go, version: null };
   fetch('/native/version.json').then(function (r) { return r.json(); }).then(function (v) { window.RORNative.version = v; }).catch(noop);
   log('bridge ready on ' + platform);
 })();

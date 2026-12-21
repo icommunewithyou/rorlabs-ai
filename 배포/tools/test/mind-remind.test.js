@@ -142,3 +142,155 @@ test('no markup, network or eval in the file', () => {
   const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../site/assets/ror-mind-remind.js'), 'utf8');
   ['innerHTML', 'insertAdjacentHTML', 'eval(', 'fetch(', 'XMLHttpRequest'].forEach((w) => assert.ok(!s.includes(w), w));
 });
+
+/* ---------------------------------------------------------------- the app: local notifications (app/native/native.js, RORNative.remind) */
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+const NATIVE = path.join(__dirname, '../../../app/native/native.js');
+const skipApp = !fs.existsSync(NATIVE) && 'no app folder';
+const NOW = new Date(2026, 11, 21, 12, 0, 0).getTime();   /* local noon, the clock the app sees */
+const nine = (y, m, d) => new Date(y, m, d, 9, 0, 0).getTime();
+const plainJ = (x) => JSON.parse(JSON.stringify(x));
+
+function appWin(o) {
+  o = o || {};
+  const st = { display: o.display || 'granted', pending: (o.pending || []).map((id) => ({ id })), scheduled: [], cancelled: [], channels: [], asked: 0, calls: [] };
+  const LN = {
+    checkPermissions: () => Promise.resolve({ display: st.display }),
+    requestPermissions: () => { st.asked++; st.display = o.grant === false ? 'denied' : 'granted'; return Promise.resolve({ display: st.display }); },
+    getPending: () => Promise.resolve({ notifications: st.pending.slice() }),
+    cancel: (a) => { st.calls.push('cancel'); a.notifications.forEach((n) => { st.cancelled.push(n.id); st.pending = st.pending.filter((p) => p.id !== n.id); }); return Promise.resolve(); },
+    schedule: (a) => { st.calls.push('schedule'); a.notifications.forEach((n) => { st.scheduled.push(plainJ(Object.assign({}, n, { at: n.schedule.at.getTime() }))); st.pending = st.pending.filter((p) => p.id !== n.id).concat([{ id: n.id }]); }); return Promise.resolve({ notifications: [] }); },
+    createChannel: (c) => { st.channels.push(c); return Promise.resolve(); },
+    addListener: () => Promise.resolve({ remove() {} })
+  };
+  class FakeDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
+  const win = { console: { log() {} }, Promise, JSON, Object, Array, String, RegExp, Error, Math, isFinite, setTimeout, Date: FakeDate,
+    document: { documentElement: { classList: { add() {} }, getAttribute: () => null }, readyState: 'loading', addEventListener() {} },
+    location: { pathname: '/ko/index.html' }, navigator: {}, addEventListener() {},
+    fetch: () => Promise.reject(new Error('offline')), MutationObserver: class { observe() {} } };
+  win.Storage = class {}; win.window = win;
+  win.Capacitor = { isNativePlatform: () => true, getPlatform: () => o.platform || 'android', Plugins: { LocalNotifications: LN }, isPluginAvailable: () => false, registerPlugin: () => ({}) };
+  vm.createContext(win);
+  vm.runInContext(fs.readFileSync(NATIVE, 'utf8'), win, { filename: 'native.js' });
+  return { win, st, N: win.RORNative };
+}
+const entry = (src, last) => ({ src, every: R.LIST.find((x) => x.id === src).every, last });
+
+test('브리지가 있으면 remind를 부른다', { skip: skipApp }, async () => {
+  const { N } = appWin();
+  assert.equal(typeof N.remind, 'function');
+  assert.equal(typeof N.remindAsk, 'function');
+  assert.deepEqual(plainJ(await N.remind([])), { ok: true, n: 0 });
+  assert.equal(appWin().win.Capacitor.getPlatform(), 'android');
+});
+
+test('each source gets 7000 + its place in LIST, the renewal 7099, 09:00 local, the channel and the tap target', { skip: skipApp }, async () => {
+  const { N, st } = appWin();
+  const plan = R.LIST.map((it) => entry(it.id, NOW - 2 * DAY)).concat([{ src: 'youtube', renew: true, at: NOW + 40 * DAY }]);
+  assert.deepEqual(plainJ(await N.remind(plan)), { ok: true, n: 9 });
+  R.LIST.forEach((it, i) => assert.ok(st.scheduled.some((n) => n.id === 7000 + i && /(내보낼|저장할|캡처할) 때예요$/.test(n.body)), it.id));
+  const renew = st.scheduled.find((n) => n.id === 7099);
+  assert.equal(renew.body, '유튜브 기록 예약을 다시 할 때예요');
+  assert.equal(new Date(renew.at).getHours(), 9);
+  st.scheduled.forEach((n) => {
+    assert.equal(n.title, 'ROR Labs');
+    assert.equal(n.channelId, 'ror-mind');
+    assert.equal(n.extra.url, '/ko/#mind-folder');
+    assert.equal(new Date(n.at).getHours(), 9);
+    assert.equal(new Date(n.at).getMinutes(), 0);
+    ['우울증', '조울증', '공격적인 사람', '자기중심적', '나르시시즘', '진단', '위험군'].forEach((w) => assert.ok(!n.body.includes(w)));
+    assert.ok(!/\d/.test(n.body), 'no counts in the text');
+  });
+  assert.deepEqual(st.channels.filter((c) => c.id === 'ror-mind').map((c) => [c.name, c.importance]), [['기록 알림', 3]]);
+  await N.remind(plan);
+  assert.equal(st.channels.filter((c) => c.id === 'ror-mind').length, 1, 'the channel is made once');
+});
+
+test('the fire day agrees with RORMindRemind.due: due at that moment, not due the minute before', { skip: skipApp }, async () => {
+  const lasts = [NOW - 5 * DAY, NOW - 5 * DAY - 15 * 3600000, new Date(2026, 11, 20, 8, 0).getTime(), new Date(2026, 11, 20, 23, 30).getTime()];
+  for (const last of lasts) {
+    for (const it of R.LIST) {
+      const { N, st } = appWin();
+      await N.remind([entry(it.id, last)]);
+      const at = st.scheduled[0].at, cons = { sources: { [it.id]: true } };
+      assert.equal(new Date(at).getHours(), 9);
+      assert.ok(at > NOW, 'in the future');
+      assert.deepEqual(R.due({ [it.id]: last }, cons, at).map((x) => x.src), [it.id], it.id + ' is due when the notice comes');
+      assert.deepEqual(R.due({ [it.id]: last }, cons, at - 24 * 3600000), [], it.id + ' was not due the day before');
+    }
+  }
+});
+
+test('never read, or already past: the next 09:00 from now', { skip: skipApp }, async () => {
+  const { N, st } = appWin();
+  await N.remind([entry('kakao', null), entry('whatsapp', NOW - 200 * DAY), { src: 'youtube', renew: true, at: NOW - 3 * DAY }]);
+  assert.deepEqual(st.scheduled.map((n) => n.at), [nine(2026, 11, 22), nine(2026, 11, 22), nine(2026, 11, 22)]);
+});
+
+test('remind cancels pending ids in 7000..7099 that are not in the plan and leaves other ids alone', { skip: skipApp }, async () => {
+  const { N, st } = appWin({ pending: [7000, 7001, 7004, 7099, 6999, 7100, 123456] });
+  await N.remind([entry('kakao', NOW - 2 * DAY), entry('youtube', null)]);
+  assert.deepEqual(st.cancelled.sort(), [7001, 7099]);
+  assert.deepEqual(st.scheduled.map((n) => n.id).sort(), [7000, 7004]);
+  assert.ok(st.calls.indexOf('cancel') < st.calls.indexOf('schedule'), 'cancel first');
+});
+
+test('remind([]) clears every pending id of ours, even without the notification permission', { skip: skipApp }, async () => {
+  const { N, st } = appWin({ pending: [7000, 7003, 7099, 42], display: 'denied' });
+  assert.deepEqual(plainJ(await N.remind([])), { ok: true, n: 0 });
+  assert.deepEqual(st.cancelled.sort(), [7000, 7003, 7099]);
+  assert.deepEqual(st.scheduled, []);
+});
+
+test('without the permission nothing is scheduled, nothing is asked, and the answer says why', { skip: skipApp }, async () => {
+  for (const display of ['denied', 'prompt']) {
+    const { N, st } = appWin({ display });
+    assert.deepEqual(plainJ(await N.remind([entry('kakao', null)])), { ok: false, why: 'perm' });
+    assert.deepEqual(st.scheduled, []);
+    assert.equal(st.asked, 0, 'remind never prompts');
+  }
+});
+
+test('remindAsk asks once when the permission is still open, never when it is decided', { skip: skipApp }, async () => {
+  const a = appWin({ display: 'prompt' });
+  assert.deepEqual(plainJ(await a.N.remindAsk()), { ok: true });
+  assert.equal(a.st.asked, 1);
+  assert.deepEqual(plainJ(await a.N.remindAsk()), { ok: true });
+  assert.equal(a.st.asked, 1, 'granted: no second prompt');
+  const d = appWin({ display: 'denied' });
+  assert.deepEqual(plainJ(await d.N.remindAsk()), { ok: false, why: 'perm' });
+  assert.equal(d.st.asked, 0);
+  const n = appWin({ display: 'prompt', grant: false });
+  assert.deepEqual(plainJ(await n.N.remindAsk()), { ok: false });
+});
+
+test('invalid entries are skipped, a bad list changes nothing', { skip: skipApp }, async () => {
+  const { N, st } = appWin({ pending: [7000] });
+  const good = entry('tiktok', NOW - DAY);
+  const bad = [null, 5, 'kakao', {}, { src: 'myspace', every: 30, last: null }, { src: 'kakao', every: 0, last: null }, { src: 'kakao', every: 401, last: null },
+    { src: 'kakao', every: 30.5, last: null }, { src: 'kakao', every: '30', last: null }, { src: 'kakao', every: 30, last: NaN }, { src: 'kakao', every: 30, last: '1' },
+    { src: 'kakao', every: 30 }, { src: 'kakao', every: 30, last: Infinity }, { src: 'kakao', renew: true, at: 1 }, { src: 'youtube', renew: true },
+    { src: 'youtube', renew: true, at: NaN }, { src: 'youtube', renew: 'yes', every: 60, last: null }];
+  assert.deepEqual(plainJ(await N.remind(bad.concat([good]))), { ok: true, n: 1 });
+  assert.deepEqual(st.scheduled.map((n) => n.id), [7005]);
+  const before = st.cancelled.length;
+  assert.deepEqual(plainJ(await N.remind('kakao')), { ok: false, why: 'bad' });
+  assert.deepEqual(plainJ(await N.remind(null)), { ok: false, why: 'bad' });
+  assert.deepEqual(plainJ(await N.remind(new Array(21).fill(good))), { ok: false, why: 'bad' });
+  assert.equal(st.cancelled.length, before, 'a bad list leaves the old notices as they were');
+  assert.deepEqual(plainJ(await N.remind(new Array(20).fill(good))), { ok: true, n: 1 });
+});
+
+test('the app: a failing plugin never throws into the page', { skip: skipApp }, async () => {
+  const { N, win } = appWin();
+  win.Capacitor.Plugins.LocalNotifications.schedule = () => Promise.reject(new Error('boom'));
+  assert.deepEqual(plainJ(await N.remind([entry('kakao', null)])), { ok: false, why: 'bridge' });
+});
+
+test('the app: the ids and names in native.js follow RORMindRemind.LIST', { skip: skipApp }, () => {
+  const src = fs.readFileSync(NATIVE, 'utf8');
+  const ids = (src.match(/\{ id: '(\w+)', body: '/g) || []).map((x) => x.match(/'(\w+)'/)[1]);
+  assert.deepEqual(ids, R.LIST.map((x) => x.id));
+});

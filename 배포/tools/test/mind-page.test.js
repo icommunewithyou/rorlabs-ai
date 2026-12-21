@@ -1262,3 +1262,62 @@ test('deleting all my data removes every ror-mind-* key the mind files write', (
   assert.ok(Object.keys(keys).length >= 6, Object.keys(keys).join());
   Object.keys(keys).forEach((k) => assert.ok(wipe.includes(k), k + ' is not wiped'));
 });
+
+/* ---------------------------------------------------------------- app reminders (Task C4) */
+test('turning every source off tells the app to clear its reminders', async () => {
+  const p = await setup({ remind: true });
+  await consentOn(p, { kakao: true, whatsapp: true });
+  assert.deepEqual(p.reminded[p.reminded.length - 1].map((x) => x.src), ['kakao', 'whatsapp']);
+  await consentOn(p, { kakao: true });
+  assert.deepEqual(p.reminded[p.reminded.length - 1].map((x) => x.src), ['kakao']);
+  await consentOn(p, {});
+  assert.deepEqual(p.reminded[p.reminded.length - 1], [], 'nothing on: remind([])');
+});
+
+test('동의 asks the app for the notification permission once, only when a source is on', async () => {
+  const p = await setup({ remind: true });
+  let asked = 0;
+  p.win.RORNative.remindAsk = () => { asked++; return Promise.resolve({ ok: true }); };
+  p.R.consent();
+  await press(p.last(), 'mind-agree'); await tick();
+  assert.equal(asked, 0, 'nothing picked: no ask');
+  p.R.consent();
+  boxes(p.last()).find((b) => b.getAttribute('data-src') === 'kakao').checked = true;
+  await press(p.last(), 'mind-agree'); await tick(); await tick();
+  assert.equal(asked, 1);
+  assert.deepEqual(p.reminded[p.reminded.length - 1].map((x) => x.src), ['kakao'], 'the plan goes out after the ask');
+  const q = await setup({ remind: true });
+  q.win.RORNative.remindAsk = () => Promise.reject(new Error('gone'));
+  q.R.consent();
+  boxes(q.last()).find((b) => b.getAttribute('data-src') === 'kakao').checked = true;
+  await press(q.last(), 'mind-agree'); await tick(); await tick();
+  assert.equal(q.ls('ror-mind-consent').sources.kakao, true, 'a failing ask does not stop the consent');
+});
+
+test('the page opens the folder screen for #mind-folder, the address the app notice carries', async () => {
+  const p = await setup({ ls: { 'ror-mind-consent': { sources: { kakao: true }, at: 1 } } });
+  const before = p.opened.length;
+  p.win.location = { hash: '#mind-folder', pathname: '/ko/index.html', search: '' };
+  (p.win.listeners.hashchange || []).forEach((f) => f({})); await tick(); await tick();
+  assert.ok(p.opened.length > before, 'a screen opened');
+  assert.ok(text(p.last()).includes('rorlabs/sns') || byAct(p.last(), 'mind-upload'), 'the folder screen');
+  const off = await setup();
+  const n = off.opened.length;
+  off.win.location = { hash: '#mind-folder', pathname: '/ko/index.html', search: '' };
+  (off.win.listeners.hashchange || []).forEach((f) => f({})); await tick(); await tick();
+  assert.equal(off.opened.length, n, 'no source on: nothing opens');
+  const other = await setup({ ls: { 'ror-mind-consent': { sources: { kakao: true }, at: 1 } } });
+  const m = other.opened.length;
+  other.win.location = { hash: '#else', pathname: '/ko/index.html', search: '' };
+  (other.win.listeners.hashchange || []).forEach((f) => f({})); await tick();
+  assert.equal(other.opened.length, m);
+});
+
+test('delete-all clears the app reminders before it wipes the keys', () => {
+  const src = read('assets/ror-onboard.js');
+  const i = src.indexOf('var done=function(){');
+  assert.ok(i > 0);
+  const body = src.slice(i, i + 400);
+  assert.match(body, /RORNative[\s\S]{0,80}remind\(\[\]\)/);
+  assert.ok(body.indexOf('remind([])') < body.indexOf('sealed.wipe()'));
+});

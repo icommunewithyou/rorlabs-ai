@@ -378,6 +378,20 @@
     if(on.youtube===true&&o.takeout!==null)plan.push({src:'youtube',renew:true,at:o.takeout+RM.RENEW_DAY*86400000});
     try{N.remind(plan);}catch(e){}
   }
+  /* the app's notification permission is asked here, on the 동의 tap, once, and only when a source is on; remind itself never asks */
+  function askNotice(pick){
+    var N=window.RORNative,any=Object.keys(pick).some(function(k){return pick[k]===true;});
+    if(!any||!N||typeof N.remindAsk!=='function')return Promise.resolve();
+    try{return Promise.resolve(N.remindAsk()).then(null,function(){});}catch(e){return Promise.resolve();}
+  }
+  /* a tap on the app's notice opens /ko/#mind-folder: the folder screen, once a source is on */
+  var FOLDER_HASH='#mind-folder';
+  function openFromHash(){
+    var L=window.location;if(!L||L.hash!==FOLDER_HASH)return false;
+    try{if(window.history&&typeof history.replaceState==='function')history.replaceState(null,'',L.pathname+(L.search||''));}catch(e){}
+    if(!anyOn())return false;
+    folderInit().then(folderScreen).then(null,function(){});return true;
+  }
   function dayKey(ms){var d=new Date(ms);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
   function nameOf(id){for(var i=0;i<SOURCES.length;i++)if(SOURCES[i].id===id)return SOURCES[i].name;return id;}
   var bandEl=null;
@@ -627,7 +641,7 @@
       btn(ft,'ob-b gh',T.later,'mind-later',function(){blogWant=null;if(I.close)I.close();});
       btn(ft,'ob-b pri',T.agree,'mind-agree',function(){
         var pick={};rows.forEach(function(b){if(b.checked&&!b.disabled)pick[b.getAttribute('data-src')]=true;});
-        function go(){return setConsent(pick).then(function(){if(anyOn())return folderInit().then(folderScreen);if(I.close)I.close();});}
+        function go(){return askNotice(pick).then(function(){return setConsent(pick);}).then(function(){if(anyOn())return folderInit().then(folderScreen);if(I.close)I.close();});}
         if(haveKey())return go();
         needKey(go);   /* the vault first; the switches are applied once it exists or is open */
         return Promise.resolve();
@@ -759,5 +773,6 @@
   M._ui={folderScreen:folderScreen,draw:draw,SOURCES:SOURCES,zipSource:zipSource,setChunk:function(n){if(n>0)chunk=n;}};   /* for tools/test/mind-page.test.js */
   doc.addEventListener('ror:score',function(){update();band();});   /* stage 2 was recomputed elsewhere (form, unlock): put SNS back if it fell out */
   usageFollow(sourcesOn(),sourcesOn());   /* the app collects only what is on here */
-  folderInit().then(function(){return dirState==='granted'&&anyOn()?refresh():update();}).then(band).catch(function(){}).then(shareReady).catch(function(){});
+  folderInit().then(function(){return dirState==='granted'&&anyOn()?refresh():update();}).then(band).catch(function(){}).then(openFromHash).then(shareReady).catch(function(){});
+  if(typeof window.addEventListener==='function')window.addEventListener('hashchange',openFromHash);
 })();
