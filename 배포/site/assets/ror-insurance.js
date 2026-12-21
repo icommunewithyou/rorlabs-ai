@@ -38,7 +38,7 @@
     var v = f[col];
     if (col === 'name') return v;
     if ((col === 'unpaid' || col === 'late') && f.noClaims) return none(NO_CLAIMS);
-    if (col === 'solvency' && f.noRelief) return none('경과조치 미적용');
+    if (col === 'solvency' && f.noRelief && (v === null || v === undefined)) return none('경과조치 미적용');
     if (v === null || v === undefined) return none();
     if (col === 'solvency') return fixed(v, 1) + '%';
     if (col === 'complaints') return fixed(v, 2) + '건';
@@ -123,10 +123,12 @@
     return section(title, body, (f.notes || {}).sales, s);
   }
   function solvencyPart(f) {
-    var s = data.sources.solvency, v = f.solvencyDetail;
-    var title = '지급여력비율(' + monthEnd(s.asOf) + ', 경과조치 적용 후)';
-    var body = v ? el('p', null, fixed(v.after, 1) + '%' + (v.before === null || v.before === undefined ? '' : ' · 경과조치 적용 전 ' + fixed(v.before, 1) + '%')) : none();
-    return section(title, body, (f.notes || {}).solvency, s);
+    var s = f.noRelief ? data.sources.solvencyNoRelief || data.sources.solvency : data.sources.solvency, v = f.solvencyDetail;
+    var title = '지급여력비율(' + monthEnd(s.asOf) + (f.noRelief ? ', 경과조치를 쓰지 않는 회사)' : ', 경과조치 적용 후)');
+    var shown = f.noRelief || v === null || v.before === null || v.before === undefined ? '' : ' · 경과조치 적용 전 ' + fixed(v.before, 1) + '%';
+    var body = v ? el('p', null, fixed(v.after, 1) + '%' + shown) : none();
+    var screen = f.sector === 'nonlife' && s.urlNonlife ? { name: s.name, url: s.urlNonlife } : s;   /* FINE and FISIS have a screen per sector */
+    return section(title, body, (f.notes || {}).solvency, screen);
   }
   function complaintsPart(f) {
     var s = src('complaints');

@@ -22,7 +22,7 @@ const C = require('../site/assets/ror-insurers.js');
 const RAW_DIR = path.join(__dirname, 'data', 'insurers');
 const OUT = path.join(__dirname, '..', 'site', 'assets', 'insurers-data.js');
 const SOURCE_KEYS = ['lifeClaims', 'lifeSales', 'lifeSuits', 'nonlifeLong', 'nonlifeAuto', 'nonlifeSales', 'nonlifeSuits', 'solvency', 'lifeComplaints', 'nonlifeComplaints'];
-const HOSTS = ['pub.insure.or.kr', 'consumer.insure.or.kr', 'kpub.knia.or.kr', 'consumer.knia.or.kr', 'fine.fss.or.kr', 'www.fss.or.kr'];
+const HOSTS = ['pub.insure.or.kr', 'consumer.insure.or.kr', 'kpub.knia.or.kr', 'consumer.knia.or.kr', 'fine.fss.or.kr', 'fisis.fss.or.kr', 'www.fss.or.kr'];
 const HALF_ENDS = ['-06-30', '-12-31'];
 const CLAIM = { unpaid: 'pct', cancelAfter: 'pct', fastRate: 'pct', fastDays: 'days', lateRate: 'pct', lateDays: 'days' };
 const SALES = { missale: 'pct', withdraw: 'pct', keep13: 'pct', keep25: 'pct' };
@@ -48,15 +48,19 @@ const noted = (f, key) => !!(f.notes && typeof f.notes[key] === 'string' && f.no
 function checkSources(raw, out) {
   if (!isDate(raw.copied)) out.push('copied: not a date');
   const src = raw.sources || {};
-  SOURCE_KEYS.concat(src.medical ? ['medical'] : []).forEach(k => {
+  /* FINE shows 0 for an insurer without transitional relief; its ratio is copied from FISIS instead */
+  const fromFisis = (raw.firms || []).some(f => f.solvency && f.solvency.noRelief && KIND.real(f.solvency.after));
+  SOURCE_KEYS.concat(src.medical ? ['medical'] : [], fromFisis || src.solvencyNoRelief ? ['solvencyNoRelief'] : []).forEach(k => {
     const s = src[k];
     if (!s) { out.push(k + ': source missing'); return; }
     if (!s.name) out.push(k + ': source name missing');
     if (!hostOk(s.url)) out.push(k + ': source must be https on ' + HOSTS.join(', '));
+    if (s.urlNonlife !== undefined && !hostOk(s.urlNonlife)) out.push(k + ': urlNonlife must be https on ' + HOSTS.join(', '));
     if (!isDate(s.asOf)) out.push(k + ': asOf is not a date');
     if (C.MAX_DAYS[s.cycle] === undefined) out.push(k + ': cycle must be half or quarter');
     if (s.cycle === 'half' && isDate(s.asOf) && !HALF_ENDS.some(e => s.asOf.endsWith(e))) out.push(k + ': a half-year figure is as of 30 June or 31 December');
   });
+  if (src.solvencyNoRelief && hostOk(src.solvencyNoRelief.url) && new URL(src.solvencyNoRelief.url).hostname !== 'fisis.fss.or.kr') out.push('solvencyNoRelief: source must be on fisis.fss.or.kr');
   if (src.solvency && src.solvency.basis !== 'after') out.push('solvency: basis must be after (transitional relief applied)');
   ['lifeComplaints', 'nonlifeComplaints'].forEach(k => {
     const q = src[k] && src[k].quarters;
@@ -85,9 +89,12 @@ function checkFirm(f, src, out) {
   checkPart(f, 'suits', f.suits, SUITS, out, 'suits');
   if (f.solvency === null || f.solvency === undefined) { if (!noted(f, 'solvency')) out.push(f.name + ': solvency missing without a note'); }
   else if (f.solvency.noRelief) {
-    /* no transitional relief: FINE shows 0, the real ratio is elsewhere; the cell names why it is empty */
-    if (f.solvency.after !== null && f.solvency.after !== undefined) out.push(f.name + ': solvency.after must be null when noRelief');
+    /* no transitional relief: FINE shows 0; the ratio comes from FISIS (before = after), or stays empty with a note */
     if (!noted(f, 'solvency')) out.push(f.name + ': solvency noRelief without a note');
+    if (f.solvency.after !== null && f.solvency.after !== undefined) {
+      if (!KIND.real(f.solvency.after) || f.solvency.after === 0) out.push(f.name + ': solvency.after must be a non-zero number or null');
+      else if (f.solvency.before !== f.solvency.after) out.push(f.name + ': without transitional relief solvency.before must equal solvency.after');
+    }
   } else {
     if (!KIND.real(f.solvency.after)) out.push(f.name + ': solvency.after must be a number');
     else if (f.solvency.after === 0) out.push(f.name + ': solvency.after is 0 — FINE shows 0 for an insurer without transitional relief; copy it as noRelief');
@@ -122,11 +129,12 @@ function row(f, claim, quarters) {
     unpaid: claim && !none ? claim.unpaid : null,
     late: claim && !none ? claim.lateRate : null,
     missale: f.sales ? f.sales.missale : null,
-    solvency: f.solvency && !f.solvency.noRelief ? f.solvency.after : null,
+    solvency: f.solvency && KIND.real(f.solvency.after) ? f.solvency.after : null,
     noRelief: !!(f.solvency && f.solvency.noRelief),
+    sector: f.sector,
     complaints: avg.value, complaintsN: avg.n,
     noClaims: none, claim: claim || null, sales: f.sales || null, suits: f.suits || null,
-    solvencyDetail: f.solvency && !f.solvency.noRelief ? f.solvency : null, complaintsQ: complaintsQ, medical: f.medical || null, notes: f.notes || {}
+    solvencyDetail: f.solvency && KIND.real(f.solvency.after) ? f.solvency : null, complaintsQ: complaintsQ, medical: f.medical || null, notes: f.notes || {}
   };
 }
 

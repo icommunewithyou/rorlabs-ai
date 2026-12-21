@@ -78,6 +78,46 @@ test('an insurer without transitional relief is marked noRelief, needs a note, a
   assert.strictEqual(row.noRelief, true);
 });
 
+const FISIS = { name: '금융감독원 금융통계정보시스템 · 자본적정성', url: 'https://fisis.fss.or.kr/page/fsv101.jsp?PART_DIV=H', asOf: '2026-06-30', cycle: 'half' };
+const noReliefFirm = (r, after, before) => {
+  firm(r, '가생명').solvency = { after: after, before: before, noRelief: true };
+  firm(r, '가생명').notes = Object.assign({}, firm(r, '가생명').notes, { solvency: '경과조치 없음' });
+};
+
+test('a ratio for an insurer without transitional relief needs the FISIS source', () => {
+  const r = mini(); noReliefFirm(r, 208.17, 208.17);
+  assert.match(errs(r), /solvencyNoRelief/);
+  r.sources.solvencyNoRelief = FISIS;
+  assert.deepStrictEqual(B.validate(r), []);
+});
+
+test('without transitional relief the ratio before and after is the same figure', () => {
+  const r = mini(); r.sources.solvencyNoRelief = FISIS; noReliefFirm(r, 208.17, 190);
+  assert.match(errs(r), /가생명.*before/);
+});
+
+test('the FISIS source must be on fisis.fss.or.kr', () => {
+  const r = mini(); noReliefFirm(r, 208.17, 208.17);
+  r.sources.solvencyNoRelief = Object.assign({}, FISIS, { url: 'https://example.com/x' });
+  assert.match(errs(r), /solvencyNoRelief/);
+});
+
+test('a ratio filled from FISIS shows in the cell and counts in the median', () => {
+  const r = mini(); r.sources.solvencyNoRelief = FISIS; noReliefFirm(r, 208.17, 208.17);
+  const s = B.summarize(r), row = s.views.life.find(x => x.name === '가생명');
+  assert.strictEqual(row.solvency, 208.17);
+  assert.strictEqual(row.noRelief, true);
+  const vals = s.views.life.map(x => x.solvency).filter(v => typeof v === 'number');
+  assert.ok(vals.includes(208.17) && s.medians.life.solvency !== null);
+});
+
+test('a non-life link for a solvency source must also be on an allowed host', () => {
+  const r = mini(); r.sources.solvency.urlNonlife = 'https://example.com/n';
+  assert.match(errs(r), /solvency.*urlNonlife/);
+  r.sources.solvency.urlNonlife = 'https://fine.fss.or.kr/fine/fncco/coreMngmt/fisisNonlife.do?menuNo=900050';
+  assert.deepStrictEqual(B.validate(r), []);
+});
+
 test('the same insurer twice is refused', () => {
   const r = mini(); r.firms.push(JSON.parse(JSON.stringify(firm(r, '라손보'))));
   assert.match(errs(r), /라손보/);
