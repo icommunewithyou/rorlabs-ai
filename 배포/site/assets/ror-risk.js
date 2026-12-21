@@ -81,6 +81,8 @@
     insolP:function(c){var r=c.insolvency.personalRehab,b=c.insolvency.personalBankruptcy;return '2025년 개인회생 신청이 '+(r['2025']/1e4).toFixed(1)+'만 건으로 2021년('+(r['2021']/1e4).toFixed(1)+'만 건)의 '+(r['2025']/r['2021']).toFixed(1)+'배가 됐어요. 개인파산은 '+(b['2025']/1e4).toFixed(1)+'만 건이에요. 1단계 질문으로는 개인별 차이를 아직 계산하지 않고, 참고로 보여드려요.';},
     downT:'하락장 점검',
     downP:function(hasInvest){return hasInvest?'투자하고 계시면, 급락장에서 증권사 쪽 사정으로 더 잃는 길과 증권사별 공시 숫자를 먼저 보세요.':'급락장에서 계좌가 잃는 세 가지 길과 증권사별 공시 숫자예요.';},
+    insT:'보험금 점검',
+    insP:function(has){return has?'보험금을 청구할 때 회사 쪽 사정으로 덜 받거나 늦게 받는 길과 보험사별 공시 숫자를 먼저 보세요.':'보험금을 받을 때 생기는 세 가지 문제와 보험사별 공시 숫자예요.';},
     fraud:function(x){return '보이스피싱 · '+x.band+(x.agency?' · '+x.agency+'경찰청 관할':'');},
         qd:{base:'이 영역의 전국 평균에서 출발해요. 내 답에 따라 아래 줄들이 예상 손해를 늘리거나 줄여요.',
       age:'나이에 따라 다치거나 아플 가능성이 달라져요.',medAge:'같은 나이대 사람들이 병원비를 얼마나 쓰는지 반영해요.',sex:'성별에 따른 통계 차이를 반영해요.',
@@ -330,6 +332,8 @@
     if(k==='M9'&&window.RORFacts)add(L.courtT,L.courtP(RORFacts.court));
     if(k==='M4'&&window.RORFacts)add(L.insolT,L.insolP(RORFacts.court));
     if(k==='M4'&&KO){var inv=+((st&&st.s2&&st.s2.invest)||0)>0||+((st&&st.s1&&st.s1.assets&&st.s1.assets.stock)||0)>0;add(L.downT,L.downP(inv));body.appendChild(el('p','rk-p','<a href="/downturn.html">하락장 점검 보기 →</a>'));}   /* Korean site only: KOFIA numbers, no ranking */
+    if(k==='M1'&&KO){add(L.insT,L.insP(!!(st&&st.s2&&st.s2.healthIns)));body.appendChild(el('p','rk-p','<a href="/insurance.html">보험금 점검 보기 →</a>'));}   /* Korean site only: insurer disclosures, no ranking */
+    if(k==='M3'&&KO){add(L.insT,L.insP(!!(st&&st.s2&&st.s2.carIns)));body.appendChild(el('p','rk-p','<a href="/insurance.html#auto">자동차보험 보험금 점검 보기 →</a>'));}
   }
   function build(k,m){
     var r=_.cur(),st=_.state||{},name=(T.mods&&T.mods[k])||k;
