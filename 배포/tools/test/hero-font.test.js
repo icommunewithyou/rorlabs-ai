@@ -35,7 +35,7 @@ test('its unicode-range is the one built from the page', () => {
 
 test('the page preloads the same file the stylesheet asks for', () => {
   assert.ok(page.includes('<link rel="preload" href="' + URL + '" as="font" type="font/woff2" crossorigin>'), 'crossorigin: fonts are fetched that way, or the preload is wasted');
-  assert.ok(page.indexOf('rel="preload" href="' + URL) < page.indexOf('pretendardvariable-dynamic-subset'), 'asked for before the CDN stylesheet');
+  assert.ok(page.indexOf('rel="preload" href="' + URL) < page.indexOf('/assets/fonts/pretendard/pretendard.css'), 'asked for before the Pretendard stylesheet');
   assert.ok(woff2.length < 40 * 1024, 'small enough not to slow the first paint: ' + woff2.length + ' bytes');
 });
 

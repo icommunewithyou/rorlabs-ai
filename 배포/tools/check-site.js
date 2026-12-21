@@ -7,8 +7,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const SITE = path.join(ROOT, '배포', 'site');
 const PAGES = { ko: path.join(SITE, 'ko', 'index.html'), en: path.join(SITE, 'index.html') };
-const VERSION = '20261221f';
-const CACHE = 'rorlabs-ko-v71';
+const VERSION = '20261221g';
+const CACHE = 'rorlabs-ko-v72';
 
 const read = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
 const rel = f => path.relative(ROOT, f).split(path.sep).join('/');
@@ -48,9 +48,11 @@ for (const [lang, f] of Object.entries(PAGES)) {
   const vs = [...new Set(hits(html, /\?v=([0-9a-z]+)/).map(s => s.slice(3)))];
   if (vs.length !== 1 || vs[0] !== VERSION) fail('VERSION', name + ' ?v= values: ' + (vs.join(', ') || 'none'));
   /* WIRING */
-  const need = ['/assets/ror-site.css?v=' + VERSION, '@phosphor-icons/web@2.1.1', '<meta name="theme-color" content="#3F39FC">',
+  const need = ['/assets/ror-site.css?v=' + VERSION, lang === 'ko' ? '/assets/fonts/phosphor/phosphor.css' : '@phosphor-icons/web@2.1.1', '<meta name="theme-color" content="#3F39FC">',
     'data-stage2', 'class="chap"', 'class="hero"'];
   need.forEach(s => { if (!html.includes(s)) fail('WIRING', name + ' missing ' + s); });
+  /* FONTS (2026-12-21): the Korean page serves its fonts and icons itself, no visitor address goes to a font CDN */
+  if (lang === 'ko' && /fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr/.test(html)) fail('FONTS', name + ' still loads a font CDN');
   const load = (html.match(/data-load="([^"]*)"/) || [])[1] || '';
   if (!load.includes('/assets/ror-hero.js?v=' + VERSION)) fail('WIRING', name + ' data-load lacks ror-hero.js');
   'today feed share future app pricing privacy shareCard amtToggle yrs leverToggle feedApp feedList themeBtn'.split(' ')

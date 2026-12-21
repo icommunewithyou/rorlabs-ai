@@ -495,7 +495,7 @@ test('the privacy policy says how records are read: on the device, numbers and f
   const privacy = read('privacy.html');
   assert.match(privacy, /<li>2단계에서 더 넣은 정보:[^<]*파일, 붙여 넣은 글, 화면 캡처로 넣은 기록은 내 기기에서 읽고 서버로 보내지 않아요\.[^<]*확인한 숫자와 파일 이름만[^<]*원본 파일은[^<]*요청할 때만[^<]*PDF와 화면 캡처를 읽는 도구는 이 사이트에서 내려받아요\.<\/li>/);
   assert.ok(!/<td>[^<]*cdnjs/.test(privacy), 'cdnjs is no longer among the companies that deliver something');
-  assert.match(privacy, /<tr><td>Google Fonts, jsDelivr<\/td><td>글꼴, 아이콘 전달<\/td>/);
+  assert.ok(!/<td>[^<]*(Google Fonts|jsDelivr)/.test(privacy), 'fonts and icons come from this site since 2026-12-21');
   assert.ok(privacy.includes('「' + FOLDER + '」'), 'the folder is called what the screen calls it');
   assert.match(privacy, /기록 읽기에 대한 내용은 2026년 12월 6일에 고쳤어요/);
   assert.ok(!/[—–]/.test(privacy.replace(/<[^>]*>/g, ' ')));
