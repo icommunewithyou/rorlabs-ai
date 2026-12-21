@@ -63,3 +63,12 @@ test('the inquiry draft describes the page and asks about it', () => {
   assert.ok(s32.includes('하락장 점검'));
   assert.ok(s4.includes('하락장 점검'));
 });
+
+test('the English site (staywith.tech) is built without the page and its data', () => {
+  const s = read('kvm4/setup.py');
+  const after = s.slice(s.indexOf("shutil.rmtree(E + '/ko')"), s.indexOf('# 3) '));
+  ['downturn.html', 'assets/ror-downturn.js', 'assets/ror-brokers.js', 'assets/brokers-data.js']
+    .forEach(f => assert.ok(after.includes(`'/${f}'`), f));
+  const enMap = after.slice(after.indexOf("wr(E + '/sitemap.xml'"), after.indexOf("wr(E + '/robots.txt'"));
+  assert.ok(enMap.length > 0 && !enMap.includes('downturn'), 'English sitemap has no downturn url');
+});

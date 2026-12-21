@@ -34,6 +34,7 @@ for f in os.listdir(R + '/data_ko'):
 # 2) 영어 사이트 (staywith.tech)
 E = R + '/site_en'
 shutil.rmtree(E + '/ko')
+for f in ('/downturn.html', '/assets/ror-downturn.js', '/assets/ror-brokers.js', '/assets/brokers-data.js'): os.remove(E + f)   # 하락장 점검은 rorlabs.ai 전용
 sub(E + '/index.html', r"try\{\s*var saved=localStorage\.getItem\('ror-lang'\);.*?localStorage\.setItem\('ror-lang','en'\);\s*\}catch\(e\)\{\}",
     "try{localStorage.setItem('ror-lang','en');}catch(e){}", regex=True)
 sub(E + '/index.html', '<link rel="canonical" href="https://rorlabs.ai/">\n<link rel="alternate" hreflang="ko" href="https://rorlabs.ai/ko/">',
