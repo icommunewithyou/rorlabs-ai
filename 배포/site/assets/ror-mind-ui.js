@@ -7,6 +7,8 @@
      sealed 'mind'          daily rows (RORMind rows, counts only)
      sealed 'mind-me'       [{conv, src, me}] the chosen me, as a salted hash, per conversation
      sealed 'mind-friends'  [hash] people marked as close friends (a chat with close friends only counts no harsh words)
+   Keeping these numbers in step with the person's other devices is ror-mind-sync.js (window.RORMindSync, loaded later):
+   this file only asks it to merge when measuring, to upload after a change, and for its switch and its line on the card.
    A file is read in pieces (Blob.slice + TextDecoder stream) into a parser that hands each message over and keeps
    nothing: the first pass learns the names and the first time (the conversation id), the second counts.
    Meta, YouTube, TikTok and blog files are read whole (64 MB at most) into conversations (RORMindParse.units); own
@@ -91,6 +93,7 @@
   function list(name){return sealed?sealed.read(name):Promise.resolve([]);}
   function change(name,fn){return sealed?sealed.update(name,fn):Promise.resolve();}
   function finite(v){return typeof v==='number'&&isFinite(v);}
+  function sync(){var S=window.RORMindSync;return S&&S.merged?S:null;}   /* ror-mind-sync.js, when it is on the page */
 
   /* ------------------------------------------------------------------ the vault: SNS lists are only kept sealed */
   function haveKey(){return !!(state.vault&&state.key&&!state.locked);}
@@ -123,6 +126,7 @@
     return dropSources(off).then(function(){
       if(any)return;
       ls(SALT_KEY,null);ls(SEEN_KEY,null);ls(LAST_KEY,null);ls(TAKEOUT_KEY,null);ls(BAND_KEY,null);pending=[];dropBand();   /* everything off: nothing of it stays */
+      if(sync())sync().off(false).then(null,function(){});   /* nor this device's slot on the server */
       return Promise.all([change('mind-friends',function(){return [];}),change('mind-me',function(){return [];})]);
     }).then(update).then(function(){tellApp();band();return true;});
   }
@@ -501,10 +505,11 @@
     });
   }
   function run(){
-    return pruned().then(function(rows){
+    return pruned().then(function(rows){return sync()?sync().merged(rows):rows;}).then(function(rows){   /* with the other devices' numbers */
       var on=sourcesOn(),mine=rows.filter(function(r){return r&&on[r.src]===true;});
       last=anyOn()?M.measures(mine.filter(function(r){return r.src!==USAGE;}),mine.filter(function(r){return r.src===USAGE;}),Date.now()):null;
       apply(last);redraw();
+      if(sync())sync().push();   /* this device's numbers go up a few seconds after a change */
     });
   }
   function update(){busy=busy.then(run,run);return busy;}
@@ -526,6 +531,7 @@
       var on=sourcesOn(),body=t('div','ob-body mc'),rows=[];
       body.appendChild(t('div','ob-eb',T.eb));body.appendChild(t('h3','ob-q',T.title));body.appendChild(t('p','ob-h',T.lead));
       SOURCES.forEach(function(s){var r=sourceRow(s,on);rows.push(r.firstChild);body.appendChild(r);});
+      if(sync())sync().row(body);   /* 다른 기기와 맞추기 */
       body.appendChild(t('p','ob-note',T.others));body.appendChild(t('p','ob-h',T.ownP));body.appendChild(t('p','ob-h',T.keep));body.appendChild(t('p','ob-h',T.remindP));
       var ft=t('div','ob-ft');
       btn(ft,'ob-b gh',T.later,'mind-later',function(){if(I.close)I.close();});
@@ -602,6 +608,7 @@
   function draw(box,m,pend){
     clear(box);
     box.appendChild(t('div','rk-h',T.head));
+    if(sync())sync().note(box);
     if(pend>0){var w=t('div','ob-note',T.pickT+' · '+T.waiting(pend));box.appendChild(w);btn(box,'ob-b pri sm',T.pickNow,'mind-pick',function(){return importFiles(pending.slice(),{ask:true});});}
     KEYS.forEach(function(k){box.appendChild(measureRow(k,m&&m[k],pend));});
     var b=m&&m.burden;
@@ -624,6 +631,7 @@
     var box=t('div','mc-card');el.appendChild(box);cardBox=box;
     redraw();
     if(anyOn())update();
+    if(anyOn()&&sync())sync().pull();   /* the card was opened: the other devices' newest numbers */
     return box;
   }
 

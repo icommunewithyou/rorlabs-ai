@@ -879,7 +879,7 @@ test('deleting all my data removes every ror-mind-* key the mind files write', (
   const onboard = read('assets/ror-onboard.js');
   const wipe = (onboard.match(/\['ror-vault'[^\]]*\]/) || [''])[0];
   const keys = {};
-  ['ror-mind-ui.js', 'ror-mind-remind.js'].forEach((f) => (read('assets/' + f).match(/'ror-mind-[a-z0-9-]+'/g) || []).forEach((k) => { keys[k] = 1; }));
+  ['ror-mind-ui.js', 'ror-mind-remind.js', 'ror-mind-sync.js'].forEach((f) => (read('assets/' + f).match(/'ror-mind-[a-z0-9-]+'/g) || []).forEach((k) => { keys[k] = 1; }));
   assert.ok(Object.keys(keys).length >= 6, Object.keys(keys).join());
   Object.keys(keys).forEach((k) => assert.ok(wipe.includes(k), k + ' is not wiped'));
 });

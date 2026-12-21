@@ -1,7 +1,7 @@
 /* ROR Labs — sealed on-device store. Keeps lists (index history, visit log, mind numbers) in this browser only:
    plain without a vault, AES-GCM under the vault key with one. Never part of the backup file or the vault blob. */
 (function(root,factory){if(typeof module==='object'&&module.exports){module.exports=factory();}else{root.RORSealed=factory();}})(typeof self!=='undefined'?self:this,function(){
-  var NAMES=['hist','visits','mind','mind-me','mind-friends'];   /* mind*: 마음·관계 SNS daily numbers, chosen me hashes, friend hashes (ror-mind-ui.js) */
+  var NAMES=['hist','visits','mind','mind-me','mind-friends','mind-sync','mind-others'];   /* mind*: 마음·관계 SNS daily numbers, chosen me hashes, friend hashes (ror-mind-ui.js); the sync key and the other devices' numbers (ror-mind-sync.js) */
   var PLAIN='ror-',SEALED='ror-sealed-';
   function b64(u8){var s='';for(var i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s);}
   function unb64(str){var b=atob(str),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
