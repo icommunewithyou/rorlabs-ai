@@ -845,23 +845,41 @@ test('a ZIP that holds two sources records the import time for both', async () =
   assert.equal(last.youtube, undefined, 'a source that was not in the file is still due');
 });
 
-test('the calendar button is not offered when nothing is consented', async () => {
+test('a ZIP read only in part still records the sources that were read', async () => {
   const p = await setup();
-  await p.R.consent(); boxes(p.last()).find((x) => x.getAttribute('data-src') === 'kakao').checked = true;
-  await press(p.last(), 'mind-agree'); await tick(); await tick();
-  assert.ok(byAct(p.last(), 'mind-ics'), 'offered with a source on');
-  await consentOn(p, {});
-  assert.equal(p.ls('ror-mind-consent').sources.kakao, undefined);
+  await consentOn(p, { instagram: true, facebook: true });
+  const first = p.R.importFiles([spyFile('instagram-a.zip', makeZip([{ name: 'your_instagram_activity/messages/inbox/sea_1/message_1.json', data: thread('이바다'), deflate: true }]).bytes, [])], { ask: true });
+  await until(() => p.opened.length > 0);
+  await pickMe(p.last(), '김하늘'); await first;
+  p.ls('ror-mind-last', null);
+  const z = makeZip([{ name: 'your_instagram_activity/messages/inbox/sea_1/message_1.json', data: thread('이바다'), deflate: true },
+    { name: 'your_facebook_activity/messages/inbox/sun_2/message_1.json', data: thread('박해솔', '최나무'), deflate: true }]);
+  const out = await p.R.importFiles([spyFile('export-both.zip', z.bytes, [])], { ask: false });
+  assert.equal(out[0].ok, false, 'one group still waits for me: ' + out[0].why);
+  assert.equal(out[0].why, 'noMe');
+  const last = p.ls('ror-mind-last') || {};
+  assert.ok(last.instagram, 'the source that was read is recorded: ' + JSON.stringify(last));
+  assert.equal(last.facebook, undefined, 'the one that was not read is not');
+});
+
+test('the calendar button is not offered on a folder screen with nothing consented', async () => {
+  const on = await setup({ ls: { 'ror-mind-consent': { sources: { kakao: true }, at: 1 } } });
+  on.U.folderScreen();
+  assert.ok(byAct(on.last(), 'mind-ics'), 'offered with a source on');
+  const p = await setup();
+  assert.equal(p.ls('ror-mind-consent'), null);
   const n = p.opened.length;
-  p.R.consent(); await press(p.last(), 'mind-agree'); await tick(); await tick();
-  assert.ok(p.opened.slice(n).every((m) => !byAct(m, 'mind-ics')), 'nothing consented: no calendar button on any screen');
+  p.U.folderScreen();
+  assert.equal(p.opened.length, n + 1, 'the folder screen did open');
+  assert.ok(byAct(p.last(), 'mind-upload'), 'it is the folder screen');
+  assert.equal(byAct(p.last(), 'mind-ics'), undefined, 'and has no calendar button');
 });
 
 test('deleting all my data removes every ror-mind-* key the mind files write', () => {
   const onboard = read('assets/ror-onboard.js');
   const wipe = (onboard.match(/\['ror-vault'[^\]]*\]/) || [''])[0];
   const keys = {};
-  ['ror-mind-ui.js', 'ror-mind-remind.js'].forEach((f) => (read('assets/' + f).match(/'ror-mind-[a-z]+'/g) || []).forEach((k) => { keys[k] = 1; }));
+  ['ror-mind-ui.js', 'ror-mind-remind.js'].forEach((f) => (read('assets/' + f).match(/'ror-mind-[a-z0-9-]+'/g) || []).forEach((k) => { keys[k] = 1; }));
   assert.ok(Object.keys(keys).length >= 6, Object.keys(keys).join());
   Object.keys(keys).forEach((k) => assert.ok(wipe.includes(k), k + ' is not wiped'));
 });

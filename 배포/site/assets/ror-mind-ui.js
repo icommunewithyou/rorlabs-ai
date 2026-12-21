@@ -315,7 +315,7 @@
         out.push(r);
         pending=pending.filter(function(x){return x!==d&&!(x.name===d.name&&x.size===d.size&&x.mtime===d.mtime);});
         if(r.why==='noMe')pending.push(d);
-        if(r.ok){touch(r.src);(r.srcs||[]).forEach(touch);}
+        if(r.ok)touch(r.src);(r.srcs||[]).forEach(touch);
         if(r.ok&&d.fromFolder)ls(SEEN_KEY,seen().concat([seenKey(d)]).slice(-MAX_SEEN));
         return next();
       });
@@ -631,7 +631,7 @@
   M.card=card;M.consent=consent;M.refresh=refresh;M.update=update;M.folder=folder;M.importFiles=importFiles;M.setConsent=setConsent;
   M.dueNow=dueNow;   /* RORMind.due / RORMind.ics themselves (the pure rules) come from ror-mind-remind.js */
   M.pending=function(){return pending.length;};M.measuresNow=function(){return last;};
-  M._ui={draw:draw,SOURCES:SOURCES,setChunk:function(n){if(n>0)chunk=n;}};   /* for tools/test/mind-page.test.js */
+  M._ui={folderScreen:folderScreen,draw:draw,SOURCES:SOURCES,setChunk:function(n){if(n>0)chunk=n;}};   /* for tools/test/mind-page.test.js */
   doc.addEventListener('ror:score',function(){update();band();});   /* stage 2 was recomputed elsewhere (form, unlock): put SNS back if it fell out */
   folderInit().then(function(){return dirState==='granted'&&anyOn()?refresh():update();}).then(band).catch(function(){});
 })();
