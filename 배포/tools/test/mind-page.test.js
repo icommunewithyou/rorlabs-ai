@@ -1322,6 +1322,18 @@ test('turning every source off tells the app to clear its reminders', async () =
   assert.deepEqual(p.reminded[p.reminded.length - 1], [], 'nothing on: remind([])');
 });
 
+test('opening the page tells the app its reminders once, even with the vault locked and no folder', async () => {
+  const on = { 'ror-mind-consent': { sources: { kakao: true, youtube: true }, at: 1 }, 'ror-mind-last': { kakao: Date.now() - 3 * DAY_MS } };
+  const p = await setup({ remind: true, noVault: true, ls: on });
+  await tick(); await tick();
+  assert.equal(p.reminded.length, 1, 'once on load');
+  assert.deepEqual(p.reminded[0].map((x) => x.src), ['kakao', 'youtube']);
+  assert.equal(p.reminded[0][0].last, on['ror-mind-last'].kakao);
+  const q = await setup({ remind: true });
+  await tick(); await tick();
+  assert.equal(q.reminded.length, 0, 'nothing on: nothing to tell');
+});
+
 test('동의 asks the app for the notification permission once, only when a source is on', async () => {
   const p = await setup({ remind: true });
   let asked = 0;

@@ -774,6 +774,8 @@
   M._ui={folderScreen:folderScreen,draw:draw,SOURCES:SOURCES,zipSource:zipSource,setChunk:function(n){if(n>0)chunk=n;}};   /* for tools/test/mind-page.test.js */
   doc.addEventListener('ror:score',function(){update();band();});   /* stage 2 was recomputed elsewhere (form, unlock): put SNS back if it fell out */
   usageFollow(sourcesOn(),sourcesOn());   /* the app collects only what is on here */
-  folderInit().then(function(){return dirState==='granted'&&anyOn()?refresh():update();}).then(band).catch(function(){}).then(openFromHash).then(shareReady).catch(function(){});
+  /* the app's notices are planned again on every visit (tellApp reads only ls, so a locked vault does not stop it) */
+  function tellOnLoad(){if(anyOn())tellApp();}
+  folderInit().then(function(){return dirState==='granted'&&anyOn()?refresh():update();}).then(band).catch(function(){}).then(tellOnLoad).then(openFromHash).then(shareReady).catch(function(){});
   if(typeof window.addEventListener==='function')window.addEventListener('hashchange',openFromHash);
 })();
