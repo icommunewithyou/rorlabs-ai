@@ -53,3 +53,25 @@ test('the cut-down copy does not carry the reserved name, and the license goes w
   assert.match(names[0], /Kil Hyung-jin/, 'the copyright line is kept');
   assert.match(read('assets', 'fonts', 'OFL.txt'), /SIL OPEN FONT LICENSE Version 1\.1[\s\S]*Reserved Font Name Pretendard|Reserved Font Name Pretendard[\s\S]*SIL OPEN FONT LICENSE Version 1\.1/);
 });
+
+/* 2026-12-21: with the site compressed the first paint came before Chrome had started using the preloaded font, so a slow
+   phone drew the heading and chips in a wider font for one frame and the sign-up box jumped. ror-hero-wait.js keeps the
+   first screen laid out but unseen until the font can be used, at most 3s. */
+const wait = read('assets', 'ror-hero-wait.js');
+test('the first screen waits for its font: a plain script right after the stylesheets, before the body', () => {
+  const tag = page.match(/<script src="\/assets\/ror-hero-wait\.js\?v=[0-9a-z]+"><\/script>/);
+  assert.ok(tag, 'loaded as a plain script: async or defer would run after the first paint');
+  const at = page.indexOf(tag[0]);
+  assert.ok(at > page.lastIndexOf('<link rel="stylesheet"') && at < page.indexOf('</head>'), 'after every stylesheet, so the font face exists');
+});
+
+test('the wait hides only the first screen, and never for long', () => {
+  assert.ok(css.includes('html.hero-wait .hero>*{visibility:hidden}'), 'laid out but not shown: a hidden box that moves is not a layout shift');
+  assert.ok(!/hero-wait[^{]*\{[^}]*display:\s*none/.test(css), 'display:none would skip the layout the wait is for');
+  assert.match(wait, /LONGEST_WAIT_MS = 3000;/);
+  assert.ok(wait.indexOf('setTimeout(show, LONGEST_WAIT_MS)') < wait.indexOf("classList.add('hero-wait')"), 'the way out is set before the page is hidden');
+  assert.match(wait, /fonts\.load\('800 34px "ROR Hero KR"'/);
+  assert.match(wait, /fonts\.load\('400 16px "ROR Hero KR"'/);
+  assert.match(wait, /\.then\(show, show\)/, 'a failed load shows the page too');
+  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(wait), 'sends nothing');
+});
