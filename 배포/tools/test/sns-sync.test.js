@@ -161,3 +161,62 @@ test('syncKey counts writes: 60 an hour per account, reads are not counted', () 
   /* a stranger is turned away as a stranger, not told about the limit */
   assert.deepStrictEqual(account.syncKey({ id: 'sync_user', token: NEW }, true), { error: 'auth' });
 });
+
+/* ---- a read that fails for a passing reason (too many open files, a busy disk) must never empty an account's slots ---- */
+function failReadOnce(code) {
+  const real = fs.readFileSync;
+  let left = 1;
+  fs.readFileSync = function (file) {
+    if (left > 0 && String(file).includes(path.join('sns-sync', ''))) { left -= 1; const e = new Error(code + ': passing trouble'); e.code = code; throw e; }
+    return real.apply(fs, arguments);
+  };
+  return () => { fs.readFileSync = real; };
+}
+
+test('a put whose read fails is refused and the other slots survive', () => {
+  const { sync } = fresh();
+  for (let i = 0; i < 3; i++) sync.put(KEY_A, DEV[i], BLOB);
+  const restore = failReadOnce('EMFILE');
+  let r;
+  try { r = sync.put(KEY_A, DEV[3], BLOB); } finally { restore(); }
+  assert.deepStrictEqual(r, { error: 'save' });
+  assert.deepStrictEqual(sync.pull(KEY_A, DEV[5]).map(s => s.dev).sort(), [DEV[0], DEV[1], DEV[2]]);
+});
+
+test('a drop of one slot whose read fails is refused and removes nothing', () => {
+  const { sync } = fresh();
+  sync.put(KEY_A, DEV[0], BLOB); sync.put(KEY_A, DEV[1], BLOB);
+  const restore = failReadOnce('EIO');
+  let r;
+  try { r = sync.drop(KEY_A, DEV[0]); } finally { restore(); }
+  assert.deepStrictEqual(r, { error: 'save' });
+  assert.deepStrictEqual(sync.pull(KEY_A, DEV[5]).map(s => s.dev).sort(), [DEV[0], DEV[1]]);
+  assert.deepStrictEqual(sync.drop(KEY_A, DEV[0]), { ok: true });
+  assert.deepStrictEqual(sync.drop(KEY_A), { ok: true });
+});
+
+test('prune leaves a file it cannot read, and a pull says it could not read rather than “none”', () => {
+  const { sync, dir, clock } = fresh();
+  sync.put(KEY_A, DEV[0], BLOB);
+  clock.t += 91 * DAY;
+  let restore = failReadOnce('EMFILE');
+  try { sync.prune(); } finally { restore(); }
+  assert.deepStrictEqual(files(dir), [KEY_A + '.json']);
+  restore = failReadOnce('EMFILE');
+  let seen;
+  try { seen = sync.pull(KEY_A, DEV[1]); } finally { restore(); }
+  assert.strictEqual(seen, null);
+  sync.prune();
+  assert.deepStrictEqual(files(dir), []);
+});
+
+test('a file that is really damaged (not JSON) still counts as empty and is replaced', () => {
+  const { sync, dir } = fresh();
+  fs.writeFileSync(path.join(dir, 'sns-sync', KEY_A + '.json'), '{"slots":');
+  assert.deepStrictEqual(sync.pull(KEY_A, DEV[1]), []);
+  assert.strictEqual(sync.put(KEY_A, DEV[0], BLOB).ok, true);
+  assert.deepStrictEqual(sync.pull(KEY_A, DEV[1]).map(s => s.dev), [DEV[0]]);
+  fs.writeFileSync(path.join(dir, 'sns-sync', KEY_B + '.json'), 'not json');
+  sync.prune();
+  assert.deepStrictEqual(files(dir), [KEY_A + '.json']);
+});

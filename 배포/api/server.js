@@ -439,16 +439,17 @@ const server = http.createServer(async (req, res) => {
       const who = account.syncKey(b);
       if (who.error) return json(res, SYNC_STATUS[who.error] || 400, { error: who.error });
       if (!SNS_SYNC.validDev(b.dev)) return json(res, 400, { error: 'dev' });
-      return json(res, 200, { ok: true, slots: snsSync.pull(who.key, b.dev) });
+      /* slots that could not be read this time are not answered as "none" */
+      const slots = snsSync.pull(who.key, b.dev);
+      return slots ? json(res, 200, { ok: true, slots }) : json(res, 500, { error: 'save' });
     }
     if (req.method === 'POST' && url.pathname === '/api/account/sns-sync/off') {
       const b = await readBody(req) || {};
       const who = account.syncKey(b, true);
       if (who.error) return json(res, SYNC_STATUS[who.error] || 400, { error: who.error });
-      if (b.all === true) { snsSync.drop(who.key); return json(res, 200, { ok: true }); }
-      if (!SNS_SYNC.validDev(b.dev)) return json(res, 400, { error: 'dev' });
-      snsSync.drop(who.key, b.dev);
-      return json(res, 200, { ok: true });
+      if (b.all !== true && !SNS_SYNC.validDev(b.dev)) return json(res, 400, { error: 'dev' });
+      const r = b.all === true ? snsSync.drop(who.key) : snsSync.drop(who.key, b.dev);
+      return r.error ? json(res, SYNC_STATUS[r.error] || 400, { error: r.error }) : json(res, 200, { ok: true });
     }
     const fr = req.method === 'POST' && url.pathname.startsWith('/api/family/') && Object.prototype.hasOwnProperty.call(FAMILY_ROUTES, url.pathname.slice(12)) ? FAMILY_ROUTES[url.pathname.slice(12)] : null;
     if (fr) {

@@ -31,12 +31,26 @@ function init(dataDir, opts) {
   const fresh = (slot, now) => !!slot && now - slot.at < STALE_MS;
   let round = 0;
 
-  /* the slots of one account that are still fresh and whole; a file that cannot be read counts as none */
-  function read(file, now) {
+  /* what the file holds as saved: {} when there is no file or it is really damaged (not JSON), null when it could
+     not be read this time (too many open files, a busy disk). null is never taken for "no slots": that would let the
+     next write or prune throw away slots that are still there. */
+  function load(file) {
+    let text;
+    try { text = fs.readFileSync(file, 'utf8'); }
+    catch (e) {
+      if (e.code === 'ENOENT') return {};
+      console.log('sns-sync: a saved file could not be read (' + reason(e) + ')');
+      return null;
+    }
     let saved;
-    try { saved = JSON.parse(fs.readFileSync(file, 'utf8')); }
-    catch (e) { if (e.code !== 'ENOENT') console.log('sns-sync: a saved file could not be read (' + reason(e) + ')'); return {}; }
-    const slots = saved && saved.slots && typeof saved.slots === 'object' ? saved.slots : {};
+    try { saved = JSON.parse(text); }
+    catch (e) { console.log('sns-sync: a saved file was damaged and counts as empty'); return {}; }
+    return saved && saved.slots && typeof saved.slots === 'object' ? saved.slots : {};
+  }
+  /* the slots of one account that are still fresh and whole, or null when the file could not be read */
+  function read(file, now) {
+    const slots = load(file);
+    if (!slots) return null;
     return Object.keys(slots).reduce((out, dev) => {
       const s = slots[dev];
       const at = s && Number(s.at);
@@ -71,28 +85,32 @@ function init(dataDir, opts) {
     if (!KEEP.valid(blob)) return { error: 'blob' };
     const at = clock();
     const slots = read(file, at);
+    if (!slots) return { error: 'save' };
     if (!slots[dev] && Object.keys(slots).length >= SLOTS_MAX) return { error: 'full' };
     if (!write(file, Object.assign({}, slots, { [dev]: { at, blob: copy(blob) } }))) return { error: 'save' };
     return { ok: true, at };
   }
-  /* every other device's slot of this account, the newest first */
+  /* every other device's slot of this account, the newest first; null when the file could not be read */
   function pull(key, dev) {
     const file = fileOf(key);
     if (!file) return [];
     const slots = read(file, clock());
+    if (!slots) return null;
     return Object.keys(slots).filter(d => d !== dev)
       .map(d => ({ dev: d, at: slots[d].at, blob: slots[d].blob }))
       .sort((a, b) => b.at - a.at);
   }
-  /* with a device number, that device's slot; without one, every slot of the account */
+  /* with a device number, that device's slot; without one, every slot of the account. A slot that is not there is already gone. */
   function drop(key, dev) {
     const file = fileOf(key);
-    if (!file) return;
-    if (dev === undefined || dev === null) { remove(file); return; }
-    if (!validDev(dev)) return;
+    if (!file) return { error: 'key' };
+    if (dev === undefined || dev === null) return remove(file) ? { ok: true } : { error: 'save' };
+    if (!validDev(dev)) return { error: 'dev' };
     const slots = read(file, clock());
-    if (!slots[dev]) return;
-    write(file, Object.keys(slots).filter(d => d !== dev).reduce((out, d) => Object.assign(out, { [d]: slots[d] }), {}));
+    if (!slots) return { error: 'save' };
+    if (!slots[dev]) return { ok: true };
+    const left = Object.keys(slots).filter(d => d !== dev).reduce((out, d) => Object.assign(out, { [d]: slots[d] }), {});
+    return write(file, left) ? { ok: true } : { error: 'save' };
   }
   /* slots not uploaded for 90 days go; a file left with none goes too. Untouched files are not rewritten. */
   function prune() {
@@ -102,11 +120,14 @@ function init(dataDir, opts) {
     catch (e) { console.log('sns-sync: could not list slots (' + reason(e) + ')'); return; }
     names.forEach((name) => {
       const file = path.join(dir, name);
-      let raw;
-      try { raw = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { raw = null; }
-      const before = raw && raw.slots && typeof raw.slots === 'object' ? Object.keys(raw.slots).length : -1;
+      /* a file that could not be read is left as it is, for the next round */
+      const raw = load(file);
+      if (!raw) return;
       const slots = read(file, now);
-      if (Object.keys(slots).length !== before) write(file, slots);
+      if (!slots) return;
+      /* rewritten only when a slot went; a file with no slot left (or a damaged one) is removed */
+      const n = Object.keys(slots).length;
+      if (!n || n !== Object.keys(raw).length) write(file, slots);
     });
   }
   function count() { try { return fs.readdirSync(dir).filter(name => /^[0-9a-f]{64}\.json$/.test(name)).length; } catch (e) { return 0; } }
