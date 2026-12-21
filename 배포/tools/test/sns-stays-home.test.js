@@ -89,7 +89,7 @@ test('the page keeps r.shared through the browser wrapper, so what it sends has 
   const W = wrapperClean();
   assert.ok(W.KEEP.includes('shared'));
   const r = W.clean(withSns()), plain = without();
-  assert.deepEqual(r.shared, { mi: plain.mi, top: plain.top, shares: plain.shares });
+  assert.deepEqual(r.shared, { mi: plain.mi, top: plain.top, shares: plain.shares, idx: plain.idx, idxLo: plain.idxLo, idxHi: plain.idxHi });
   const p = E.serverPayload(TOKEN, S1, r);
   assert.equal(p.index_modules.M8, plain.mi.M8);
   assert.deepEqual(p.factors, E.serverPayload(TOKEN, S1, plain).factors);
