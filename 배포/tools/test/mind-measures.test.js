@@ -1,0 +1,268 @@
+/* 마음·관계 SNS 분석: daily numbers per conversation and the six mind measures. Invented data only. */
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
+const M = require('../../site/assets/ror-mind.js');
+const P = require('../../site/assets/ror-mind-parse.js');
+
+const FIX = path.join(__dirname, 'fixtures', 'mind');
+const SALT = 'test-salt';
+const ME = '김하늘';
+const TODAY = new Date(2026, 11, 21, 12, 0).getTime();
+const MIN = 60000;
+const HOUR = 60 * MIN;
+const clone = (x) => JSON.parse(JSON.stringify(x));
+
+/* local wall-clock time `back` days before TODAY */
+function at(back, h, m) { return new Date(2026, 11, 21 - back, h || 0, m || 0).getTime(); }
+function key(back) {
+  const d = new Date(2026, 11, 21 - back);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+/* `mine` of my messages spread from `span - 1` days ago to today, each one a minute after a partner's message */
+function chat(opts) {
+  const o = Object.assign({ span: 61, mine: 301, partner: '이바다', text: '오늘 날씨 좋네요', theirs: '네 그래요',
+    hour: 10, source: 'kakao' }, opts);
+  const messages = [];
+  for (let i = 0; i < o.mine; i++) {
+    const back = o.mine === 1 ? 0 : (o.span - 1) - Math.round(i * (o.span - 1) / (o.mine - 1));
+    const t = at(back, o.hour) + (i % 100) * 2 * MIN;
+    messages.push({ t: t, who: o.partner, text: o.theirs });
+    messages.push({ t: t + MIN, who: ME, text: typeof o.text === 'function' ? o.text(i, back) : o.text });
+  }
+  return { source: o.source, room: '', names: [o.partner, ME], messages: messages };
+}
+
+function usage(days) {
+  const out = { device: 'phone-1', days: {} };
+  days.forEach((d) => { out.days[key(d.back)] = d.pkgs; });
+  return out;
+}
+
+const MEASURES = ['use', 'night', 'harsh', 'burden', 'care', 'width'];
+
+test('sha256 matches known vectors and node crypto on Korean text', () => {
+  assert.strictEqual(M.sha256('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  assert.strictEqual(M.sha256(''), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+  const long = '마음과 관계 '.repeat(40);
+  assert.strictEqual(M.sha256(long), crypto.createHash('sha256').update(long, 'utf8').digest('hex'));
+});
+
+test('names hash to 16 hex chars and depend on the salt', () => {
+  assert.match(M.nameHash(SALT, ME), /^[0-9a-f]{16}$/);
+  assert.notStrictEqual(M.nameHash(SALT, ME), M.nameHash('other', ME));
+  assert.strictEqual(M.nameHash(SALT, ME),
+    crypto.createHash('sha256').update(SALT + '\u0000' + ME, 'utf8').digest('hex').slice(0, 16));
+});
+
+test('fingerprint is stable, order-free in names, and the builder gives the same one', () => {
+  const parsed = P.parseKakao(fs.readFileSync(path.join(FIX, 'kakao-pc.txt'), 'utf8'));
+  const fp = M.fingerprint(parsed, SALT);
+  assert.match(fp, /^[0-9a-f]{16}$/);
+  const swapped = Object.assign({}, parsed, { names: parsed.names.slice().reverse() });
+  assert.strictEqual(M.fingerprint(swapped, SALT), fp);
+  assert.notStrictEqual(M.fingerprint(parsed, 'other'), fp);
+  const rows = M.toRows(parsed, ME, SALT, []);
+  rows.forEach((r) => assert.strictEqual(r.conv, fp));
+});
+
+test('messages without a chosen me count nothing as mine', () => {
+  const parsed = P.parseKakao(fs.readFileSync(path.join(FIX, 'kakao-pc.txt'), 'utf8'));
+  [null, undefined, ''].forEach((none) => {
+    const rows = M.toRows(parsed, none, SALT, []);
+    assert.ok(rows.length > 0);
+    rows.forEach((r) => {
+      assert.strictEqual(r.meSet, false);
+      assert.strictEqual(r.me.n, 0);
+      assert.strictEqual(r.me.w + r.me.i + r.me.we + r.me.q + r.me.harsh + r.me.neg + r.me.night + r.me.chars, 0);
+      assert.strictEqual(r.init, 0);
+      assert.deepStrictEqual(r.replyMin, []);
+      assert.deepStrictEqual(r.partners, {});
+    });
+    assert.strictEqual(rows.reduce((s, r) => s + r.them.n, 0), parsed.messages.length);
+  });
+  const big = M.toRows(chat({ span: 120, mine: 400 }), null, SALT, []);
+  const m = M.measures(big, [], TODAY);
+  MEASURES.forEach((k) => {
+    assert.strictEqual(m[k].enough, false, k);
+    assert.strictEqual(m[k].why, '나를 고르지 않았어요', k);
+    assert.strictEqual(m[k].now, null, k);
+  });
+});
+
+test('re-importing an overlapping export does not double count', () => {
+  const full = chat({ span: 20, mine: 40 });
+  const early = Object.assign({}, full, { messages: full.messages.filter((x) => x.t < at(5)) });
+  const a = M.toRows(early, ME, SALT, []);
+  const b = M.toRows(full, ME, SALT, []);
+  assert.strictEqual(a[0].conv, b[0].conv);
+  const aCopy = clone(a);
+  const once = M.upsert([], a);
+  const twice = M.upsert(once, a);
+  assert.strictEqual(twice.length, once.length);
+  const merged = M.upsert(twice, b);
+  assert.strictEqual(merged.length, b.length);
+  assert.strictEqual(merged.reduce((s, r) => s + r.me.n, 0), 40);
+  assert.deepStrictEqual(a, aCopy, 'input rows unchanged');
+  assert.strictEqual(once.length, a.length, 'upsert result is a new array');
+  assert.notStrictEqual(once, a);
+  /* the bigger day wins, whichever side it comes from */
+  const stale = M.upsert(merged, a);
+  assert.strictEqual(stale.reduce((s, r) => s + r.me.n, 0), 40);
+});
+
+test("the other person's text never reaches a row", () => {
+  const parsed = chat({ span: 10, mine: 20, partner: '박비밀', theirs: '코끼리 수박 비밀번호', text: '나는 우리 고양이 좋아?' });
+  const json = JSON.stringify(M.toRows(parsed, ME, SALT, []));
+  ['박비밀', ME, '코끼리', '수박', '비밀번호', '고양이'].forEach((w) => assert.ok(json.indexOf(w) < 0, w));
+});
+
+test('a row holds my counts, their size, first moves, reply minutes and exchanges', () => {
+  const parsed = { source: 'kakao', room: '', names: ['이바다', ME, '박서준'], messages: [
+    { t: at(1, 9, 0), who: ME, text: '우리 오늘 만나요?' },          /* first move, night no */
+    { t: at(1, 9, 30), who: '이바다', text: '좋아요' },             /* exchange me→이바다 */
+    { t: at(1, 9, 40), who: '박서준', text: '저도요' },
+    { t: at(1, 10, 0), who: ME, text: '나 너무 힘들어 시발' },       /* reply 30 min, exchange 박서준→me */
+    { t: at(1, 23, 30), who: ME, text: '잘자' },                   /* 13.5 h quiet: first move, night */
+    { t: at(0, 0, 10), who: '이바다', text: '응' },                 /* exchange me→이바다 on day 0 */
+  ] };
+  const rows = M.toRows(parsed, ME, SALT, []);
+  assert.strictEqual(rows.length, 2);
+  const [d1, d0] = rows;
+  assert.strictEqual(d1.day, key(1));
+  assert.strictEqual(d1.src, 'kakao');
+  assert.deepStrictEqual(d1.me, { n: 3, w: 8, i: 1, we: 1, q: 1, harsh: 1, neg: 1, night: 1, chars: 23 });
+  assert.deepStrictEqual(d1.them, { n: 2, chars: 6 });
+  assert.strictEqual(d1.init, 2);
+  assert.deepStrictEqual(d1.replyMin, [30]);
+  const ba = M.nameHash(SALT, '이바다');
+  const seo = M.nameHash(SALT, '박서준');
+  assert.deepStrictEqual(d1.partners, { [ba]: 1, [seo]: 1 });
+  assert.deepStrictEqual(d0.partners, { [ba]: 1 });
+  assert.strictEqual(d0.me.n, 0);
+});
+
+test('the streaming builder gives the same rows as toRows', () => {
+  const parsed = chat({ span: 30, mine: 50 });
+  const b = M.createRowBuilder({ source: 'kakao', room: '', meName: ME, salt: SALT, friends: [] });
+  parsed.messages.forEach((x) => b.add(x));
+  assert.deepStrictEqual(b.end(), M.toRows(parsed, ME, SALT, []));
+});
+
+test('enough needs more than 60 days and more than 300 own messages', () => {
+  const conv = (span, mine) => M.measures(M.toRows(chat({ span: span, mine: mine }), ME, SALT, []), [], TODAY);
+  const short = conv(60, 301);
+  assert.strictEqual(short.harsh.enough, false);
+  assert.strictEqual(short.harsh.why, '기록이 60일보다 짧아요');
+  const few = conv(61, 300);
+  assert.strictEqual(few.burden.enough, false);
+  assert.strictEqual(few.burden.why, '내 메시지가 300개보다 적어요');
+  const ok = conv(61, 301);
+  MEASURES.forEach((k) => {
+    assert.strictEqual(ok[k].enough, true, k);
+    assert.strictEqual(ok[k].why, '', k);
+  });
+
+  const days = (n) => Array.from({ length: n }, (_, i) => ({ back: i, pkgs: { 'com.kakao.talk': { min: 30, night: 5 } } }));
+  const u14 = M.measures([], M.usageRows(usage(days(14))), TODAY);
+  assert.strictEqual(u14.use.enough, false);
+  assert.strictEqual(u14.use.why, '이용시간 기록이 14일보다 짧아요');
+  const u15 = M.measures([], M.usageRows(usage(days(15))), TODAY);
+  assert.strictEqual(u15.use.enough, true);
+  assert.strictEqual(u15.night.enough, true);
+  assert.strictEqual(u15.use.now, 30);
+  assert.strictEqual(u15.harsh.enough, false, 'screen time says nothing about words');
+});
+
+test("a friend's chat is left out of harsh", () => {
+  const rude = chat({ partner: '최친구', text: '야 이 시발 뭐해' });
+  const polite = chat({ partner: '이바다', text: '오늘 날씨 좋네요' });
+  const friends = [M.nameHash(SALT, '최친구')];
+  const rows = M.toRows(rude, ME, SALT, friends).concat(M.toRows(polite, ME, SALT, friends));
+  rows.filter((r) => r.conv === M.fingerprint(rude, SALT)).forEach((r) => assert.strictEqual(r.me.harsh, null));
+  const m = M.measures(rows, [], TODAY);
+  assert.strictEqual(m.harsh.now, 0);
+  assert.strictEqual(m.harsh.base, 0);
+  const all = M.toRows(rude, ME, SALT, []).concat(M.toRows(polite, ME, SALT, []));
+  assert.ok(M.measures(all, [], TODAY).harsh.now > 0);
+});
+
+test('doubling night use gives change 1', () => {
+  /* 150 older days at 4 night minutes, last 30 at 10: the 180-day level is 5, the 30-day level 10 */
+  const days = Array.from({ length: 180 }, (_, i) => ({ back: i, pkgs: {
+    'com.instagram.android': { min: 60, night: i < 30 ? 6 : 2 },
+    'com.whatsapp': { min: 40, night: i < 30 ? 4 : 2 },
+    'com.example.game': { min: 500, night: 300 },
+  } }));
+  const m = M.measures([], M.usageRows(usage(days)), TODAY);
+  assert.strictEqual(m.night.now, 10);
+  assert.strictEqual(m.night.base, 5);
+  assert.strictEqual(m.night.change, 1);
+  assert.strictEqual(m.use.now, 100);
+  assert.strictEqual(m.use.change, 0);
+
+  /* ten messages a day; older days 2 at night, last 30 days 5 at night → base share 0.25, now 0.5 */
+  const messages = [];
+  for (let back = 179; back >= 0; back--) {
+    const late = back < 30 ? 5 : 2;
+    for (let k = 0; k < 10; k++) {
+      const t = k < 10 - late ? at(back, 12, k) : at(back, 23, k);
+      messages.push({ t: t, who: ME, text: '안녕' });
+    }
+  }
+  messages.unshift({ t: at(179, 11), who: '이바다', text: '안녕' });
+  const mm = M.measures(M.toRows({ source: 'kakao', room: '', names: ['이바다', ME], messages: messages }, ME, SALT, []), [], TODAY);
+  assert.ok(mm.night.enough);
+  assert.strictEqual(mm.night.now, 0.5);
+  assert.strictEqual(mm.night.base, 0.25);
+  assert.strictEqual(mm.night.change, 1);
+});
+
+test('usageRows adds up the SNS apps per day and ignores the rest', () => {
+  const rows = M.usageRows(usage([{ back: 0, pkgs: {
+    'com.kakao.talk': { min: 20, night: 5 }, 'com.google.android.youtube': { min: 30, night: 0 },
+    'com.example.game': { min: 99, night: 99 } } }, { back: 1, pkgs: { 'com.example.game': { min: 9, night: 1 } } }]));
+  assert.deepStrictEqual(rows.find((r) => r.day === key(0)), { src: 'screentime', dev: 'phone-1', day: key(0), min: 50, night: 5 });
+  assert.deepStrictEqual(rows.find((r) => r.day === key(1)), { src: 'screentime', dev: 'phone-1', day: key(1), min: 0, night: 0 });
+  assert.deepStrictEqual(M.usageRows(null), []);
+  assert.deepStrictEqual(M.usageRows({ device: 'x', days: { 'not-a-day': {} } }), []);
+});
+
+test('care has five parts and width counts partners with 3 or more exchanges', () => {
+  const rows = [].concat(
+    M.toRows(chat({ partner: '이바다', text: '우리 뭐 할까?' }), ME, SALT, []),
+    M.toRows(chat({ partner: '박서준', span: 180, mine: 360 }), ME, SALT, []));
+  const m = M.measures(rows, [], TODAY);
+  assert.deepStrictEqual(Object.keys(m.care.now).sort(), ['balance', 'init', 'q', 'reply', 'we']);
+  assert.strictEqual(m.care.now.reply, 1);
+  assert.ok(m.care.now.q > 0 && m.care.now.q < 1);
+  assert.ok(m.care.now.balance > 0 && m.care.now.balance <= 1);
+  assert.strictEqual(typeof m.care.change, 'number');
+  assert.strictEqual(m.width.now, 2);
+  /* 박서준 spans all six blocks, 이바다 only the last three */
+  assert.strictEqual(m.width.base, (6 + 3) / 6);
+  assert.strictEqual(m.width.change, 2 / 1.5 - 1);
+});
+
+test('forEngine keeps change and enough, plus level for use and night', () => {
+  const m = M.measures(M.toRows(chat({}), ME, SALT, []), [], TODAY);
+  const e = M.forEngine(m);
+  assert.deepStrictEqual(Object.keys(e).sort(), MEASURES.slice().sort());
+  assert.deepStrictEqual(e.use, { change: m.use.change, enough: true, level: m.use.now });
+  assert.deepStrictEqual(e.night, { change: m.night.change, enough: true, level: m.night.now });
+  assert.deepStrictEqual(e.harsh, { change: m.harsh.change, enough: true });
+  assert.deepStrictEqual(e.care, { change: m.care.change, enough: true });
+});
+
+test('prune drops days older than 186', () => {
+  const rows = [185, 186, 187, 300].map((b) => ({ src: 'kakao', conv: 'c', day: key(b), me: { n: 1 } }));
+  const copy = clone(rows);
+  const kept = M.prune(rows, TODAY);
+  assert.deepStrictEqual(kept.map((r) => r.day), [key(185), key(186)]);
+  assert.deepStrictEqual(rows, copy);
+});
