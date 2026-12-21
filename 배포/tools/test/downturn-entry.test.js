@@ -72,3 +72,9 @@ test('the English site (staywith.tech) is built without the page and its data', 
   const enMap = after.slice(after.indexOf("wr(E + '/sitemap.xml'"), after.indexOf("wr(E + '/robots.txt'"));
   assert.ok(enMap.length > 0 && !enMap.includes('downturn'), 'English sitemap has no downturn url');
 });
+
+test('the inquiry names both ways the reader can sort', () => {
+  const q = read('docs/질의서-금융광고.md');
+  const item8 = q.slice(q.indexOf('8. **"하락장 점검"'), q.indexOf('### 3-3'));
+  assert.ok(item8.includes('열 이름을 누르거나 정렬 메뉴에서 골라야만'));
+});

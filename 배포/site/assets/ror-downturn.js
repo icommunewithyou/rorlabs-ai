@@ -187,8 +187,8 @@
   function sortBy(key, dir) {
     state.key = key;
     state.dir = dir;
-    var sel = $('dtSort');
-    if (sel.querySelector('option[value="' + key + '"]')) sel.value = key;
+    var sel = $('dtSort'), listed = !!sel.querySelector('option[value="' + key + '"]');
+    sel.value = listed && dir === 'asc' ? key : '';   /* the menu only names ascending orders */
     draw();
   }
   function wire() {

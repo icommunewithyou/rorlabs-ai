@@ -70,3 +70,22 @@ test('script sends nothing, stores nothing and never parses data as HTML', () =>
   const s = script();
   ['fetch(', 'XMLHttpRequest', 'sendBeacon', 'localStorage.setItem', 'innerHTML', 'insertAdjacentHTML', 'outerHTML'].forEach(w => assert.ok(!s.includes(w), w));
 });
+
+test('the rate column is named by its period (61~90일), not "61일 이상"', () => {
+  const h = page();
+  assert.ok(!h.includes('61일 이상') && !h.includes('61일 넘게'));
+  assert.ok(h.includes('61~90일'));
+});
+
+test('the expand marker is drawn on the firm-name cell, which is a th', () => {
+  assert.match(page(), /tr\.firm th:first-child::before/);
+});
+
+test('the page says which firms are listed, so no one reads a gap as a choice', () => {
+  assert.ok(page().includes('신용거래융자 이자율을 공시한 증권사를 모두 실었어요'));
+});
+
+test('the sort menu falls back to a neutral label when the order came from a column header', () => {
+  assert.ok(page().includes('<option value="" hidden>열 이름으로 고른 순서</option>'));
+  assert.match(script(), /sel\.value = listed && dir === 'asc' \? key : ''/);
+});

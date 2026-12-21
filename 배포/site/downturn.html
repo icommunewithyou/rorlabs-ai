@@ -45,9 +45,9 @@
 .dt [data-col][hidden]{display:none}
 .dt tbody tr.firm{cursor:pointer}
 .dt tbody tr.firm:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
-.dt tbody tr.firm td:first-child{font-weight:700}
-.dt tbody tr.firm td:first-child::before{content:"▸ ";color:var(--muted)}
-.dt tbody tr.firm[aria-expanded="true"] td:first-child::before{content:"▾ "}
+.dt tbody tr.firm th:first-child{font-weight:700}
+.dt tbody tr.firm th:first-child::before{content:"▸ ";color:var(--muted)}
+.dt tbody tr.firm[aria-expanded="true"] th:first-child::before{content:"▾ "}
 .dt .none{color:var(--muted);font-size:13px}
 .dt tr.detail td{white-space:normal;text-align:left;background:var(--surface-2);position:static}
 .dt tr.detail[hidden]{display:none}
@@ -82,7 +82,7 @@
 <ol class="ways">
 <li><b>① 빚으로 산 주식이 반대매매돼요</b><span>→ 신용 이자와 계산 방식</span></li>
 <li><b>② 급락할 때 주문이 안 들어가요</b><span>→ 전산장애 민원</span></li>
-<li><b>③ 버티는 동안 이자가 쌓여요</b><span>→ 61일 넘게 빌렸을 때의 이자율</span></li>
+<li><b>③ 버티는 동안 이자가 쌓여요</b><span>→ 61~90일 이자율(행을 펼치면 기간별 이자율 전체)</span></li>
 </ol>
 
 <fieldset id="dtSituation">
@@ -99,8 +99,9 @@
 <option value="name">회사 이름 가나다</option>
 <option value="outage4">전산장애 민원 적은 쪽부터</option>
 <option value="per100k">민원 적은 쪽부터</option>
-<option value="rate61">61일 이상 이자율 낮은 쪽부터</option>
+<option value="rate61">61~90일 이자율 낮은 쪽부터</option>
 <option value="int60">60일 이자 적은 쪽부터</option>
+<option value="" hidden>열 이름으로 고른 순서</option>
 </select>
 <span class="fine">열 이름을 눌러도 정렬돼요. 행을 누르면 자세한 숫자가 펼쳐져요.</span></div>
 <noscript><p>이 표는 JavaScript가 필요해요. 같은 숫자는 금융투자협회 공시에서 볼 수 있어요: <a href="https://kofia.or.kr/complian/m_80/list.do">금융투자회사 민원건수</a>, <a href="https://dis.kofia.or.kr/websquare/index.jsp?w2xPath=/wq/compann/DISCompCdtTrdIntRate.xml&amp;divisionId=MDIS02003004000000&amp;serviceId=SDIS02003004000">신용거래융자 이자율</a></p></noscript>
@@ -111,7 +112,7 @@
 <th scope="col" data-col="name" aria-sort="ascending"><button type="button" data-key="name">회사 <span class="arr">↑</span></button></th>
 <th scope="col" data-col="outage4"><button type="button" data-key="outage4">전산장애 민원<br>(최근 4분기)</button></th>
 <th scope="col" data-col="per100k"><button type="button" data-key="per100k">민원<br>(10만 계좌당)</button></th>
-<th scope="col" data-col="rate61"><button type="button" data-key="rate61">신용 이자율<br>61일 이상</button></th>
+<th scope="col" data-col="rate61"><button type="button" data-key="rate61">신용 이자율<br>61~90일</button></th>
 <th scope="col" data-col="int60"><button type="button" data-key="int60">1,000만 원<br>60일 이자</button></th>
 <th scope="col" data-col="method"><button type="button" data-key="method">계산<br>방식</button></th>
 <th scope="col" data-col="buy" hidden><button type="button" data-key="buy">리포트<br>매수</button></th>
@@ -123,6 +124,7 @@
 </table>
 </div>
 <ul class="caveat">
+<li>신용거래융자 이자율을 공시한 증권사를 모두 실었어요. 그 공시에 없는 회사는 표에 없어요.</li>
 <li>이자율은 공시된 기간별 대표 이자율이에요. 고객 등급과 계좌 개설 방식에 따라 다를 수 있어요.</li>
 <li>60일 이자는 1,000만 원을 빌렸을 때의 예시예요. 실제 이자는 고객 등급과 회사 기준에 따라 달라요.</li>
 <li>민원은 활동계좌 10만 개당 건수예요. 계좌가 적은 회사는 몇 건만으로도 숫자가 크게 움직여요.</li>
