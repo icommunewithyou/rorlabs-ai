@@ -8,7 +8,7 @@ const W = require('../../site/assets/ror-mind-words.js');
 test('countI counts first person singular words', () => {
   assert.strictEqual(W.countI('나는 내가 싫어'), 2);
   assert.strictEqual(W.countI('제가 저를 도와요 저희는 같이'), 2);
-  assert.strictEqual(W.countI('난 날 내 것 ㅋㅋ'), 3);
+  assert.strictEqual(W.countI('난 내 것 ㅋㅋ'), 2);
   assert.strictEqual(W.countI('나는ㅋㅋ'), 1);
   assert.strictEqual(W.countI('저기 제발 나무 내일'), 0);
 });
@@ -53,4 +53,39 @@ test('words counts whitespace separated words', () => {
   assert.strictEqual(W.words('   '), 0);
   assert.strictEqual(W.words(''), 0);
   assert.strictEqual(W.words(null), 0);
+});
+
+test('regression: countI skips demonstratives and verbs that look like I-words', () => {
+  ['저 사람', '밖으로 나와', '나와 봐', '나가 놀자', '나가', '내는 돈', '내도 돼', '좋은 날', '제도 개선', '제거해'].forEach(function (t) {
+    assert.strictEqual(W.countI(t), 0, t);
+  });
+  assert.strictEqual(W.countI('나는 내가 제가 저는 나를 난'), 6);
+  assert.strictEqual(W.countI('나 배고파'), 1);
+  assert.strictEqual(W.countI('저와 저의'), 2);
+});
+
+test('regression: countNeg handles 아프 and keeps 아파트 out', () => {
+  assert.strictEqual(W.countNeg('아파트값 올랐다'), 0);
+  assert.strictEqual(W.countNeg('아프리카 여행'), 0);
+  assert.strictEqual(W.countNeg('아프다'), 1);
+  assert.strictEqual(W.countNeg('아프지 마'), 1);
+  assert.strictEqual(W.countNeg('머리가 아파서 힘들어'), 2);
+});
+
+test('regression: isHarsh ignores plain nouns and praise slang', () => {
+  ['쓰레기 버려', '쓰레기통 비워', '쓰레기봉투 샀어', '걸레질 했어', '호로록 마셨어', '죽여줘 이 노래', '죽여주는 맛'].forEach(function (t) {
+    assert.strictEqual(W.isHarsh(t), false, t);
+  });
+  ['쓰레기야', '너 쓰레기 같은 놈', '쓰레기 새끼', '죽여버릴 거야', '존나 싫어', '졸라 싫어'].forEach(function (t) {
+    assert.strictEqual(W.isHarsh(t), true, t);
+  });
+});
+
+test('regression: isQuestion does not take reasons or plain -요 as questions', () => {
+  ['그러니까', '모르니까', '예쁘니까', '가니까', '이니까', '그니까', '나가요', '어디가요', '아니 진짜'].forEach(function (t) {
+    assert.strictEqual(W.isQuestion(t), false, t);
+  });
+  ['밥 먹었니', '뭐 하냐', '갈까', '먹을까', '뭐 하나요', '괜찮은가요', '갈까요', '그러니까?', '가지?', '나가요?'].forEach(function (t) {
+    assert.strictEqual(W.isQuestion(t), true, t);
+  });
 });
