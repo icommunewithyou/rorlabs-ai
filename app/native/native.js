@@ -240,7 +240,25 @@
     try { Promise.resolve(FP.addListener('shared', function () { if (shareReady) takeShared(); })).catch(noop); } catch (e) { log('no share listener'); }
   }
 
-  window.RORNative = { platform: platform, push: push, geofence: geofence, folder: folder, go: go, version: null };
+  /* ---------------------------------------------------------------- SNS screen time and the blog feed (RorUsagePlugin, Android)
+     Used by ror-mind-ui.js. The app collects the nine SNS apps' daily minutes and night minutes into
+     rorlabs/sns/screentime/YYYY-MM.json, and fetches the person's own blog feed every 30 days into rorlabs/sns/blog/ (the
+     page itself never fetches it). Every call resolves {ok:true, …} or {ok:false, error}; iOS or an older APK → null. */
+  var hasUsage = platform === 'android' && (typeof C.isPluginAvailable === 'function' ? C.isPluginAvailable('RorUsage') : !!P.RorUsage);
+  var UP = hasUsage ? (P.RorUsage || (typeof C.registerPlugin === 'function' ? C.registerPlugin('RorUsage') : null)) : null;
+  function ucall(name, arg) {
+    return Promise.resolve().then(function () { return UP[name](arg); })
+      .then(function (r) { return r && typeof r === 'object' ? r : { ok: false, error: 'bridge' }; }, function () { return { ok: false, error: 'bridge' }; });
+  }
+  var usage = UP ? {
+    status: function () { return ucall('status'); },          /* {ok, supported, granted, on, linked, last?, blog} */
+    request: function () { return ucall('request'); },        /* turns it on; opens Settings → Usage access when not granted; then status */
+    stop: function () { return ucall('stop'); },              /* off: nothing more is collected */
+    collectNow: function () { return ucall('collectNow'); },  /* {ok, days} */
+    setBlog: function (url) { return ucall('setBlog', { url: String(url || '') }); }   /* Naver or Tistory RSS only; '' forgets it */
+  } : null;
+
+  window.RORNative = { platform: platform, push: push, geofence: geofence, folder: folder, usage: usage, go: go, version: null };
   fetch('/native/version.json').then(function (r) { return r.json(); }).then(function (v) { window.RORNative.version = v; }).catch(noop);
   log('bridge ready on ' + platform);
 })();

@@ -46,7 +46,9 @@ test('what the app says about a shared file is plain, kind and uses no banned wo
     for (const b of BANNED) assert.ok(!s.includes(b), s + ' has ' + b);
   }
   assert.ok(!/Log\.[a-z]\(|System\.out|printStackTrace/.test(src), 'the folder plugin logs nothing');
-  assert.ok(!/Log\.[a-z]\(|System\.out|printStackTrace/.test(fs.readFileSync(path.join(JAVA, 'ShareReceiver.java'), 'utf8')), 'the share receiver logs nothing');
+  for (const f of ['ShareReceiver.java', 'FolderDocs.java', 'RorUsagePlugin.java', 'UsageJob.java', 'UsageWorker.java', 'UsageMath.java', 'UsageFile.java', 'BlogUrl.java']) {
+    assert.ok(!/Log\.[a-z]\(|System\.out|printStackTrace/.test(fs.readFileSync(path.join(JAVA, f), 'utf8')), f + ' logs nothing');
+  }
   const zipCode = ['RorFolderPlugin.java', 'ShareReceiver.java', 'ZipNames.java', 'ShareSniff.java'].map((f) => fs.readFileSync(path.join(JAVA, f), 'utf8')).join('\n');
   assert.ok(!/ZipInputStream|ZipFile|Inflater/.test(zipCode), 'a shared ZIP is never inflated: only its names are read');
 });
@@ -57,6 +59,13 @@ test('the manifest takes shared exports into the one app window', { skip: noApp 
   assert.match(main, /android:launchMode="singleTask"/, 'one instance, so a share while running reaches onNewIntent');
   for (const a of ['android.intent.action.SEND', 'android.intent.action.SEND_MULTIPLE']) assert.ok(main.includes('"' + a + '"'), a);
   for (const t of ['text/plain', 'application/zip', 'application/json', 'text/xml', 'application/octet-stream']) assert.ok(main.includes('android:mimeType="' + t + '"'), t);
-  const perms = [...xml.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]).sort();
-  assert.deepEqual(perms, ['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS'], 'no new permission');
+  const tags = [...xml.matchAll(/<uses-permission\b[^>]*>/g)].map((m) => m[0]);
+  const name = (tag) => /android:name="([^"]+)"/.exec(tag)[1];
+  const perms = tags.filter((x) => !/tools:node="remove"/.test(x)).map(name).sort();
+  assert.deepEqual(perms, ['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.INTERNET',
+    'android.permission.PACKAGE_USAGE_STATS', 'android.permission.POST_NOTIFICATIONS'], 'only usage access is new (screen time, Task C3)');
+  assert.match(tags.find((x) => name(x) === 'android.permission.PACKAGE_USAGE_STATS'), /tools:ignore="ProtectedPermissions"/);
+  assert.deepEqual(tags.filter((x) => /tools:node="remove"/.test(x)).map(name), ['android.permission.FOREGROUND_SERVICE'], 'WorkManager\'s foreground-service permission is taken out again');
+  for (const no of ['QUERY_ALL_PACKAGES', 'ACCESS_BACKGROUND_LOCATION', 'BIND_ACCESSIBILITY_SERVICE']) assert.ok(!perms.some((x) => x.endsWith(no)), no);
+  assert.ok(!/<service\b[^>]*BIND_ACCESSIBILITY_SERVICE/.test(xml), 'no accessibility service');
 });

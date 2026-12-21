@@ -17,6 +17,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(RorGeofencePlugin.class);   // 숙박시설 안전 알림 (native geofences)
         registerPlugin(RorFolderPlugin.class);     // 마음·관계 SNS: the rorlabs/sns folder (Storage Access Framework)
+        registerPlugin(RorUsagePlugin.class);      // 마음·관계 SNS: daily SNS screen time and the blog feed (UsageWorker)
         restoring = savedInstanceState != null;
         super.onCreate(savedInstanceState);        // BridgeActivity.load() passes the launch intent to onNewIntent
         restoring = false;

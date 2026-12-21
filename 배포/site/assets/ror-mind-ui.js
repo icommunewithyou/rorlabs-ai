@@ -77,12 +77,19 @@
     read:function(n){return '새 기록 '+n+'개를 읽었어요';},nothing:'새로 읽은 기록이 없어요',
     off:'켜지 않은 서비스의 파일은 읽지 않았어요',unknown:'아직 읽지 못하는 파일이 있어요',zip:'이 압축 파일은 열 수 없어요. 미디어 없이 JSON으로 다시 내보내 주세요.',big:'너무 큰 항목은 건너뛰었어요',partly:'일부 대화를 읽었어요. 나를 고를 대화가 남았어요',
     fail:'읽지 못한 파일이 있어요',waiting:function(n){return '나를 고를 대화가 '+n+'개 있어요';},linkFail:'폴더를 열지 못했어요',
-    shared:'공유한 파일을 rorlabs/sns 폴더에 저장했어요',shareLink:'먼저 rorlabs 폴더를 연결해 주세요. 연결한 뒤 다시 공유하면 저장해요'};
+    shared:'공유한 파일을 rorlabs/sns 폴더에 저장했어요',shareLink:'먼저 rorlabs 폴더를 연결해 주세요. 연결한 뒤 다시 공유하면 저장해요',
+    usageBtn:'이용 기록 접근',usageWhy:'휴대폰 설정의 "이용 기록 접근"에서 ROR Labs를 켜면 SNS 앱 9개의 하루 이용 분만 앱이 매일 모아요.',
+    usageOn:'이용 기록 접근을 켰어요. 앱이 매일 SNS 이용시간을 모아요',usageOff:'이용 기록 접근이 꺼져 있어요. 다른 기록은 그대로 읽어요',
+    usageFail:'이용 기록 설정을 열지 못했어요. 다른 기록은 그대로 읽어요',usageAsk:'휴대폰 이용시간은 "이용 기록 접근"을 켜야 모을 수 있어요',
+    blogWhy:'네이버 블로그나 티스토리의 공개 RSS 주소를 적으면 앱이 30일마다 받아 rorlabs/sns/blog에 저장해요.',blogPh:'https://rss.blog.naver.com/아이디.xml',
+    blogBtn:'블로그 주소 저장',blogSaved:'블로그 주소를 저장했어요. 앱이 곧 받아 둬요',blogCleared:'블로그 주소를 지웠어요',
+    blogBad:'네이버 블로그나 티스토리의 RSS 주소만 받아요',blogFail:'블로그 주소를 저장하지 못했어요'};
 
   var css='.mc-src{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}.mc-src small{display:block;color:var(--muted);font-size:12px;margin-top:2px}'+
     '.mc-src input{margin-top:4px}.mc-names{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.mc-row{padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}'+
     '.mc-row b{display:block}.mc-row span,.mc-row small{display:block;font-size:13px;color:var(--muted)}.mc-row .say{color:inherit;font-size:14px}'+
-    '.mc-band{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--surface,#F6F6F9);border:1px solid var(--line,#E4E4EA);font-size:14px}.mc-guide{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,#F6F6F9)}.mc-guide ol{margin:8px 0 0;padding-left:20px;font-size:14px}.mc-help{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,#F6F6F9)}.mc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}';
+    '.mc-band{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--surface,#F6F6F9);border:1px solid var(--line,#E4E4EA);font-size:14px}.mc-guide{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,#F6F6F9)}.mc-guide ol{margin:8px 0 0;padding-left:20px;font-size:14px}.mc-help{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,#F6F6F9)}.mc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}'+
+    '.mc-app{padding:0 0 10px 28px;border-bottom:1px solid var(--line,#E4E4EA)}.mc-app small{display:block;color:var(--muted);font-size:12px;margin:6px 0}.mc-app input{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:8px;font-size:14px}';
   var st=doc.createElement('style');st.textContent=css;doc.head.appendChild(st);
 
   /* ------------------------------------------------------------------ small helpers (text only, never markup) */
@@ -95,6 +102,8 @@
   function change(name,fn){return sealed?sealed.update(name,fn):Promise.resolve();}
   function finite(v){return typeof v==='number'&&isFinite(v);}
   function sync(){var S=window.RORMindSync;return S&&S.merged?S:null;}   /* ror-mind-sync.js, when it is on the page */
+  function usage(){var N=window.RORNative,U=N&&N.usage;return U&&typeof U==='object'&&typeof U.request==='function'?U:null;}   /* the app's screen time and blog feed */
+  function toast(x){if(I.toast)I.toast(x);}
 
   /* ------------------------------------------------------------------ the vault: SNS lists are only kept sealed */
   function haveKey(){return !!(state.vault&&state.key&&!state.locked);}
@@ -124,6 +133,7 @@
     var any=Object.keys(next).length>0;
     if(any)ensureSalt();
     ls(CONSENT_KEY,{sources:next,at:Date.now()});
+    usageFollow(next,before);
     return dropSources(off).then(function(){
       if(any)return;
       ls(SALT_KEY,null);ls(SEEN_KEY,null);ls(LAST_KEY,null);ls(TAKEOUT_KEY,null);ls(BAND_KEY,null);pending=[];dropBand();   /* everything off: nothing of it stays */
@@ -547,6 +557,46 @@
     return folderInit().then(scan).then(function(found){return found.length?importFiles(found,opt||{}):update();}).then(function(){});
   }
 
+  /* ------------------------------------------------------------------ the app's own collecting (RORNative.usage, Android)
+     Screen time off → the app stops (and nothing more is written); blog off → the app forgets the feed address. Screen
+     time newly on → the app is turned on when Usage Access is already granted, else the person is told to press the
+     button (access is only given in the phone's settings). Also run when the page opens, for consent never saved or
+     deleted with all data. A failed call changes nothing on the page. */
+  function usageFollow(now,before){
+    var U=usage();if(!U)return;
+    var nop=function(){};
+    if(now[USAGE]!==true)U.stop().then(null,nop);
+    else if(!before||before[USAGE]!==true)U.status().then(function(s){
+      if(!s||!s.ok||s.on)return;
+      if(s.granted)return U.request();
+      toast(T.usageAsk);
+    }).then(null,nop);
+    if(now.blog!==true&&typeof U.setBlog==='function')U.setBlog('').then(null,nop);
+  }
+  function usageRow(U,box){
+    var w=t('div','mc-app');w.appendChild(t('small','',T.usageWhy));
+    btn(w,'ob-b gh sm',T.usageBtn,'mind-usage',function(){
+      box.checked=true;   /* asking for access is asking for screen time */
+      return U.request().then(function(r){toast(r&&r.ok?(r.granted?T.usageOn:T.usageOff):T.usageFail);},function(){toast(T.usageFail);});
+    });
+    return w;
+  }
+  function blogRow(U,box){
+    var w=t('div','mc-app'),inp=t('input','');
+    inp.type='url';inp.setAttribute('data-act','mind-blog-url');inp.setAttribute('placeholder',T.blogPh);inp.setAttribute('aria-label',T.blogBtn);inp.setAttribute('autocomplete','off');
+    w.appendChild(t('small','',T.blogWhy));w.appendChild(inp);
+    U.status().then(function(s){if(s&&s.ok&&typeof s.blog==='string'&&!inp.value)inp.value=s.blog;},function(){});
+    btn(w,'ob-b gh sm',T.blogBtn,'mind-blog',function(){
+      var url=String(inp.value||'').trim();
+      return U.setBlog(url).then(function(r){
+        if(!r||!r.ok){toast(r&&r.error==='url'?T.blogBad:T.blogFail);return;}
+        if(url)box.checked=true;
+        toast(url?T.blogSaved:T.blogCleared);
+      },function(){toast(T.blogFail);});
+    });
+    return w;
+  }
+
   /* ------------------------------------------------------------------ screens */
   function sourceRow(s,on){
     var lab=t('label','mc-src'),box=t('input','');box.type='checkbox';box.setAttribute('data-src',s.id);box.checked=on[s.id]===true;box.disabled=!s.read;
@@ -559,7 +609,12 @@
     I.open(function(m){
       var on=sourcesOn(),body=t('div','ob-body mc'),rows=[];
       body.appendChild(t('div','ob-eb',T.eb));body.appendChild(t('h3','ob-q',T.title));body.appendChild(t('p','ob-h',T.lead));
-      SOURCES.forEach(function(s){var r=sourceRow(s,on);rows.push(r.firstChild);body.appendChild(r);});
+      var U=usage();
+      SOURCES.forEach(function(s){
+        var r=sourceRow(s,on);rows.push(r.firstChild);body.appendChild(r);
+        if(U&&s.id===USAGE)body.appendChild(usageRow(U,r.firstChild));
+        if(U&&s.id==='blog'&&typeof U.setBlog==='function')body.appendChild(blogRow(U,r.firstChild));
+      });
       if(sync())sync().row(body);   /* 다른 기기와 맞추기 */
       body.appendChild(t('p','ob-note',T.others));body.appendChild(t('p','ob-h',T.ownP));body.appendChild(t('p','ob-h',T.keep));body.appendChild(t('p','ob-h',T.remindP));
       var ft=t('div','ob-ft');
@@ -697,5 +752,6 @@
   M.pending=function(){return pending.length;};M.measuresNow=function(){return last;};
   M._ui={folderScreen:folderScreen,draw:draw,SOURCES:SOURCES,zipSource:zipSource,setChunk:function(n){if(n>0)chunk=n;}};   /* for tools/test/mind-page.test.js */
   doc.addEventListener('ror:score',function(){update();band();});   /* stage 2 was recomputed elsewhere (form, unlock): put SNS back if it fell out */
+  usageFollow(sourcesOn(),sourcesOn());   /* the app collects only what is on here */
   folderInit().then(function(){return dirState==='granted'&&anyOn()?refresh():update();}).then(band).catch(function(){}).then(shareReady).catch(function(){});
 })();

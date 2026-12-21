@@ -94,7 +94,7 @@ async function setup(o) {
     isFinite, isNaN, parseInt, parseFloat, setTimeout, clearTimeout, btoa, atob, console, DecompressionStream, escape };
   if (o.picker) win.showDirectoryPicker = o.picker;
   if (o.native) win.RORNative = { folder: o.native };
-  if (o.remind || o.usage) win.RORNative = Object.assign(win.RORNative || {}, o.remind ? { remind: (x) => api.reminded.push(plain(x)) } : {}, o.usage ? { usage: () => null } : {});
+  if (o.remind || o.usage) win.RORNative = Object.assign(win.RORNative || {}, o.remind ? { remind: (x) => api.reminded.push(plain(x)) } : {}, o.usage ? { usage: o.usage === true ? () => null : o.usage } : {});
   win.Blob = class { constructor(parts, opt) { this.parts = parts; this.type = opt && opt.type; } };
   win.URL = { createObjectURL: (b) => { api.blobs.push(b); return 'blob:x' + api.blobs.length; }, revokeObjectURL() {} };
   win.listeners = {};
@@ -995,6 +995,166 @@ test('the app gets the schedule after consent and imports; the web skips screent
   const w = await setup({ usage: true, ls: { 'ror-mind-consent': { sources: { screentime: true }, at: 1 } } });
   w.score(); await tick();
   assert.equal(band(w), undefined, 'the app collects screentime');
+});
+
+/* ---------------------------------------------------------------- screen time and the blog feed through the app (RORNative.usage) */
+function usageStub(o) {
+  o = o || {};
+  const calls = [];
+  return { calls,
+    status: () => { calls.push(['status']); return Promise.resolve(Object.assign({ ok: true, granted: false, on: false, linked: true, blog: '' }, o.status)); },
+    request: () => { calls.push(['request']); return o.requestFails ? Promise.resolve({ ok: false, error: 'bridge' }) : Promise.resolve(Object.assign({ ok: true, granted: true, on: true, linked: true }, o.request)); },
+    stop: () => { calls.push(['stop']); return Promise.resolve({ ok: true }); },
+    collectNow: () => { calls.push(['collectNow']); return Promise.resolve({ ok: true, days: 7 }); },
+    setBlog: (url) => { calls.push(['setBlog', url]); return Promise.resolve(o.blogBad ? { ok: false, error: 'url' } : { ok: true, url }); } };
+}
+const srcBox = (m, s) => boxes(m).find((x) => x.getAttribute('data-src') === s);
+const named = (u, k) => u.calls.filter((c) => c[0] === k);
+
+test('the screentime row asks for usage access through the app; no button on the web', async () => {
+  const u = usageStub();
+  const p = await setup({ usage: u });
+  p.R.consent();
+  const m = p.last();
+  assert.ok(text(m).includes('이용 기록 접근'), 'the button is there');
+  await press(m, 'mind-usage');
+  await tick();
+  assert.equal(named(u, 'request').length, 1, 'request() was called');
+  assert.equal(srcBox(m, 'screentime').checked, true, 'asking for access turns the screentime switch on');
+  assert.ok(p.toasts.some((x) => x.includes('이용 기록 접근을 켰어요')), p.toasts.join(' | '));
+  const web = await setup();
+  web.R.consent();
+  assert.equal(byAct(web.last(), 'mind-usage'), undefined, 'no usage button without the app');
+  assert.equal(byAct(web.last(), 'mind-blog'), undefined, 'no blog address field without the app');
+  const old = await setup({ usage: true });   /* an app bridge without request(): nothing to press */
+  old.R.consent();
+  assert.equal(byAct(old.last(), 'mind-usage'), undefined);
+});
+
+test('refusing usage access leaves everything else working', async () => {
+  const u = usageStub({ request: { granted: false } });
+  const p = await setup({ usage: u });
+  p.R.consent();
+  const m = p.last();
+  await press(m, 'mind-usage');
+  await tick();
+  assert.ok(p.toasts.some((x) => x.includes('다른 기록은 그대로 읽어요')), p.toasts.join(' | '));
+  srcBox(m, 'kakao').checked = true;
+  await press(m, 'mind-agree');
+  assert.equal(p.ls('ror-mind-consent').sources.kakao, true, 'consent for the other services still goes through');
+  const f = await setup({ usage: usageStub({ requestFails: true }) });
+  f.R.consent();
+  await press(f.last(), 'mind-usage');
+  await tick();
+  assert.ok(f.toasts.some((x) => x.includes('다른 기록은 그대로 읽어요')), 'a failed bridge call is said plainly too');
+});
+
+test('turning screentime off stops the app collecting; turning the blog off clears its address', async () => {
+  const u = usageStub();
+  const p = await setup({ usage: u });
+  await tick();
+  u.calls.length = 0;   /* what the page told the app on opening (nothing on yet) */
+  await consentOn(p, { screentime: true, blog: true, kakao: true });
+  await tick();
+  assert.equal(named(u, 'stop').length, 0, 'nothing stopped while it is on');
+  assert.equal(named(u, 'setBlog').length, 0);
+  assert.equal(named(u, 'request').length, 0, 'Settings is never opened by itself');
+  assert.ok(p.toasts.some((x) => x.includes('"이용 기록 접근"을 켜야')), 'without access the person is told to press the button');
+  const g = usageStub({ status: { granted: true, on: false } });
+  const q = await setup({ usage: g });
+  await consentOn(q, { screentime: true });
+  await tick();
+  assert.equal(named(g, 'request').length, 1, 'access already granted: the app is simply turned on');
+  await consentOn(p, { kakao: true });
+  assert.ok(named(u, 'stop').length >= 1, 'stop() when screentime goes off');
+  assert.deepEqual(named(u, 'setBlog').pop(), ['setBlog', ''], 'the blog address is cleared when the blog goes off');
+});
+
+test('a page that opens with screentime off tells the app to stop (consent never saved, or all data deleted)', async () => {
+  const u = usageStub();
+  await setup({ usage: u });
+  await tick();
+  assert.ok(named(u, 'stop').length >= 1);
+  assert.deepEqual(named(u, 'setBlog').pop(), ['setBlog', '']);
+  const v = usageStub();
+  await setup({ usage: v, ls: { 'ror-mind-consent': { sources: { screentime: true, blog: true }, at: 1 } } });
+  await tick();
+  assert.equal(named(v, 'stop').length, 0, 'on stays on');
+  assert.equal(named(v, 'setBlog').length, 0);
+});
+
+test('the blog row takes a feed address for the app, shown and saved as plain text', async () => {
+  const u = usageStub({ status: { blog: 'https://me.tistory.com/rss' } });
+  const p = await setup({ usage: u });
+  p.R.consent();
+  const m = p.last();
+  await tick();
+  const field = all(m).find((x) => x.tag === 'input' && x.getAttribute('data-act') === 'mind-blog-url');
+  assert.ok(field, 'an address field');
+  assert.equal(field.value, 'https://me.tistory.com/rss', 'the saved address is shown');
+  field.value = '  https://rss.blog.naver.com/me.xml ';
+  await press(m, 'mind-blog');
+  await tick();
+  assert.deepEqual(named(u, 'setBlog').pop(), ['setBlog', 'https://rss.blog.naver.com/me.xml']);
+  assert.equal(srcBox(m, 'blog').checked, true, 'saving an address turns the blog switch on');
+  assert.ok(p.toasts.some((x) => x.includes('블로그 주소를 저장했어요')), p.toasts.join(' | '));
+  const bad = await setup({ usage: usageStub({ blogBad: true }) });
+  bad.R.consent();
+  const bm = bad.last();
+  all(bm).find((x) => x.getAttribute('data-act') === 'mind-blog-url').value = 'https://evil.example/feed';
+  await press(bm, 'mind-blog');
+  await tick();
+  assert.ok(bad.toasts.some((x) => x.includes('RSS 주소만 받아요')), bad.toasts.join(' | '));
+  field.value = '';
+  await press(m, 'mind-blog');
+  await tick();
+  assert.deepEqual(named(u, 'setBlog').pop(), ['setBlog', '']);
+  assert.ok(p.toasts.some((x) => x.includes('블로그 주소를 지웠어요')));
+});
+
+const SNS_JAVA = path.join(__dirname, '../../../app/android/app/src/main/java/ai/rorlabs/app/SnsPackages.java');
+test('the app collects exactly the SNS apps the web adds up', { skip: !fs.existsSync(path.dirname(SNS_JAVA)) && 'no app folder' }, () => {
+  const java = (fs.readFileSync(SNS_JAVA, 'utf8').match(/"[a-z0-9_.]+"/g) || []).map((s) => s.slice(1, -1)).filter((s) => s.indexOf('.') > 0);
+  const day = {};
+  java.forEach((pkg) => { day[pkg] = { min: 1, night: 1 }; });
+  day['com.example.maps'] = { min: 100, night: 100 };
+  const rows = M.usageRows({ device: 'Ab3dEf7hIj0lMn9p', days: { '2026-12-20': day } });
+  assert.equal(java.length, 9);
+  assert.deepEqual(plain(rows), [{ src: 'screentime', dev: 'Ab3dEf7hIj0lMn9p', day: '2026-12-20', min: 9, night: 9 }]);
+});
+
+test('native.js gives RORNative.usage from the RorUsage plugin, never throwing into the page', { skip: !fs.existsSync(NATIVE) && 'no app folder' }, async () => {
+  const calls = [];
+  const plug = {
+    status: () => { calls.push(['status']); return Promise.resolve({ ok: true, granted: true, on: true, linked: true }); },
+    request: () => { calls.push(['request']); return Promise.reject(new Error('gone')); },
+    stop: () => { calls.push(['stop']); return Promise.resolve({ ok: true }); },
+    collectNow: () => { calls.push(['collectNow']); return Promise.resolve({ ok: true, days: 7 }); },
+    setBlog: (o) => { calls.push(['setBlog', o]); return Promise.resolve(null); }
+  };
+  const mk = (platform, avail) => {
+    const cls = { add() {} };
+    const win = { console: { log() {} }, Promise, JSON, Object, Array, String, RegExp, Error, setTimeout,
+      document: { documentElement: { classList: cls, getAttribute: () => null }, readyState: 'loading', addEventListener() {} },
+      location: { pathname: '/ko/index.html' }, navigator: {}, addEventListener() {},
+      fetch: () => Promise.reject(new Error('offline')), MutationObserver: class { observe() {} } };
+    win.Storage = class {}; win.window = win;
+    win.Capacitor = { isNativePlatform: () => true, getPlatform: () => platform, Plugins: avail ? { RorUsage: plug } : {},
+      isPluginAvailable: (n) => n === 'RorUsage' && !!avail, registerPlugin: (n) => (n === 'RorUsage' && avail ? plug : {}) };
+    vm.createContext(win);
+    vm.runInContext(fs.readFileSync(NATIVE, 'utf8'), win, { filename: 'native.js' });
+    return win;
+  };
+  const U = mk('android', true).RORNative.usage;
+  assert.ok(U, 'usage bridge on Android');
+  assert.deepEqual(plain(await U.status()), { ok: true, granted: true, on: true, linked: true });
+  assert.deepEqual(plain(await U.request()), { ok: false, error: 'bridge' });
+  assert.deepEqual(plain(await U.stop()), { ok: true });
+  assert.deepEqual(plain(await U.collectNow()), { ok: true, days: 7 });
+  assert.deepEqual(plain(await U.setBlog('https://me.tistory.com/rss')), { ok: false, error: 'bridge' }, 'a non-object answer is a bridge failure');
+  assert.deepEqual(plain(calls), [['status'], ['request'], ['stop'], ['collectNow'], ['setBlog', { url: 'https://me.tistory.com/rss' }]]);
+  assert.equal(mk('ios', true).RORNative.usage, null, 'no usage bridge on iOS');
+  assert.equal(mk('android', false).RORNative.usage, null, 'an older APK without the plugin gives none');
 });
 
 test('RORMind.due and RORMind.ics are the pure rules from ror-mind-remind.js', async () => {
