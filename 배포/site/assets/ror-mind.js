@@ -198,7 +198,8 @@
       init: r.init, replySec: r.replySec.slice(), partners: partners };
   }
 
-  /* opts: {source, room, meName, salt, friends}. room is not kept (a 1:1 room is the other person's name). */
+  /* opts: {source, room, meName, salt, friends, conv}. room is not kept (a 1:1 room is the other person's name).
+     conv: a fixed conversation id (own posts: a later, shorter export must land on the same rows). */
   function createRowBuilder(opts) {
     var o = opts || {};
     var src = String(o.source || '');
@@ -223,7 +224,7 @@
     }
 
     function end() {
-      var conv = convId(hashes, firstT);
+      var conv = o.conv ? String(o.conv) : convId(hashes, firstT);
       var others = hashes.filter(function (h) { return h !== st.meHash; });
       var friendChat = st.meHash !== null && others.length > 0 && others.every(function (h) { return friends[h] === true; });
       return Object.keys(days).sort().map(function (d) { return finishRow(days[d], src, conv, st.meHash !== null, friendChat); });

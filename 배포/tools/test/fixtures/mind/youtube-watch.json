@@ -1,0 +1,50 @@
+[
+  {
+    "header": "YouTube",
+    "title": "요리 영상을 시청했습니다.",
+    "titleUrl": "https://www.youtube.com/watch?v=aaa",
+    "time": "2026-12-01T02:50:00.123Z",
+    "products": [
+      "YouTube"
+    ],
+    "activityControls": [
+      "YouTube 시청 기록"
+    ]
+  },
+  {
+    "header": "YouTube",
+    "title": "산책 영상을 시청했습니다.",
+    "titleUrl": "https://www.youtube.com/watch?v=bbb",
+    "time": "2026-12-02T15:00:00Z",
+    "products": [
+      "YouTube"
+    ],
+    "activityControls": [
+      "YouTube 시청 기록"
+    ]
+  },
+  {
+    "header": "YouTube",
+    "title": "음악을 시청했습니다.",
+    "titleUrl": "https://www.youtube.com/watch?v=ccc",
+    "time": "2026-12-03T23:40:00Z",
+    "products": [
+      "YouTube"
+    ],
+    "activityControls": [
+      "YouTube 시청 기록"
+    ]
+  },
+  {
+    "header": "YouTube",
+    "title": "뉴스를 시청했습니다.",
+    "titleUrl": "https://www.youtube.com/watch?v=ddd",
+    "time": "2026-12-04T10:00:00Z",
+    "products": [
+      "YouTube"
+    ],
+    "activityControls": [
+      "YouTube 시청 기록"
+    ]
+  }
+]

@@ -1,0 +1,69 @@
+{
+  "Activity": {
+    "Video Browsing History": {
+      "VideoList": [
+        {
+          "Date": "2026-12-01 13:00:00",
+          "Link": "https://www.tiktokv.com/share/video/1/"
+        },
+        {
+          "Date": "2026-12-01 13:05:00",
+          "Link": "https://www.tiktokv.com/share/video/2/"
+        },
+        {
+          "Date": "2026-12-02 22:30:00",
+          "Link": "https://www.tiktokv.com/share/video/3/"
+        }
+      ]
+    }
+  },
+  "Comment": {
+    "Comments": {
+      "CommentsList": [
+        {
+          "Date": "2026-12-01 13:02:00",
+          "Comment": "귀여워요",
+          "Photo": "N/A",
+          "Url": ""
+        },
+        {
+          "Date": "2026-12-02 22:31:00",
+          "Comment": "이거 어디예요?",
+          "Photo": "N/A",
+          "Url": ""
+        }
+      ]
+    }
+  },
+  "Direct Messages": {
+    "Chat History": {
+      "ChatHistory": {
+        "Chat History with sea_lee:": [
+          {
+            "Date": "2026-12-01 10:00:00",
+            "From": "sea_lee",
+            "Content": "이 영상 봤어요?"
+          },
+          {
+            "Date": "2026-12-01 10:03:00",
+            "From": "sky_kim",
+            "Content": "아직요 볼게요"
+          },
+          {
+            "Date": "2026-12-01 10:30:00",
+            "From": "sea_lee",
+            "Content": "꼭 봐요"
+          }
+        ]
+      }
+    }
+  },
+  "Profile": {
+    "Profile Information": {
+      "ProfileMap": {
+        "userName": "sky_kim",
+        "bioDescription": ""
+      }
+    }
+  }
+}

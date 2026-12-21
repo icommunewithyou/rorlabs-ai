@@ -213,21 +213,49 @@
     return null;
   }
 
-  /* file name + first 2KB → source id. Ids for sources whose parsers come later are matched by name or head only. */
-  function detect(name, head) {
+  /* Export files whose name alone is enough; anything else must show its kind in the first 2KB. */
+  var META_INBOX_NAME = /(?:^|[\\/])messages[\\/](?:inbox|e2ee_cutover|archived_threads)[\\/][^\\/]+[\\/]message_\d+\.json$/i;
+  var TIKTOK_NAME = /(?:^|[\\/])user_data(?:_tiktok)?\.json$/i;
+  var WATCH_NAME = /(?:^|[\\/])(?:watch-history|시청 기록)\.(?:json|html)$/i;
+  var USAGE_NAME = /(?:^|[\\/])screentime[\\/]\d{4}-\d{2}\.json$/i;
+  var FEED_HEAD = /<rss[\s>]|<feed[\s>]/i;
+  var THREADS_HEAD = /"text_post_app_\w+"\s*:/;
+  var META_HEAD = /"(?:sender_name|participants)"\s*:/;
+  var TIKTOK_HEAD = /"(?:Video Browsing History|Direct Messages?|ProfileMap|Profile Information|Your Activity|Watch History|CommentsList)"\s*:/;
+  var YOUTUBE_HEAD = /"header"\s*:\s*"YouTube|"products"\s*:\s*\[\s*"YouTube|(?:Comment|Live Chat) Create Timestamp|<title>[^<]*YouTube/i;
+  var USAGE_HEAD = /"days"\s*:\s*\{\s*"\d{4}-\d{2}-\d{2}"/;
+
+  /* which Meta service: the path says, else the folder the file sits in, else Instagram */
+  function metaSource(n, hint) {
+    if (/facebook|messenger/.test(n)) return 'facebook';
+    if (/instagram/.test(n)) return 'instagram';
+    return hint === 'facebook' || hint === 'instagram' ? hint : 'instagram';
+  }
+
+  function detectHead(n, h, hint) {
+    if (FEED_HEAD.test(h)) return 'blog';
+    if (USAGE_HEAD.test(h)) return 'screentime';
+    if (THREADS_HEAD.test(h)) return 'instagram';
+    if (META_HEAD.test(h)) return metaSource(n, hint);
+    if (TIKTOK_HEAD.test(h)) return 'tiktok';
+    if (YOUTUBE_HEAD.test(h)) return 'youtube';
+    return null;
+  }
+
+  /* file name (a path is fine) + first 2KB → source id or null. hint: the rorlabs/sns folder the file came from,
+     used only to tell Instagram from Facebook. */
+  function detect(name, head, hint) {
     var n = String(name || '').toLowerCase();
     var h = String(head || '').replace(BOM, '').slice(0, DETECT_HEAD);
     var byText = detectText(headLines(h));
     if (byText) return byText;
     if (/whatsapp|왓츠앱/.test(n)) return 'whatsapp';
     if (/kakao|카카오톡/.test(n)) return 'kakao';
-    if (/screen.?time|스크린.?타임|이용.?시간|digital.?wellbeing/.test(n)) return 'screentime';
-    if (/instagram/.test(n)) return 'instagram';
-    if (/facebook/.test(n)) return 'facebook';
-    if (/youtube|watch-history|시청.?기록/.test(n)) return 'youtube';
-    if (/tiktok/.test(n)) return 'tiktok';
-    if (/blog|\.xml$|\.rss$/.test(n) || /<rss[\s>]|<feed[\s>]/.test(h)) return 'blog';
-    return null;
+    if (META_INBOX_NAME.test(n)) return metaSource(n, hint);
+    if (TIKTOK_NAME.test(n)) return 'tiktok';
+    if (WATCH_NAME.test(n)) return 'youtube';
+    if (USAGE_NAME.test(n)) return 'screentime';
+    return detectHead(n, h, hint);
   }
 
   return {

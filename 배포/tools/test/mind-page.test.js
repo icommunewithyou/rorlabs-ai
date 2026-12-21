@@ -8,12 +8,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
+const zlib = require('node:zlib');
 const Sealed = require('../../site/assets/ror-sealed.js');
 const M = require('../../site/assets/ror-mind.js');
 
 const SITE = path.join(__dirname, '../../site');
 const read = (f) => fs.readFileSync(path.join(SITE, f), 'utf8');
 const FIX = fs.readFileSync(path.join(__dirname, 'fixtures', 'mind', 'kakao-pc.txt'), 'utf8');
+const fixture = (n) => fs.readFileSync(path.join(__dirname, 'fixtures', 'mind', n), 'utf8');
 const BANNED = ['우울증', '조울증', '공격적인 사람', '자기중심적', '나르시시즘', '진단', '위험군'];
 const OTHERS = '상대방이 쓴 말은 읽지 않아요. 보낸 시각과 길이만 써요.';
 const OWN = '공공 통계가 아니라 내 기록의 변화로 계산했어요';
@@ -89,12 +91,12 @@ async function setup(o) {
     RORActions: { CHECKS: [{ id: 'lifeline109', area: 'M8', ko: '자살예방 상담전화 109 저장해 두기', org: '보건복지부', url: 'https://www.mohw.go.kr/' }], addItem: (x) => added.push(x) },
     crypto: { getRandomValues: (a) => webcrypto.getRandomValues(a), subtle: webcrypto.subtle },
     navigator: {}, TextDecoder, TextEncoder, Promise, JSON, Math, Date, Object, Array, String, Number, RegExp, Error, Uint8Array, ArrayBuffer,
-    isFinite, isNaN, parseInt, parseFloat, setTimeout, clearTimeout, btoa, atob, console };
+    isFinite, isNaN, parseInt, parseFloat, setTimeout, clearTimeout, btoa, atob, console, DecompressionStream, escape };
   if (o.picker) win.showDirectoryPicker = o.picker;
   if (o.native) win.RORNative = { folder: o.native };
   win.window = win; win.self = win;
   vm.createContext(win);
-  ['ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind.js', 'ror-mind-ui.js'].forEach((f) => vm.runInContext(read('assets/' + f), win, { filename: f }));
+  ['ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-ui.js'].forEach((f) => vm.runInContext(read('assets/' + f), win, { filename: f }));
   api.win = win; api.doc = doc; api.R = win.RORMind; api.U = win.RORMind._ui;
   api.last = () => opened[opened.length - 1];
   api.score = () => (doc.listeners['ror:score'] || []).forEach((f) => f({}));
@@ -485,6 +487,148 @@ test('without a folder the screen offers a plain file upload', async () => {
   assert.ok(!byAct(p.last(), 'mind-link'), 'no folder button');
 });
 
+/* ---------------------------------------------------------------- the other services and export ZIPs */
+const u16 = (n) => { const b = Buffer.alloc(2); b.writeUInt16LE(n); return b; };
+const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n >>> 0); return b; };
+/* entries: {name, data, deflate, declared}; returns the bytes and where each entry lies */
+function makeZip(entries) {
+  const locals = [], central = [], at = [];
+  let offset = 0;
+  entries.forEach((e) => {
+    const data = Buffer.from(e.data), body = e.deflate ? zlib.deflateRawSync(data) : data, name = Buffer.from(e.name), method = e.deflate ? 8 : 0;
+    const local = Buffer.concat([u32(0x04034b50), u16(20), u16(0x800), u16(method), u16(0), u16(0), u32(0), u32(body.length), u32(data.length), u16(name.length), u16(0), name, body]);
+    central.push(Buffer.concat([u32(0x02014b50), u16(20), u16(20), u16(0x800), u16(method), u16(0), u16(0), u32(0), u32(body.length),
+      u32(e.declared || data.length), u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(offset), name]));
+    at.push([offset, offset + local.length]);
+    locals.push(local);
+    offset += local.length;
+  });
+  const cd = Buffer.concat(central);
+  return { bytes: Buffer.concat([...locals, cd, u32(0x06054b50), u16(0), u16(0), u16(entries.length), u16(entries.length), u32(cd.length), u32(offset), u16(0)]), at };
+}
+function spyFile(name, buf, log) {
+  const make = (a, z) => ({ name, size: z - a, lastModified: 1, type: '',
+    slice(s, e) { const from = a + (s || 0), to = a + (e === undefined ? z - a : Math.min(e, z - a)); log.push([from, to]); return make(from, to); },
+    arrayBuffer() { return Promise.resolve(buf.buffer.slice(buf.byteOffset + a, buf.byteOffset + z)); } });
+  return make(0, buf.length);
+}
+const moji = (s) => Buffer.from(s, 'utf8').toString('latin1');
+/* an Instagram thread with `other`, 70 days of messages ending today, newest first like the export */
+function thread(other) {
+  const now = new Date(), messages = [];
+  for (let d = 0; d < 70; d++) {
+    const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() - d, 10, 0).getTime();
+    messages.push({ sender_name: moji('김하늘'), timestamp_ms: t + 60000, content: moji('오늘 날씨 좋네요') }, { sender_name: moji(other), timestamp_ms: t, content: moji('점심 먹었어요?') });
+  }
+  return JSON.stringify({ participants: [{ name: moji(other) }, { name: moji('김하늘') }], messages, title: moji(other) });
+}
+const until = async (f) => { for (let i = 0; i < 200 && !f(); i++) await tick(); };
+const kept = (p) => JSON.stringify(p.stored);
+
+test('every service can be turned on now', async () => {
+  const p = await setup();
+  p.R.consent();
+  const b = boxes(p.last());
+  ['kakao', 'whatsapp', 'instagram', 'facebook', 'youtube', 'tiktok', 'blog', 'screentime'].forEach((s) =>
+    assert.ok(b.some((x) => x.getAttribute('data-src') === s && !x.disabled), s));
+  assert.ok(text(p.last()).includes('사진·동영상 빼고'), 'says to leave out photos and videos');
+});
+
+test('an Instagram ZIP: asked once who I am, each thread its own conversation, the media never read', async () => {
+  const p = await setup();
+  await consentOn(p, { instagram: true });
+  const z = makeZip([{ name: 'your_instagram_activity/messages/inbox/sea_1/message_1.json', data: thread('이바다'), deflate: true },
+    { name: 'your_instagram_activity/messages/inbox/sea_1/photos/a.jpg', data: Buffer.alloc(5000, 1) },
+    { name: 'your_instagram_activity/messages/inbox/sun_2/message_1.json', data: thread('박해솔'), deflate: true }]);
+  const log = [];
+  const done = p.R.importFiles([spyFile('instagram-sky-2026.zip', z.bytes, log)], { ask: true });
+  await until(() => p.opened.length > 0);
+  await pickMe(p.last(), '김하늘');
+  const out = await done;
+  assert.equal(p.opened.length, 1, 'asked once: the second thread knows me already');
+  assert.equal(out[0].ok, true);
+  assert.equal(out[0].src, 'instagram');
+  const rows = p.sealed.get('mind');
+  assert.ok(rows.length >= 140);
+  assert.ok(rows.every((r) => r.src === 'instagram' && r.meSet === true));
+  assert.equal(new Set(rows.map((r) => r.conv)).size, 2);
+  const [a, b] = z.at[1];
+  const len = z.bytes.length;   /* the list read takes the last 64 KB, here the whole small file */
+  assert.ok(!log.some(([x, y]) => y !== len && x < b && y > a), 'no slice reads the photo');
+  ['김하늘', '이바다', '박해솔', '날씨', '점심'].forEach((w) => assert.ok(!kept(p).includes(w), w + ' is not kept'));
+});
+
+test('YouTube comments count as mine without asking; watch history alone counts nothing', async () => {
+  const p = await setup();
+  await consentOn(p, { youtube: true });
+  const out = await p.R.importFiles([fileOf('my-comments.html', fixture('youtube-comments.html')), fileOf('watch-history.json', fixture('youtube-watch.json'))], { ask: true });
+  assert.equal(p.opened.length, 0, 'nothing asked');
+  assert.deepEqual(plain(out.map((r) => [r.src, r.why])), [['youtube', ''], ['youtube', 'unknown']]);
+  const rows = p.sealed.get('mind');
+  assert.ok(rows.every((r) => r.src === 'youtube' && r.meSet === true && r.them.n === 0));
+  assert.equal(rows.reduce((n, r) => n + r.me.n, 0), 3);
+  assert.ok(!kept(p).includes('맛있어'));
+});
+
+test('a blog feed read again, shorter, lands on the same rows', async () => {
+  const p = await setup();
+  await consentOn(p, { blog: true });
+  const rss = fixture('blog-rss.xml');
+  await p.R.importFiles([fileOf('feed.xml', rss)], { ask: true });
+  const before = plain(p.sealed.get('mind'));
+  const shorter = rss.replace(/<item>[\s\S]*?<\/item>\n/, '');
+  await p.R.importFiles([fileOf('feed2.xml', shorter)], { ask: true });
+  assert.deepEqual(plain(p.sealed.get('mind')), before);
+  assert.ok(before.length > 0 && before.every((r) => r.src === 'blog'));
+});
+
+test('TikTok: comments and chats under the account name are mine, nothing asked', async () => {
+  const p = await setup();
+  await consentOn(p, { tiktok: true });
+  const out = await p.R.importFiles([fileOf('user_data.json', fixture('tiktok-user_data.json'))], { ask: true });
+  assert.equal(out[0].ok, true);
+  assert.equal(p.opened.length, 0);
+  const rows = p.sealed.get('mind');
+  assert.equal(new Set(rows.map((r) => r.conv)).size, 2, 'the comments and the one chat');
+  assert.equal(rows.reduce((n, r) => n + r.me.n, 0), 3);
+  assert.ok(!kept(p).includes('sea_lee') && !kept(p).includes('귀여워요'));
+});
+
+test('a WhatsApp ZIP with media reads the chat inside', async () => {
+  const p = await setup();
+  await consentOn(p, { whatsapp: true });
+  const z = makeZip([{ name: '_chat.txt', data: fixture('whatsapp-android.txt'), deflate: true }, { name: '00000012-PHOTO-2026-12-01.jpg', data: Buffer.alloc(3000, 2) }]);
+  const done = p.R.importFiles([spyFile('WhatsApp Chat - 스터디방.zip', z.bytes, [])], { ask: true });
+  await until(() => p.opened.length > 0);
+  await pickMe(p.last(), '김하늘');
+  const out = await done;
+  assert.equal(out[0].ok, true);
+  assert.ok(p.sealed.get('mind').every((r) => r.src === 'whatsapp' && r.meSet));
+});
+
+test('a ZIP that cannot be opened, or an entry too big, is said plainly', async () => {
+  const p = await setup();
+  await consentOn(p, { instagram: true });
+  const out = await p.R.importFiles([fileOf('instagram-x.zip', '압축 파일이 아니에요')], { ask: true });
+  assert.equal(out[0].why, 'zip');
+  assert.equal(p.toasts[p.toasts.length - 1], '이 압축 파일은 열 수 없어요. 미디어 없이 JSON으로 다시 내보내 주세요.');
+  const z = makeZip([{ name: 'messages/inbox/a_1/message_1.json', data: '{}', declared: 70 << 20 }]);
+  const out2 = await p.R.importFiles([spyFile('instagram-y.zip', z.bytes, [])], { ask: true });
+  assert.equal(out2[0].why, 'big');
+  assert.ok(p.toasts[p.toasts.length - 1].includes('너무 큰 항목은 건너뛰었어요'));
+});
+
+test('a ZIP of a service that is off is not opened', async () => {
+  const p = await setup();
+  await consentOn(p, { kakao: true });
+  const z = makeZip([{ name: 'user_data_tiktok.json', data: fixture('tiktok-user_data.json'), deflate: true }]);
+  const log = [];
+  const out = await p.R.importFiles([spyFile('TikTok_Data.zip', z.bytes, log)], { ask: true });
+  assert.equal(out[0].why, 'off');
+  assert.ok(!log.some(([a, b]) => b !== z.bytes.length && a < z.at[0][1] && b > z.at[0][0]), 'the entry is not read');
+  assert.deepEqual(p.sealed.get('mind'), []);
+});
+
 /* ---------------------------------------------------------------- words and wiring */
 const mindFiles = () => fs.readdirSync(path.join(SITE, 'assets')).filter((f) => /^ror-mind.*\.js$/.test(f));
 const privacySns = () => (read('privacy.html').match(/<(?:li|p)[^>]*>[^<]*SNS[\s\S]*?<\/(?:li|p)>/g) || []).join('\n');
@@ -492,7 +636,7 @@ const privacySns = () => (read('privacy.html').match(/<(?:li|p)[^>]*>[^<]*SNS[\s
 const riskSns = () => read('assets/ror-risk.js').split('\n').filter((l) => /sns[A-Z]|snsChg|snsOwn/.test(l)).join('\n');
 const readSns = () => read('assets/ror-read.js').split('\n').filter((l) => /id: 'sns'/.test(l)).join('\n');
 test('no banned words in the mind files and the new privacy text', () => {
-  assert.ok(mindFiles().includes('ror-mind-ui.js'));
+  assert.ok(mindFiles().includes('ror-mind-ui.js') && mindFiles().includes('ror-mind-parse2.js'));
   const p = privacySns();
   assert.ok(p.length > 0, 'privacy text about SNS');
   mindFiles().map((f) => [f, read('assets/' + f)]).concat([['privacy.html (SNS)', p], ['ror-risk.js (SNS)', riskSns()], ['ror-read.js (sns)', readSns()]]).forEach(([f, s]) => {
@@ -507,11 +651,11 @@ test('the mind files put no markup on the page and fetch nothing', () => {
   });
 });
 
-test('both pages load the mind scripts in order, right after ror-files.js', () => {
+test('both pages load the mind scripts and the ZIP reader in order, right after ror-files.js', () => {
   ['ko/index.html', 'index.html'].forEach((pg) => {
     const load = (read(pg).match(/data-load="([^"]*)"/) || [])[1].split('|').map((s) => s.replace(/\?.*$/, '').replace('/assets/', ''));
     const at = load.indexOf('ror-files.js');
-    assert.deepEqual(load.slice(at, at + 5), ['ror-files.js', 'ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind.js', 'ror-mind-ui.js'], pg);
+    assert.deepEqual(load.slice(at, at + 7), ['ror-files.js', 'ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-ui.js'], pg);
   });
 });
 

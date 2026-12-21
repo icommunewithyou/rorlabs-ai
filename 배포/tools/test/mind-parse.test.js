@@ -111,11 +111,12 @@ test('detect reads the file name and the first 2KB', () => {
   assert.strictEqual(P.detect('d.txt', '\uFEFF' + head('whatsapp-android.txt')), 'whatsapp');
   assert.strictEqual(P.detect('WhatsApp 채팅 - 스터디방.txt', ''), 'whatsapp');
   assert.strictEqual(P.detect('instagram-me-2026/messages/inbox/x/message_1.json', '{'), 'instagram');
-  assert.strictEqual(P.detect('facebook-me.zip', ''), 'facebook');
+  assert.strictEqual(P.detect('your_facebook_activity/messages/inbox/x/message_1.json', ''), 'facebook');
   assert.strictEqual(P.detect('시청 기록.json', '['), 'youtube');
   assert.strictEqual(P.detect('user_data_tiktok.json', '{'), 'tiktok');
   assert.strictEqual(P.detect('feed.xml', '<?xml?><rss version="2.0">'), 'blog');
-  assert.strictEqual(P.detect('screentime.csv', 'app,min'), 'screentime');
+  assert.strictEqual(P.detect('sns/screentime/2026-12.json', ''), 'screentime');
+  assert.strictEqual(P.detect('screentime.csv', 'app,min'), null, 'a name alone is not enough');
   assert.strictEqual(P.detect('notes.txt', '장보기 목록'), null);
 });
 

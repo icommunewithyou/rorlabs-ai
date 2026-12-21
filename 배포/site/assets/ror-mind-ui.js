@@ -9,29 +9,33 @@
      sealed 'mind-friends'  [hash] people marked as close friends (a chat with close friends only counts no harsh words)
    A file is read in pieces (Blob.slice + TextDecoder stream) into a parser that hands each message over and keeps
    nothing: the first pass learns the names and the first time (the conversation id), the second counts.
+   Meta, YouTube, TikTok and blog files are read whole (64 MB at most) into conversations (RORMindParse.units); own
+   posts are never asked about. An export ZIP is opened with RORZip: only the entries RORMindParse.zipPlan picks are
+   inflated, never photos or videos, and each Meta thread is one conversation.
    The lists are written only under the vault key: with no vault the person makes one first, a locked one is opened
    first. Nothing of this is ever kept in clear.
    The folder: the app bridge (window.RORNative.folder) when there is one, else the File System Access API, else a
    plain file upload. Paths for the bridge are relative to the rorlabs folder: 'sns/<source>/<file>'. */
 (function(){
   'use strict';
-  var R=window.RORLabs,M=window.RORMind,P=window.RORMindParse,doc=document;
-  if(!R||!R._||!M||!P||!M.measures)return;
+  var R=window.RORLabs,M=window.RORMind,P=window.RORMindParse,Z=window.RORZip||null,doc=document;
+  if(!R||!R._||!M||!P||!M.measures||!P.units)return;
   if(!/^ko/i.test((doc.documentElement&&doc.documentElement.lang)||''))return;
   var I=R._,state=I.state,ls=I.ls,sealed=I.sealed||null;
 
   var CONSENT_KEY='ror-mind-consent',SALT_KEY='ror-mind-salt',SEEN_KEY='ror-mind-seen',DIR_KEY='mind-dir';
-  var USAGE='screentime',SALT_BYTES=16,HEAD_BYTES=2048,MAX_SEEN=500,MAX_ME=1000,MAX_NAMES=100,MAX_JSON=20<<20;
+  var USAGE='screentime',SALT_BYTES=16,HEAD_BYTES=2048,MAX_SEEN=500,MAX_ME=1000,MAX_NAMES=100,MAX_JSON=20<<20,MAX_WHOLE=64<<20;
+  var ME=P.ME,WHY_ORDER=['noMe','','zip','fail','big','off','unknown'];
   var NEAR=0.05,HELP_AT=0.5,PCT=100;
   var chunk=1<<20;
   var SOURCES=[
     {id:'kakao',name:'카카오톡',how:'대화방 메뉴에서 대화 내용 내보내기(텍스트)',read:true,when:'한 달마다 알려 드려요'},
     {id:'whatsapp',name:'왓츠앱',how:'대화 메뉴에서 대화 내보내기(미디어 없이)',read:true,when:'한 달마다 알려 드려요'},
-    {id:'instagram',name:'인스타그램 · 쓰레드',how:'내 정보 내보내기',read:false,when:'한 달마다'},
-    {id:'facebook',name:'페이스북',how:'내 정보 내보내기',read:false,when:'한 달마다'},
-    {id:'youtube',name:'유튜브',how:'구글 테이크아웃',read:false,when:'2개월마다'},
-    {id:'tiktok',name:'틱톡',how:'데이터 다운로드',read:false,when:'한 달마다'},
-    {id:'blog',name:'블로그',how:'공개 RSS 주소',read:false,when:'한 달마다'},
+    {id:'instagram',name:'인스타그램 · 쓰레드',how:'내 정보 내보내기(JSON, 사진·동영상 빼고). 파일 준비에 며칠 걸려요',read:true,when:'한 달마다 알려 드려요'},
+    {id:'facebook',name:'페이스북',how:'내 정보 내보내기(JSON, 사진·동영상 빼고). 파일 준비에 며칠 걸려요',read:true,when:'한 달마다 알려 드려요'},
+    {id:'youtube',name:'유튜브',how:'구글 테이크아웃(댓글, 실시간 채팅)',read:true,when:'2개월마다 알려 드려요'},
+    {id:'tiktok',name:'틱톡',how:'데이터 다운로드(JSON)',read:true,when:'한 달마다 알려 드려요'},
+    {id:'blog',name:'블로그',how:'공개 RSS 주소의 내용을 .xml 파일로 저장',read:true,when:'한 달마다 알려 드려요'},
     {id:'screentime',name:'휴대폰 이용시간',how:'ROR Labs 앱이 매일 모아요',read:true,when:'앱이 매일 모아요'}];
   var KEYS=['use','night','harsh','burden','care','width'];
   var LABEL={use:'이용량',night:'밤 사용',harsh:'거친 말',burden:'마음 부담 신호',care:'상대에게 관심',width:'관계 폭'};
@@ -62,7 +66,7 @@
     help:'마음 부담 신호가 평소보다 크게 늘었어요. 혼자 견디지 않아도 돼요.',helpAdd:'할 일에 넣기',helpLine:'자살예방 상담전화 109',
     helpMore:'정신건강 상담전화 1577-0199에서도 이야기를 들어 줘요.',
     read:function(n){return '새 기록 '+n+'개를 읽었어요';},nothing:'새로 읽은 기록이 없어요',
-    off:'켜지 않은 서비스의 파일은 읽지 않았어요',unknown:'아직 읽지 못하는 파일이 있어요',zip:'ZIP 파일은 아직 읽지 못해요. 압축을 풀어 .txt 파일을 넣어 주세요.',
+    off:'켜지 않은 서비스의 파일은 읽지 않았어요',unknown:'아직 읽지 못하는 파일이 있어요',zip:'이 압축 파일은 열 수 없어요. 미디어 없이 JSON으로 다시 내보내 주세요.',big:'너무 큰 항목은 건너뛰었어요',
     fail:'읽지 못한 파일이 있어요',waiting:function(n){return '나를 고를 대화가 '+n+'개 있어요';},linkFail:'폴더를 열지 못했어요'};
 
   var css='.mc-src{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}.mc-src small{display:block;color:var(--muted);font-size:12px;margin-top:2px}'+
@@ -143,14 +147,22 @@
     return step();
   }
   function headOf(b){return bytesOf(b.slice(0,HEAD_BYTES)).then(function(u8){return new TextDecoder('utf-8').decode(u8);});}
+  function textOf(b){var parts=[];return eachText(b,function(s){parts.push(s);}).then(function(){return parts.join('');});}
+  function u8Text(u8){return new TextDecoder('utf-8').decode(u8);}
+  function inOrder(items,fn){var out=[];return items.reduce(function(p,x){return p.then(function(){return fn(x);}).then(function(r){out.push(r);});},Promise.resolve()).then(function(){return out;});}
+  /* one file, many conversations: waiting for a chosen me comes first, then read, then why not */
+  function worst(whys){for(var i=0;i<WHY_ORDER.length;i++)if(whys.indexOf(WHY_ORDER[i])>-1)return WHY_ORDER[i];return 'unknown';}
   function parserFor(src,name,onMessage){
     return src==='kakao'?P.createKakaoParser({onMessage:onMessage}):P.createWhatsAppParser(name,{onMessage:onMessage});
   }
 
+  /* a conversation is read twice (names, then numbers): pass(onMessage) → Promise<{names}> */
+  function textPass(b,src,name){return function(on){var p=parserFor(src,name,on);return eachText(b,p.push).then(function(){return p.end();});};}
+  function unitPass(u){return function(on){u.messages.forEach(on);return Promise.resolve(u);};}
   /* pass 1: the names and the first message time, which make the conversation id */
-  function namesOf(b,src,name){
-    var first=null,p=parserFor(src,name,function(m){if(first===null)first=m.t;});
-    return eachText(b,p.push).then(function(){var out=p.end();return {names:out.names,first:first};});
+  function namesOf(pass){
+    var first=null;
+    return pass(function(m){if(first===null)first=m.t;}).then(function(out){return {names:out.names,first:first};});
   }
   function convOf(info,s){return M.fingerprint({names:info.names,messages:info.first===null?[]:[{t:info.first}]},s);}
 
@@ -203,8 +215,15 @@
   function keepRows(rows){
     return change('mind',function(old){return M.prune(M.upsert(old,rows),Date.now());});
   }
-  function readChat(d,b,src,opt,s){
-    return namesOf(b,src,d.name).then(function(info){
+  /* pass 2: the numbers. conv: a fixed id (own posts), else the one the row builder makes */
+  function count(pass,src,me,s,conv){
+    return list('mind-friends').then(function(friends){
+      var bld=M.createRowBuilder({source:src,room:'',meName:me,salt:s,friends:friends,conv:conv});
+      return pass(bld.add).then(function(){return keepRows(bld.end());});
+    }).then(function(){return '';});
+  }
+  function readChat(pass,src,opt,s){
+    return namesOf(pass).then(function(info){
       if(!info.names.length)return 'unknown';
       var conv=convOf(info,s);
       return Promise.all([knownMe(src,conv,info.names,s),list('mind-friends')]).then(function(r){
@@ -218,35 +237,59 @@
           if(!pick.others)return null;   /* asked: the boxes say who is a close friend among this chat's others */
           var shown=pick.others.map(hash),marked=pick.friends.map(hash);
           return change('mind-friends',function(f){return f.filter(function(h){return shown.indexOf(h)<0;}).concat(marked);});
-        }).then(function(){return list('mind-friends');}).then(function(friends){
-          var bld=M.createRowBuilder({source:src,room:'',meName:pick.name,salt:s,friends:friends}),p=parserFor(src,d.name,bld.add);
-          return eachText(b,p.push).then(function(){p.end();return keepRows(bld.end());}).then(function(){return '';});
-        });
+        }).then(function(){return count(pass,src,pick.name,s);});
       });
     });
   }
-  function readUsage(b){
-    if(b.size>MAX_JSON)return Promise.resolve('unknown');
-    var parts=[];
-    return eachText(b,function(s){parts.push(s);}).then(function(){
-      var rows=M.usageRows(JSON.parse(parts.join('')));
-      return rows.length?keepRows(rows).then(function(){return '';}):'unknown';
-    });
+  function usageText(text){
+    var rows=M.usageRows(JSON.parse(text));
+    return rows.length?keepRows(rows).then(function(){return '';}):'unknown';
+  }
+  function readUsage(b){return b.size>MAX_JSON?Promise.resolve('unknown'):textOf(b).then(usageText);}
+  /* one conversation of a whole file. Own posts (YouTube, blog, Threads, TikTok comments) are not asked and keep one
+     id per source and blog, so a later, shorter export lands on the same rows. */
+  function readUnit(u,src,opt,s){
+    if(u.me!==ME)return readChat(unitPass(u),src,opt,s);
+    var own=u.names.length===1&&u.names[0]===ME;
+    return count(unitPass(u),src,ME,s,own?M.nameHash(s,src+'|'+(u.room||'')):null);
+  }
+  function readUnits(text,name,src,opt,s){return inOrder(P.units(src,[{name:name,text:text}]),function(u){return readUnit(u,src,opt,s);}).then(worst);}
+  function readAs(b,src,name,opt,s){
+    if(!src)return Promise.resolve('unknown');
+    if(!isOn(src))return Promise.resolve('off');
+    if(src===USAGE)return /\.json$/i.test(name||'')?readUsage(b):Promise.resolve('unknown');
+    if(src==='kakao'||src==='whatsapp')return readChat(textPass(b,src,name),src,opt,s);
+    if(b.size>MAX_WHOLE)return Promise.resolve('big');
+    return textOf(b).then(function(text){return readUnits(text,name,src,opt,s);});
+  }
+  function sourceOf(b,name,hint){return headOf(b).then(function(head){return P.detect(name,head,hint)||hint||null;});}
+
+  /* an export ZIP: only the entries zipPlan picks are inflated (never media); each Meta thread is one conversation */
+  function readGroup(d,b,g,opt,s){
+    if(g.kind!=='text'&&(!g.src||!isOn(g.src)))return Promise.resolve(g.src?'off':'unknown');
+    return inOrder(g.entries,function(e){return Z.read(b,e);}).then(function(parts){
+      if(g.kind==='usage')return usageText(u8Text(parts[0]));
+      if(g.kind==='whole')return inOrder(P.units(g.src,parts.map(function(u8,i){return {name:g.entries[i].name,text:u8Text(u8)};})),
+        function(u){return readUnit(u,g.src,opt,s);}).then(worst);
+      var inner=bytesBlob(g.entries[0].name,parts[0]);
+      return sourceOf(inner,g.entries[0].name,P.detect(d.name,'',d.src)||d.src).then(function(src){return readAs(inner,src,d.name,opt,s);});
+    }).catch(function(e){return e&&e.code==='big'?'big':e&&e.code?'zip':'fail';});
+  }
+  function readZip(d,b,opt,s){
+    if(!Z)return Promise.resolve('zip');
+    return Z.list(b).then(function(entries){
+      var plan=P.zipPlan(d.name,entries,d.src);
+      d.big=plan.big>0;
+      if(!d.src)d.src=(plan.groups.filter(function(g){return g.src;})[0]||{}).src||null;
+      return inOrder(plan.groups,function(g){return readGroup(d,b,g,opt,s);}).then(function(whys){return whys.length?worst(whys):d.big?'big':'unknown';});
+    },function(){return 'zip';});
   }
   function importOne(d,opt){
     var s=ensureSalt();
     return d.get().then(function(b){
-      if(/\.zip$/i.test(d.name||''))return 'zip';
-      return headOf(b).then(function(head){
-        var src=P.detect(d.name,head)||d.src;
-        d.src=src;
-        if(!src)return 'unknown';
-        if(!isOn(src))return 'off';
-        if(src===USAGE)return /\.json$/i.test(d.name||'')?readUsage(b):'unknown';
-        if(src!=='kakao'&&src!=='whatsapp')return 'unknown';
-        return readChat(d,b,src,opt,s);
-      });
-    }).then(function(why){return {name:d.name,src:d.src||null,ok:why==='',why:why};},
+      if(/\.zip$/i.test(d.name||''))return readZip(d,b,opt,s);
+      return sourceOf(b,d.name,d.src).then(function(src){d.src=src;return readAs(b,src,d.name,opt,s);});
+    }).then(function(why){return {name:d.name,src:d.src||null,ok:why==='',why:why,big:d.big===true};},
       function(){return {name:d.name,src:d.src||null,ok:false,why:'fail'};});
   }
 
@@ -271,7 +314,8 @@
   function say(out){
     var n=out.filter(function(r){return r.ok;}).length,why={};
     out.forEach(function(r){why[r.why]=true;});
-    if(I.toast)I.toast(n?T.read(n):why.zip?T.zip:why.off?T.off:why.unknown?T.unknown:why.fail?T.fail:T.nothing);
+    var big=out.some(function(r){return r.big||r.why==='big';});
+    if(I.toast)I.toast(n?T.read(n)+(big?' · '+T.big:''):why.zip?T.zip:big?T.big:why.off?T.off:why.unknown?T.unknown:why.fail?T.fail:T.nothing);
   }
 
   /* ------------------------------------------------------------------ the folder */
@@ -421,7 +465,7 @@
     });
   }
   function pickUpload(){
-    var inp=doc.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.txt,.json';
+    var inp=doc.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.txt,.json,.zip,.html,.csv,.xml,.rss';
     inp.onchange=function(){if(inp.files&&inp.files.length)importFiles(inp.files,{ask:true});};
     inp.click();
   }
