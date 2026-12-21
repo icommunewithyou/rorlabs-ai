@@ -165,7 +165,7 @@
     var sides = [];
     slots.forEach(function (o) {
       var same = !salt || o.salt === salt;
-      if (same) rows = Mind.upsert(rows, cleanAll(o.rows, cleanRow));
+      if (same) { var got = cleanAll(o.rows, cleanRow); rows = Mind.upsert(rows, Mind.adoptConv(rows, got)); }   /* a re-export kept under another id elsewhere */
       use = Mind.upsert(use, cleanAll(o.useRows, function (r) { return cleanUse(r, o.dev); }));
       if (same && (o.me || o.friends)) sides.push({ me: o.me, friends: o.friends, meAt: stamp(o.meAt) ? o.meAt : 0, mine: false });
     });

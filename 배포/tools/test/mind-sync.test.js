@@ -219,6 +219,14 @@ test('the same chat on the same day on two devices counts once, the fuller day w
   assert.deepEqual(plain(back.rows.slice().sort((a, b) => a.day < b.day ? -1 : 1)), plain(out.rows.slice().sort((a, b) => a.day < b.day ? -1 : 1)), 'the same either way round');
 });
 
+test('a re-export kept under another id on another device counts once (the days match)', () => {
+  const mine = chatRows(SALT_A, { days: 10 });
+  const later = chatRows(SALT_A, { days: 14 }).map((r) => Object.assign({}, r, { conv: 'ffffffffffffffff' }));   /* a later export, another id */
+  const out = S.merge({ rows: mine, useRows: [], me: [], friends: [], salt: SALT_A }, [{ dev: 'Dev1bbbbbbbbbbbb', at: 9, rows: later, useRows: [], me: [], friends: [], salt: SALT_A }]);
+  assert.equal(out.rows.length, 14, 'no day twice');
+  assert.deepEqual(Array.from(new Set(out.rows.map((r) => r.conv))), [mine[0].conv]);
+});
+
 test('screen time adds up across devices and a device day is not counted twice', () => {
   const others = [
     { dev: 'Dev1bbbbbbbbbbbb', at: 5, rows: [], useRows: useRows('', 3, 20).concat(useRows('tablet', 1, 7)), me: [], friends: [], salt: SALT_A },

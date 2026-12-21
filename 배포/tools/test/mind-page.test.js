@@ -852,6 +852,31 @@ test('a file read from a folder is not read again even when it turns out to be a
   assert.equal((await p.R.folder.scan()).length, 0, 'not offered again');
 });
 
+/* a KakaoTalk PC export of a group room: each day 이바다 asks, I answer; from day `joinFrom` on 최새별 speaks too */
+function kakaoGroup(days, joinFrom) {
+  const lines = ['스터디방 카카오톡 대화', '저장한 날짜 : 2026-12-20 21:03:11', ''];
+  for (let d = 1; d <= days; d++) {
+    lines.push('--------------- 2026년 11월 ' + d + '일 ---------------');
+    lines.push('[이바다] [오후 3:0' + (d % 10) + '] 오늘 뭐 해요?');
+    lines.push('[김하늘] [오후 3:1' + (d % 10) + '] 공부해요');
+    if (joinFrom && d >= joinFrom) lines.push('[최새별] [오후 4:00] 저도 왔어요');
+  }
+  return lines.join('\n') + '\n';
+}
+test('a group room exported again after a new member spoke is kept under the same conversation', async () => {
+  const p = await setup();
+  await consentOn(p, { kakao: true });
+  const done = p.R.importFiles([fileOf('KakaoTalk_a.txt', kakaoGroup(10))], { ask: true });
+  await tick(); await pickMe(p.last(), '김하늘'); await done;
+  const before = p.sealed.get('mind');
+  assert.equal(before.length, 10);
+  await p.R.importFiles([fileOf('KakaoTalk_b.txt', kakaoGroup(14, 12))], { ask: true });
+  const rows = p.sealed.get('mind');
+  assert.equal(rows.length, 14, 'no day twice');
+  assert.deepEqual(Array.from(new Set(rows.map((r) => r.conv))), [before[0].conv]);
+  assert.equal(rows.reduce((s, r) => s + r.me.n, 0), 14);
+});
+
 /* ---------------------------------------------------------------- words and wiring */
 const mindFiles = () => fs.readdirSync(path.join(SITE, 'assets')).filter((f) => /^ror-mind.*\.js$/.test(f));
 const privacySns = () => (read('privacy.html').match(/<(?:li|p)[^>]*>[^<]*SNS[\s\S]*?<\/(?:li|p)>/g) || []).join('\n');

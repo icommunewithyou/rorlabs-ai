@@ -236,8 +236,9 @@
     });
   }
 
+  /* a re-export that got a new conversation id takes the id already kept when its days match (RORMind.adoptConv) */
   function keepRows(rows){
-    return change('mind',function(old){return M.prune(M.upsert(old,rows),Date.now());});
+    return change('mind',function(old){return M.prune(M.upsert(old,M.adoptConv(old,rows)),Date.now());});
   }
   /* pass 2: the numbers. conv: a fixed id (own posts), else the one the row builder makes. solo: own posts */
   function count(pass,src,me,s,conv,solo){

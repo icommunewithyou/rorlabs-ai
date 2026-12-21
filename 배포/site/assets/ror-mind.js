@@ -267,6 +267,59 @@
     return out;
   }
 
+  /* A re-export of the same conversation can get a new id (spec §7-1): a group chat exported again after a new member
+     spoke (the names differ), or an export that starts later (WhatsApp keeps the last 40,000 messages; phone and PC
+     KakaoTalk keep different spans), so the first message differs. Before new rows are kept, each conversation in them
+     takes the id of a conversation of the same source already kept when at least 3 of its days are already there and
+     at least 80% of those shared days have the same counts (my messages, their messages, their characters) with the
+     same people talked with. A day cut by the export's edge differs and is allowed for; two different chats rarely match
+     day after day.
+     Returns new rows (the inputs are not changed). */
+  var REUSE_MIN_DAYS = 3;
+  var REUSE_SHARE = 0.8;
+  function convKey(r) { return r.src + '\u0001' + r.conv; }
+  function isChat(r) { return r && r.me && r.them && typeof r.day === 'string' && typeof r.conv === 'string'; }
+  function people(r) { return Object.keys(r.partners || {}).sort().join(','); }
+  function sameDay(a, b) { return a.me.n === b.me.n && a.them.n === b.them.n && a.them.chars === b.them.chars && people(a) === people(b); }
+  function byConv(rows) {
+    var out = {};
+    (rows || []).forEach(function (r) {
+      if (!isChat(r)) return;
+      var k = convKey(r), g = out[k] || (out[k] = { src: r.src, conv: r.conv, days: {} });
+      g.days[r.day] = r;
+    });
+    return out;
+  }
+  function matchScore(newer, kept) {
+    var shared = 0, same = 0;
+    for (var d in newer.days) {
+      if (!Object.prototype.hasOwnProperty.call(newer.days, d) || !Object.prototype.hasOwnProperty.call(kept.days, d)) continue;
+      shared++;
+      if (sameDay(newer.days[d], kept.days[d])) same++;
+    }
+    return shared >= REUSE_MIN_DAYS && same / shared >= REUSE_SHARE ? same : 0;
+  }
+  function adoptConv(rows, incoming) {
+    var have = byConv(rows), fresh = byConv(incoming), to = {};
+    Object.keys(fresh).forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(have, k)) return;   /* the id is already kept: upsert matches it by day */
+      var g = fresh[k], best = null, bestScore = 0;
+      Object.keys(have).sort().forEach(function (h) {
+        if (have[h].src !== g.src) return;
+        var score = matchScore(g, have[h]);
+        if (score > bestScore) { best = have[h].conv; bestScore = score; }
+      });
+      if (best !== null) to[k] = best;
+    });
+    return (incoming || []).map(function (r) {
+      if (!isChat(r) || !Object.prototype.hasOwnProperty.call(to, convKey(r))) return r;
+      var c = {};
+      for (var f in r) if (Object.prototype.hasOwnProperty.call(r, f)) c[f] = r[f];
+      c.conv = to[convKey(r)];
+      return c;
+    });
+  }
+
   function prune(rows, today) {
     var cutoff = addDays(today, -KEEP_DAYS);
     return (rows || []).filter(function (r) { return r && typeof r.day === 'string' && r.day >= cutoff; });
@@ -498,6 +551,7 @@
     createRowBuilder: createRowBuilder,
     toRows: toRows,
     upsert: upsert,
+    adoptConv: adoptConv,
     prune: prune,
     usageRows: usageRows,
     measures: measures,
