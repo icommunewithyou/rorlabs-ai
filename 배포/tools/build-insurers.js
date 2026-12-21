@@ -84,8 +84,13 @@ function checkFirm(f, src, out) {
   checkPart(f, 'sales', f.sales, SALES, out, 'sales');
   checkPart(f, 'suits', f.suits, SUITS, out, 'suits');
   if (f.solvency === null || f.solvency === undefined) { if (!noted(f, 'solvency')) out.push(f.name + ': solvency missing without a note'); }
-  else {
+  else if (f.solvency.noRelief) {
+    /* no transitional relief: FINE shows 0, the real ratio is elsewhere; the cell names why it is empty */
+    if (f.solvency.after !== null && f.solvency.after !== undefined) out.push(f.name + ': solvency.after must be null when noRelief');
+    if (!noted(f, 'solvency')) out.push(f.name + ': solvency noRelief without a note');
+  } else {
     if (!KIND.real(f.solvency.after)) out.push(f.name + ': solvency.after must be a number');
+    else if (f.solvency.after === 0) out.push(f.name + ': solvency.after is 0 — FINE shows 0 for an insurer without transitional relief; copy it as noRelief');
     if (f.solvency.before !== null && f.solvency.before !== undefined && !KIND.real(f.solvency.before)) out.push(f.name + ': solvency.before must be a number or null');
   }
   const qs = (src[f.sector === 'life' ? 'lifeComplaints' : 'nonlifeComplaints'] || {}).quarters || [];
@@ -117,10 +122,11 @@ function row(f, claim, quarters) {
     unpaid: claim && !none ? claim.unpaid : null,
     late: claim && !none ? claim.lateRate : null,
     missale: f.sales ? f.sales.missale : null,
-    solvency: f.solvency ? f.solvency.after : null,
+    solvency: f.solvency && !f.solvency.noRelief ? f.solvency.after : null,
+    noRelief: !!(f.solvency && f.solvency.noRelief),
     complaints: avg.value, complaintsN: avg.n,
     noClaims: none, claim: claim || null, sales: f.sales || null, suits: f.suits || null,
-    solvencyDetail: f.solvency || null, complaintsQ: complaintsQ, medical: f.medical || null, notes: f.notes || {}
+    solvencyDetail: f.solvency && !f.solvency.noRelief ? f.solvency : null, complaintsQ: complaintsQ, medical: f.medical || null, notes: f.notes || {}
   };
 }
 

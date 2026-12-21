@@ -87,3 +87,12 @@ test('the legal minimum solvency ratio is quoted with its source', () => {
   assert.ok(page().includes('보험업법 시행령 제65조 제2항 제1호'));
   assert.ok(page().includes('100%'));
 });
+
+test('a solvency cell for an insurer without transitional relief names why it is empty', () => {
+  assert.ok(script().includes("'경과조치 미적용'"));
+  assert.ok(page().includes('경과조치를 쓰지 않는 회사'));
+});
+
+test('the car table says its complaints and solvency figures are firm-wide', () => {
+  assert.ok(page().includes('자동차보험 표의 민원과 지급여력비율은 회사 전체 숫자예요.'));
+});

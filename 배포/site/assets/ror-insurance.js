@@ -38,6 +38,7 @@
     var v = f[col];
     if (col === 'name') return v;
     if ((col === 'unpaid' || col === 'late') && f.noClaims) return none(NO_CLAIMS);
+    if (col === 'solvency' && f.noRelief) return none('경과조치 미적용');
     if (v === null || v === undefined) return none();
     if (col === 'solvency') return fixed(v, 1) + '%';
     if (col === 'complaints') return fixed(v, 2) + '건';

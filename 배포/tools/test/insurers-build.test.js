@@ -63,6 +63,21 @@ test('the claim count in the lawsuit disclosure must be a whole number', () => {
   assert.match(errs(r), /라손보/);
 });
 
+test('a solvency ratio of 0 is refused: FINE shows 0 for an insurer without transitional relief', () => {
+  const r = mini(); firm(r, '라손보').solvency.after = 0;
+  assert.match(errs(r), /라손보.*solvency/);
+});
+
+test('an insurer without transitional relief is marked noRelief, needs a note, and stays out of the median', () => {
+  const r = mini(); firm(r, '가생명').solvency = { after: null, before: null, noRelief: true };
+  assert.match(errs(r), /가생명/);
+  firm(r, '가생명').notes = Object.assign({}, firm(r, '가생명').notes, { solvency: '파인 0' });
+  assert.deepStrictEqual(B.validate(r), []);
+  const s = B.summarize(r), row = s.views.life.find(x => x.name === '가생명');
+  assert.strictEqual(row.solvency, null);
+  assert.strictEqual(row.noRelief, true);
+});
+
 test('the same insurer twice is refused', () => {
   const r = mini(); r.firms.push(JSON.parse(JSON.stringify(firm(r, '라손보'))));
   assert.match(errs(r), /라손보/);
