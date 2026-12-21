@@ -291,15 +291,15 @@
       var plan=P.zipPlan(d.name,entries,d.src);
       cx.big=plan.big>0;
       if(!d.src)d.src=(plan.groups.filter(function(g){return g.src;})[0]||{}).src||null;
-      return inOrder(plan.groups,function(g){return readGroup(d,b,g,cx,s);}).then(function(whys){return whys.length?worst(whys):cx.big?'big':'unknown';});
+      return inOrder(plan.groups,function(g){return readGroup(d,b,g,cx,s).then(function(w){if(w===''&&g.src)cx.srcs[g.src]=true;return w;});}).then(function(whys){return whys.length?worst(whys):cx.big?'big':'unknown';});
     },function(){return 'zip';});
   }
   function importOne(d,opt){
-    var s=ensureSalt(),cx={ask:!!(opt&&opt.ask),some:false,big:false};
+    var s=ensureSalt(),cx={ask:!!(opt&&opt.ask),some:false,big:false,srcs:{}};
     return d.get().then(function(b){
       if(/\.zip$/i.test(d.name||''))return readZip(d,b,cx,s);
       return sourceOf(b,d.name,d.src).then(function(src){d.src=src;return readAs(b,src,d.name,cx,s);});
-    }).then(function(why){return {name:d.name,src:d.src||null,ok:why==='',why:why,big:cx.big,partly:why==='noMe'&&cx.some};},
+    }).then(function(why){return {name:d.name,src:d.src||null,srcs:Object.keys(cx.srcs),ok:why==='',why:why,big:cx.big,partly:why==='noMe'&&cx.some};},
       function(){return {name:d.name,src:d.src||null,ok:false,why:'fail'};});
   }
 
@@ -315,7 +315,7 @@
         out.push(r);
         pending=pending.filter(function(x){return x!==d&&!(x.name===d.name&&x.size===d.size&&x.mtime===d.mtime);});
         if(r.why==='noMe')pending.push(d);
-        if(r.ok&&r.src)touch(r.src);
+        if(r.ok){touch(r.src);(r.srcs||[]).forEach(touch);}
         if(r.ok&&d.fromFolder)ls(SEEN_KEY,seen().concat([seenKey(d)]).slice(-MAX_SEEN));
         return next();
       });
@@ -558,7 +558,7 @@
       if(s!=='none')btn(ft,'ob-b '+(s==='granted'?'gh':'pri'),s==='granted'?T.relink:T.link,'mind-link',linkNow);
       if(s==='granted')btn(ft,'ob-b nv',T.scan,'mind-scan',function(){return refresh({ask:true});});
       btn(ft,'ob-b '+(s==='none'?'pri':'gh'),T.upload,'mind-upload',pickUpload);
-      if(RM)btn(ft,'ob-b gh',T.icsBtn,'mind-ics',downloadIcs);
+      if(RM&&anyOn())btn(ft,'ob-b gh',T.icsBtn,'mind-ics',downloadIcs);
       body.appendChild(ft);m.appendChild(body);
     });
   }

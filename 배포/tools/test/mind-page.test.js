@@ -829,3 +829,39 @@ test('RORMind.due and RORMind.ics are the pure rules from ror-mind-remind.js', a
   assert.equal(typeof p.R.due, 'function');
   assert.ok(p.R.ics({ sources: { kakao: true } }, Date.now()).includes('INTERVAL=30'));
 });
+
+/* ---------------------------------------------------------------- fix round 1 */
+test('a ZIP that holds two sources records the import time for both', async () => {
+  const p = await setup();
+  await consentOn(p, { instagram: true, tiktok: true, youtube: true });
+  const z = makeZip([{ name: 'your_instagram_activity/messages/inbox/sea_1/message_1.json', data: thread('이바다'), deflate: true },
+    { name: 'user_data_tiktok.json', data: fixture('tiktok-user_data.json'), deflate: true }]);
+  const done = p.R.importFiles([spyFile('export-all.zip', z.bytes, [])], { ask: true });
+  await until(() => p.opened.length > 0);
+  await pickMe(p.last(), '김하늘');
+  await done;
+  const last = p.ls('ror-mind-last');
+  assert.ok(last.instagram && last.tiktok, JSON.stringify(last));
+  assert.equal(last.youtube, undefined, 'a source that was not in the file is still due');
+});
+
+test('the calendar button is not offered when nothing is consented', async () => {
+  const p = await setup();
+  await p.R.consent(); boxes(p.last()).find((x) => x.getAttribute('data-src') === 'kakao').checked = true;
+  await press(p.last(), 'mind-agree'); await tick(); await tick();
+  assert.ok(byAct(p.last(), 'mind-ics'), 'offered with a source on');
+  await consentOn(p, {});
+  assert.equal(p.ls('ror-mind-consent').sources.kakao, undefined);
+  const n = p.opened.length;
+  p.R.consent(); await press(p.last(), 'mind-agree'); await tick(); await tick();
+  assert.ok(p.opened.slice(n).every((m) => !byAct(m, 'mind-ics')), 'nothing consented: no calendar button on any screen');
+});
+
+test('deleting all my data removes every ror-mind-* key the mind files write', () => {
+  const onboard = read('assets/ror-onboard.js');
+  const wipe = (onboard.match(/\['ror-vault'[^\]]*\]/) || [''])[0];
+  const keys = {};
+  ['ror-mind-ui.js', 'ror-mind-remind.js'].forEach((f) => (read('assets/' + f).match(/'ror-mind-[a-z]+'/g) || []).forEach((k) => { keys[k] = 1; }));
+  assert.ok(Object.keys(keys).length >= 6, Object.keys(keys).join());
+  Object.keys(keys).forEach((k) => assert.ok(wipe.includes(k), k + ' is not wiped'));
+});
