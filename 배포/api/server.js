@@ -60,6 +60,10 @@ const KEEP = require('./keep.js');
 const keep = KEEP.init(DATA_DIR);
 const KEEP_BODY = KEEP.CT_MAX + 16 * 1024;
 const KEEP_STATUS = { auth: 403, proof: 403, token: 403, off: 409, stale: 409, rate: 429, blob: 400, key: 400, save: 500 };
+/* SNS sync (sns-sync.js): one locked slot per device of an account, as large as a safekept copy */
+const SNS_SYNC = require('./sns-sync.js');
+const snsSync = SNS_SYNC.init(DATA_DIR);
+const SYNC_STATUS = { auth: 403, rate: 429, dev: 400, blob: 400, key: 400, big: 413, full: 409, save: 500 };
 const LINK_ROUTES = { '/api/account/link/start': 'linkStart', '/api/account/link/check': 'linkCheck', '/api/account/link/claim': 'linkClaim', '/api/account/devices': 'devices', '/api/account/devices/remove': 'deviceRemove' };
 const FAMILY_STATUS = { auth: 403, code: 403, rate: 429, full: 409, already: 409, invites: 409, devices: 409, creator: 403 };
 /* route → how to call the family module with the signed-in member (me), the body (b) and the address */
@@ -401,7 +405,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'PUT' && url.pathname === '/api/account/recovery') { const b = await readBody(req); const r = account.update(b); return json(res, r.error ? (r.error === 'auth' ? 403 : 400) : 200, r); }
     if (req.method === 'PUT' && url.pathname === '/api/account/marketing') { const b = await readBody(req); const named = Object.assign({}, b, { pushId: pushIdOf(b) }); const r = b && b.pushOnly === true ? account.marketingLink(named) : account.marketing(named); return json(res, r.error ? (r.error === 'age' ? 400 : 403) : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/status') { const b = await readBody(req); const r = account.status(b); return json(res, r.error ? 403 : 200, r); }
-    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) { suggest.forget(key); feed.forget(key); keep.drop(key); family.forget(key); } return json(res, r.error ? 403 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) { suggest.forget(key); feed.forget(key); keep.drop(key); snsSync.drop(key); family.forget(key); } return json(res, r.error ? 403 : 200, r); }
     /* one account on several devices: a signed-in device makes a code, the new device reads the passphrase check and joins */
     /* safekeeping: who is asking is settled first, then the copy is checked for shape and stored, and only then is the account changed. The account's key never leaves the server. */
     if (req.method === 'PUT' && url.pathname === '/api/account/keep') {
@@ -421,6 +425,30 @@ const server = http.createServer(async (req, res) => {
       const r = account.keepOpen(await readBody(req), ip, (key) => !!(blob = keep.get(key)));
       if (r.error) return json(res, KEEP_STATUS[r.error] || 400, { error: r.error });
       return json(res, 200, { ok: true, blob: blob, rec: r.rec, marketing: r.marketing });
+    }
+    /* SNS sync: who is asking is settled first, then the device number and the slot are checked, then stored. The account's key never leaves the server. */
+    if (req.method === 'PUT' && url.pathname === '/api/account/sns-sync') {
+      const b = await readBody(req, KEEP_BODY) || {};
+      const who = account.syncKey(b, true);
+      if (who.error) return json(res, SYNC_STATUS[who.error] || 400, { error: who.error });
+      const r = snsSync.put(who.key, b.dev, b.blob);
+      return r.error ? json(res, SYNC_STATUS[r.error] || 400, { error: r.error }) : json(res, 200, { ok: true, at: r.at });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/account/sns-sync/pull') {
+      const b = await readBody(req) || {};
+      const who = account.syncKey(b);
+      if (who.error) return json(res, SYNC_STATUS[who.error] || 400, { error: who.error });
+      if (!SNS_SYNC.validDev(b.dev)) return json(res, 400, { error: 'dev' });
+      return json(res, 200, { ok: true, slots: snsSync.pull(who.key, b.dev) });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/account/sns-sync/off') {
+      const b = await readBody(req) || {};
+      const who = account.syncKey(b, true);
+      if (who.error) return json(res, SYNC_STATUS[who.error] || 400, { error: who.error });
+      if (b.all === true) { snsSync.drop(who.key); return json(res, 200, { ok: true }); }
+      if (!SNS_SYNC.validDev(b.dev)) return json(res, 400, { error: 'dev' });
+      snsSync.drop(who.key, b.dev);
+      return json(res, 200, { ok: true });
     }
     const fr = req.method === 'POST' && url.pathname.startsWith('/api/family/') && Object.prototype.hasOwnProperty.call(FAMILY_ROUTES, url.pathname.slice(12)) ? FAMILY_ROUTES[url.pathname.slice(12)] : null;
     if (fr) {
@@ -496,7 +524,12 @@ const server = http.createServer(async (req, res) => {
 });
 /* the weekly push: every 10 minutes, first look a minute after start; one bad run is logged and the next one tries again */
 const WEEK_EVERY_MS = 10 * 60 * 1000, WEEK_FIRST_MS = 60 * 1000, WEEK_TTL_S = 6 * 3600;
+/* sns-sync.js prunes when it starts; after that once a day */
+const SYNC_PRUNE_EVERY_MS = 24 * 3600000;
+let syncPrunedAt = Date.now();
 async function weeklyPush() {
+  /* SNS sync slots not uploaded for 90 days go, looked at once a day on this round */
+  if (Date.now() - syncPrunedAt >= SYNC_PRUNE_EVERY_MS) { syncPrunedAt = Date.now(); try { snsSync.prune(); } catch (e) { console.log('sns-sync prune failed: ' + (e && e.message || e)); } }
   try {
     week.prune(new Set(push.list().map(s => s.id)));
     if (!week.due(Date.now())) return;
