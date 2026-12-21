@@ -24,6 +24,10 @@ test('rateOn uses the open-ended last range and returns null past a closed table
   assert.equal(C.interest(null, '체차', 1e6, 10), null);
 });
 
+test('a firm with its own method (기타) gets no worked example', () => {
+  assert.equal(C.interest(A, '기타', 1e6, 7), null);
+});
+
 test('median skips nulls', () => {
   assert.equal(C.median([3, null, 1, 2]), 2);
   assert.equal(C.median([4, 1, null, 2, 3]), 2.5);

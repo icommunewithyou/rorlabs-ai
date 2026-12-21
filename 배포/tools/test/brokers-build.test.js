@@ -41,6 +41,17 @@ test('a gap between rate periods is refused', () => {
   assert.match(errs(r), /가증권/);
 });
 
+test('기타 is accepted as a method only with a note, and has no 60-day example', () => {
+  const r = mini(); firm(r, '가증권').credit.method = '기타';
+  assert.match(errs(r), /가증권/);
+  firm(r, '가증권').notes = { credit: '고객그룹 및 종목군별 이자율 적용' };
+  assert.deepStrictEqual(B.validate(r), []);
+  const row = B.summarize(r).firms.find(f => f.name === '가증권');
+  assert.equal(row.int60, null);
+  assert.equal(row.rate61, 9.5);
+  assert.equal(row.method, '기타');
+});
+
 test('a missing value needs a note saying why', () => {
   const r = mini(); delete firm(r, '나증권').notes.credit;
   assert.match(errs(r), /나증권/);

@@ -29,7 +29,7 @@
 
   function interest(rates, method, principal, days) {
     var last = rateOn(rates, days);
-    if (last === null) return null;
+    if (last === null || (method !== '체차' && method !== '소급')) return null;   /* 기타: the firm's own rules, no example */
     if (method === '소급') return Math.round(principal * last / 100 * days / 365);
     var sum = 0;
     for (var d = 1; d <= days; d++) {

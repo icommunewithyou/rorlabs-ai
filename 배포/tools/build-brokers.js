@@ -49,7 +49,8 @@ function checkSources(raw, out) {
 
 function checkRates(f, out) {
   const c = f.credit;
-  if (c.method !== '체차' && c.method !== '소급') out.push(f.name + ': credit method must be 체차 or 소급');
+  if (c.method === '기타') { if (!noted(f, 'credit')) out.push(f.name + ': credit method 기타 needs a note on how the firm charges'); }
+  else if (c.method !== '체차' && c.method !== '소급') out.push(f.name + ': credit method must be 체차, 소급 or 기타');
   const r = c.rates;
   if (!Array.isArray(r) || !r.length || r[0][0] !== 1) { out.push(f.name + ': rate periods must start on day 1'); return; }
   r.forEach((p, i) => {
