@@ -78,7 +78,7 @@ async function setup(o) {
   Object.keys(o.ls || {}).forEach((k) => ls(k, o.ls[k]));
   const state = { s1: o.s1 === undefined ? { age: 40 } : o.s1, s2: o.s2 || null, r2: null, key, vault: key ? { salt: 'S1' } : null, locked: false };
   const sealed = Sealed.create({ ls, subtle: webcrypto.subtle, getKey: () => state.key, getVault: () => state.vault });
-  const api = { stored, opened, toasts, added, writes, state, sealed, ls, recomputed: 0, setS2: 0, setups: 0, unlocks: 0 };
+  const api = { reminded: [], blobs: [], stored, opened, toasts, added, writes, state, sealed, ls, recomputed: 0, setS2: 0, setups: 0, unlocks: 0 };
   const I = { state, ls, sealed, T: {}, toast: (t) => toasts.push(t), close() {},
     open(build) { const m = node('div'); m.className = 'ob-m'; opened.push(m); build(m); return m; },
     setS2(v) { api.setS2++; state.s2 = v; },
@@ -94,9 +94,12 @@ async function setup(o) {
     isFinite, isNaN, parseInt, parseFloat, setTimeout, clearTimeout, btoa, atob, console, DecompressionStream, escape };
   if (o.picker) win.showDirectoryPicker = o.picker;
   if (o.native) win.RORNative = { folder: o.native };
+  if (o.remind || o.usage) win.RORNative = Object.assign(win.RORNative || {}, o.remind ? { remind: (x) => api.reminded.push(plain(x)) } : {}, o.usage ? { usage: () => null } : {});
+  win.Blob = class { constructor(parts, opt) { this.parts = parts; this.type = opt && opt.type; } };
+  win.URL = { createObjectURL: (b) => { api.blobs.push(b); return 'blob:x' + api.blobs.length; }, revokeObjectURL() {} };
   win.window = win; win.self = win;
   vm.createContext(win);
-  ['ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-ui.js'].forEach((f) => vm.runInContext(read('assets/' + f), win, { filename: f }));
+  ['ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-ui.js'].forEach((f) => vm.runInContext(read('assets/' + f), win, { filename: f }));
   api.win = win; api.doc = doc; api.R = win.RORMind; api.U = win.RORMind._ui;
   api.last = () => opened[opened.length - 1];
   api.score = () => (doc.listeners['ror:score'] || []).forEach((f) => f({}));
@@ -701,7 +704,7 @@ test('both pages load the mind scripts and the ZIP reader in order, right after 
   ['ko/index.html', 'index.html'].forEach((pg) => {
     const load = (read(pg).match(/data-load="([^"]*)"/) || [])[1].split('|').map((s) => s.replace(/\?.*$/, '').replace('/assets/', ''));
     const at = load.indexOf('ror-files.js');
-    assert.deepEqual(load.slice(at, at + 7), ['ror-files.js', 'ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-ui.js'], pg);
+    assert.deepEqual(load.slice(at, at + 8), ['ror-files.js', 'ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-ui.js'], pg);
   });
 });
 
@@ -727,4 +730,102 @@ test('the privacy policy names the SNS files, keeps them on the device and dates
   assert.match(pv, /<p class="eff">[^<]*SNS[^<]*<\/p>/);
   const sec2 = pv.slice(pv.indexOf('<h2>2. 내 기기에만 있는 것</h2>'), pv.indexOf('<h2>3. 서버로 오는 것</h2>'));
   assert.match(sec2, /<li>마음·관계 SNS 기록[^<]*날짜별 숫자만[^<]*<\/li>/, 'listed among what stays on the device');
+});
+
+/* ---------------------------------------------------------------- reminders (Task A7) */
+const DAY_MS = 86400000;
+const band = (p) => all(p.doc.body).find((x) => x.className === 'mc-band');
+const startup = async (o) => { const p = await setup(o); p.score(); await tick(); return p; };
+
+test('a source never read shows the banner on a visit, 다음에 hides it for the rest of the day', async () => {
+  const p = await setup({ ls: { 'ror-mind-consent': { sources: { kakao: true, youtube: true }, at: 1 } } });
+  p.score(); await tick();
+  const b = band(p);
+  assert.ok(b, 'banner');
+  assert.ok(text(b).includes('카카오톡') && text(b).includes('유튜브'));
+  assert.ok(byAct(b, 'band-now') && byAct(b, 'band-later'));
+  byAct(b, 'band-later').onclick();
+  assert.equal(band(p), undefined);
+  p.score(); await tick();
+  assert.equal(band(p), undefined, 'not again today');
+  p.ls('ror-mind-band', '2000-01-01'); p.score(); await tick();
+  assert.ok(band(p), 'a later day shows it again');
+});
+
+test('no banner while the source was read within its cadence, without consent, or with the vault locked', async () => {
+  const fresh = { 'ror-mind-consent': { sources: { kakao: true }, at: 1 }, 'ror-mind-last': { kakao: Date.now() - 29 * DAY_MS } };
+  assert.equal(band(await startup({ ls: fresh })), undefined);
+  assert.equal(band(await startup({})), undefined);
+  const stale = { 'ror-mind-consent': { sources: { kakao: true }, at: 1 }, 'ror-mind-last': { kakao: Date.now() - 31 * DAY_MS } };
+  assert.ok(band(await startup({ ls: stale })));
+  assert.equal(band(await startup({ ls: stale, noVault: true })), undefined, 'no banner when the vault is not open');
+});
+
+test('지금 넣기 opens the folder screen', async () => {
+  const p = await startup({ ls: { 'ror-mind-consent': { sources: { kakao: true }, at: 1 } } });
+  const n = p.opened.length;
+  byAct(band(p), 'band-now').onclick(); await tick(); await tick();
+  assert.equal(p.opened.length, n + 1);
+  assert.ok(text(p.last()).includes('rorlabs/sns'));
+});
+
+test('reading a file records the time for its source, and turning the source off forgets it', async () => {
+  const p = await setup();
+  await consentOn(p, { kakao: true, whatsapp: true });
+  const done = p.R.importFiles([fileOf('KakaoTalk_a.txt', FIX)], { ask: true });
+  await tick(); await pickMe(p.last(), '김하늘'); await done;
+  const last = p.ls('ror-mind-last');
+  assert.ok(Math.abs(last.kakao - Date.now()) < 60000);
+  assert.equal(last.whatsapp, undefined);
+  await consentOn(p, { whatsapp: true });
+  assert.equal(p.ls('ror-mind-last').kakao, undefined);
+  await consentOn(p, {});
+  assert.equal(p.ls('ror-mind-last'), null);
+  assert.equal(p.ls('ror-mind-takeout'), null);
+});
+
+test('the folder screen gives the calendar file and the Takeout guide, built with textContent', async () => {
+  const p = await setup({ ls: { 'ror-mind-consent': { sources: { kakao: true, youtube: true }, at: 1 } } });
+  await p.R.consent(); await press(p.last(), 'mind-agree'); await tick(); await tick();
+  const m = p.last(), t = text(m);
+  assert.ok(t.includes('YouTube만') && t.includes('2개월마다') && t.includes('Drive') && t.includes('rorlabs/sns/youtube'));
+  const link = byAct(m, 'takeout-open');
+  assert.equal(link.href, 'https://takeout.google.com/');
+  assert.equal(link.target, '_blank');
+  assert.equal(link.rel, 'noopener');
+  await press(m, 'mind-ics');
+  assert.equal(p.blobs.length, 1);
+  const ics = p.blobs[0].parts[0];
+  assert.ok(ics.includes('BEGIN:VCALENDAR') && ics.includes('INTERVAL=60') && ics.includes('\r\n'));
+  assert.equal(p.blobs[0].type, 'text/calendar;charset=utf-8');
+});
+
+test('예약했어요 records when the Takeout schedule was set; its renewal shows on day 351', async () => {
+  const p = await setup({ ls: { 'ror-mind-consent': { sources: { youtube: true }, at: 1 } } });
+  await p.R.consent(); await press(p.last(), 'mind-agree'); await tick(); await tick();
+  await press(p.last(), 'takeout-done');
+  assert.ok(Math.abs(p.ls('ror-mind-takeout') - Date.now()) < 60000);
+  assert.ok(text(p.last()).includes('예약한 날'));
+  const R = p.R;
+  assert.deepEqual(plain(R.due({ youtube: Date.now() }, { sources: { youtube: true } }, Date.now() + 351 * DAY_MS, { takeout: p.ls('ror-mind-takeout') }))
+    .filter((x) => x.renew).map((x) => x.src), ['youtube']);
+});
+
+test('the app gets the schedule after consent and imports; the web skips screentime when the app collects it', async () => {
+  const p = await setup({ remind: true });
+  await consentOn(p, { kakao: true, screentime: true });
+  const plan = p.reminded[p.reminded.length - 1];
+  assert.deepEqual(plan.map((x) => [x.src, x.every, x.last]), [['kakao', 30, null], ['screentime', 7, null]]);
+  const q = await setup({ remind: true, usage: true });
+  await consentOn(q, { kakao: true, screentime: true });
+  assert.deepEqual(q.reminded[q.reminded.length - 1].map((x) => x.src), ['kakao']);
+  const w = await setup({ usage: true, ls: { 'ror-mind-consent': { sources: { screentime: true }, at: 1 } } });
+  w.score(); await tick();
+  assert.equal(band(w), undefined, 'the app collects screentime');
+});
+
+test('RORMind.due and RORMind.ics are the pure rules from ror-mind-remind.js', async () => {
+  const p = await setup();
+  assert.equal(typeof p.R.due, 'function');
+  assert.ok(p.R.ics({ sources: { kakao: true } }, Date.now()).includes('INTERVAL=30'));
 });

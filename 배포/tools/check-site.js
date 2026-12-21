@@ -56,7 +56,7 @@ for (const [lang, f] of Object.entries(PAGES)) {
   const load = (html.match(/data-load="([^"]*)"/) || [])[1] || '';
   if (!load.includes('/assets/ror-hero.js?v=' + VERSION)) fail('WIRING', name + ' data-load lacks ror-hero.js');
   /* MIND (2026-12-21): the 마음·관계 SNS scripts and the ZIP reader load in order right after ror-files.js */
-  const mind = ['ror-files.js', 'ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-ui.js'].map(f => '/assets/' + f + '?v=' + VERSION).join('|');
+  const mind = ['ror-files.js', 'ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-ui.js'].map(f => '/assets/' + f + '?v=' + VERSION).join('|');
   if (!load.includes(mind)) fail('WIRING', name + ' data-load lacks the mind scripts after ror-files.js');
   'today feed share future app pricing privacy shareCard amtToggle yrs leverToggle feedApp feedList themeBtn'.split(' ')
     .forEach(id => { if (!html.includes('id="' + id + '"')) fail('WIRING', name + ' missing #' + id); });

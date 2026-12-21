@@ -23,8 +23,9 @@
   if(!/^ko/i.test((doc.documentElement&&doc.documentElement.lang)||''))return;
   var I=R._,state=I.state,ls=I.ls,sealed=I.sealed||null;
 
-  var CONSENT_KEY='ror-mind-consent',SALT_KEY='ror-mind-salt',SEEN_KEY='ror-mind-seen',DIR_KEY='mind-dir';
+  var CONSENT_KEY='ror-mind-consent',SALT_KEY='ror-mind-salt',SEEN_KEY='ror-mind-seen',DIR_KEY='mind-dir',LAST_KEY='ror-mind-last',TAKEOUT_KEY='ror-mind-takeout',BAND_KEY='ror-mind-band';
   var USAGE='screentime',SALT_BYTES=16,HEAD_BYTES=2048,MAX_SEEN=500,MAX_ME=1000,MAX_NAMES=100,MAX_JSON=20<<20,MAX_WHOLE=64<<20;
+  var RM=window.RORMindRemind||null,TAKEOUT_URL='https://takeout.google.com/',ICS_NAME='rorlabs-sns-reminders.ics';
   var ME=P.ME,WHY_ORDER=['noMe','','zip','fail','big','off','unknown'];
   var NEAR=0.05,HELP_AT=0.5,PCT=100;
   var chunk=1<<20;
@@ -36,7 +37,7 @@
     {id:'youtube',name:'유튜브',how:'구글 테이크아웃(댓글, 실시간 채팅)',read:true,when:'2개월마다 알려 드려요'},
     {id:'tiktok',name:'틱톡',how:'데이터 다운로드(JSON)',read:true,when:'한 달마다 알려 드려요'},
     {id:'blog',name:'블로그',how:'공개 RSS 주소의 내용을 .xml 파일로 저장',read:true,when:'한 달마다 알려 드려요'},
-    {id:'screentime',name:'휴대폰 이용시간',how:'ROR Labs 앱이 매일 모아요',read:true,when:'앱이 매일 모아요'}];
+    {id:'screentime',name:'휴대폰 이용시간',how:'ROR Labs 앱이 매일 모아요',read:true,when:'앱은 매일 모아요. 웹은 일주일마다 알려 드려요'}];
   var KEYS=['use','night','harsh','burden','care','width'];
   var LABEL={use:'이용량',night:'밤 사용',harsh:'거친 말',burden:'마음 부담 신호',care:'상대에게 관심',width:'관계 폭'};
   var SUBJ={use:'이용량이',night:'밤 사용이',harsh:'거친 말이',burden:'마음 부담 신호가',care:'상대에게 관심이',width:'관계 폭이'};
@@ -53,6 +54,12 @@
     ownP:'마음·관계 영역에 작게 반영해요. 공공 통계가 아니라 내 기록의 변화로 계산했어요.',
     keep:'원본 파일은 내 폴더(rorlabs/sns)에 그대로 있어요. 서비스를 끄면 그 서비스의 숫자를 바로 지워요. 폴더의 원본은 건드리지 않아요.',
     reads:'읽는 것: 보낸 시각과 길이, 내가 쓴 말의 단어 수',readsUse:'읽는 것: 앱별 이용 분과 밤 이용 분',
+    remindP:'알림은 이 사이트를 열 때 띠로 보여 드려요. 달력 파일(.ics)로도 받을 수 있고, 앱에서는 알림으로 알려 드려요. 알림에는 내 기록이 들어가지 않아요.',
+    bandP:'다시 넣을 SNS 기록이 있어요: ',bandNow:'지금 넣기',bandLater:'다음에',renewWord:'(유튜브 예약 다시 걸기)',
+    icsBtn:'달력에 알림 넣기 (.ics)',icsDone:'달력 파일을 내려받았어요',
+    tkT:'유튜브는 구글 테이크아웃으로 예약해요',tkOpen:'구글 테이크아웃 열기',tkDone:'예약했어요',
+    tkSteps:['테이크아웃에서 YouTube만 골라 주세요.','내보내기 횟수는 2개월마다, 1년 동안으로 해 주세요.','받는 곳은 Drive로 보내기로 골라 주세요.','받은 ZIP은 rorlabs/sns/youtube 폴더에 넣어 주세요.'],
+    tkSet:function(d){return '예약한 날: '+d+'. 1년이 끝나기 2주 전에 알려 드려요.';},tkSaved:'예약한 날을 적어 두었어요',
     keeps:'남기는 것: 날짜별 숫자만',where:'원본: rorlabs/sns/',notYet:'아직 이 서비스 파일은 읽지 못해요',
     agree:'동의하고 시작',later:'나중에',close:'닫기',
     folderT:'rorlabs/sns 폴더',folderP:'상위 폴더를 한 번 고르면 그 안에 rorlabs/sns/서비스 이름 폴더를 만들어요. 내보낸 파일을 그 폴더에 넣어 두면 열 때마다 새 파일을 찾아요. 기존 RORLabs records 폴더는 그대로 둬요.',
@@ -72,7 +79,7 @@
   var css='.mc-src{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}.mc-src small{display:block;color:var(--muted);font-size:12px;margin-top:2px}'+
     '.mc-src input{margin-top:4px}.mc-names{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.mc-row{padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}'+
     '.mc-row b{display:block}.mc-row span,.mc-row small{display:block;font-size:13px;color:var(--muted)}.mc-row .say{color:inherit;font-size:14px}'+
-    '.mc-help{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,#F6F6F9)}.mc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}';
+    '.mc-band{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--surface,#F6F6F9);border:1px solid var(--line,#E4E4EA);font-size:14px}.mc-guide{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,#F6F6F9)}.mc-guide ol{margin:8px 0 0;padding-left:20px;font-size:14px}.mc-help{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,#F6F6F9)}.mc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}';
   var st=doc.createElement('style');st.textContent=css;doc.head.appendChild(st);
 
   /* ------------------------------------------------------------------ small helpers (text only, never markup) */
@@ -115,14 +122,16 @@
     ls(CONSENT_KEY,{sources:next,at:Date.now()});
     return dropSources(off).then(function(){
       if(any)return;
-      ls(SALT_KEY,null);ls(SEEN_KEY,null);pending=[];   /* everything off: nothing of it stays */
+      ls(SALT_KEY,null);ls(SEEN_KEY,null);ls(LAST_KEY,null);ls(TAKEOUT_KEY,null);ls(BAND_KEY,null);pending=[];dropBand();   /* everything off: nothing of it stays */
       return Promise.all([change('mind-friends',function(){return [];}),change('mind-me',function(){return [];})]);
-    }).then(update).then(function(){return true;});
+    }).then(update).then(function(){tellApp();band();return true;});
   }
   function dropSources(off){
     if(!off.length)return Promise.resolve();
     var gone=function(src){return off.indexOf(src)>-1;};
     ls(SEEN_KEY,seen().filter(function(k){return !gone(k.split('|')[0]);}));
+    var lm=lastMap(),keep={};Object.keys(lm).forEach(function(k){if(!gone(k))keep[k]=lm[k];});ls(LAST_KEY,keep);
+    if(gone('youtube'))ls(TAKEOUT_KEY,null);
     pending=pending.filter(function(d){return !gone(d.src);});
     return Promise.all([change('mind',function(rows){return rows.filter(function(r){return !gone(r.src);});}),
       change('mind-me',function(rows){return rows.filter(function(r){return !gone(r.src);});})]).then(function(){});
@@ -306,11 +315,12 @@
         out.push(r);
         pending=pending.filter(function(x){return x!==d&&!(x.name===d.name&&x.size===d.size&&x.mtime===d.mtime);});
         if(r.why==='noMe')pending.push(d);
+        if(r.ok&&r.src)touch(r.src);
         if(r.ok&&d.fromFolder)ls(SEEN_KEY,seen().concat([seenKey(d)]).slice(-MAX_SEEN));
         return next();
       });
     }
-    return next().then(function(){if(opt&&opt.ask)say(out);return update();}).then(function(){return out;});
+    return next().then(function(){if(opt&&opt.ask)say(out);return update();}).then(function(){tellApp();band();return out;});
   }
   function say(out){
     var n=out.filter(function(r){return r.ok;}).length,why={};
@@ -318,6 +328,69 @@
     var big=out.some(function(r){return r.big||r.why==='big';}),partly=out.some(function(r){return r.partly;});
     var notes=(partly?[T.partly]:[]).concat(big?[T.big]:[]);
     if(I.toast)I.toast(n?[T.read(n)].concat(notes).join(' · '):partly?notes.join(' · '):why.zip?T.zip:big?T.big:why.off?T.off:why.unknown?T.unknown:why.fail?T.fail:T.nothing);
+  }
+
+
+  /* ------------------------------------------------------------------ reminders (ror-mind-remind.js holds the rules)
+     ror-mind-last {src: epoch ms of the last file read}, ror-mind-takeout epoch ms the YouTube schedule was set up,
+     ror-mind-band the day (YYYY-MM-DD) the person said 다음에. None of it holds anything personal. */
+  function lastMap(){var l=ls(LAST_KEY);return l&&typeof l==='object'&&!Array.isArray(l)?l:{};}
+  function touch(src){
+    if(!src||!isOn(src))return;
+    var m=lastMap(),n={};Object.keys(m).forEach(function(k){n[k]=m[k];});n[src]=Date.now();ls(LAST_KEY,n);
+  }
+  function takeoutAt(){var v=ls(TAKEOUT_KEY);return finite(v)?v:null;}
+  function remindOpt(){return {takeout:takeoutAt(),native:!!(window.RORNative&&window.RORNative.usage)};}
+  function dueNow(){return RM&&haveKey()&&anyOn()?RM.due(lastMap(),{sources:sourcesOn()},Date.now(),remindOpt()):[];}
+  /* the app schedules its own notices: one entry per source on, {src, every, last} (last null when never read), and
+     {src:'youtube', renew:true, at} for the day the one-year schedule needs setting again. */
+  function tellApp(){
+    var N=window.RORNative;if(!RM||!N||typeof N.remind!=='function')return;
+    var on=sourcesOn(),last=lastMap(),o=remindOpt(),plan=[];
+    RM.LIST.forEach(function(it){
+      if(on[it.id]!==true||(it.id===USAGE&&o.native))return;
+      plan.push({src:it.id,every:it.every,last:finite(last[it.id])?last[it.id]:null});
+    });
+    if(on.youtube===true&&o.takeout!==null)plan.push({src:'youtube',renew:true,at:o.takeout+RM.RENEW_DAY*86400000});
+    try{N.remind(plan);}catch(e){}
+  }
+  function dayKey(ms){var d=new Date(ms);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+  function nameOf(id){for(var i=0;i<SOURCES.length;i++)if(SOURCES[i].id===id)return SOURCES[i].name;return id;}
+  var bandEl=null;
+  function dropBand(){if(bandEl&&bandEl.parentNode)bandEl.parentNode.removeChild(bandEl);bandEl=null;}
+  function band(){
+    dropBand();
+    var list=dueNow();
+    if(!list.length||ls(BAND_KEY)===dayKey(Date.now())||!doc.body)return;
+    var names=[],seenSrc={};
+    list.forEach(function(x){names.push(nameOf(x.src)+(x.renew?' '+T.renewWord:''));seenSrc[x.src]=true;});
+    var el=t('div','mc-band');el.setAttribute('role','status');
+    el.appendChild(t('span','',T.bandP+names.join(', ')));
+    var acts=t('span','mc-acts');
+    btn(acts,'ob-b pri sm',T.bandNow,'band-now',function(){dropBand();folderInit().then(folderScreen);});
+    btn(acts,'ob-b gh sm',T.bandLater,'band-later',function(){ls(BAND_KEY,dayKey(Date.now()));dropBand();});
+    el.appendChild(acts);doc.body.appendChild(el);bandEl=el;
+  }
+  function downloadIcs(){
+    if(!RM||typeof Blob==='undefined'||!window.URL||!URL.createObjectURL)return false;
+    var text=RM.ics({sources:sourcesOn()},Date.now(),remindOpt());
+    var url=URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'}));
+    var a=doc.createElement('a');a.href=url;a.download=ICS_NAME;a.setAttribute('data-act','ics-file');
+    doc.body.appendChild(a);a.click();doc.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+    if(I.toast)I.toast(T.icsDone);
+    return true;
+  }
+  function takeoutGuide(parent){
+    var box=t('div','mc-guide');box.appendChild(t('b','',T.tkT));
+    var ol=t('ol','');T.tkSteps.forEach(function(x){ol.appendChild(t('li','',x));});box.appendChild(ol);
+    var a=t('a','ob-b gh sm',T.tkOpen);a.href=TAKEOUT_URL;a.target='_blank';a.rel='noopener';a.setAttribute('data-act','takeout-open');
+    var when=t('small','',takeoutAt()===null?'':T.tkSet(dayKey(takeoutAt())));
+    var acts=t('div','mc-acts');acts.appendChild(a);
+    btn(acts,'ob-b nv sm',T.tkDone,'takeout-done',function(){
+      ls(TAKEOUT_KEY,Date.now());when.textContent=T.tkSet(dayKey(Date.now()));if(I.toast)I.toast(T.tkSaved);tellApp();band();
+    });
+    box.appendChild(acts);box.appendChild(when);parent.appendChild(box);
   }
 
   /* ------------------------------------------------------------------ the folder */
@@ -453,7 +526,7 @@
       var on=sourcesOn(),body=t('div','ob-body mc'),rows=[];
       body.appendChild(t('div','ob-eb',T.eb));body.appendChild(t('h3','ob-q',T.title));body.appendChild(t('p','ob-h',T.lead));
       SOURCES.forEach(function(s){var r=sourceRow(s,on);rows.push(r.firstChild);body.appendChild(r);});
-      body.appendChild(t('p','ob-note',T.others));body.appendChild(t('p','ob-h',T.ownP));body.appendChild(t('p','ob-h',T.keep));
+      body.appendChild(t('p','ob-note',T.others));body.appendChild(t('p','ob-h',T.ownP));body.appendChild(t('p','ob-h',T.keep));body.appendChild(t('p','ob-h',T.remindP));
       var ft=t('div','ob-ft');
       btn(ft,'ob-b gh',T.later,'mind-later',function(){if(I.close)I.close();});
       btn(ft,'ob-b pri',T.agree,'mind-agree',function(){
@@ -479,11 +552,13 @@
       var body=t('div','ob-body mc'),s=dirState;
       body.appendChild(t('div','ob-eb',T.eb));body.appendChild(t('h3','ob-q',T.folderT));
       body.appendChild(t('p','ob-h',s==='none'?T.folderNo:T.folderP));
+      if(isOn('youtube'))takeoutGuide(body);
       var ft=t('div','ob-ft');
       btn(ft,'ob-b gh',T.close,'mind-close',function(){if(I.close)I.close();});
       if(s!=='none')btn(ft,'ob-b '+(s==='granted'?'gh':'pri'),s==='granted'?T.relink:T.link,'mind-link',linkNow);
       if(s==='granted')btn(ft,'ob-b nv',T.scan,'mind-scan',function(){return refresh({ask:true});});
       btn(ft,'ob-b '+(s==='none'?'pri':'gh'),T.upload,'mind-upload',pickUpload);
+      if(RM)btn(ft,'ob-b gh',T.icsBtn,'mind-ics',downloadIcs);
       body.appendChild(ft);m.appendChild(body);
     });
   }
@@ -554,8 +629,9 @@
 
   /* ------------------------------------------------------------------ wiring */
   M.card=card;M.consent=consent;M.refresh=refresh;M.update=update;M.folder=folder;M.importFiles=importFiles;M.setConsent=setConsent;
+  M.dueNow=dueNow;   /* RORMind.due / RORMind.ics themselves (the pure rules) come from ror-mind-remind.js */
   M.pending=function(){return pending.length;};M.measuresNow=function(){return last;};
   M._ui={draw:draw,SOURCES:SOURCES,setChunk:function(n){if(n>0)chunk=n;}};   /* for tools/test/mind-page.test.js */
-  doc.addEventListener('ror:score',function(){update();});   /* stage 2 was recomputed elsewhere (form, unlock): put SNS back if it fell out */
-  folderInit().then(function(){return dirState==='granted'&&anyOn()?refresh():update();}).catch(function(){});
+  doc.addEventListener('ror:score',function(){update();band();});   /* stage 2 was recomputed elsewhere (form, unlock): put SNS back if it fell out */
+  folderInit().then(function(){return dirState==='granted'&&anyOn()?refresh():update();}).then(band).catch(function(){});
 })();
