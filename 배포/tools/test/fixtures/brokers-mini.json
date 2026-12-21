@@ -1,0 +1,45 @@
+{
+  "copied": "2026-12-22",
+  "sources": {
+    "complaints": { "name": "금융투자협회 금융투자회사 민원건수", "url": "https://kofia.or.kr/complian/m_80/list.do", "asOf": "2026-09-30", "quarters": ["2025Q4", "2026Q1", "2026Q2", "2026Q3"] },
+    "credit": { "name": "금융투자협회 전자공시 신용거래융자 이자율", "url": "https://dis.kofia.or.kr/websquare/index.jsp?w2xPath=/wq/compann/DISCompCdtTrdIntRate.xml", "asOf": "2026-12-01" },
+    "ratings": { "name": "금융투자협회 전자공시 증권사별 리포트 투자등급 비율", "url": "https://dis.kofia.or.kr/websquare/index.jsp", "asOf": "2026-09-30" }
+  },
+  "firms": [
+    {
+      "name": "가증권",
+      "complaints": {
+        "2025Q4": { "total": 10, "per100k": 2.0, "outage": 1 },
+        "2026Q1": { "total": 12, "per100k": 2.4, "outage": 0 },
+        "2026Q2": { "total": 20, "per100k": 4.0, "outage": 3 },
+        "2026Q3": { "total": 8, "per100k": 1.6, "outage": 0 }
+      },
+      "credit": { "method": "체차", "rates": [[1, 7, 4.9], [8, 15, 6.9], [16, 30, 7.9], [31, 60, 8.9], [61, 90, 9.5], [91, null, 9.9]] },
+      "ratings": { "buy": 92.1, "hold": 7.9, "sell": 0 }
+    },
+    {
+      "name": "나증권",
+      "complaints": {
+        "2025Q4": { "total": 1, "per100k": 5.0, "outage": 0 },
+        "2026Q1": { "total": 0, "per100k": 0, "outage": 0 },
+        "2026Q2": { "total": 2, "per100k": 10.0, "outage": 1 },
+        "2026Q3": { "total": 1, "per100k": 5.0, "outage": 0 }
+      },
+      "credit": null,
+      "ratings": null,
+      "notes": { "credit": "신용거래융자 이자율 공시 없음", "ratings": "리포트를 내지 않음" }
+    },
+    {
+      "name": "다&증권㈜",
+      "complaints": {
+        "2025Q4": { "total": 30, "per100k": 3.1, "outage": 2 },
+        "2026Q1": null,
+        "2026Q2": { "total": 25, "per100k": 2.6, "outage": 1 },
+        "2026Q3": { "total": 22, "per100k": 2.3, "outage": 0 }
+      },
+      "credit": { "method": "소급", "rates": [[1, 15, 5.0], [16, 60, 8.0], [61, null, 9.0]] },
+      "ratings": { "buy": 95, "hold": 5, "sell": 0 },
+      "notes": { "complaints": "2026Q1 공시 없음" }
+    }
+  ]
+}
