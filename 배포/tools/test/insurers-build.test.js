@@ -53,6 +53,16 @@ test('a missing figure needs a note', () => {
   assert.deepStrictEqual(B.validate(r), []);
 });
 
+test('a negative solvency ratio is a real figure, not an error', () => {
+  const r = mini(); firm(r, '라손보').solvency.after = -41.8;
+  assert.deepStrictEqual(B.validate(r), []);
+});
+
+test('the claim count in the lawsuit disclosure must be a whole number', () => {
+  const r = mini(); firm(r, '라손보').suits.claims = 12.5;
+  assert.match(errs(r), /라손보/);
+});
+
 test('the same insurer twice is refused', () => {
   const r = mini(); r.firms.push(JSON.parse(JSON.stringify(firm(r, '라손보'))));
   assert.match(errs(r), /라손보/);

@@ -1,46 +1,303 @@
 {
   "copied": "2026-12-21",
   "sources": {
-    "lifeClaims": { "name": "생명보험협회 보험금 지급관련 비교공시", "url": "https://pub.insure.or.kr/disclosure/item/view.do?typeNm=insrnUnpaidUnsati23&sn=1", "asOf": "2026-06-30", "cycle": "half", "industry": { "unpaid": 1.08, "lateRate": 3.5 } },
-    "lifeSales": { "name": "생명보험협회 불완전판매비율 등 비교공시", "url": "https://pub.insure.or.kr/disclosure/item/view.do", "asOf": "2026-06-30", "cycle": "half" },
-    "lifeSuits": { "name": "생명보험협회 보험금청구지급관련 소송공시", "url": "https://pub.insure.or.kr/disclosure/item/view.do?typeNm=insAmtClaim&sn=2", "asOf": "2026-06-30", "cycle": "half" },
-    "nonlifeLong": { "name": "손해보험협회 보험금 부지급률 등 비교공시(장기)", "url": "https://kpub.knia.or.kr/etcDisc/inCompSale/longTermLossInsurance.do", "asOf": "2026-06-30", "cycle": "half" },
-    "nonlifeAuto": { "name": "손해보험협회 보험금 부지급률 등 비교공시(자동차)", "url": "https://kpub.knia.or.kr/etcDisc/inCompSale/longTermLossInsurance.do", "asOf": "2026-06-30", "cycle": "half" },
-    "nonlifeSales": { "name": "손해보험협회 보험판매 비교공시", "url": "https://kpub.knia.or.kr/etcDisc/inCompSale/compDiscInsSale.do", "asOf": "2026-06-30", "cycle": "half" },
-    "nonlifeSuits": { "name": "손해보험협회 보험금 청구·지급 관련 소송공시", "url": "https://kpub.knia.or.kr/etcDisc/suit/insuranceClaimPay.do", "asOf": "2026-06-30", "cycle": "half" },
-    "solvency": { "name": "금융감독원 파인 주요경영지표", "url": "https://fine.fss.or.kr/fine/fncco/coreMngmt/fisisLife.do?menuNo=900049", "asOf": "2026-09-30", "cycle": "quarter", "basis": "after" },
-    "lifeComplaints": { "name": "생명보험협회 민원건수 공시", "url": "https://consumer.insure.or.kr/disclosure/item/view.do", "asOf": "2026-09-30", "cycle": "quarter", "quarters": ["2025Q4", "2026Q1", "2026Q2", "2026Q3"] },
-    "nonlifeComplaints": { "name": "손해보험협회 민원건수 공시", "url": "https://kpub.knia.or.kr/etcDisc/inCompSale/compDiscInsSale.do", "asOf": "2026-09-30", "cycle": "quarter", "quarters": ["2025Q4", "2026Q1", "2026Q2", "2026Q3"] }
+    "lifeClaims": {
+      "name": "생명보험협회 보험금 지급관련 비교공시",
+      "url": "https://pub.insure.or.kr/disclosure/item/view.do?typeNm=insrnUnpaidUnsati23&sn=1",
+      "asOf": "2026-06-30",
+      "cycle": "half",
+      "industry": {
+        "unpaid": 1.08,
+        "lateRate": 3.5
+      }
+    },
+    "lifeSales": {
+      "name": "생명보험협회 불완전판매비율 등 비교공시",
+      "url": "https://pub.insure.or.kr/disclosure/item/view.do",
+      "asOf": "2026-06-30",
+      "cycle": "half"
+    },
+    "lifeSuits": {
+      "name": "생명보험협회 보험금청구지급관련 소송공시",
+      "url": "https://pub.insure.or.kr/disclosure/item/view.do?typeNm=insAmtClaim&sn=2",
+      "asOf": "2026-06-30",
+      "cycle": "half"
+    },
+    "nonlifeLong": {
+      "name": "손해보험협회 보험금 부지급률 등 비교공시(장기)",
+      "url": "https://kpub.knia.or.kr/etcDisc/inCompSale/longTermLossInsurance.do",
+      "asOf": "2026-06-30",
+      "cycle": "half"
+    },
+    "nonlifeAuto": {
+      "name": "손해보험협회 보험금 부지급률 등 비교공시(자동차)",
+      "url": "https://kpub.knia.or.kr/etcDisc/inCompSale/carInsurance.do",
+      "asOf": "2026-06-30",
+      "cycle": "half"
+    },
+    "nonlifeSales": {
+      "name": "손해보험협회 보험판매 비교공시",
+      "url": "https://kpub.knia.or.kr/etcDisc/inCompSale/compDiscInsSale.do",
+      "asOf": "2026-06-30",
+      "cycle": "half"
+    },
+    "nonlifeSuits": {
+      "name": "손해보험협회 보험금 청구·지급 관련 소송공시",
+      "url": "https://kpub.knia.or.kr/etcDisc/suit/insuranceClaimPay.do",
+      "asOf": "2026-06-30",
+      "cycle": "half"
+    },
+    "solvency": {
+      "name": "금융감독원 파인 주요경영지표",
+      "url": "https://fine.fss.or.kr/fine/fncco/coreMngmt/fisisLife.do?menuNo=900049",
+      "asOf": "2026-09-30",
+      "cycle": "quarter",
+      "basis": "after"
+    },
+    "lifeComplaints": {
+      "name": "생명보험협회 민원건수 공시",
+      "url": "https://consumer.insure.or.kr/disclosure/item/view.do",
+      "asOf": "2026-09-30",
+      "cycle": "quarter",
+      "quarters": [
+        "2025Q4",
+        "2026Q1",
+        "2026Q2",
+        "2026Q3"
+      ]
+    },
+    "nonlifeComplaints": {
+      "name": "손해보험협회 민원건수 공시",
+      "url": "https://consumer.knia.or.kr/disclosure/item/01.do",
+      "asOf": "2026-09-30",
+      "cycle": "quarter",
+      "quarters": [
+        "2025Q4",
+        "2026Q1",
+        "2026Q2",
+        "2026Q3"
+      ]
+    }
   },
   "firms": [
-    { "name": "가생명", "sector": "life",
-      "claims": { "long": { "unpaid": 0.9, "cancelAfter": 0.5, "fastRate": 93.1, "fastDays": 0.7, "lateRate": 3.2, "lateDays": 5.1 }, "auto": null },
-      "sales": { "missale": 0.03, "withdraw": 4.1, "keep13": 88.2, "keep25": 70.4 },
-      "suits": { "asPlaintiff": 3, "asDefendant": 12 },
-      "solvency": { "after": 210.5, "before": 150.2 },
-      "complaints": { "2025Q4": { "per100k": 4.1, "own": 300, "ext": 120 }, "2026Q1": { "per100k": 4.3, "own": 310, "ext": 125 }, "2026Q2": { "per100k": 3.9, "own": 290, "ext": 110 }, "2026Q3": { "per100k": 4.0, "own": 295, "ext": 115 } },
-      "notes": {} },
-    { "name": "나연금보험", "sector": "life",
-      "claims": { "long": { "unpaid": 0, "cancelAfter": 0, "fastRate": 0, "fastDays": 0, "lateRate": 0, "lateDays": 0 }, "auto": null },
-      "sales": { "missale": 0, "withdraw": 0, "keep13": 99.1, "keep25": 98.0 },
-      "suits": { "asPlaintiff": 0, "asDefendant": 0 },
-      "solvency": { "after": 300.1, "before": null },
-      "complaints": { "2025Q4": { "per100k": 0.2, "own": 1, "ext": 0 }, "2026Q1": { "per100k": 0, "own": 0, "ext": 0 }, "2026Q2": { "per100k": 0.1, "own": 1, "ext": 0 }, "2026Q3": { "per100k": 0, "own": 0, "ext": 0 } },
-      "notes": { "claims": "연금만 팔아 청구가 생기는 상품이 거의 없어요" } },
-    { "name": "다&화재㈜", "sector": "nonlife",
-      "claims": { "long": { "unpaid": 1.4, "cancelAfter": 0.2, "fastRate": 96.5, "fastDays": 0.6, "lateRate": 3.0, "lateDays": 11.2 },
-                  "auto": { "unpaid": 0.8, "cancelAfter": 0, "fastRate": 97.0, "fastDays": 0.5, "lateRate": 2.1, "lateDays": 9.0 } },
-      "sales": { "missale": 0.05, "withdraw": 3.2, "keep13": 85.0, "keep25": 68.3 },
-      "suits": { "asPlaintiff": 20, "asDefendant": 40 },
-      "solvency": { "after": 190.0, "before": 140.0 },
-      "complaints": { "2025Q4": { "per100k": 6.0, "own": 900, "ext": 400 }, "2026Q1": { "per100k": 6.2, "own": 910, "ext": 410 }, "2026Q2": { "per100k": 5.8, "own": 880, "ext": 390 }, "2026Q3": { "per100k": 6.1, "own": 905, "ext": 405 } },
-      "notes": {} },
-    { "name": "라손보", "sector": "nonlife",
-      "claims": { "long": { "unpaid": 1.1, "cancelAfter": 0.1, "fastRate": 97.2, "fastDays": 0.6, "lateRate": 2.5, "lateDays": 10.0 }, "auto": null },
-      "sales": { "missale": 0.02, "withdraw": 2.0, "keep13": 87.0, "keep25": 71.0 },
-      "suits": { "asPlaintiff": 2, "asDefendant": 5 },
-      "solvency": { "after": 250.0, "before": null },
-      "complaints": { "2025Q4": null, "2026Q1": { "per100k": 3.0, "own": 50, "ext": 20 }, "2026Q2": { "per100k": 3.3, "own": 55, "ext": 22 }, "2026Q3": { "per100k": 3.6, "own": 60, "ext": 25 } },
-      "notes": { "complaints": "2025년 4분기에는 공시가 없어요" } }
+    {
+      "name": "가생명",
+      "sector": "life",
+      "claims": {
+        "long": {
+          "unpaid": 0.9,
+          "cancelAfter": 0.5,
+          "fastRate": 93.1,
+          "fastDays": 0.7,
+          "lateRate": 3.2,
+          "lateDays": 5.1
+        },
+        "auto": null
+      },
+      "sales": {
+        "missale": 0.03,
+        "withdraw": 4.1,
+        "keep13": 88.2,
+        "keep25": 70.4
+      },
+      "suits": {
+        "asPlaintiff": 3,
+        "asDefendant": 12,
+        "claims": 120000
+      },
+      "solvency": {
+        "after": 210.5,
+        "before": 150.2
+      },
+      "complaints": {
+        "2025Q4": {
+          "per100k": 4.1,
+          "own": 300,
+          "ext": 120
+        },
+        "2026Q1": {
+          "per100k": 4.3,
+          "own": 310,
+          "ext": 125
+        },
+        "2026Q2": {
+          "per100k": 3.9,
+          "own": 290,
+          "ext": 110
+        },
+        "2026Q3": {
+          "per100k": 4.0,
+          "own": 295,
+          "ext": 115
+        }
+      },
+      "notes": {}
+    },
+    {
+      "name": "나연금보험",
+      "sector": "life",
+      "claims": {
+        "long": {
+          "unpaid": 0,
+          "cancelAfter": 0,
+          "fastRate": 0,
+          "fastDays": 0,
+          "lateRate": 0,
+          "lateDays": 0
+        },
+        "auto": null
+      },
+      "sales": {
+        "missale": 0,
+        "withdraw": 0,
+        "keep13": 99.1,
+        "keep25": 98.0
+      },
+      "suits": {
+        "asPlaintiff": 0,
+        "asDefendant": 0,
+        "claims": 900
+      },
+      "solvency": {
+        "after": 300.1,
+        "before": null
+      },
+      "complaints": {
+        "2025Q4": {
+          "per100k": 0.2,
+          "own": 1,
+          "ext": 0
+        },
+        "2026Q1": {
+          "per100k": 0,
+          "own": 0,
+          "ext": 0
+        },
+        "2026Q2": {
+          "per100k": 0.1,
+          "own": 1,
+          "ext": 0
+        },
+        "2026Q3": {
+          "per100k": 0,
+          "own": 0,
+          "ext": 0
+        }
+      },
+      "notes": {
+        "claims": "연금만 팔아 청구가 생기는 상품이 거의 없어요"
+      }
+    },
+    {
+      "name": "다&화재㈜",
+      "sector": "nonlife",
+      "claims": {
+        "long": {
+          "unpaid": 1.4,
+          "cancelAfter": 0.2,
+          "fastRate": 96.5,
+          "fastDays": 0.6,
+          "lateRate": 3.0,
+          "lateDays": 11.2
+        },
+        "auto": {
+          "unpaid": 0.8,
+          "cancelAfter": 0,
+          "fastRate": 97.0,
+          "fastDays": 0.5,
+          "lateRate": 2.1,
+          "lateDays": 9.0
+        }
+      },
+      "sales": {
+        "missale": 0.05,
+        "withdraw": 3.2,
+        "keep13": 85.0,
+        "keep25": 68.3
+      },
+      "suits": {
+        "asPlaintiff": 20,
+        "asDefendant": 40,
+        "claims": 300000
+      },
+      "solvency": {
+        "after": 190.0,
+        "before": 140.0
+      },
+      "complaints": {
+        "2025Q4": {
+          "per100k": 6.0,
+          "own": 900,
+          "ext": 400
+        },
+        "2026Q1": {
+          "per100k": 6.2,
+          "own": 910,
+          "ext": 410
+        },
+        "2026Q2": {
+          "per100k": 5.8,
+          "own": 880,
+          "ext": 390
+        },
+        "2026Q3": {
+          "per100k": 6.1,
+          "own": 905,
+          "ext": 405
+        }
+      },
+      "notes": {}
+    },
+    {
+      "name": "라손보",
+      "sector": "nonlife",
+      "claims": {
+        "long": {
+          "unpaid": 1.1,
+          "cancelAfter": 0.1,
+          "fastRate": 97.2,
+          "fastDays": 0.6,
+          "lateRate": 2.5,
+          "lateDays": 10.0
+        },
+        "auto": null
+      },
+      "sales": {
+        "missale": 0.02,
+        "withdraw": 2.0,
+        "keep13": 87.0,
+        "keep25": 71.0
+      },
+      "suits": {
+        "asPlaintiff": 2,
+        "asDefendant": 5,
+        "claims": 5000
+      },
+      "solvency": {
+        "after": 250.0,
+        "before": null
+      },
+      "complaints": {
+        "2025Q4": null,
+        "2026Q1": {
+          "per100k": 3.0,
+          "own": 50,
+          "ext": 20
+        },
+        "2026Q2": {
+          "per100k": 3.3,
+          "own": 55,
+          "ext": 22
+        },
+        "2026Q3": {
+          "per100k": 3.6,
+          "own": 60,
+          "ext": 25
+        }
+      },
+      "notes": {
+        "complaints": "2025년 4분기에는 공시가 없어요"
+      }
+    }
   ]
 }

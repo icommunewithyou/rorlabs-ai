@@ -8,7 +8,9 @@
      불완전판매비율 등 비교공시, 보험금청구지급관련 소송공시, 민원건수.
    - 손해보험협회 공시실 (kpub.knia.or.kr): 보험금 부지급률 등 비교공시 (장기·자동차), 보험판매 비교공시,
      보험금 청구·지급 관련 소송공시, 민원건수.
-   - 금융감독원 파인 (fine.fss.or.kr): 지급여력비율, after transitional relief, for both sectors.
+   - 금융감독원 파인 (fine.fss.or.kr): 지급여력비율, after transitional relief, for both sectors. 파인 shows 0 for an
+     insurer that uses no transitional relief; that is not its ratio, so it is copied as null with a note.
+   - 손해보험협회 소비자포털 (consumer.knia.or.kr): non-life 민원건수.
    A life insurer's claim figures sit in claims.long; claims.auto is for non-life car insurance only.
    A figure that is not published is null with a note saying why, never 0. Nothing here ranks the insurers. */
 'use strict';
@@ -20,11 +22,11 @@ const C = require('../site/assets/ror-insurers.js');
 const RAW_DIR = path.join(__dirname, 'data', 'insurers');
 const OUT = path.join(__dirname, '..', 'site', 'assets', 'insurers-data.js');
 const SOURCE_KEYS = ['lifeClaims', 'lifeSales', 'lifeSuits', 'nonlifeLong', 'nonlifeAuto', 'nonlifeSales', 'nonlifeSuits', 'solvency', 'lifeComplaints', 'nonlifeComplaints'];
-const HOSTS = ['pub.insure.or.kr', 'consumer.insure.or.kr', 'kpub.knia.or.kr', 'fine.fss.or.kr', 'www.fss.or.kr'];
+const HOSTS = ['pub.insure.or.kr', 'consumer.insure.or.kr', 'kpub.knia.or.kr', 'consumer.knia.or.kr', 'fine.fss.or.kr', 'www.fss.or.kr'];
 const HALF_ENDS = ['-06-30', '-12-31'];
 const CLAIM = { unpaid: 'pct', cancelAfter: 'pct', fastRate: 'pct', fastDays: 'days', lateRate: 'pct', lateDays: 'days' };
 const SALES = { missale: 'pct', withdraw: 'pct', keep13: 'pct', keep25: 'pct' };
-const SUITS = { asPlaintiff: 'count', asDefendant: 'count' };
+const SUITS = { asPlaintiff: 'count', asDefendant: 'count', claims: 'count' };   /* claims: 보험금 청구건수 that half */
 const COMPLAINT = { per100k: 'num', own: 'count', ext: 'count' };
 const MEDICAL = { consults: 'count', unpaidAfter: 'count' };
 
@@ -37,6 +39,7 @@ const KIND = {
   pct: n => typeof n === 'number' && isFinite(n) && n >= 0 && n <= 100,
   days: n => typeof n === 'number' && isFinite(n) && n >= 0,
   num: n => typeof n === 'number' && isFinite(n) && n >= 0,
+  real: n => typeof n === 'number' && isFinite(n),   /* a solvency ratio can be below zero */
   count: n => Number.isInteger(n) && n >= 0
 };
 const hostOk = u => { try { const x = new URL(u); return x.protocol === 'https:' && HOSTS.includes(x.hostname); } catch (e) { return false; } };
@@ -82,8 +85,8 @@ function checkFirm(f, src, out) {
   checkPart(f, 'suits', f.suits, SUITS, out, 'suits');
   if (f.solvency === null || f.solvency === undefined) { if (!noted(f, 'solvency')) out.push(f.name + ': solvency missing without a note'); }
   else {
-    if (!KIND.num(f.solvency.after)) out.push(f.name + ': solvency.after must be a number');
-    if (f.solvency.before !== null && f.solvency.before !== undefined && !KIND.num(f.solvency.before)) out.push(f.name + ': solvency.before must be a number or null');
+    if (!KIND.real(f.solvency.after)) out.push(f.name + ': solvency.after must be a number');
+    if (f.solvency.before !== null && f.solvency.before !== undefined && !KIND.real(f.solvency.before)) out.push(f.name + ': solvency.before must be a number or null');
   }
   const qs = (src[f.sector === 'life' ? 'lifeComplaints' : 'nonlifeComplaints'] || {}).quarters || [];
   qs.forEach(q => checkPart(f, 'complaints', (f.complaints || {})[q], COMPLAINT, out, 'complaints ' + q));
