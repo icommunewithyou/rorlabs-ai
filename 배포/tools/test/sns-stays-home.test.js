@@ -105,6 +105,9 @@ test('the wrapper shows each SNS step its change and that it is the person\'s ow
   const plainObj = (v) => JSON.parse(JSON.stringify(v));   /* objects built inside the vm have that realm's prototypes */
   const steps = plainObj(W.clean(withSns()).trace2.M8).filter(s => /^sns/.test(s.f));
   assert.deepEqual(steps.map(s => s.f), ['snsUse', 'snsNight', 'snsHarsh']);
-  steps.forEach(s => assert.deepEqual(s.x, { change: s.f === 'snsHarsh' ? 0.6 : 1.2, own: true }));
-  for (const f of ['snsUse', 'snsNight', 'snsHarsh', 'snsBurden', 'snsCare', 'snsWidth']) assert.deepEqual(plainObj(W.SHOW[f]), ['change', 'own'], f);
+  steps.forEach(s => assert.deepEqual(s.x, { change: s.f === 'snsHarsh' ? 0.6 : 1.2, own: true }));   /* no level in withSns(): no `over` */
+  for (const f of ['snsUse', 'snsNight', 'snsHarsh', 'snsBurden', 'snsCare', 'snsWidth']) assert.deepEqual(plainObj(W.SHOW[f]), f === 'snsUse' || f === 'snsNight' ? ['change', 'own', 'over'] : ['change', 'own'], f);
+  /* the words name the shipped level */
+  const risk = fs.readFileSync(path.join(__dirname, '../../site/assets/ror-risk.js'), 'utf8'), h = require('../../api/calib-data.js').stage2.sns.level.useMin / 60;
+  assert.ok(risk.includes('하루 ' + h + '시간을 넘어요') && risk.includes('하루 ' + h + '시간 기준'));
 });

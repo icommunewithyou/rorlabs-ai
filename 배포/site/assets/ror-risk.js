@@ -45,9 +45,9 @@
     healthIns:function(){return '실손·건강보험 가입';},carIns:function(){return '자동차·운전자보험 가입';},pension:function(x){return '연금 월 '+x.monthly+'만 원';},
     empIns:function(){return '고용보험 가입';},driving:function(x){return '운전점수 '+x.score;},accidents:function(x){return '최근 3년 사고 '+x.n+'건';},
     steps:function(x){return '하루 '+x.n.toLocaleString('ko-KR')+'걸음';},screen:function(x){return '스마트폰 하루 '+x.h+'시간';},owned:function(){return '사는 집 소유(등기)';},
-    snsUse:function(x){return '하루 SNS 이용'+snsChg(x);},snsNight:function(x){return '밤 사용'+snsChg(x);},snsHarsh:function(x){return '거친 말'+snsChg(x);},
+    snsUse:function(x){return '하루 SNS 이용'+snsChg(x)+(x&&x.over===true?' · 하루 3시간을 넘어요':'');},snsNight:function(x){return '밤 사용'+snsChg(x);},snsHarsh:function(x){return '거친 말'+snsChg(x);},
     snsBurden:function(x){return '마음 부담 신호'+snsChg(x);},snsCare:function(x){return '상대에게 관심'+snsChg(x);},snsWidth:function(x){return '관계 폭'+snsChg(x);},
-    snsOwn:'공공 통계가 아니라 내 기록의 변화로 계산했어요',
+    snsOwn:'공공 통계가 아니라 내 기록의 변화로 계산했어요',snsOver:'내 기록의 변화와, 연구에서 쓴 하루 3시간 기준으로 계산했어요. 공공 통계는 아니에요',
     
     age:function(x){return '나이 '+x+'세';},sex:function(x){return '성별 · '+(x==='f'?'여성':'남성');},
     occ:function(x){return '하는 일 · '+opt(2,x);},house:function(x){return '함께 사는 사람 · '+opt(3,x);},
@@ -244,7 +244,7 @@
   }
   function detail(k,s){
     var Q=L.qd||{};
-    if(s.x&&s.x.own===true)return L.snsOwn||'';   /* SNS steps come from the person's own record, not a public statistic */
+    if(s.x&&s.x.own===true)return (s.x.over===true&&s.f==='snsUse'?L.snsOver:L.snsOwn)||'';   /* SNS steps come from the person's own record, not a public statistic */
     if(s.f==='occInj'&&s.x&&!s.x.work)return Q.occInj0||'';
     var t=Q[s.f]||'';
     if(s.f==='occ'&&k==='M8'&&s.x===13)t+=L.joblessQ;

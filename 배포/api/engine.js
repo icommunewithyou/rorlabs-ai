@@ -439,8 +439,9 @@
   }
   /* SNS (spec §6). Item points = clamp(−c × bad-direction change, itemMin, itemMax); the bad direction is more use,
      night use, harsh words and burden signals, and less care and width. use · night also count how far the level is
-     above the national one (max(0, level ÷ national − 1)), only when the calibration and the screen time both give a
-     level. A measure that is not enough, or has no change, adds nothing. When all items together pass the total
+     above a reference (max(0, level ÷ reference − 1)), only when the calibration and the screen time both give a
+     level. For use the reference is 3 hours a day (papers and press figures, stage2.json `sns.level`); night has none.
+     x.over says the level counted. A measure that is not enough, or has no change, adds nothing. When all items together pass the total
      limits, every item is scaled by the same factor so they add up to the limit exactly; items are kept in tenths, so
      the trace adds up to the points applied. */
   var SNS_ITEMS = [['use', 'snsUse', 1, 'useMin'], ['night', 'snsNight', 1, 'nightShare'], ['harsh', 'snsHarsh', 1], ['burden', 'snsBurden', 1],
@@ -452,11 +453,12 @@
     for (i = 0; i < SNS_ITEMS.length; i++) {
       var it = SNS_ITEMS[i], x = sns[it[0]];
       if (!x || x.enough !== true || !finite(x.change)) continue;
-      var bad = it[2] * x.change, nat = it[3] && S.level ? S.level[it[3]] : null;
-      if (finite(nat) && nat > 0 && finite(x.level)) bad += Math.max(0, x.level / nat - 1);
+      var bad = it[2] * x.change, ref = it[3] && S.level ? S.level[it[3]] : null;
+      var above = finite(ref) && ref > 0 && finite(x.level) ? Math.max(0, x.level / ref - 1) : 0;
+      bad += above;
       var tenths = Math.round(Math.max(S.itemMin, Math.min(S.itemMax, -S.c * bad)) * 10);
       if (!tenths) continue;
-      list.push({ f: it[1], t: tenths, change: x.change }); total += tenths;
+      list.push({ f: it[1], t: tenths, change: x.change, over: above > 0 }); total += tenths;
     }
     var lo = Math.round(S.totalMin * 10), hi = Math.round(S.totalMax * 10), bound = total < lo ? lo : total > hi ? hi : total;
     if (bound !== total) {
@@ -468,7 +470,11 @@
         var to = Math.max(iMin, Math.min(iMax, list[i].t + left)); left -= to - list[i].t; list[i].t = to;
       }
     }
-    return list.filter(function (s) { return s.t; }).map(function (s) { return { f: s.f, v: s.t / 10, x: { change: s.change, own: true } }; });
+    return list.filter(function (s) { return s.t; }).map(function (s) {
+      var x = { change: s.change, own: true };
+      if (s.over) x.over = true;
+      return { f: s.f, v: s.t / 10, x: x };
+    });
   }
   function krSns(S, sns, add) {
     var list = snsSteps(S, sns);

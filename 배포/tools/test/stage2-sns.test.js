@@ -20,11 +20,34 @@ const snsSteps = (r) => ((r.trace2 && r.trace2.M8) || []).filter(s => /^sns/.tes
 const sum = (list) => Math.round(list.reduce((a, s) => a + s.v, 0) * 10) / 10;
 const freeze = (o) => { Object.freeze(o); Object.values(o).forEach(v => { if (v && typeof v === 'object') freeze(v); }); return o; };
 
-test('the shipped calibration carries the SNS limits, and no absolute level until one is copied with its page', () => {
+test('the shipped calibration carries the SNS limits, the 3-hour use level, and no night level (no sound source)', () => {
   const s = CAL.stage2.sns;
   assert.deepEqual([s.c, s.itemMin, s.itemMax, s.totalMin, s.totalMax], [10, -12, 5, -40, 15]);
-  assert.equal(s.level.useMin, null); assert.equal(s.level.nightShare, null);
-  assert.match(s.level.org, /스마트폰 과의존 실태조사/);
+  assert.equal(s.level.useMin, 180); assert.equal(s.level.nightShare, null);
+  assert.equal(s.level.sources, undefined, 'the source list stays in the data file');
+});
+
+test('the use level rests on papers and press figures, each with its link, and sits above the average Korean day', () => {
+  const L = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/calib/stage2.json'), 'utf8')).sns.level;
+  const of = (kind) => L.sources.filter(s => s.kind === kind);
+  assert.ok(of('paper').length >= 2 && of('press').length >= 2);
+  L.sources.forEach(s => { assert.match(s.url, /^https:\/\//); assert.ok(s.what && s.org && s.year); });
+  const a = L.average, sum = a.apps.reduce((t, x) => t + x.minMonth / x.days / a.phoneUsers, 0);
+  assert.equal(Math.round(sum), a.minDay, 'the stated average is what the app figures add up to');
+  assert.ok(a.minDay < L.useMin, 'an average day costs nothing');
+});
+
+test('with the shipped level: nothing up to 3 hours a day, the item limit from about 6 hours 36 minutes', () => {
+  const at = (level) => E.snsSteps(CAL.stage2.sns, sns({ use: m(0, { level }) }));
+  assert.deepEqual(at(122), []); assert.deepEqual(at(180), []);
+  assert.equal(at(240)[0].v, -3.3);
+  assert.equal(at(396)[0].v, -12); assert.equal(at(900)[0].v, -12);
+});
+
+test('a step says when the level counted, so the screen can name it', () => {
+  const x = (level) => E.snsSteps(CAL.stage2.sns, sns({ use: m(0.2, { level }) }))[0].x;
+  assert.deepEqual(x(240), { change: 0.2, own: true, over: true });
+  assert.deepEqual(x(120), { change: 0.2, own: true });
 });
 
 test('item points: −10 × the change in the bad direction, held to −12…+5', () => {
@@ -99,13 +122,17 @@ test('calibration: the sns block is checked and only what the engine needs is sh
   const manual = () => JSON.parse(fs.readFileSync(path.join(__dirname, '../data/calib/stage2.json'), 'utf8'));
   const b = S2.build(manual()).sns;
   assert.deepEqual(b, { c: 10, itemMin: -12, itemMax: 5, totalMin: -40, totalMax: 15,
-    level: { useMin: null, nightShare: null, year: null, org: manual().sns.level.org } });
+    level: { useMin: 180, nightShare: null, year: manual().sns.level.year, org: manual().sns.level.org } });
   const bad = (f) => { const x = manual(); f(x.sns); return () => S2.build(x); };
   assert.throws(bad(s => { s.c = 0; }), /sns/);
   assert.throws(bad(s => { s.itemMin = 3; }), /sns/);
   assert.throws(bad(s => { s.totalMax = 'x'; }), /sns/);
   assert.throws(bad(s => { s.level.useMin = -5; }), /sns/);
   assert.throws(bad(s => { delete s.level; }), /sns/);
-  const ok = manual(); ok.sns.level.useMin = 140; ok.sns.level.year = 2024;
-  assert.equal(S2.build(ok).sns.level.useMin, 140);
+  assert.throws(bad(s => { s.level.sources = []; }), /source/, 'a level with no source is refused');
+  assert.throws(bad(s => { s.level.sources = s.level.sources.filter(x => x.kind === 'paper'); }), /source/, 'papers alone are not enough');
+  assert.throws(bad(s => { s.level.sources[0].url = ''; }), /source/);
+  assert.throws(bad(s => { s.level.nightShare = 0.2; }), /nightShare/, 'no night level without a night source');
+  const off = manual(); off.sns.level.useMin = null; off.sns.level.sources = [];
+  assert.equal(S2.build(off).sns.level.useMin, null);
 });

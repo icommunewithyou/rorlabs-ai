@@ -39,7 +39,13 @@ function carYears(c) {
   return { rr: nums(c.rate, 'carYears.rate').map(v => r3(v / overall)), s: c.s, assumed: c.sChecked === 'assumption', approx: true, year: c.year, org: c.org };
 }
 /* SNS (spec §6): not a public statistic but the change in a person's own record (operator decision 2026-12-21), so only
-   the limits are shipped. The absolute level stays null until the survey figure is copied with its page. */
+   the limits are shipped. The absolute level of daily use rests on papers and press figures together (operator decision
+   2026-12-22), so it is refused without both; the night share stays null until a source gives one. */
+function levelSources(L, where) {
+  const list = Array.isArray(L.sources) ? L.sources : [];
+  list.forEach(s => { if (!s || !/^https:\/\//.test(s.url || '') || !s.org || !s.year || !s.what) throw new Error(where + ': a source needs org, year, url and what'); });
+  ['paper', 'press'].forEach(kind => { if (!list.some(s => s.kind === kind)) throw new Error(where + ': no ' + kind + ' source'); });
+}
 function sns(c) {
   const where = 'sns', num = (v, name) => { if (typeof v !== 'number' || !isFinite(v)) throw new Error(where + '.' + name + ': not a number'); return v; };
   if (!c || typeof c !== 'object') throw new Error(where + ': missing');
@@ -49,6 +55,8 @@ function sns(c) {
   const L = c.level;
   if (!L || typeof L !== 'object') throw new Error(where + '.level: missing');
   const level = v => v === null ? null : positive(v, where + '.level');
+  if (L.useMin !== null) levelSources(L, where + '.level');
+  if (L.nightShare !== null) throw new Error(where + '.level.nightShare: no source gives one yet');
   return { c: c.c, itemMin: c.itemMin, itemMax: c.itemMax, totalMin: c.totalMin, totalMax: c.totalMax,
     level: { useMin: level(L.useMin), nightShare: level(L.nightShare), year: L.year == null ? null : L.year, org: L.org } };
 }
