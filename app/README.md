@@ -74,3 +74,35 @@ npm run cap:sync     # 배포/site → www → android/ios 로 복사
 - **2026-09-29 꺼 둠**: 사용자 요청으로 숙박시설 자료와 알림을 뺐다. 네이티브 코드(플러그인·Store·Receiver·Swift)와 `RORNative.geofence` 브리지는 남겨 두었지만
   AndroidManifest의 receiver 등록·`ACCESS_BACKGROUND_LOCATION`·`RECEIVE_BOOT_COMPLETED`와 iOS Info.plist의 "항상 허용" 문구는 지웠다(심사 대비).
   다시 쓰려면 이 세 가지를 되살리고 웹에서 후보 목록을 넘기면 된다.
+
+## 마음·관계 (SNS)
+
+안드로이드 앱은 웹의 마음·관계 화면을 돕는 네 가지를 해요. `rorlabs/sns` 폴더 연결(SAF), 다른 앱에서 내보낸 파일 공유 받기, SNS 이용시간 모으기, 내보내기 알림이에요.
+
+### 이용 기록 접근을 쓰는 이유
+
+- `PACKAGE_USAGE_STATS`(휴대폰 설정의 "이용 기록 접근")로 SNS 앱 9개(`SnsPackages.java`)의 하루 이용 분과 밤 이용 분(23시 이후, 5시 전)만 읽어요. 다른 앱, 화면 내용, 메시지는 읽지 않아요. `QUERY_ALL_PACKAGES`와 접근성 서비스는 쓰지 않아요.
+- 읽은 숫자는 내가 고른 폴더의 `sns/screentime/YYYY-MM-<기기>.json`에만 적고, 우리 서버로 보내지 않아요.
+- 동의 화면에서 이 서비스를 끄면 모으기를 멈춰요. 설정에서 권한을 끄면 앱은 더 읽지 못해요.
+- 블로그는 이용자가 직접 적은 네이버 블로그·티스토리의 공개 RSS 주소만 30일마다 받아 `sns/blog/`에 저장해요. 우리 서버를 거치지 않아요.
+
+### Play Console, 데이터 보안(Data safety) 양식
+
+- 앱 활동(앱 이용시간)과 파일: 기기에서만 처리해요. 수집으로 보내는 항목이 없어요.
+- 동기화(다른 기기와 맞추기)를 켠 경우에만, 이용자 비밀구절로 암호화한 덩어리(서버가 열 수 없음)를 서버에 보관해요. 열쇠는 서버로 가지 않아요.
+- 제3자와 공유하지 않아요.
+- 삭제할 수 있어요. 이용자가 동기화를 끄고 삭제하면 서버의 칸이 지워지고, 폴더의 파일은 이용자가 직접 지워요.
+- 전송 중 암호화: 예(HTTPS). 이용자가 삭제를 요청하는 방법: 앱 안에서 삭제.
+
+### 권한 선언 문구(PACKAGE_USAGE_STATS)
+
+> 이용자가 직접 켠 마음·관계 기록을 위해, SNS 앱 9개의 하루 이용 시간과 밤 이용 시간만 읽어요. 읽은 숫자는 이용자의 휴대폰 폴더에만 저장하고 서버로 보내지 않아요. 이용자가 동의 화면이나 휴대폰 설정에서 언제든 끌 수 있어요.
+
+### 로컬 빌드(Gradle)
+
+한글 사용자 폴더 경로가 Gradle 테스트 작업자를 깨뜨려서, 아래처럼 영문 경로에서 빌드해요.
+
+1. `app/`을 `D:\Claude\.tools\appbuild\`로 복사하고 `attrib -R /S /D`로 읽기 전용을 풀어요.
+2. `npx cap sync android`
+3. 환경 변수를 정하고 `gradlew assembleDebug testDebugUnitTest`를 실행해요: `GRADLE_USER_HOME=D:\Claude\.tools\gradle`, `TEMP`·`TMP=D:\Claude\.tools\tmp`, `ANDROID_HOME`, `JAVA_HOME`.
+4. 끝나면 `gradlew --stop`으로 데몬을 멈춰요.

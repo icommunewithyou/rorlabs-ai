@@ -78,7 +78,7 @@
     off:'켜지 않은 서비스의 파일은 읽지 않았어요',unknown:'아직 읽지 못하는 파일이 있어요',zip:'이 압축 파일은 열 수 없어요. 미디어 없이 JSON으로 다시 내보내 주세요.',big:'너무 큰 항목은 건너뛰었어요',partly:'일부 대화를 읽었어요. 나를 고를 대화가 남았어요',
     fail:'읽지 못한 파일이 있어요',waiting:function(n){return '나를 고를 대화가 '+n+'개 있어요';},linkFail:'폴더를 열지 못했어요',
     shared:'공유한 파일을 rorlabs/sns 폴더에 저장했어요',shareLink:'먼저 rorlabs 폴더를 연결해 주세요. 연결한 뒤 다시 공유하면 저장해요',
-    usageBtn:'이용 기록 접근',usageWhy:'휴대폰 설정의 "이용 기록 접근"에서 ROR Labs를 켜면 SNS 앱 9개의 하루 이용 분만 앱이 매일 모아요.',
+    usageBtn:'이용 기록 접근',usageWhy:'앱은 SNS 앱 9개의 하루 이용 시간만 읽어 내 폴더에 적어요. 우리 서버로 보내지 않아요. 휴대폰 설정의 "이용 기록 접근"에서 ROR Labs를 켜면 매일 모아요.',
     usageOn:'이용 기록 접근을 켰어요. 동의하고 시작하면 앱이 매일 SNS 이용시간을 모아요',usageOff:'이용 기록 접근이 꺼져 있어요. 다른 기록은 그대로 읽어요',
     usageFail:'이용 기록 설정을 열지 못했어요. 다른 기록은 그대로 읽어요',usageAsk:'휴대폰 이용시간은 "이용 기록 접근"을 켜야 모을 수 있어요',
     blogWhy:'네이버 블로그나 티스토리의 공개 RSS 주소를 적으면 앱이 30일마다 받아 rorlabs/sns/blog에 저장해요.',blogPh:'https://rss.blog.naver.com/아이디.xml',
