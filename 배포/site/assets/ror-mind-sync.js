@@ -208,6 +208,8 @@
       offElsewhere: '다른 기기에서 맞추기를 모두 껐어요. 이 기기도 꺼졌어요.'
     };
     var rec = null, loaded = false, busy = Promise.resolve(), timer = null, wait = WAIT_MS, started = false, sentThisVisit = false;
+    /* bumped on every vault lock: a read or turn-on that began before the lock never puts the key back in memory after it */
+    var epoch = 0;
 
     function now() { return Date.now(); }
     function haveKey() { return !!(state.vault && state.key && !state.locked); }
@@ -231,7 +233,11 @@
     /* ---- the sealed record: the key and what this device remembers about the slots ---- */
     function load() {
       if (!haveKey()) { rec = null; return done(null); }
-      return sealed.read('mind-sync').then(function (l) { rec = l[0] && typeof l[0].raw === 'string' ? l[0] : null; loaded = true; return rec; });
+      var e = epoch;
+      return sealed.read('mind-sync').then(function (l) {
+        if (e !== epoch || !haveKey()) return null;   /* locked while reading */
+        rec = l[0] && typeof l[0].raw === 'string' ? l[0] : null; loaded = true; return rec;
+      });
     }
     function save(change) {
       if (!haveKey() || !rec) return done();
@@ -400,7 +406,7 @@
        passphrase, even if this device's own vault passphrase has since changed), or, with no slot yet, this device's own.
        With slots there and none opening, nothing is uploaded: a device never leaves a slot the others cannot open. */
     function turnOn(acc, pass, k) {
-      var prev = null, since = now();
+      var prev = null, since = now(), e = epoch;
       return load().then(function (p) {
         prev = p;
         return call('/account/sns-sync/pull', { id: acc.id, token: acc.token, dev: devId() }).then(null, function () { return { error: 'net' }; });
@@ -413,16 +419,18 @@
         if (!o.got.length && o.skipped > 0) throw { words: T.mismatch };
         var checked = o.got.length ? done() : Promise.resolve().then(function () { return win.RORAccount.prove(pass); }).then(null, function () { throw { words: T.passBad }; });
         return checked.then(function () { return C().subtle.exportKey('raw', k); }).then(function (raw) {
+          if (e !== epoch || !haveKey()) throw { words: T.needOpen };   /* locked while turning on */
           sentThisVisit = false;
           rec = { on: true, raw: b64(new Uint8Array(raw)), since: since, meAt: prev && prev.meAt || 0, meHash: prev && prev.meHash || '', sig: '', skipped: 0 };
           return sealed.set('mind-sync', [rec]).then(function () { return settle(rec, o.got, o.skipped); }).then(sendNow)
             .then(function (s) { if (!s.ok) throw refusal(s.error); return true; })
-            .then(null, function (e) { return rollback(prev).then(function () { throw e && e.words ? e : refusal(); }); });
+            .then(null, function (err) { return rollback(prev, e).then(function () { throw err && err.words ? err : refusal(); }); });
         });
       });
     }
     /* a turn-on that failed half way: what was on before stays on, with the same slot number */
-    function rollback(prev) {
+    function rollback(prev, e) {
+      if (e !== epoch) return done();   /* locked meanwhile: the key stays out of memory; the sealed record is as it was */
       if (!prev) return forget(true);
       rec = prev;
       return sealed.set('mind-sync', [prev]);
@@ -496,7 +504,7 @@
     }
     doc.addEventListener('ror:score', start);
     /* the vault was locked (ror-onboard.js vaultLock): the key read from the sealed record leaves memory */
-    doc.addEventListener('ror:lock', function () { clearTimeout(timer); timer = null; rec = null; loaded = false; started = false; sentThisVisit = false; });
+    doc.addEventListener('ror:lock', function () { epoch++; clearTimeout(timer); timer = null; rec = null; loaded = false; started = false; sentThisVisit = false; });
     start();
 
     /* for tests: settles once a waiting upload has started and everything queued is done */

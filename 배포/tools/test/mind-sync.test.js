@@ -616,6 +616,28 @@ test('locking the vault drops the key from memory', async () => {
   assert.ok(/dispatchEvent\(new CustomEvent\('ror:lock'\)\)/.test(read('assets/ror-onboard.js').match(/function vaultLock\(\)\{[^\n]*/)[0]), 'vaultLock says so');
 });
 
+test('a lock while the sealed record is still being read leaves no key in memory', async () => {
+  const acc = await account();
+  const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
+  await A.Y.on(PASS);
+  lockVault(A);
+  A.state.key = await webcrypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+  A.state.locked = false;   /* opened again: the record is read once more */
+  const key = A.state.key;
+  const busy = A.sealed.set('mind', A.sealed.get('mind'));   /* the store is busy sealing: the read waits behind it */
+  const pending = A.Y.merged([]);   /* the measures ask for the record (load) */
+  lockVault(A);              /* locked before the read comes back */
+  await busy; await pending;
+  assert.equal(A.Y.isOn(), false, 'no key after the lock');
+  const r = await A.Y.pull();
+  assert.ok(!r.ok, JSON.stringify(r));
+  assert.equal(A.Y.isOn(), false);
+  A.state.key = key; A.state.locked = false;
+  const s = await A.Y.send();
+  assert.ok(s.ok || s.same, 'opened again, it reads the record afresh: ' + JSON.stringify(s));
+  assert.equal(A.Y.isOn(), true);
+});
+
 test('pulled numbers are bounded: huge counts, impossible dates and future days are not kept', async () => {
   const good = chatRows(SALT_A, { days: 2 });
   const out = S.merge({ rows: [], useRows: [], me: [], friends: [], salt: SALT_A }, [{ dev: 'Dev1bbbbbbbbbbbb', at: 1, salt: SALT_A,
