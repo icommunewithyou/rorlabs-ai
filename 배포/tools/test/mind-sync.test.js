@@ -21,6 +21,7 @@ const FIX = fs.readFileSync(path.join(__dirname, 'fixtures', 'mind', 'kakao-pc.t
 const PASS = '봄비 내리는 오후 산책', PASS2 = '다른 기기의 비밀구절이에요';
 const MISMATCH = '다른 기기와 비밀구절이 달라요. 같은 비밀구절로 다시 켜 주세요.';
 const AGAIN = '이 기기의 기록을 다시 읽어요.';
+const OFF_ELSEWHERE = '다른 기기에서 맞추기를 모두 껐어요. 이 기기도 꺼졌어요.';
 const SALT_A = 'c2FsdEFzYWx0QXNhbHRBcw==', SALT_B = 'c2FsdEJzYWx0QnNhbHRCcw==';
 const tick = (ms) => new Promise((r) => setTimeout(r, ms || 15));
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -151,7 +152,7 @@ async function slotFrom(acc, dev, pass, o) {
   o = o || {};
   const k = await S.keyFrom(acc.id, pass);
   const b = await S.pack(o.rows || [], o.useRows || [], [], [], o.salt || SALT_A, k, { since: 1, dev: o.inner || dev });
-  const r = await call('PUT', '/api/account/sns-sync', { id: acc.id, token: acc.token, dev, blob: b });
+  const r = await call('PUT', '/api/account/sns-sync', { id: acc.id, token: acc.token, dev, blob: b, since: Date.now() });
   assert.equal(r.status, 200, JSON.stringify(r.data));
 }
 const lockVault = (D) => { D.state.key = null; D.state.locked = true; (D.win.document.listeners['ror:lock'] || []).forEach((f) => f({})); };
@@ -432,6 +433,48 @@ test('turning off on all devices removes every slot', async () => {
   assert.deepEqual(await slotsOf(acc), []);
 });
 
+test('모든 기기에서 지우기 turns the other devices off at their next upload or pull, and they can turn on again later', async () => {
+  const acc = await account();
+  const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
+  const B = await device(acc, { rows: chatRows(SALT_A, { days: 2 }) });
+  const C = await device(acc, { rows: chatRows(SALT_A, { days: 4 }) });
+  const D = await device(acc, { rows: chatRows(SALT_A, { days: 5 }) });
+  for (const X of [A, B, C, D]) await X.Y.on(PASS);
+  assert.equal((await slotsOf(acc)).length, 4);
+  await A.Y.off(true);
+  assert.deepEqual(await slotsOf(acc), []);
+  assert.equal(A.Y.isOn(), false);
+
+  /* B changes something and uploads: the server says off, B forgets its sync state and says so */
+  await B.sealed.update('mind', (rows) => M.upsert(rows, chatRows(SALT_A, { days: 6 })));
+  const s = await B.Y.send();
+  assert.equal(s.error, 'off', JSON.stringify(s));
+  assert.equal(B.Y.isOn(), false);
+  assert.equal(B.stored['ror-sealed-mind-sync'], undefined, 'the key is gone');
+  assert.equal(B.stored['ror-sealed-mind-others'], undefined);
+  assert.equal(B.ls('ror-mind-dev'), null);
+  assert.ok(B.toasts.includes(OFF_ELSEWHERE), B.toasts.join('|'));
+  assert.deepEqual(await slotsOf(acc), [], 'nothing went back up');
+  assert.ok(B.sealed.get('mind').length > 0, 'its own numbers stay on the device');
+
+  /* C only pulls (opening the page, the card): the same */
+  const p = await C.Y.pull();
+  assert.equal(p.error, 'off', JSON.stringify(p));
+  assert.equal(C.Y.isOn(), false);
+  assert.ok(C.toasts.includes(OFF_ELSEWHERE));
+  assert.deepEqual(plain(C.sealed.get('mind-others')), []);
+
+  /* turning on again after it works, from a device that forgot and from one that never heard of it (D) */
+  await B.Y.on(PASS);
+  assert.equal(B.Y.isOn(), true);
+  await D.Y.on(PASS);
+  assert.equal(D.Y.isOn(), true);
+  assert.ok(!D.toasts.includes(OFF_ELSEWHERE));
+  assert.equal((await slotsOf(acc)).length, 2);
+  await D.sealed.update('mind', (rows) => M.upsert(rows, chatRows(SALT_A, { days: 7 })));
+  assert.equal((await D.Y.send()).ok, true, 'D uploads again');
+});
+
 test('a wrong passphrase makes no key and sends nothing', async () => {
   const acc = await account();
   const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
@@ -503,6 +546,7 @@ test('the privacy page says what the per-device locked copies hold and how long 
   ['90일', '5대', '비밀구절'].forEach((w) => assert.ok(row.includes(w), w));
   assert.ok(/SNS 기록을 모두 끄면 그 기기의 칸만/.test(row), 'turning SNS off here removes this device\'s slot');
   assert.ok(/「모든 기기에서 지우기」를 누르거나 계정을 지우면 모든 칸/.test(row), 'every slot only on 모든 기기에서 지우기 or account deletion');
+  assert.ok(/「모든 기기에서 지우기」를 누른 시각은 90일 동안 남겨[^<]*그 기기도 꺼지게 해요/.test(row), 'the time of 모든 기기에서 지우기 is kept so other devices turn off');
   ['우울증', '조울증', '공격적인 사람', '자기중심적', '나르시시즘', '진단', '위험군'].forEach((w) => assert.ok(!row.includes(w), w));
 });
 
@@ -597,7 +641,7 @@ test('a slot served under another device\'s number is not taken', async () => {
   const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
   await A.Y.on(PASS);
   const mine = (await slotsOf(acc))[0];
-  assert.equal((await call('PUT', '/api/account/sns-sync', { id: acc.id, token: acc.token, dev: 'Dev7aaaaaaaaaaaa', blob: mine.blob })).status, 200);
+  assert.equal((await call('PUT', '/api/account/sns-sync', { id: acc.id, token: acc.token, dev: 'Dev7aaaaaaaaaaaa', blob: mine.blob, since: Date.now() })).status, 200);
   await slotFrom(acc, 'Dev5aaaaaaaaaaaa', PASS, { inner: 'Dev4aaaaaaaaaaaa', rows: chatRows(SALT_A, { days: 2, src: 'whatsapp' }) });
   const r = await A.Y.pull();
   assert.equal(r.opened, 0, JSON.stringify(r));

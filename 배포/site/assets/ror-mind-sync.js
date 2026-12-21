@@ -7,7 +7,10 @@
 
    What is kept here:
      ls 'ror-mind-dev'        16 random letters and digits: this device's slot number (never a name)
-     sealed 'mind-sync'       [{raw, since, meAt, meHash, sig, skipped, full, gone}] the key, sealed under the vault key
+     sealed 'mind-sync'       [{raw, since, meAt, meHash, sig, skipped, full, gone}] the key, sealed under the vault key;
+                              since = the server's time when this device turned it on, sent with each upload: after
+                              "모든 기기에서 지우기" on any device the server answers 'off' to a device turned on before
+                              it, which then forgets its sync state here (its own numbers stay)
      sealed 'mind-others'     [{dev, at, salt, rows, useRows}] the other devices' numbers, sealed under the vault key
    Merging: chat rows by (source, conversation, day), the fuller day wins (RORMind.upsert); screen time by (device, day),
    added up across devices; who-I-am and close friends from the side changed last. The first device's salt is the
@@ -201,7 +204,8 @@
       needOpen: '먼저 잠긴 내 정보를 열어 주세요.', needSource: '서비스를 하나 이상 켠 뒤에 켤 수 있어요.',
       passNeed: '비밀구절을 넣어 주세요.', passBad: '이 기기의 비밀구절이 아니에요.',
       passShort: '다른 기기와 맞추려면 비밀구절이 10자 이상이어야 해요. 비밀구절을 먼저 바꿔 주세요.',
-      rate: '시도가 너무 많아요. 한 시간 뒤에 다시 해 주세요.', netErr: '서버에 연결하지 못했어요. 잠시 뒤에 다시 해 주세요.'
+      rate: '시도가 너무 많아요. 한 시간 뒤에 다시 해 주세요.', netErr: '서버에 연결하지 못했어요. 잠시 뒤에 다시 해 주세요.',
+      offElsewhere: '다른 기기에서 맞추기를 모두 껐어요. 이 기기도 꺼졌어요.'
     };
     var rec = null, loaded = false, busy = Promise.resolve(), timer = null, wait = WAIT_MS, started = false, sentThisVisit = false;
 
@@ -247,6 +251,14 @@
         if (!keepDev) ls(DEV_KEY, null);
       });
     }
+    /* every device was turned off after this one turned it on (another device's 모든 기기에서 지우기): off here too */
+    function stopped() {
+      return forget().then(function () {
+        if (I.toast) I.toast(T.offElsewhere);
+        return M.update ? M.update() : null;
+      }).then(function () { return { error: 'off' }; });
+    }
+    function offSince(r, offAt) { return stamp(offAt) && offAt > 0 && (r.since || 0) < offAt; }
     function keyOf(r) { return C().subtle.importKey('raw', unb64(r.raw), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']); }
     function call(path, body, method) { return I.api(path, body, method || 'POST', true); }
 
@@ -272,8 +284,9 @@
             /* once a visit the slot goes up even unchanged, so a device in use is not taken for one left for 90 days */
             if (sentThisVisit && sig === r.sig) return { same: true };
             return keyOf(r).then(function (k) { return pack(d.rows, d.useRows, d.me, d.friends, salt, k, { since: r.since, meAt: meAt, dev: devId() }); })
-              .then(function (blob) { return call('/account/sns-sync', { id: acc.id, token: acc.token, dev: devId(), blob: blob }, 'PUT'); })
+              .then(function (blob) { return call('/account/sns-sync', { id: acc.id, token: acc.token, dev: devId(), blob: blob, since: r.since || 0 }, 'PUT'); })
               .then(function (res) {
+                if (res && res.error === 'off') return stopped();
                 if (res && res.ok) { sentThisVisit = true; return save({ sig: sig, meHash: meHash, meAt: meAt, full: false, gone: false }).then(function () { return { ok: true, at: res.at }; }); }
                 var why = res && res.error || 'net';
                 if (why === 'full' || why === 'auth') return save(why === 'full' ? { full: true } : { gone: true }).then(function () { return { error: why }; });
@@ -299,6 +312,7 @@
         if (!r) return { off: true };
         if (!anyOn()) return offNow(false).then(function () { return { off: true }; }, function () { return { error: 'net' }; });
         return call('/account/sns-sync/pull', { id: acc.id, token: acc.token, dev: devId() }).then(function (res) {
+          if (res && res.ok && offSince(r, res.offAt)) return stopped();
           if (res && res.ok && Array.isArray(res.slots)) return keyOf(r).then(function (k) { return openSlots(k, res.slots); }).then(function (o) { return settle(r, o.got, o.skipped); });
           var why = res && res.error || 'shape';
           return why === 'auth' ? save({ gone: true }).then(function () { return { error: why }; }) : { error: why };
@@ -386,19 +400,21 @@
        passphrase, even if this device's own vault passphrase has since changed), or, with no slot yet, this device's own.
        With slots there and none opening, nothing is uploaded: a device never leaves a slot the others cannot open. */
     function turnOn(acc, pass, k) {
-      var prev = null;
+      var prev = null, since = now();
       return load().then(function (p) {
         prev = p;
         return call('/account/sns-sync/pull', { id: acc.id, token: acc.token, dev: devId() }).then(null, function () { return { error: 'net' }; });
       }).then(function (res) {
         if (!res || !res.ok || !Array.isArray(res.slots)) throw refusal(res && res.error);
+        /* since: kept from before unless every device was turned off after it; else the server's time now */
+        since = prev && stamp(prev.since) && prev.since > 0 && !offSince(prev, res.offAt) ? prev.since : stamp(res.now) && res.now > 0 ? res.now : now();
         return openSlots(k, res.slots);
       }).then(function (o) {
         if (!o.got.length && o.skipped > 0) throw { words: T.mismatch };
         var checked = o.got.length ? done() : Promise.resolve().then(function () { return win.RORAccount.prove(pass); }).then(null, function () { throw { words: T.passBad }; });
         return checked.then(function () { return C().subtle.exportKey('raw', k); }).then(function (raw) {
           sentThisVisit = false;
-          rec = { on: true, raw: b64(new Uint8Array(raw)), since: prev && prev.since || now(), meAt: prev && prev.meAt || 0, meHash: prev && prev.meHash || '', sig: '', skipped: 0 };
+          rec = { on: true, raw: b64(new Uint8Array(raw)), since: since, meAt: prev && prev.meAt || 0, meHash: prev && prev.meHash || '', sig: '', skipped: 0 };
           return sealed.set('mind-sync', [rec]).then(function () { return settle(rec, o.got, o.skipped); }).then(sendNow)
             .then(function (s) { if (!s.ok) throw refusal(s.error); return true; })
             .then(null, function (e) { return rollback(prev).then(function () { throw e && e.words ? e : refusal(); }); });
