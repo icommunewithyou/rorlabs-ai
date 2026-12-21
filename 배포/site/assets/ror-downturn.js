@@ -98,8 +98,15 @@
   function ratingsPart(f) {
     var body = f.buy === null || f.buy === undefined ? none()
       : el('p', null, '매수 ' + fixed(f.buy, 1) + '% · 중립 ' + fixed(f.hold, 1) + '% · 매도 ' + fixed(f.sell, 1) + '%');
-    var d = section('리포트 투자등급 비율(기준일부터 1년)', body, (f.notes || {}).ratings);
+    var r = data.sources.ratings;
+    var d = section('리포트 투자등급 비율(' + dateLabel(r.asOf) + ' 기준, 그 전 1년)', body, (f.notes || {}).ratings);
     d.appendChild(el('p', 'fine', '종목 수 기준이에요(리포트 건수 아님). 종목마다 가장 최근 의견만 세고, 비중축소 같은 회사 등급은 셋 중 하나로 나눠 공시해요.'));
+    var how = el('p', 'fine', '협회 화면의 기준일자 칸에 ' + r.asOf + '을 넣고 검색하면 같은 숫자가 나와요.'), a = el('a', null, '협회에서 직접 보기');
+    a.href = r.url;
+    a.rel = 'noopener';
+    how.appendChild(document.createTextNode(' '));
+    how.appendChild(a);
+    d.appendChild(how);
     return d;
   }
   function sourcesList() {
@@ -212,7 +219,7 @@
 
   function header() {
     var c = data.sources.complaints, last = c.quarters[c.quarters.length - 1];
-    $('dtAsOf').textContent = '기준: 민원 ' + quarterLabel(last) + ' · 이자율 ' + dateLabel(data.sources.credit.asOf) + ' 확인';
+    $('dtAsOf').textContent = '기준: 민원 ' + quarterLabel(last) + ' · 리포트 등급 ' + dateLabel(data.sources.ratings.asOf) + ' · 이자율 ' + dateLabel(data.sources.credit.asOf) + ' 확인';
     var stale = calc.staleSources(data.sources, new Date().toISOString().slice(0, 10));
     if (stale.length) {
       var oldest = stale.reduce(function (a, b) { return a.asOf < b.asOf ? a : b; });
