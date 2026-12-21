@@ -90,7 +90,7 @@ test('r.shared is the result as if the SNS steps were absent; everything else ke
   const s2 = { credit: 700, sns: sns({ use: m(1.2), night: m(1.2), harsh: m(0.6) }) };
   const r = E.stage2(KR, s2), plain = E.stage2(KR, { credit: 700 });
   assert.equal(sum(snsSteps(r)), -30);
-  assert.deepEqual(r.shared, { mi: plain.mi, top: plain.top, shares: plain.shares });
+  assert.deepEqual(r.shared, { mi: plain.mi, top: plain.top, shares: plain.shares, idx: plain.idx, idxLo: plain.idxLo, idxHi: plain.idxHi });
   assert.ok(r.idx > plain.idx, 'the overall index on the device counts SNS');
   assert.ok(r.mi.M8 > plain.mi.M8);
 });

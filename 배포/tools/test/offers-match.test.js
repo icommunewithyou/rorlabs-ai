@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { matches, profileOf } = require('../../site/assets/ror-offers.js');
+const E = require('../../api/engine.js');
 
 const ME = { idx: 97, areas: { M1: 13.5, M3: 24.5, M7: 7.8 }, sex: 'f', age: 41, income: 54000, sido: '서울특별시' };
 
@@ -54,4 +55,19 @@ test('offer conditions read the mind area without the SNS steps, which stay on t
   assert.deepStrictEqual(profileOf({ age: 41 }, r).areas, { M1: 13.5, M8: 12 });
   assert.strictEqual(profileOf({ age: 41 }, r).idx, 97, 'the overall index is the device\'s own');
   assert.deepStrictEqual(profileOf({ age: 41 }, { idx: 97, mi: { M8: 40 }, shared: {} }).areas, { M8: 40 }, 'a shared part without indices falls back');
+});
+
+test('offer conditions on the overall index read the total without the SNS steps, so SNS never moves an offer in or out', () => {
+  const KR = { age: 40, sex: 'm', occ: 0, house: 1, income: 400, health: 1, housing: 1, deposit: 2, hours: 3, country: 'KR',
+    assets: { dep: 1000, stock: 2000, deriv: 300, coin: 300 } };
+  const worse = { change: 1.2, enough: true }, none = { change: null, enough: false };
+  const sns = { use: worse, night: worse, harsh: worse, burden: none, care: none, width: none };
+  const plain = E.stage2(KR, { credit: 700 }), r = E.stage2(KR, { credit: 700, sns: sns });
+  assert.ok(r.idx > plain.idx + 1, 'SNS moved the total on the device');
+  const cut = Math.round((plain.idx + r.idx) / 2 * 10) / 10;
+  const below = { idx: [0, cut] }, above = { idx: [cut + 0.1, 1000] };
+  const without = profileOf({}, plain), withSns = profileOf({}, r);
+  assert.deepStrictEqual([matches(below, without), matches(above, without)], [true, false]);
+  assert.deepStrictEqual([matches(below, withSns), matches(above, withSns)], [true, false]);
+  assert.strictEqual(withSns.idx, plain.idx);
 });

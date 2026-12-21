@@ -475,6 +475,15 @@
     list.forEach(function (s) { add('M8', s.v, s.f, s.x); });
     return list.length > 0;
   }
+  /* the result as if no SNS step had applied: area indices, order, shares, and the overall index with its band, worked out
+     exactly as finish() does (burden of the clipped points ÷ T). Offer conditions read this total (site/assets/ror-offers.js),
+     so the SNS steps never decide which offers a person sees. */
+  function withoutSns(m, trace, tr2, replaced) {
+    var c = {}, k, t2 = {}; for (k in m) c[k] = clip(m[k]);
+    for (k in tr2) t2[k] = tr2[k].filter(function (s) { return !/^sns/.test(s.f); });
+    var sp = spread(c), idx = burden(c) / T * 100, bp = bandOf(trace, sp.shares, t2, replaced);
+    return { mi: sp.mi, top: sp.sorted.slice(0, 3), shares: sp.shares, idx: r1(idx), idxLo: r1(idx * Math.pow(2, -bp / 100)), idxHi: r1(idx * Math.pow(2, bp / 100)) };
+  }
   function stage2KR(s1, s2) {
     var r1s = stage1(s1), m = {}, k, tr2 = {}, skipped = [], replaced = {}, noSns = null; for (k in r1s.m) m[k] = r1s.m[k];
     function add(mod, v, f, x) { if (!v) return; m[mod] += v; (tr2[mod] = tr2[mod] || []).push({ f: f, v: r1(v), x: x }); }
@@ -495,7 +504,7 @@
     var r = finish(m, A, { stage: 2 }, r1s.trace, tr2, replaced);
     r.stage1Idx = r1s.idx; r.trace = r1s.trace; r.trace2 = tr2; r.m1 = r1s.m;
     r.skipped2 = skipped; r.s2Filled = filled; r.s2Fields = S2_FIELDS.length;
-    if (noSns) { var sp = spread(noSns); r.shared = { mi: sp.mi, top: sp.sorted.slice(0, 3), shares: sp.shares }; }   /* only when an SNS step applied */
+    if (noSns) r.shared = withoutSns(noSns, r1s.trace, tr2, replaced);   /* only when an SNS step applied */
     return r;
   }
 
