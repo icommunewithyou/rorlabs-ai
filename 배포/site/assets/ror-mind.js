@@ -7,9 +7,10 @@
    it over, and keeps nothing of it but counters, hashes and the timing state it needs (last speaker, last time,
    the first unanswered partner message).
 
-   Measures: now = the last 30 local days ending today, base = the last 180 (the 30 included). A conversation source
-   counts only when, inside the 180 days, its days with my messages span more than 60 days and my messages number
-   more than 300; screen time counts when it has more than 14 days. */
+   Measures: now = 30 local days, base = 180 (the 30 included). Conversation windows end on the last recorded day
+   (never after today) and rates divide by the days the record covers; past 30 days stale, now and change are null.
+   Screen-time windows end today. A conversation source counts only when, inside the 180 days before today, its days
+   with my messages span more than 60 days and number more than 300 messages; screen time needs more than 14 days. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./ror-mind-words.js'));
   else root.RORMind = factory(root.RORMindWords);
@@ -20,6 +21,8 @@
   var DAY_MS = 86400000;
   var QUIET_MS = 6 * 60 * MINUTE;     /* a first move: I write after more than 6 hours of silence */
   var REPLY_MAX_MS = 12 * 60 * MINUTE; /* a reply time counts only under 12 hours */
+  var SECOND = 1000;
+  var REPLY_SMOOTH_SEC = 60;           /* care compares (base + 60 s) / (now + 60 s) */
   var NIGHT_FROM = 23;
   var NIGHT_TO = 5;
   var NOW_DAYS = 30;
@@ -43,6 +46,7 @@
     few: '내 메시지가 300개보다 적어요',
     noMe: '나를 고르지 않았어요',
     useShort: '이용시간 기록이 14일보다 짧아요',
+    stale: '최근 30일 기록이 없어요',
     none: '기록이 없어요'
   };
   var WHY_ORDER = [WHY.short, WHY.few, WHY.noMe];
@@ -110,7 +114,12 @@
     return hex;
   }
 
-  function nameHash(salt, name) { return sha256(String(salt || '') + '\u0000' + String(name)).slice(0, HASH_LEN); }
+  function requireSalt(salt) {
+    if (typeof salt !== 'string' || !salt) throw new Error('RORMind: salt must be a non-empty string');
+    return salt;
+  }
+
+  function nameHash(salt, name) { return sha256(requireSalt(salt) + '\u0000' + String(name)).slice(0, HASH_LEN); }
 
   function convId(hashes, firstT) {
     return sha256(hashes.slice().sort().join(',') + '|' + (firstT === null ? '' : firstT)).slice(0, HASH_LEN);
@@ -118,6 +127,7 @@
 
   /* sorted name hashes + the first message time */
   function fingerprint(parsed, salt) {
+    requireSalt(salt);
     var p = parsed || {}, seen = {}, hashes = [];
     (p.names || []).forEach(function (n) {
       var h = nameHash(salt, n);
@@ -145,7 +155,7 @@
   /* ---- rows ---- */
   function emptyRow(day) {
     return { day: day, me: { n: 0, w: 0, i: 0, we: 0, q: 0, harsh: 0, neg: 0, night: 0, chars: 0 },
-      them: { n: 0, chars: 0 }, init: 0, replyMin: [], partners: {} };
+      them: { n: 0, chars: 0 }, init: 0, replySec: [], partners: {} };
   }
 
   function bump(map, k) { map[k] = (map[k] || 0) + 1; }
@@ -165,7 +175,7 @@
     if (isNight(t)) m.night++;
     if (st.lastT === null || t - st.lastT > QUIET_MS) row.init++;
     if (st.waitFrom !== null && t - st.waitFrom < REPLY_MAX_MS && t >= st.waitFrom) {
-      row.replyMin.push(Math.round((t - st.waitFrom) / MINUTE));
+      row.replySec.push(Math.round((t - st.waitFrom) / SECOND));
     }
     st.waitFrom = null;
     if (st.lastWho !== null && st.lastWho !== st.meHash) bump(row.partners, st.lastWho);
@@ -185,14 +195,14 @@
     var partners = {};
     for (var h in r.partners) if (Object.prototype.hasOwnProperty.call(r.partners, h)) partners[h] = r.partners[h];
     return { src: src, conv: conv, day: r.day, meSet: meSet, me: me, them: { n: r.them.n, chars: r.them.chars },
-      init: r.init, replyMin: r.replyMin.slice(), partners: partners };
+      init: r.init, replySec: r.replySec.slice(), partners: partners };
   }
 
   /* opts: {source, room, meName, salt, friends}. room is not kept (a 1:1 room is the other person's name). */
   function createRowBuilder(opts) {
     var o = opts || {};
     var src = String(o.source || '');
-    var salt = String(o.salt || '');
+    var salt = requireSalt(o.salt);
     var hasMe = o.meName !== null && o.meName !== undefined && o.meName !== '';
     var st = { meHash: hasMe ? nameHash(salt, o.meName) : null, lastWho: null, lastT: null, waitFrom: null };
     var friends = toSet(o.friends);
@@ -231,11 +241,15 @@
 
   function rowKey(r) { return r.src + '\u0001' + (r.conv !== undefined ? r.conv : r.dev) + '\u0001' + r.day; }
 
-  /* incoming replaces the stored day when it has at least as many of my messages (then of theirs, then minutes) */
+  /* the fuller day wins: more of my messages, then theirs, then characters, then the larger JSON (order-free) */
+  function weights(r) {
+    var them = r.them || { n: 0, chars: 0 };
+    return r.me ? [r.me.n, them.n, (r.me.chars || 0) + (them.chars || 0)] : [num(r.min), num(r.night), 0];
+  }
   function outweighs(a, b) {
-    var am = a.me ? a.me.n : (a.min || 0), bm = b.me ? b.me.n : (b.min || 0);
-    if (am !== bm) return am > bm;
-    return (a.them ? a.them.n : 0) >= (b.them ? b.them.n : 0);
+    var wa = weights(a), wb = weights(b);
+    for (var i = 0; i < wa.length; i++) if (wa[i] !== wb[i]) return wa[i] > wb[i];
+    return JSON.stringify(a) >= JSON.stringify(b);
   }
 
   function upsert(rows, incoming) {
@@ -316,7 +330,7 @@
       t.n += m.n; t.w += m.w; t.i += m.i; t.we += m.we; t.q += m.q; t.neg += m.neg; t.night += m.night;
       t.chars += m.chars; t.them += r.them.chars; t.init += r.init; t.days++;
       if (m.harsh !== null) { t.harsh += m.harsh; t.hn += m.n; }
-      t.reply = t.reply.concat(r.replyMin);
+      t.reply = t.reply.concat(r.replySec);
     });
     return t;
   }
@@ -331,7 +345,7 @@
     var parts = CARE_KEYS.map(function (k) {
       var a = now[k], b = base[k];
       if (a === null || b === null) return null;
-      if (k === 'reply') return a > 0 ? b / a : null;   /* faster replies = more care */
+      if (k === 'reply') return (b + REPLY_SMOOTH_SEC) / (a + REPLY_SMOOTH_SEC);   /* faster replies = more care */
       return b > 0 ? a / b : null;
     }).filter(function (x) { return x !== null; });
     if (!parts.length) return null;
@@ -348,11 +362,11 @@
     return n;
   }
 
-  /* screen time: per day the devices added up; level = mean over the days with a record */
-  function usageLevel(days, w, field) {
-    var s = 0, n = 0;
-    Object.keys(days).forEach(function (d) { if (inWin(d, w)) { s += days[d][field]; n++; } });
-    return n ? s / n : null;
+  /* screen time over a window: SNS minutes a day (mean over the days with a record) and the night share of them */
+  function usageIn(days, w) {
+    var night = 0, min = 0, n = 0;
+    Object.keys(days).forEach(function (d) { if (inWin(d, w)) { night += days[d].night; min += days[d].min; n++; } });
+    return { min: n ? min / n : null, share: ratio(night, min) };
   }
 
   function usageDays(useRows, base) {
@@ -365,63 +379,106 @@
     return days;
   }
 
+  function keyTime(key) { return new Date(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10)).getTime(); }
+
+  function windowsAt(t) {
+    var to = dayKey(t);
+    return { now: { from: addDays(t, -(NOW_DAYS - 1)), to: to }, base: { from: addDays(t, -(BASE_DAYS - 1)), to: to } };
+  }
+
+  function dayRange(rows) {
+    var first = null, last = null;
+    rows.forEach(function (r) {
+      if (first === null || r.day < first) first = r.day;
+      if (last === null || r.day > last) last = r.day;
+    });
+    return { first: first, last: last };
+  }
+
+  /* days of the window the record covers: from its first day (clipped) to the window's end */
+  function covered(w, first) {
+    var from = first > w.from ? first : w.from;
+    return Math.max(0, dayNumber(w.to) - dayNumber(from) + 1);
+  }
+
+  /* mean over the 30-day blocks that start on or after the record's first day (at least the latest one) */
+  function widthBase(rows, endT, first) {
+    var s = 0, n = 0;
+    for (var k = 0; k < BLOCKS; k++) {
+      var w = { from: addDays(endT, -(NOW_DAYS * k + NOW_DAYS - 1)), to: addDays(endT, -NOW_DAYS * k) };
+      if (k > 0 && w.from < first) break;
+      s += widthIn(rows, w);
+      n++;
+    }
+    return s / n;
+  }
+
   function measure(now, base, ch, enough, why) {
     return { now: now, base: base, change: ch, enough: enough, why: enough ? '' : why };
   }
 
+  /* Conversation measures read windows anchored at the last recorded day (never after today), so days the export
+     does not cover never read as change. Screen time keeps windows ending today. */
   function measures(rows, useRows, today) {
-    var all = rows || [];
-    var nowW = { from: addDays(today, -(NOW_DAYS - 1)), to: addDays(today, 0) };
-    var baseW = { from: addDays(today, -(BASE_DAYS - 1)), to: nowW.to };
-    var status = sourceStatus(all, baseW);
-    var ok = function (k) { return status[k].why === ''; };
-    var mine = all.filter(function (r) { return r && r.me && r.meSet && status[r.src] && ok(r.src); });
+    var all = rows || [], todayW = windowsAt(today), todayKey = todayW.now.to;
+    var status = sourceStatus(all, todayW.base);
+    var mine = all.filter(function (r) {
+      return r && r.me && r.meSet && r.src !== USAGE_SRC && status[r.src] && status[r.src].why === '' && r.day <= todayKey;
+    });
     var people = mine.filter(function (r) { return isPeople(r.src); });
     var anyOk = mine.length > 0, peopleOk = people.length > 0;
-    var tN = totals(mine, nowW), tB = totals(mine, baseW);
-    var pN = totals(people, nowW), pB = totals(people, baseW);
-    var useDays = usageDays(useRows, baseW), useOk = Object.keys(useDays).length > MIN_USE_DAYS;
-    var hasUse = (useRows || []).length > 0;
+    var range = dayRange(mine);
+    var endT = anyOk ? keyTime(range.last) : today, cw = windowsAt(endT);
+    var stale = anyOk && dayNumber(todayKey) - dayNumber(range.last) > NOW_DAYS;
+    var tN = totals(mine, cw.now), tB = totals(mine, cw.base);
+    var pN = totals(people, cw.now), pB = totals(people, cw.base);
+    var useDays = usageDays(useRows, todayW.base), useOk = Object.keys(useDays).length > MIN_USE_DAYS;
     var convWhy = pickWhy(status, function () { return true; });
-    var useWhy = hasUse && !anyOk ? WHY.useShort : convWhy;
+    var useWhy = (useRows || []).length > 0 && !anyOk ? WHY.useShort : convWhy;
     var peopleWhy = pickWhy(status, isPeople);
 
-    function level(useField, fromMsgs) {
-      if (useOk) return [usageLevel(useDays, nowW, useField), usageLevel(useDays, baseW, useField)];
-      if (anyOk) return fromMsgs;
-      return [null, null];
+    function conv(now, base, ch, enough, why) {
+      if (enough && stale) return { now: null, base: base, change: null, enough: true, why: WHY.stale };
+      return measure(now, base, ch, enough, why);
     }
-    var use = level('min', [tN.n / NOW_DAYS, tB.n / BASE_DAYS]);
-    var night = level('night', [ratio(tN.night, tN.n), ratio(tB.night, tB.n)]);
-    var harshN = anyOk ? ratio(tN.harsh, tN.hn) : null, harshB = anyOk ? ratio(tB.harsh, tB.hn) : null;
-    var burdenN = anyOk ? ratio(tN.i + tN.neg, tN.w) : null, burdenB = anyOk ? ratio(tB.i + tB.neg, tB.w) : null;
+    function pair(fn) { return anyOk ? [fn(tN, cw.now), fn(tB, cw.base)] : [null, null]; }
+    function simple(p, enough, why) { return conv(p[0], p[1], change(p[0], p[1]), enough, why); }
+
+    var useM, nightM, from = null;
+    if (useOk) {
+      var uN = usageIn(useDays, todayW.now), uB = usageIn(useDays, todayW.base);
+      useM = measure(uN.min, uB.min, change(uN.min, uB.min), true, '');
+      nightM = measure(uN.share, uB.share, change(uN.share, uB.share), true, '');
+      from = USAGE_SRC;
+    } else {
+      useM = simple(pair(function (t, w) { return ratio(t.n, covered(w, range.first)); }), anyOk, useWhy);
+      nightM = simple(pair(function (t) { return ratio(t.night, t.n); }), anyOk, useWhy);
+      if (anyOk) from = 'messages';
+    }
+    useM.from = from;
+    nightM.from = from;
+
     var careN = peopleOk ? careOf(pN) : null, careB = peopleOk ? careOf(pB) : null;
-    var widthN = null, widthB = null;
-    if (peopleOk) {
-      widthN = widthIn(people, nowW);
-      var s = 0;
-      for (var k = 0; k < BLOCKS; k++) {
-        s += widthIn(people, { from: addDays(today, -(NOW_DAYS * k + NOW_DAYS - 1)), to: addDays(today, -NOW_DAYS * k) });
-      }
-      widthB = s / BLOCKS;
-    }
+    var widthN = peopleOk ? widthIn(people, cw.now) : null;
+    var widthB = peopleOk ? widthBase(people, endT, dayRange(people).first) : null;
 
     return {
-      use: measure(use[0], use[1], change(use[0], use[1]), useOk || anyOk, useWhy),
-      night: measure(night[0], night[1], change(night[0], night[1]), useOk || anyOk, useWhy),
-      harsh: measure(harshN, harshB, change(harshN, harshB), anyOk, convWhy),
-      burden: measure(burdenN, burdenB, change(burdenN, burdenB), anyOk, convWhy),
-      care: measure(careN, careB, careN && careB ? careChange(careN, careB) : null, peopleOk, peopleWhy),
-      width: measure(widthN, widthB, change(widthN, widthB), peopleOk, peopleWhy)
+      use: useM,
+      night: nightM,
+      harsh: simple(pair(function (t) { return ratio(t.harsh, t.hn); }), anyOk, convWhy),
+      burden: simple(pair(function (t) { return ratio(t.i + t.neg, t.w); }), anyOk, convWhy),
+      care: conv(careN, careB, careN && careB ? careChange(careN, careB) : null, peopleOk, peopleWhy),
+      width: conv(widthN, widthB, change(widthN, widthB), peopleOk, peopleWhy)
     };
   }
 
+  /* level only where it has one unit: SNS minutes a day and the night share of those minutes, from screen time */
   function forEngine(m) {
     var out = {};
     ['use', 'night', 'harsh', 'burden', 'care', 'width'].forEach(function (k) {
       var x = (m && m[k]) || {};
       out[k] = { change: x.change === undefined ? null : x.change, enough: x.enough === true };
-      if (k === 'use' || k === 'night') out[k].level = typeof x.now === 'number' ? x.now : null;
+      if (k === 'use' || k === 'night') out[k].level = x.from === USAGE_SRC && typeof x.now === 'number' ? x.now : null;
     });
     return out;
   }

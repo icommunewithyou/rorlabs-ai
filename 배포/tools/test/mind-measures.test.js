@@ -81,7 +81,7 @@ test('messages without a chosen me count nothing as mine', () => {
       assert.strictEqual(r.me.n, 0);
       assert.strictEqual(r.me.w + r.me.i + r.me.we + r.me.q + r.me.harsh + r.me.neg + r.me.night + r.me.chars, 0);
       assert.strictEqual(r.init, 0);
-      assert.deepStrictEqual(r.replyMin, []);
+      assert.deepStrictEqual(r.replySec, []);
       assert.deepStrictEqual(r.partners, {});
     });
     assert.strictEqual(rows.reduce((s, r) => s + r.them.n, 0), parsed.messages.length);
@@ -122,7 +122,7 @@ test("the other person's text never reaches a row", () => {
   ['박비밀', ME, '코끼리', '수박', '비밀번호', '고양이'].forEach((w) => assert.ok(json.indexOf(w) < 0, w));
 });
 
-test('a row holds my counts, their size, first moves, reply minutes and exchanges', () => {
+test('a row holds my counts, their size, first moves, reply seconds and exchanges', () => {
   const parsed = { source: 'kakao', room: '', names: ['이바다', ME, '박서준'], messages: [
     { t: at(1, 9, 0), who: ME, text: '우리 오늘 만나요?' },          /* first move, night no */
     { t: at(1, 9, 30), who: '이바다', text: '좋아요' },             /* exchange me→이바다 */
@@ -139,7 +139,7 @@ test('a row holds my counts, their size, first moves, reply minutes and exchange
   assert.deepStrictEqual(d1.me, { n: 3, w: 8, i: 1, we: 1, q: 1, harsh: 1, neg: 1, night: 1, chars: 23 });
   assert.deepStrictEqual(d1.them, { n: 2, chars: 6 });
   assert.strictEqual(d1.init, 2);
-  assert.deepStrictEqual(d1.replyMin, [30]);
+  assert.deepStrictEqual(d1.replySec, [1800]);
   const ba = M.nameHash(SALT, '이바다');
   const seo = M.nameHash(SALT, '박서준');
   assert.deepStrictEqual(d1.partners, { [ba]: 1, [seo]: 1 });
@@ -193,15 +193,15 @@ test("a friend's chat is left out of harsh", () => {
 });
 
 test('doubling night use gives change 1', () => {
-  /* 150 older days at 4 night minutes, last 30 at 10: the 180-day level is 5, the 30-day level 10 */
+  /* 100 SNS minutes a day; 150 older days at 4 night minutes, last 30 at 10: night share 0.05 over 180 days, 0.1 lately */
   const days = Array.from({ length: 180 }, (_, i) => ({ back: i, pkgs: {
     'com.instagram.android': { min: 60, night: i < 30 ? 6 : 2 },
     'com.whatsapp': { min: 40, night: i < 30 ? 4 : 2 },
     'com.example.game': { min: 500, night: 300 },
   } }));
   const m = M.measures([], M.usageRows(usage(days)), TODAY);
-  assert.strictEqual(m.night.now, 10);
-  assert.strictEqual(m.night.base, 5);
+  assert.strictEqual(m.night.now, 0.1);
+  assert.strictEqual(m.night.base, 0.05);
   assert.strictEqual(m.night.change, 1);
   assert.strictEqual(m.use.now, 100);
   assert.strictEqual(m.use.change, 0);
@@ -239,7 +239,7 @@ test('care has five parts and width counts partners with 3 or more exchanges', (
     M.toRows(chat({ partner: '박서준', span: 180, mine: 360 }), ME, SALT, []));
   const m = M.measures(rows, [], TODAY);
   assert.deepStrictEqual(Object.keys(m.care.now).sort(), ['balance', 'init', 'q', 'reply', 'we']);
-  assert.strictEqual(m.care.now.reply, 1);
+  assert.strictEqual(m.care.now.reply, 60);
   assert.ok(m.care.now.q > 0 && m.care.now.q < 1);
   assert.ok(m.care.now.balance > 0 && m.care.now.balance <= 1);
   assert.strictEqual(typeof m.care.change, 'number');
@@ -253,8 +253,9 @@ test('forEngine keeps change and enough, plus level for use and night', () => {
   const m = M.measures(M.toRows(chat({}), ME, SALT, []), [], TODAY);
   const e = M.forEngine(m);
   assert.deepStrictEqual(Object.keys(e).sort(), MEASURES.slice().sort());
-  assert.deepStrictEqual(e.use, { change: m.use.change, enough: true, level: m.use.now });
-  assert.deepStrictEqual(e.night, { change: m.night.change, enough: true, level: m.night.now });
+  /* from messages: no level, since messages per day and minutes per day are different units */
+  assert.deepStrictEqual(e.use, { change: m.use.change, enough: true, level: null });
+  assert.deepStrictEqual(e.night, { change: m.night.change, enough: true, level: null });
   assert.deepStrictEqual(e.harsh, { change: m.harsh.change, enough: true });
   assert.deepStrictEqual(e.care, { change: m.care.change, enough: true });
 });
@@ -265,4 +266,83 @@ test('prune drops days older than 186', () => {
   const kept = M.prune(rows, TODAY);
   assert.deepStrictEqual(kept.map((r) => r.day), [key(185), key(186)]);
   assert.deepStrictEqual(rows, copy);
+});
+
+/* `perDay` partner→me pairs a day, from endBack + len − 1 days ago to endBack days ago */
+function steady(endBack, len, perDay) {
+  const messages = [];
+  for (let back = endBack + len - 1; back >= endBack; back--) {
+    for (let k = 0; k < (perDay || 4); k++) {
+      messages.push({ t: at(back, 10, 2 * k), who: '이바다', text: '네 그래요' });
+      messages.push({ t: at(back, 10, 2 * k + 1), who: ME, text: '오늘 날씨 좋네요' });
+    }
+  }
+  return { source: 'kakao', room: '', names: ['이바다', ME], messages: messages };
+}
+
+test('an export that stopped more than 30 days ago has no now and no change', () => {
+  const m = M.measures(M.toRows(steady(35, 120), ME, SALT, []), [], TODAY);
+  ['use', 'night', 'harsh', 'burden', 'care', 'width'].forEach((k) => {
+    assert.strictEqual(m[k].now, null, k);
+    assert.strictEqual(m[k].change, null, k);
+    assert.strictEqual(m[k].why, '최근 30일 기록이 없어요', k);
+  });
+  assert.strictEqual(m.use.enough, true);
+});
+
+test('a steady export ending 10 days ago reads as no change', () => {
+  const m = M.measures(M.toRows(steady(10, 120), ME, SALT, []), [], TODAY);
+  assert.strictEqual(m.use.now, 4);
+  assert.ok(Math.abs(m.use.change) < 1e-9, String(m.use.change));
+  assert.strictEqual(m.width.change, 0);
+  assert.strictEqual(m.use.why, '');
+});
+
+test('90 days of steady history read as no change for use and width', () => {
+  const m = M.measures(M.toRows(steady(0, 90), ME, SALT, []), [], TODAY);
+  assert.ok(m.use.enough);
+  assert.ok(Math.abs(m.use.change) < 1e-9, String(m.use.change));
+  assert.strictEqual(m.width.now, 1);
+  assert.strictEqual(m.width.base, 1);
+  assert.strictEqual(m.width.change, 0);
+});
+
+test('reply times are seconds and a 20 s to 70 s slowdown is a mild change', () => {
+  const p = steady(0, 180, 2);
+  p.messages = p.messages.map((x, i) => {
+    if (x.who !== ME) return x;
+    const back = Math.round((TODAY - x.t) / (24 * HOUR));
+    return Object.assign({}, x, { t: p.messages[i - 1].t + (back < 30 ? 70 : 20) * 1000 });
+  });
+  const m = M.measures(M.toRows(p, ME, SALT, []), [], TODAY);
+  assert.strictEqual(m.care.now.reply, 70);
+  assert.strictEqual(m.care.base.reply, 20);
+  assert.ok(m.care.change < 0 && m.care.change > -0.3, String(m.care.change));
+});
+
+test('forEngine gives screen-time levels: minutes a day and the night share', () => {
+  const days = Array.from({ length: 30 }, (_, i) => ({ back: i, pkgs: { 'com.kakao.talk': { min: 80, night: 20 } } }));
+  const e = M.forEngine(M.measures([], M.usageRows(usage(days)), TODAY));
+  assert.strictEqual(e.use.level, 80);
+  assert.strictEqual(e.night.level, 0.25);
+  assert.strictEqual(e.use.enough, true);
+});
+
+test('upsert picks the same row whichever order the two come in', () => {
+  const base = M.toRows(steady(0, 1, 2), ME, SALT, [])[0];
+  const a = Object.assign({}, base, { me: Object.assign({}, base.me, { q: 1 }) });
+  const b = Object.assign({}, base, { me: Object.assign({}, base.me, { q: 0 }) });
+  assert.deepStrictEqual(M.upsert([a], [b]), M.upsert([b], [a]));
+  const more = Object.assign({}, base, { them: { n: base.them.n, chars: base.them.chars + 5 } });
+  assert.deepStrictEqual(M.upsert([more], [base]), [more]);
+  assert.deepStrictEqual(M.upsert([base], [more]), [more]);
+});
+
+test('an empty salt is refused', () => {
+  const parsed = steady(0, 1);
+  ['', null, undefined, 5].forEach((bad) => {
+    assert.throws(() => M.fingerprint(parsed, bad), Error);
+    assert.throws(() => M.toRows(parsed, ME, bad, []), Error);
+    assert.throws(() => M.createRowBuilder({ source: 'kakao', meName: ME, salt: bad }), Error);
+  });
 });
