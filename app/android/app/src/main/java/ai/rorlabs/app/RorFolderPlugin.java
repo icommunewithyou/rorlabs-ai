@@ -24,18 +24,21 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * 마음·관계 SNS — the person's rorlabs/sns folder through the Storage Access Framework (no storage permission at all).
- * JS (app/native/native.js → RORNative.folder): status() · request() · list({source}) · read({path}) · write({path, base64}).
+ * JS (app/native/native.js → RORNative.folder): status() · request() · list({source}) · read({path, offset, len}) · write({path, base64}).
+ * read hands over one piece of at most 8 MB per call ({ok, base64, size, eof}); the page joins the pieces.
  * Every call resolves {ok:true, …} or {ok:false, error:'<code>'}; nothing is thrown into the page.
  * Paths are relative to the rorlabs folder and pass FolderPaths.check (sns/&lt;source on the allow-list&gt;/&lt;name&gt;),
  * so the RORLabs records folder and anything else in the picked tree stay out of reach.
@@ -51,7 +54,6 @@ public class RorFolderPlugin extends Plugin {
     private static final String INITIAL_DOC = "primary:Documents/rorlabs";
     private static final String MIME_FILE = "application/octet-stream";
     private static final int MAX_FREE_NAMES = 50;
-    private static final int BUFFER = 64 * 1024;
     private static final String[] COLUMNS = {
         Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED
     };
@@ -143,7 +145,7 @@ public class RorFolderPlugin extends Plugin {
                     if (e.dir || !FolderPaths.listable(e.name)) continue;
                     JSObject f = new JSObject();
                     f.put("name", e.name);
-                    f.put("size", e.size);
+                    f.put("size", Math.max(0L, e.size));
                     f.put("mtime", e.mtime);
                     f.put("path", sub + "/" + e.name);
                     files.put(f);
@@ -158,6 +160,8 @@ public class RorFolderPlugin extends Plugin {
     @PluginMethod
     public void read(PluginCall call) {
         String path = call.getString("path");
+        long offset = number(call, "offset", 0L);
+        long len = number(call, "len", FolderPaths.CHUNK);
         run(call, () -> {
             String[] parts = parts(path);
             Tree t = need();
@@ -165,9 +169,15 @@ public class RorFolderPlugin extends Plugin {
             Entry file = dir == null ? null : child(t, dir.id, parts[2], false);
             if (file == null) throw new Fail("missing");
             if (FolderPaths.tooBig(file.size)) throw new Fail("big");
-            byte[] bytes = readCapped(DocumentsContract.buildDocumentUriUsingTree(t.uri, file.id));
+            long[] piece;
+            try { piece = FolderPaths.range(file.size, offset, len); } catch (IllegalArgumentException e) { throw new Fail("range"); }
+            byte[] bytes = readPiece(DocumentsContract.buildDocumentUriUsingTree(t.uri, file.id), piece[0], (int) piece[1]);
+            long end = piece[0] + bytes.length;
+            if (FolderPaths.tooBig(end)) throw new Fail("big");   // the listed size was missing or wrong
             JSObject r = ok();
             r.put("base64", Base64.encodeToString(bytes, Base64.NO_WRAP));
+            r.put("size", file.size);
+            r.put("eof", file.size >= 0 ? end >= file.size : bytes.length < piece[1]);
             return r;
         });
     }
@@ -179,13 +189,14 @@ public class RorFolderPlugin extends Plugin {
         run(call, () -> {
             String[] parts = parts(path);
             if (base64 == null) throw new Fail("data");
+            if (FolderPaths.writeTooBig(base64.length())) throw new Fail("big");
             byte[] bytes;
             try { bytes = Base64.decode(base64, Base64.DEFAULT); } catch (IllegalArgumentException e) { throw new Fail("data"); }
             Tree t = need();
             Entry dir = folderOf(t, parts[1], true);
             if (dir == null) throw new Fail("io");
-            Uri target = FolderPaths.overwrites(parts) ? replaceTarget(t, dir.id, parts[2]) : freeTarget(t, dir.id, parts[2]);
-            writeAll(target, bytes);
+            if (FolderPaths.overwrites(parts)) replace(t, dir.id, parts[2], bytes);
+            else writeNew(freeTarget(t, dir.id, parts[2]), bytes);
             return ok();
         });
     }
@@ -197,15 +208,31 @@ public class RorFolderPlugin extends Plugin {
         ContentResolver cr = resolver();
         int flags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
         try { cr.takePersistableUriPermission(tree, flags); } catch (SecurityException e) { throw new Fail("denied"); }
+        String before = prefs().getString(KEY_TREE, null);
+        boolean same = tree.toString().equals(before);
+        String rootId;
+        try {
+            rootId = makeTree(tree);
+        } catch (Fail f) {
+            if (!same) release(tree);   // keep no grant on a folder we could not set up
+            throw f;
+        } catch (RuntimeException e) {
+            if (!same) release(tree);
+            throw new Fail("io");
+        }
+        prefs().edit().putString(KEY_TREE, tree.toString()).putString(KEY_ROOT, rootId).apply();
+        if (before != null && !same) release(Uri.parse(before));
+    }
+
+    /** rorlabs (the picked folder itself when it is named so), then sns/&lt;each source&gt;; returns the rorlabs document id. */
+    private String makeTree(Uri tree) throws Fail {
         String treeId = DocumentsContract.getTreeDocumentId(tree);
         Entry top = describe(tree, treeId);
         if (top == null) throw new Fail("io");
         String rootId = FolderPaths.isRoot(top.name) ? treeId : ensureDir(tree, treeId, FolderPaths.ROOT);
         String snsId = ensureDir(tree, rootId, FolderPaths.SNS);
         for (String s : FolderPaths.SOURCES) ensureDir(tree, snsId, s);
-        String before = prefs().getString(KEY_TREE, null);
-        prefs().edit().putString(KEY_TREE, tree.toString()).putString(KEY_ROOT, rootId).apply();
-        if (before != null && !before.equals(tree.toString())) release(Uri.parse(before));
+        return rootId;
     }
 
     private void release(Uri old) {
@@ -252,10 +279,23 @@ public class RorFolderPlugin extends Plugin {
         return DocumentsContract.getDocumentId(made);
     }
 
-    /** screentime: the same file again, emptied first; made when it is not there yet. */
-    private Uri replaceTarget(Tree t, String dirId, String name) throws Fail {
+    /**
+     * screentime: the same file again with nothing of the old content left. "wt" empties it; a provider that does not take
+     * "wt" gets the old file deleted and a fresh one made. Made when it is not there yet.
+     */
+    private void replace(Tree t, String dirId, String name, byte[] bytes) throws Fail {
         Entry old = child(t, dirId, name, false);
-        return old != null ? DocumentsContract.buildDocumentUriUsingTree(t.uri, old.id) : create(t.uri, dirId, MIME_FILE, name);
+        if (old == null) { writeNew(create(t.uri, dirId, MIME_FILE, name), bytes); return; }
+        Uri uri = DocumentsContract.buildDocumentUriUsingTree(t.uri, old.id);
+        if (writeTruncated(uri, bytes)) return;
+        try {
+            if (!DocumentsContract.deleteDocument(resolver(), uri)) throw new Fail("io");
+        } catch (SecurityException e) {
+            throw new Fail("denied");
+        } catch (FileNotFoundException | RuntimeException e) {
+            throw new Fail("io");
+        }
+        writeNew(create(t.uri, dirId, MIME_FILE, name), bytes);
     }
 
     /** originals: never over a file already there — "name (2).ext" and so on, like the web. */
@@ -310,7 +350,7 @@ public class RorFolderPlugin extends Plugin {
             while (c.moveToNext()) {
                 String name = c.isNull(1) ? "" : c.getString(1);
                 boolean dir = Document.MIME_TYPE_DIR.equals(c.getString(2));
-                long size = c.isNull(3) ? 0L : c.getLong(3);
+                long size = c.isNull(3) ? -1L : c.getLong(3);   // -1: the provider does not say
                 long mtime = c.isNull(4) ? 0L : c.getLong(4);
                 out.add(new Entry(c.getString(0), name, dir, size, mtime));
             }
@@ -322,46 +362,64 @@ public class RorFolderPlugin extends Plugin {
         return out;
     }
 
-    /** The whole file, or Fail("big") as soon as it passes the cap (the listed size can be missing or wrong). */
-    private byte[] readCapped(Uri uri) throws Fail {
+    /** count bytes from offset into an array of exactly that size (shorter only when the file ends first). */
+    private byte[] readPiece(Uri uri, long offset, int count) throws Fail {
         try (InputStream in = resolver().openInputStream(uri)) {
             if (in == null) throw new Fail("io");
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[BUFFER];
-            long total = 0;
-            for (int n; (n = in.read(buf)) > 0; ) {
-                total += n;
-                if (FolderPaths.tooBig(total)) throw new Fail("big");
-                out.write(buf, 0, n);
+            for (long left = offset; left > 0; ) {
+                long skipped = in.skip(left);
+                if (skipped <= 0) {
+                    if (in.read() < 0) return new byte[0];
+                    skipped = 1;
+                }
+                left -= skipped;
             }
-            return out.toByteArray();
+            byte[] buf = new byte[count];
+            int got = 0;
+            while (got < count) {
+                int n = in.read(buf, got, count - got);
+                if (n < 0) break;
+                got += n;
+            }
+            return got == count ? buf : Arrays.copyOf(buf, got);
         } catch (Fail f) {
             throw f;
         } catch (SecurityException e) {
             throw new Fail("denied");
-        } catch (OutOfMemoryError e) {
-            throw new Fail("big");
-        } catch (Exception e) {
+        } catch (IOException | RuntimeException e) {
             throw new Fail("io");
         }
     }
 
-    private void writeAll(Uri uri, byte[] bytes) throws Fail {
-        OutputStream os = null;
-        try {
-            try { os = resolver().openOutputStream(uri, "wt"); }
-            catch (IllegalArgumentException | FileNotFoundException e) { os = resolver().openOutputStream(uri, "w"); }
-            if (os == null) throw new Fail("io");
-            os.write(bytes);
-            os.flush();
-        } catch (Fail f) {
-            throw f;
+    /** false when the provider does not take "wt" (the caller then deletes and makes the file again). */
+    private boolean writeTruncated(Uri uri, byte[] bytes) throws Fail {
+        OutputStream os;
+        try { os = resolver().openOutputStream(uri, "wt"); }
+        catch (SecurityException e) { throw new Fail("denied"); }
+        catch (FileNotFoundException | IllegalArgumentException | UnsupportedOperationException e) { return false; }
+        if (os == null) return false;
+        writeAndClose(os, bytes);
+        return true;
+    }
+
+    /** Into a file just made (empty), so plain "w" leaves nothing behind. */
+    private void writeNew(Uri uri, byte[] bytes) throws Fail {
+        OutputStream os;
+        try { os = resolver().openOutputStream(uri, "w"); }
+        catch (SecurityException e) { throw new Fail("denied"); }
+        catch (FileNotFoundException | RuntimeException e) { throw new Fail("io"); }
+        if (os == null) throw new Fail("io");
+        writeAndClose(os, bytes);
+    }
+
+    private static void writeAndClose(OutputStream os, byte[] bytes) throws Fail {
+        try (OutputStream out = os) {
+            out.write(bytes);
+            out.flush();
         } catch (SecurityException e) {
             throw new Fail("denied");
-        } catch (Exception e) {
+        } catch (IOException | RuntimeException e) {
             throw new Fail("io");
-        } finally {
-            if (os != null) try { os.close(); } catch (Exception e) { /* nothing more to do */ }
         }
     }
 
@@ -369,15 +427,29 @@ public class RorFolderPlugin extends Plugin {
 
     private interface Job { JSObject call() throws Fail; }
 
-    /** Runs a job off the plugin thread and always resolves: {ok:true,…} or {ok:false, error}. */
+    /** Runs a job off the plugin thread and always resolves: {ok:true,…} or {ok:false, error}, so the page never waits forever. */
     private void run(PluginCall call, Job job) {
-        io.execute(() -> {
-            JSObject r;
-            try { r = job.call(); }
-            catch (Fail f) { r = fail(f.code); }
-            catch (RuntimeException e) { r = fail("io"); }
-            call.resolve(r);
-        });
+        try {
+            io.execute(() -> call.resolve(outcome(job)));
+        } catch (RejectedExecutionException e) {
+            call.resolve(fail("io"));
+        }
+    }
+
+    /** Out of memory (a big decode or encode) is 'big'; anything else unexpected is 'io'. */
+    private static JSObject outcome(Job job) {
+        try { return job.call(); }
+        catch (Fail f) { return fail(f.code); }
+        catch (OutOfMemoryError e) { return fail("big"); }
+        catch (Throwable e) { return fail("io"); }
+    }
+
+    /** A number argument from the page (JSON may give Integer, Long or Double); dflt when it is missing or not a number. */
+    private static long number(PluginCall call, String name, long dflt) {
+        Object v = call.getData().opt(name);
+        if (!(v instanceof Number)) return dflt;
+        double d = ((Number) v).doubleValue();
+        return Double.isNaN(d) || Double.isInfinite(d) ? dflt : (long) d;
     }
 
     private static String[] parts(String path) throws Fail {

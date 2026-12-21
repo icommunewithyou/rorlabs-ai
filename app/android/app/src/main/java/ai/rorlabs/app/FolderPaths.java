@@ -1,5 +1,6 @@
 package ai.rorlabs.app;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -23,6 +24,12 @@ public final class FolderPaths {
     public static final String SCREENTIME = "screentime";
     /** Same cap as the web reader: a bigger file is not read. */
     public static final long MAX_READ = 64L * 1024 * 1024;
+    /** One read hands over at most this much (one bridge message), so a 64 MB file is never one giant string. */
+    public static final long CHUNK = 8L * 1024 * 1024;
+    /** The app only writes small files (screen time, a shared-in original); bigger writes are refused before decoding. */
+    public static final long MAX_WRITE = 8L * 1024 * 1024;
+    /** Longest file name most file systems keep, in UTF-8 bytes. */
+    public static final int MAX_NAME_BYTES = 255;
 
     private static final Pattern SKIP = Pattern.compile("^\\.|\\.crdownload$|\\.part$", Pattern.CASE_INSENSITIVE);
 
@@ -44,9 +51,13 @@ public final class FolderPaths {
         return parts;
     }
 
-    /** A file name inside a source folder: not empty, not . or .., no separator and no control character. */
+    /**
+     * A file name inside a source folder: not empty, not . or .., no separator and no control character, at most 255 UTF-8 bytes.
+     * Names are taken literally: nothing is decoded or folded, so "%2e%2e" or two U+2024 (one-dot leaders) are just a file of that name.
+     */
     public static boolean validName(String name) {
         if (name == null || name.isEmpty() || ".".equals(name) || "..".equals(name)) return false;
+        if (name.getBytes(StandardCharsets.UTF_8).length > MAX_NAME_BYTES) return false;
         for (int i = 0; i < name.length(); i++) {
             char c = name.charAt(i);
             if (c == '/' || c == '\\' || c < 0x20 || c == 0x7f) return false;
@@ -65,6 +76,22 @@ public final class FolderPaths {
 
     public static boolean tooBig(long size) {
         return size > MAX_READ;
+    }
+
+    /**
+     * The piece to read: {offset, count}. count is at most one CHUNK (len &lt;= 0 asks for a whole CHUNK) and stops at the end of
+     * the file; 0 past the end. size &lt; 0 means the size is not known: a whole piece is asked for and the read stops at the end.
+     */
+    public static long[] range(long size, long offset, long len) {
+        if (offset < 0) throw new IllegalArgumentException("offset");
+        long want = len <= 0 ? CHUNK : Math.min(len, CHUNK);
+        long count = size < 0 ? want : Math.max(0L, Math.min(want, size - offset));
+        return new long[] { offset, count };
+    }
+
+    /** Whether a base64 text of this length decodes to more than MAX_WRITE bytes. */
+    public static boolean writeTooBig(long base64Chars) {
+        return base64Chars > (MAX_WRITE + 2) / 3 * 4;
     }
 
     /** Whether a write to these parts (from check) replaces a file of the same name instead of taking a free name. */

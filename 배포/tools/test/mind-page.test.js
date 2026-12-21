@@ -462,7 +462,7 @@ test('the app bridge is used for the folder when it is there', async () => {
     status: () => { calls.push(['status']); return Promise.resolve({ ok: true }); },
     request: () => { calls.push(['request']); return Promise.resolve({ ok: true }); },
     list: (sub) => { calls.push(['list', sub]); return Promise.resolve({ ok: true, files: sub === 'kakao' ? [{ name: 'big.txt', path: 'sns/kakao/big.txt', size: 70e6, mtime: 4 }, { name: 'chat.txt', path: 'sns/kakao/chat.txt', size: FIX.length, mtime: 5 }] : [] }); },
-    read: (pth) => { calls.push(['read', pth]); return Promise.resolve(/big/.test(pth) ? { ok: false, error: 'big' } : { ok: true, base64: b64 }); },
+    read: (pth) => { calls.push(['read', pth]); return Promise.resolve(/big/.test(pth) ? { ok: false, error: 'big' } : { ok: true, base64: b64, size: FIX.length, eof: true }); },
     write: (pth, data) => { calls.push(['write', pth, data]); return Promise.resolve({ ok: true }); }
   };
   const p = await setup({ native, picker: () => Promise.reject(new Error('the web picker is not used')) });
@@ -485,7 +485,7 @@ test('the app bridge is used for the folder when it is there', async () => {
 
 /* app/native/native.js: RORNative.folder is the RorFolder plugin (Android), with every failure as {ok:false} */
 const NATIVE = path.join(__dirname, '../../../app/native/native.js');
-function nativeWin(platform, plugin) {
+function nativeWin(platform, plugin, available) {
   const calls = [];
   const cls = { add() {} };
   const win = { console: { log() {} }, Promise, JSON, Object, Array, String, RegExp, Error, setTimeout,
@@ -495,7 +495,7 @@ function nativeWin(platform, plugin) {
   win.Storage = class {}; win.window = win;
   const P = {};
   if (plugin) P.RorFolder = plugin(calls);
-  win.Capacitor = { isNativePlatform: () => true, getPlatform: () => platform, Plugins: P, registerPlugin: (n) => (n === 'RorFolder' && plugin ? P.RorFolder : {}) };
+  win.Capacitor = { isNativePlatform: () => true, getPlatform: () => platform, Plugins: P, isPluginAvailable: (n) => n === 'RorFolder' ? available !== false && !!plugin : false, registerPlugin: (n) => (n === 'RorFolder' && plugin ? P.RorFolder : {}) };
   vm.createContext(win);
   vm.runInContext(fs.readFileSync(NATIVE, 'utf8'), win, { filename: 'native.js' });
   return { win, calls };
@@ -515,9 +515,42 @@ test('the app bridge gives RORNative.folder from the RorFolder plugin, never thr
   assert.deepEqual(plain(await F.list('kakao')), { ok: true, files: [] });
   assert.deepEqual(plain(await F.read('sns/kakao/x.txt')), { ok: false, error: 'big' });
   assert.deepEqual(plain(await F.write('sns/screentime/2026-12.json', 'e30=')), { ok: true });
-  assert.deepEqual(plain(calls), [['status'], ['request'], ['list', { source: 'kakao' }], ['read', { path: 'sns/kakao/x.txt' }],
-    ['write', { path: 'sns/screentime/2026-12.json', base64: 'e30=' }]]);
+  assert.deepEqual(plain(await F.read('sns/kakao/x.txt', 8, 16)), { ok: false, error: 'big' });
+  assert.deepEqual(plain(calls), [['status'], ['request'], ['list', { source: 'kakao' }], ['read', { path: 'sns/kakao/x.txt', offset: 0, len: 8 << 20 }],
+    ['write', { path: 'sns/screentime/2026-12.json', base64: 'e30=' }], ['read', { path: 'sns/kakao/x.txt', offset: 8, len: 16 }]]);
   assert.equal(nativeWin('ios', (c) => ({})).win.RORNative.folder, null, 'no folder bridge on iOS (the page falls back to a file upload)');
+  assert.equal(nativeWin('android', (c) => ({}), false).win.RORNative.folder, null, 'an older APK without the plugin gives no folder bridge');
+});
+
+/* the app reads a folder file in pieces of at most 8 MB and the page puts them back together as one file */
+test('a file from the app folder is read in chunks and joined into one blob of the same bytes', async () => {
+  const bytes = Buffer.from(FIX), cut = [0, Math.floor(bytes.length / 3), Math.floor(bytes.length * 2 / 3), bytes.length];
+  for (const realBlob of [false, true]) {
+    const reads = [];
+    const native = {
+      status: () => Promise.resolve({ ok: true }),
+      request: () => Promise.resolve({ ok: true }),
+      list: (sub) => Promise.resolve({ ok: true, files: sub === 'kakao' ? [{ name: 'chat.txt', path: 'sns/kakao/chat.txt', size: bytes.length, mtime: 5 }] : [] }),
+      read: (pth, offset, len) => {
+        reads.push([offset, len]);
+        const i = cut.indexOf(offset);
+        if (i < 0 || i > 2) return Promise.resolve({ ok: false, error: 'range' });
+        return Promise.resolve({ ok: true, base64: bytes.subarray(cut[i], cut[i + 1]).toString('base64'), size: bytes.length, eof: i === 2 });
+      },
+      write: () => Promise.resolve({ ok: true })
+    };
+    const p = await setup({ native });
+    if (realBlob) p.win.Blob = require('node:buffer').Blob;
+    await tick();
+    await consentOn(p, { kakao: true });
+    const found = await p.R.folder.scan();
+    assert.equal(found.length, 1);
+    const b = await found[0].get();
+    assert.deepEqual(reads, [[0, 8 << 20], [cut[1], 8 << 20], [cut[2], 8 << 20]], 'three reads, each asking for one 8 MB piece');
+    assert.equal(b.size, bytes.length);
+    assert.equal(Buffer.from(await b.arrayBuffer()).toString('utf8'), FIX, (realBlob ? 'a real Blob' : 'the in-page blob') + ' holds the same bytes');
+    assert.equal(Buffer.from(await b.slice(cut[1] - 3, cut[1] + 3).arrayBuffer()).toString('hex'), bytes.subarray(cut[1] - 3, cut[1] + 3).toString('hex'), 'a slice across two pieces is right');
+  }
 });
 
 test('without a folder the screen offers a plain file upload', async () => {

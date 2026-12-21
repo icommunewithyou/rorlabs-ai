@@ -450,11 +450,30 @@
   function nativeList(N,sub){
     return Promise.resolve(N.list(sub)).then(function(r){
       return (r&&r.ok&&Array.isArray(r.files)?r.files:[]).map(function(f){
-        return {src:sub,dir:sub,name:String(f.name||''),size:f.size,mtime:f.mtime,fromFolder:true,get:function(){
-          return Promise.resolve(N.read(f.path)).then(function(x){if(!x||!x.ok||typeof x.base64!=='string')throw new Error('read');return bytesBlob(String(f.name||''),unb64(x.base64));});
-        }};
+        return {src:sub,dir:sub,name:String(f.name||''),size:f.size,mtime:f.mtime,fromFolder:true,get:function(){return nativeRead(N,f.path,String(f.name||''));}};
       });
     }).catch(function(){return [];});
+  }
+  /* the app hands a file over in pieces of at most 8 MB (one bridge message each), joined here into one file */
+  var NATIVE_CHUNK=8<<20;
+  function nativeRead(N,path,name){
+    var parts=[],off=0;
+    function more(){
+      return Promise.resolve(N.read(path,off,NATIVE_CHUNK)).then(function(x){
+        if(!x||!x.ok||typeof x.base64!=='string')throw new Error('read');
+        var u8=unb64(x.base64);parts.push(u8);off+=u8.length;
+        if(off>MAX_WHOLE)throw new Error('read');
+        return x.eof===true||!u8.length?partsBlob(name,parts):more();
+      });
+    }
+    return more();
+  }
+  function partsBlob(name,parts){
+    if(parts.length===1)return bytesBlob(name,parts[0]);
+    if(typeof Blob==='function'&&Blob.prototype&&typeof Blob.prototype.slice==='function'&&typeof Blob.prototype.arrayBuffer==='function'){var b=new Blob(parts);return {name:name,size:b.size,slice:function(a,z){return b.slice(a,z);},arrayBuffer:function(){return b.arrayBuffer();}};}
+    var n=0,i;for(i=0;i<parts.length;i++)n+=parts[i].length;
+    var u8=new Uint8Array(n);n=0;for(i=0;i<parts.length;i++){u8.set(parts[i],n);n+=parts[i].length;}
+    return bytesBlob(name,u8);
   }
   /* new files in the folders of sources that are on */
   function scan(){
