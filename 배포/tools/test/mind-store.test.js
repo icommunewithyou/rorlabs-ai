@@ -70,3 +70,23 @@ test('privacy.html describes Usage Access and the blog feed fetch', () => {
   assert.match(pv, /<li>[^<]*이용 기록 접근[^<]*SNS 앱 9개[^<]*<\/li>/);
   assert.match(pv, /<li>[^<]*블로그[^<]*RSS[^<]*30일[^<]*서버로 보내지 않아요[^<]*<\/li>/);
 });
+
+test('every "서버로 보내지 않아요" about the screen time is followed by the sync qualifier', () => {
+  const ui = rd('배포', 'site', 'assets', 'ror-mind-ui.js');
+  const why = (ui.match(/usageWhy:'([^']*)'/) || [])[1] || '';
+  const pv = (rd('배포', 'site', 'privacy.html').match(/<li>안드로이드 앱의[^<]*<\/li>/g) || []).join('\n');
+  const texts = [['usageWhy', why], ['README section', readmeSection()], ['privacy.html app lines', pv]];
+  texts.forEach(([name, s]) => {
+    assert.ok(s.length > 0, name);
+    let n = 0, at = -1;
+    while ((at = s.indexOf('서버로 보내지 않아요', at + 1)) >= 0) {
+      n += 1;
+      assert.ok(/맞추기/.test(s.slice(at, at + 100)), name + ' #' + n + ' lacks the sync qualifier');
+    }
+    assert.ok(n > 0, name + ' says it');
+  });
+});
+
+test('the Data safety notes mention the blog request from the phone to the person\'s own address', () => {
+  assert.ok(readmeSection().split('\n').some((l) => /블로그/.test(l) && /직접 적/.test(l) && /요청/.test(l) && /네이버/.test(l)));
+});
