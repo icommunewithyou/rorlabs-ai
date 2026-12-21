@@ -27,6 +27,22 @@ test('the new parsers extend RORMindParse and keep the KakaoTalk ones', () => {
 });
 
 /* ---------------------------------------------------------------- Meta */
+test('display names that are also object words ("constructor", "__proto__") are names like any other', () => {
+  const odd = ['constructor', '__proto__', 'toString', 'hasOwnProperty'];
+  const j = { participants: odd.concat(['김하늘']).map((name) => ({ name })),
+    messages: odd.concat(['김하늘']).map((who, i) => ({ sender_name: who, timestamp_ms: U(1, 10, i), content: '안녕하세요 ' + i })) };
+  const r = P.parseMeta(j);
+  assert.deepEqual(r.names.slice().sort(), odd.concat(['김하늘']).sort());
+  assert.equal(r.messages.length, 5);
+  assert.equal(Object.getPrototypeOf({}), Object.prototype, 'nothing leaked into Object.prototype');
+  const second = { participants: [{ name: 'valueOf' }], messages: [{ sender_name: 'valueOf', timestamp_ms: U(2, 10, 0), content: '또 만나요' }] };
+  const merged = P.units('instagram', [{ text: JSON.stringify(j) }, { text: JSON.stringify(second) }]);
+  assert.equal(merged.length, 1, 'one thread in two files');
+  assert.deepEqual(merged[0].names.slice().sort(), odd.concat(['김하늘', 'valueOf']).sort());
+  const rows = M.toRows(r, '김하늘', SALT, []);
+  assert.equal(rows.reduce((n, x) => n + x.them.n, 0), 4, 'every other name counts as a partner');
+});
+
 test('broken Korean from a Meta export comes back', () => {
   assert.equal(P.fixMeta('ì\x95\x88ë\x85\x95'), '안녕');
   assert.equal(P.fixMeta(moji('고마워요')), '고마워요');

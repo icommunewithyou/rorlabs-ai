@@ -48,15 +48,16 @@
   function byTime(list) { return list.sort(function (a, b) { return a.t - b.t; }); }
   function finite(t) { return typeof t === 'number' && isFinite(t); }
 
+  /* maps keyed by names from the file have no prototype: a name like "constructor" or "__proto__" is a name like any other */
   function shape(source, room, messages, me) {
-    var names = [], known = {};
+    var names = [], known = Object.create(null);
     messages.forEach(function (m) { if (!known[m.who]) { known[m.who] = true; names.push(m.who); } });
     var out = { source: source, room: room || '', names: names, messages: messages };
     if (me) out.me = me;
     return out;
   }
   function addNames(first, rest) {
-    var known = {}, out = [];
+    var known = Object.create(null), out = [];
     first.concat(rest).forEach(function (n) { if (n && !known[n]) { known[n] = true; out.push(n); } });
     return out;
   }
@@ -356,7 +357,7 @@
      hint: the rorlabs/sns folder the ZIP came from. max: entries larger than this are skipped and counted in big. */
   function zipPlan(zipName, entries, hint, max) {
     var limit = max > 0 ? max : MAX_ENTRY, list = entries || [], meta = zipMeta(zipName, list, hint);
-    var groups = [], at = {}, big = 0;
+    var groups = [], at = Object.create(null), big = 0;
     list.forEach(function (e) {
       var k = entryKind(str(e && e.name).toLowerCase(), meta);
       if (!k) return;
