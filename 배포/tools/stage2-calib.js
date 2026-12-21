@@ -38,8 +38,22 @@ function carYears(c) {
   const overall = positive(c.overall, 'carYears.overall');
   return { rr: nums(c.rate, 'carYears.rate').map(v => r3(v / overall)), s: c.s, assumed: c.sChecked === 'assumption', approx: true, year: c.year, org: c.org };
 }
+/* SNS (spec §6): not a public statistic but the change in a person's own record (operator decision 2026-12-21), so only
+   the limits are shipped. The absolute level stays null until the survey figure is copied with its page. */
+function sns(c) {
+  const where = 'sns', num = (v, name) => { if (typeof v !== 'number' || !isFinite(v)) throw new Error(where + '.' + name + ': not a number'); return v; };
+  if (!c || typeof c !== 'object') throw new Error(where + ': missing');
+  positive(c.c, where + '.c');
+  if (num(c.itemMin, 'itemMin') > 0 || num(c.itemMax, 'itemMax') < 0) throw new Error(where + ': item limits must hold 0');
+  if (num(c.totalMin, 'totalMin') > 0 || num(c.totalMax, 'totalMax') < 0) throw new Error(where + ': total limits must hold 0');
+  const L = c.level;
+  if (!L || typeof L !== 'object') throw new Error(where + '.level: missing');
+  const level = v => v === null ? null : positive(v, where + '.level');
+  return { c: c.c, itemMin: c.itemMin, itemMax: c.itemMax, totalMin: c.totalMin, totalMax: c.totalMax,
+    level: { useMin: level(L.useMin), nightShare: level(L.nightShare), year: L.year == null ? null : L.year, org: L.org } };
+}
 function build(manual) {
-  return { chronic: chronic(manual.chronic), credit: credit(manual.credit), jobYears: jobYears(manual.jobYears), carYears: carYears(manual.carYears) };
+  return { chronic: chronic(manual.chronic), credit: credit(manual.credit), jobYears: jobYears(manual.jobYears), carYears: carYears(manual.carYears), sns: sns(manual.sns) };
 }
 
 module.exports = { build };

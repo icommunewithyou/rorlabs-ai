@@ -59,8 +59,10 @@
     if (!r) return null;
     var out = {};
     if (typeof r.idx === 'number' && isFinite(r.idx)) out.score = Math.round(r.idx);
-    /* the top 3 among the eight areas other than health: the health area stays on the device (api/health-area.js) */
-    var ranked = r.mi && typeof r.mi === 'object' ? Object.keys(r.mi).sort(function (a, b) { return r.mi[b] - r.mi[a]; }) : (Array.isArray(r.top) ? r.top : []);   /* the engine's own order (top) */
+    /* the top 3 among the eight areas other than health: the health area stays on the device (api/health-area.js), and so
+       does the SNS part of M8 — r.shared is the result without SNS steps (api/engine.js, 2026-12-21) */
+    var a = r.shared || r;
+    var ranked = a.mi && typeof a.mi === 'object' ? Object.keys(a.mi).sort(function (x, y) { return a.mi[y] - a.mi[x]; }) : (Array.isArray(a.top) ? a.top : []);   /* the engine's own order (top) */
     var top = ranked.filter(function (k) { return k !== 'M1'; }).slice(0, 3);
     if (top.length) out.top = top;
     return out.score === undefined && !out.top ? null : out;

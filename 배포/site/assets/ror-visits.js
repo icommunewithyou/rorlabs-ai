@@ -70,8 +70,10 @@
     var age = Math.floor(+s1.age);
     if (!(age > 0)) return null;
     /* its 시·도 and 시·군·구; rorlabs.ai keeps Korean places only (2026-12-08) */
-    /* the health area's index stays on the device (api/health-area.js) */
-    var mi = {}; Object.keys(r.mi).forEach(function (k) { if (k !== 'M1') mi[k] = r.mi[k]; });
+    /* the health area's index stays on the device (api/health-area.js), and so does the SNS part of M8: r.shared holds the
+       area indices without SNS steps (api/engine.js, 2026-12-21); the overall index is the device's own */
+    var src = r.shared && r.shared.mi ? r.shared.mi : r.mi;
+    var mi = {}; Object.keys(src).forEach(function (k) { if (k !== 'M1') mi[k] = src[k]; });
     var g = { country: s1.country || 'KR', region: s1.sido || '', age: age, idx: r.idx, mi: mi };
     if (s1.sido && s1.sgg) g.district = s1.sido + ' ' + s1.sgg;
     return g;
