@@ -191,6 +191,15 @@ test('two readings whose lines slipped past each other do not swap times between
   assert.deepEqual(r.doubt, { youtube: true, instagram: true });
 });
 
+test('a picture of one day is told apart from a week', () => {
+  const day = (a, k) => W.read(a, TODAY, k).day === true;
+  ['오늘\n카카오톡 1시간 12분', '오늘, 12월 19일\n4시간 32분\n카카오톡 1시간 12분', '< 어제, 12월 18일 >\n카카오톡 1시간 12분', '오늘 3시간 5분\n카카오톡 1시간 12분',
+    '12월 16일 수요일\n카카오톡 1시간 12분', '12월 16일 (수)\n카카오톡 1시간 12분', 'Today, December 19\nInstagram 1h 5m', 'Yesterday\nInstagram 1h 5m', 'Monday, December 14\nInstagram 1h 5m', 'Mon, Dec 14\nInstagram 1h 5m'].forEach((s) => assert.ok(day(s), s));
+  ['일일 평균\n4시간 32분\n카카오톡 7시간', '일일 평균\n4시간 32분\n카카오톡 7시간\n오늘 오후 3:12에 업데이트됨', '업데이트: 오늘 오후 3:12\n카카오톡 7시간', 'Instagram 7h\nUpdated today at 3:12 PM', '오늘 업데이트됨\n카카오톡 7시간',
+    '12월 6일 ~ 12월 12일\n오늘\n카카오톡 7시간', '12월 6일 – 12일\n카카오톡 7시간', '12월 6일 ~\n12월 12일\n카카오톡 7시간', '12월 6일~\n12일\n카카오톡 7시간', '12월 6일\n~ 12월 12일\n카카오톡 7시간', '12월 6일\n12월 12일\n카카오톡 7시간', 'December 6 – 12\nInstagram 7h', 'Dec 6 –\nDec 12\nInstagram 7h', '카카오톡 7시간'].forEach((s) => assert.ok(!day(s), s));
+  assert.ok(day('2 =\n카카오톡 1시간 12분', '오늘\n카카오톡 1시간 12분'), 'seen by the Korean-only reading alone');
+});
+
 test('two readings that disagree are marked to check', () => {
   const r = W.read('카카오톡 5시간 12분', TODAY, '카카오톡 5시간 72분');
   assert.equal(r.apps.kakao, 312, '72 minutes cannot be');

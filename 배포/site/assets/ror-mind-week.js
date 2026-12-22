@@ -2,10 +2,11 @@
    Pure logic on the text the on-device reader (ror-ocr.js) gives back: no page, no storage, no network. The phones do not
    let a site or an app read the report itself, so the person captures it, and checks the numbers before they are kept.
 
-   RORMindWeek.read(text, today, korean) → {apps:{kakao: minutes, …}, doubt:{kakao: true}, avg, change, per:'week'|'day', range:{from,to}|null}
+   RORMindWeek.read(text, today, korean) → {apps:{kakao: minutes, …}, doubt:{kakao: true}, avg, change, per:'week'|'day', range:{from,to}|null, day?:true}
        korean  the same picture read as Korean only (optional); doubt  apps whose time the person should check
        apps    the SNS apps found, with the minutes shown next to them (per: a week's total, or a day's average)
        avg     the whole phone's daily average in minutes, change  % against last week (+ more, − less), null when unread
+       day     the picture looks like one day (the 일 tab, 오늘), not a week: its times must not be spread over a week
    RORMindWeek.weeks(today, range) → the weeks to choose from, the likeliest first [{from, to, kind}]
    RORMindWeek.rows(week, per, apps, at) → one screen-time row per app and day, or null when the numbers cannot be right
    The rows carry dev 'week:<app>': RORMind.measures leaves such a day out where the app recorded the same day, and never reads
@@ -35,6 +36,10 @@
   var MORE = /증가|늘|많|상승|more|increase|up|↑/i, LESS = /감소|줄|적|하락|less|decrease|down|↓/i;
   var RANGE = /(\d{1,2})(?:월|\.)(\d{1,2})(?:일|\.)?[~∼〜\-–—]+(?:(\d{1,2})(?:월|\.))?(\d{1,2})(?:일|\.|$)/;
   var CLUTTER = /\([일월화수목금토]\)|[일월화수목금토]요일|20\d\d(?:년|[.\/])/g;   /* weekdays and years beside a date */
+  /* the heading of a one-day screen: '오늘, 12월 23일', '어제', or a date alone. '오늘 오후 3:12에 업데이트됨' is on a week's screen too */
+  var ONE_DAY = /^[^가-힣a-z\d]*(?:오늘|어제|today|yesterday)/i, NOT_HEADING = /업데이트|updated|오전|오후|:|보다|평균/i;
+  var ONE_DATE = /^[^가-힣a-z\d]*(?:\d{1,2}월\d{1,2}일|(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,?)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\d{1,2})[^가-힣a-z\d]*$/i;
+  var CUT_RANGE = /^[~∼〜\-–—]|[~∼〜\-–—]$/;   /* half of 'from ~ to': the reader put the other half on its own line */
 
   /* ---------------------------------------------------------------- days */
   function two(n) { return (n < 10 ? '0' : '') + n; }
@@ -133,6 +138,13 @@
     return a.map(function (l, i) { return { a: l, k: k.length === a.length ? k[i] : null }; });
   }
 
+  function saysToday(line) { return line !== null && ONE_DAY.test(line) && !NOT_HEADING.test(line); }
+  /* one date by itself is a day's heading; two, or half a range, are a week's */
+  function oneDate(lines) {
+    var dates = lines.map(function (p) { return p.a.replace(CLUTTER, ''); }).filter(function (l) { return ONE_DATE.test(l); });
+    return dates.length === 1 && !lines.some(function (p) { return CUT_RANGE.test(p.a) && /\d/.test(p.a); });
+  }
+
   function read(text, today, korean) {
     var lines = paired(text, korean), out = { apps: {}, doubt: {}, avg: null, change: null, per: 'week', range: null };
     lines.forEach(function (pair, i) {
@@ -147,11 +159,14 @@
         return;
       }
       if (out.range === null) out.range = rangeIn(line, today);
+      if (saysToday(line) || saysToday(pair.k)) out.day = true;
       if (out.change === null) out.change = changeIn(line);
       var a = AVERAGE.exec(line);
       var avg = a && out.avg === null ? timeAt(lines, i, line.slice(a.index + a[0].length), 1) : null;
       if (avg && avg.sure) out.avg = avg.v;
     });
+    if (oneDate(lines)) out.day = true;
+    if (out.range !== null) delete out.day;   /* a week's dates are on it */
     return out;
   }
 

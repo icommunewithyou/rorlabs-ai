@@ -13,6 +13,8 @@
   var T={
     title:'주간 이용시간을 확인해 주세요',how:'캡처는 이 기기 안에서만 읽어요. 다르게 읽었으면 고쳐 주세요. 캡처에 없는 앱은 비워 두세요.',
     unread:'캡처에서 SNS 앱 시간을 읽지 못했어요. 화면을 보고 직접 적어 주세요.',
+    day:'하루치 화면 같아요. "주" 화면을 다시 캡처해 넣어 주세요. 하루치를 저장하면 이용시간이 실제와 다르게 계산돼요.',
+    dayAgain:'하루치 화면 같아요. 한 주 화면이 맞으면 저장을 한 번 더 눌러 주세요.',
     waitT:'캡처를 읽고 있어요',waitP:'이 기기 안에서 읽어요. 처음에는 조금 걸려요. 닫으면 나중에 다시 할 수 있어요.',pic:'넣은 캡처',
     avg:function(h){return '휴대폰 전체 하루 평균 '+h;},change:function(n){return '지난주보다 '+Math.abs(n)+'% '+(n<0?'줄었어요':'늘었어요');},
     week:'어느 주인가요',kind:{last:'지난주',now:'캡처한 날까지',read:'캡처에 적힌 주',past:''},had:' · 저장한 기록 있음',
@@ -95,8 +97,9 @@
         function done(v){var first=!over;end(v);if(first&&I.close)I.close();}
         I.open(function(m){
           if(m.parentNode)m.parentNode._cleanup=function(){end(null);};
-          var body=t('div','ob-body mc'),some=Object.keys(got.apps).length>0,weeks=W.weeks(at,got.range),sure=null,first=got.range?0:W.likely(weeks,got.per,got.apps,kept),chosen=false;
+          var body=t('div','ob-body mc'),some=Object.keys(got.apps).length>0,weeks=W.weeks(at,got.range),sure=null,first=got.range?0:W.likely(weeks,got.per,got.apps,kept),chosen=false,dayOk=!got.day;
           body.appendChild(t('div','ob-eb',h.eb));body.appendChild(t('h3','ob-q',T.title));body.appendChild(t('p','ob-h',some?T.how:T.unread));
+          if(got.day)body.appendChild(t('p','ob-note',T.day));
           body.appendChild(t('p','ob-note',(cx.of>1?cx.nth+'/'+cx.of+' · ':'')+(d.name||'')));
           free=picture(body,b);
           var said=(got.avg===null?[]:[T.avg(hm(got.avg))]).concat(got.change===null?[]:[T.change(got.change)]);
@@ -117,6 +120,7 @@
             if(!Object.keys(x.apps).length){err.textContent=T.none;return;}
             var rows=W.rows(w,per.value,x.apps,Date.now());
             if(!rows){err.textContent=T.much;return;}
+            if(!dayOk){dayOk=true;err.textContent=T.dayAgain;return;}
             if(first>0&&!chosen&&sure!==w){sure=w;err.textContent=T.moved;return;}   /* the week was guessed from the numbers */
             if(W.differs(w,per.value,x.apps,kept)&&sure!==w){sure=w;err.textContent=T.again;return;}
             done({rows:rows});

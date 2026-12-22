@@ -1546,6 +1546,26 @@ test('closing the reading window ends the batch at once: nothing opens over what
   assert.ok(!text(box).includes('확인할 이용시간 캡처'), 'not offered while screen time is off');
 });
 
+test('a picture of one day says so and is kept only when the person presses save twice', async () => {
+  const p = await setup({ ocr: () => Promise.resolve('오늘, 12월 23일\n카카오톡 1시간 12분') });
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png()], { ask: true }); await tick();
+  assert.ok(text(p.last()).includes('하루치 화면 같아요'));
+  press(p.last(), 'week-save');
+  assert.ok(text(p.last()).includes('한 번 더')); assert.equal(useRowsOf(p).length, 0);
+  press(p.last(), 'week-save'); await done;
+  assert.equal(useRowsOf(p).length, 7);
+});
+
+test('a picture of a week is saved at once, without the one-day notice', async () => {
+  const p = await setup({ ocr: () => Promise.resolve(CAP + '\n오늘 오후 3:12에 업데이트됨') });
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png()], { ask: true }); await tick();
+  assert.ok(!text(p.last()).includes('하루치'));
+  press(p.last(), 'week-save'); await done;
+  assert.equal(useRowsOf(p).length, 14);
+});
+
 test('a week kept on another device is seen before it is replaced', async () => {
   const p = await setup({ ocr: () => Promise.resolve('카카오톡 14시간') });
   const wk = p.win.RORMindWeek.weeks(Date.now(), null)[0], other = p.win.RORMindWeek.rows(wk, 'week', { kakao: 420 }, 5);
