@@ -41,7 +41,7 @@ test('no audit record is promised: there is none in the code', () => {
   assert.ok(!onboard.includes('감사 기록'));
   assert.ok(!onboard.includes('under audit'));
   assert.ok(!page.includes('운영자도 기록을 남겨야 합니다'));
-  assert.ok(onboard.includes('지수 기록은 무작위 익명 번호로만 저장하고, 아이디는 함께 저장하지 않아요.'));
+  assert.ok(onboard.includes('지수 기록은 무작위 번호로만 저장하고, 아이디는 함께 저장하지 않아요.'));
   assert.ok(onboard.includes('알림을 켜면 알림 받는 브라우저 정보 옆에 이 번호가 함께 저장돼요.'));
   assert.ok(onboard.includes('알림과 기업 제안을 둘 다 켜면 그 브라우저를 통해 계정과 이 번호가 서버에서 이어질 수 있어요.'), 'the one way the two can be joined is said');
   assert.ok(onboard.includes('through that browser the server can connect your account and this number'));
@@ -55,6 +55,12 @@ test('no audit record is promised: there is none in the code', () => {
   assert.ok(read('privacy.html').includes('무작위로 만든 번호(이름이나 전화번호가 아니에요)로 묶인 결과 숫자만'));
   assert.ok(!read('index.html').includes('audited request'), 'the English page');
   assert.ok(read('index.html').includes('Your index record is stored under this ID only'));
+});
+
+test('the number that marks a record has one name in Korean: 무작위 번호', () => {
+  assert.ok(onboard.includes("['무작위 번호','····'+s.token.slice(-4)]"), 'the receipt');
+  assert.ok(onboard.includes('위험 구간·무작위 번호만 가요'), 'the first question');
+  for (const f of ['ko/index.html', 'privacy.html', 'terms.html', 'assets/ror-onboard.js', 'assets/ror-keep.js']) assert.ok(!/가명 토큰|익명 번호|익명 지수 번호|이름 대신 쓰는 번호/.test(read(f)), f);
 });
 
 test('the receipt lists everything that went to the server: nine area indexes and the group label too', () => {
