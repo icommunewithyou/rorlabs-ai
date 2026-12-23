@@ -1,0 +1,275 @@
+/* the 12-month comparison (api/law-calc.js): what a person pays more or less because of the rules alone */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const T = require('../../api/law-data.js');
+const C = require('../../api/law-calc.js');
+const X = require('../../api/law-tax.js');
+
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const deepFreeze = (x) => { if (x && typeof x === 'object') { Object.values(x).forEach(deepFreeze); Object.freeze(x); } return x; };
+const item = (r, id) => r.items.find((i) => i.id === id);
+const won = (r, id) => (item(r, id) || { won: 0 }).won;
+const W = (o) => Object.assign({ age: 58, occ: 0, monthly: 3630000, sido: '부산광역시', a: {} }, o);
+const run = (a, asOf, o) => C.compute(T, W({ a, ...o }), asOf || '2027-01');
+
+/* ---- 사회보험 ---- */
+test('직장인 363만 원: 국민연금 +108,900, 자영업 200만 원 +120,000', () => {
+  assert.equal(won(C.compute(T, W(), '2027-01'), 'nps'), 108900);
+  assert.equal(won(C.compute(T, W({ occ: 8, monthly: 2e6 }), '2027-01'), 'nps'), 120000);
+});
+test('상한: 637만 +191,100 · 700만은 659만에서 멈춰 +260,400', () => {
+  assert.equal(won(C.compute(T, W({ monthly: 6.37e6 }), '2027-01'), 'nps'), 191100);
+  assert.equal(won(C.compute(T, W({ monthly: 7e6 }), '2027-01'), 'nps'), 260400);
+});
+test('60세·일하지 않는 사람은 0, 공무원은 가입 종류를 물어본다', () => {
+  assert.equal(won(C.compute(T, W({ age: 60 }), '2027-01'), 'nps'), 0);
+  assert.deepEqual(C.compute(T, W({ occ: 14, monthly: 9e5 }), '2027-01').items, []);
+  assert.ok(C.compute(T, W({ occ: 9 }), '2027-01').missing.includes('nps'));
+  assert.ok(!C.compute(T, W({ occ: 9, a: { pensionKind: 2 } }), '2027-01').missing.includes('nps'));
+});
+test('국민연금은 만 18~59세: 17·18·59·60세', () => {
+  assert.deepEqual([17, 18, 59, 60].map((age) => won(run({}, '2027-01', { age }), 'nps')), [0, 108900, 108900, 0]);
+  assert.ok(!run({}, '2027-01', { age: 60, occ: 9 }).missing.includes('nps'));                /* the answer would change nothing */
+});
+test('가입 종류를 답하면 그 답을 따른다: 지역은 전부, 안 내면 0', () => {
+  assert.deepEqual([0, 1, 2, 3].map((pensionKind) => won(run({ pensionKind }), 'nps')), [108900, 217800, 0, 0]);
+  assert.equal(won(run({ pensionKind: 0 }, '2027-01', { occ: 8 }), 'nps'), 108900);
+  assert.equal(won(run({ pensionKind: 1 }, '2027-01', { occ: 14 }), 'nps'), 217800);
+});
+test('소득이 적으면 하한 41만 원으로 내고, 0원이면 내지 않는다', () => {
+  /* 상반기 41만×5% − 40만×4.75% = 1,500 · 하반기 41만×.25% = 1,025 */
+  assert.equal(won(run({}, '2027-01', { monthly: 1e5 }), 'nps'), 6 * 1500 + 6 * 1025);
+  assert.deepEqual(run({}, '2026-12', { monthly: 0 }).items, []);
+});
+test('장기요양은 확정으로 바꾸면 +11,892, 그 전에는 없다', () => {
+  assert.equal(won(C.compute(T, W(), '2027-01'), 'ltc'), 0);
+  const f = clone(T); f.series.ltcRate.forEach(x => { x.status = 'final'; });
+  assert.equal(won(C.compute(f, W(), '2027-01'), 'ltc'), 11892);
+});
+test('2026년 건강보험료 인상은 2026-12에 한 달 치 1,815원, 2027-01에는 0', () => {
+  assert.equal(won(C.compute(T, W(), '2026-12'), 'nhi'), 1815); assert.equal(won(C.compute(T, W(), '2027-01'), 'nhi'), 0);
+});
+test('지역가입자는 건강보험료를 혼자 낸다: 2026-12에 3,630원, 상한에서는 87,570원', () => {
+  assert.equal(won(run({}, '2026-12', { occ: 8 }), 'nhi'), 3630); assert.equal(won(run({}, '2026-12', { occ: 10 }), 'nhi'), 3630);
+  assert.equal(won(run({}, '2026-12', { occ: 8, monthly: 1e8 }), 'nhi'), 4591740 - 4504170);
+  assert.equal(won(run({}, '2026-12', { occ: 9 }), 'nhi'), 1815);                              /* 공무원·공공은 직장 */
+});
+
+/* ---- 집 ---- */
+const SALE = { homesHouse: 2, homesMine: 2, gongMine: 200000, gongLive: 120000, holdYears: 10, liveYears: 0, sellYm: 202704, sellPrice: 120000, sellGain: 30000, sellShare: 100, sellGong: 80000, sellAdj: 0, sellKind: 0 };
+const m = (a, asOf, o) => run({ ...SALE, ...a }, asOf, o);
+test('4월과 6월 매도가 같은 값이고 실제 세금도 나온다', () => {
+  for (const ym of [202704, 202706]) { const x = item(m({ sellYm: ym }), 'cgt'); assert.equal(x.won, 45905000); assert.equal(x.total, 123246000); }
+});
+test('기준월 2027-04까지는 유예와 견주고 2027-05부터 0', () => {
+  assert.equal(won(m({ sellYm: 202707 }, '2027-04'), 'cgt'), 45905000);
+  assert.equal(won(m({ sellYm: 202707 }, '2027-05'), 'cgt'), 0);
+});
+test('5월까지 팔 집은 종부세에서 빠지고, 6월 매도면 들어간다', () => {
+  assert.equal(won(m(), 'jbt'), 0);                                                            /* 남는 집 12억 한 채 */
+  assert.equal(won(m({ sellYm: 202705 }), 'jbt'), 0);
+  assert.equal(won(m({ sellYm: 202706 }), 'jbt'), 3504777);
+  assert.equal(won(m({ sellYm: 0 }), 'jbt'), 3504777);
+});
+test('5월까지 팔고 한 채가 남으면 1주택 규칙, 사는 집을 팔면 남는 집은 비거주', () => {
+  const two = { gongMine: 350000, holdYears: 15, liveYears: 15, sellKind: 1 };                 /* the years are the sold home's: no credit for the one that stays */
+  assert.equal(won(m({ ...two, gongLive: 200000, sellGong: 150000 }), 'jbt'), -374400);
+  assert.equal(won(m({ ...two, gongLive: 150000, sellGong: 150000 }), 'jbt'), 499200);
+  const h = { homes: 1, mine: 1, joint: false, parts: [20e8], live: 20e8, age: 70, hold: 0, stay: 0 };
+  assert.equal(won(m({ ...two, gongLive: 200000, sellGong: 150000 }, '2027-01', { age: 70 }), 'jbt'), Math.round(X.jbtChange(T, 2027, h).won));
+});
+test('세 채 가운데 하나를 5월까지 팔면 두 채로 세고, 나머지는 똑같이 나눈다', () => {
+  const three = { homesHouse: 3, homesMine: 3, gongMine: 300000, gongLive: 120000, sellGong: 80000 };
+  const h = (o) => ({ joint: false, live: 12e8, age: 58, hold: 0, stay: 0, ...o });
+  assert.equal(won(m(three), 'jbt'), Math.round(X.jbtChange(T, 2027, h({ homes: 2, mine: 2, parts: [12e8, 10e8] })).won));
+  assert.equal(won(m({ ...three, sellYm: 0 }), 'jbt'), Math.round(X.jbtChange(T, 2027, h({ homes: 3, mine: 3, parts: [12e8, 9e8, 9e8] })).won));
+  assert.equal(won(m({ ...three, sellYm: 202706 }), 'jbt'), Math.round(X.jbtChange(T, 2027, h({ homes: 3, mine: 3, parts: [12e8, 8e8, 10e8] })).won));
+});
+test('한 채를 5월까지 팔면 종부세는 0이고 더 묻지 않는다', () => {
+  const r = run({ homesHouse: 1, homesMine: 1, sellYm: 202705 }); assert.equal(won(r, 'jbt'), 0); assert.ok(!r.missing.includes('jbt'));
+});
+const ONE = { homesHouse: 1, homesMine: 1, joint: 0, gongMine: 200000, gongLive: 200000, holdYears: 3, liveYears: 3 };
+test('한 채 20억: 거주 −374,400 · 비거주 +499,200 · 부부 내 몫 10억 +38,400 · +844,800', () => {
+  assert.equal(won(run(ONE), 'jbt'), -374400); assert.equal(won(run({ ...ONE, gongLive: 0 }), 'jbt'), 499200);
+  assert.equal(won(run({ ...ONE, joint: 1, gongMine: 100000, gongLive: 100000 }), 'jbt'), 38400);
+  assert.equal(won(run({ ...ONE, joint: 1, gongMine: 100000, gongLive: 0 }), 'jbt'), 844800);
+});
+test('종부세는 창 안의 6월에 한 번: 2027-06까지는 2027년, 2027-07부터는 2028년', () => {
+  const big = { ...ONE, gongMine: 400000, gongLive: 400000 };
+  assert.equal(won(run(big, '2027-06'), 'jbt'), 5529600); assert.equal(won(run(big, '2027-07'), 'jbt'), 3720000);
+  assert.equal(item(run(big, '2027-06'), 'jbt').day, '2027-01-01'); assert.equal(item(run(big, '2027-07'), 'jbt').day, '2028-01-01');
+  assert.equal(won(run(big, '2026-06'), 'jbt'), 0);                                            /* 2025년 값은 표에 없다 */
+  /* 2027-07에 고른 2028년 5월 매도는 2028년 6월 1일 전이다 */
+  assert.equal(won(run({ ...big, sellYm: 202805 }, '2027-07'), 'jbt'), 0); assert.equal(won(run({ ...big, sellYm: 202806 }, '2027-07'), 'jbt'), 3720000);
+});
+test('이사로 두 채면 종부세도 1주택 규칙: 판 집 몫만큼 세액공제', () => {
+  const x = C.compute(T, W({ a: { ...SALE, sellKind: 1, sellYm: 202706 } }), '2027-01');
+  assert.equal(won(x, 'jbt'), -157646);
+});
+test('이사로 두 채면 1주택으로 센다', () => {
+  const x = C.compute(T, W({ a: { ...SALE, sellKind: 1, sellPrice: 200000, sellGain: 100000, liveYears: 5 } }), '2027-01');
+  assert.equal(won(x, 'cgt'), 0);                                             /* 2027년 1주택 거주 5년은 변화 없음 */
+});
+test('두 채인데 어느 쪽인지 모르면 종부세도 짐작하지 않는다', () => {
+  for (const sellKind of [3, undefined]) assert.ok(m({ sellKind, sellYm: 202706 }).missing.includes('jbt'));
+  assert.ok(!m({ sellKind: 3 }).missing.includes('jbt'));                                      /* sold by May: one home stays either way */
+  for (const k of ['sellGong', 'holdYears', 'liveYears']) assert.ok(m({ sellKind: 1, sellYm: 202706, [k]: undefined }).missing.includes('jbt'), k);
+});
+test('부부의 1주택 매도는 2,500만 원 공제를 나누지 않고, 지분을 비우면 50%', () => {
+  /* 20억, 차익 10억, 10년 거주, 절반: 과세 4,000만. 2027년 부부 −2,500만 → 1,089,000 · 남 −1,250만 → 3,151,500 · 2026년 −250만 → 4,801,500 */
+  const o = { ...ONE, liveYears: 10, holdYears: 10, sellYm: 202707, sellPrice: 200000, sellGain: 100000 };
+  const pick = (a) => { const x = item(run({ ...o, ...a }), 'cgt'); return [x.won, x.total]; };
+  assert.deepEqual(pick({ joint: 1, sellShare: 50 }), [-3712500, 1089000]); assert.deepEqual(pick({ joint: 1 }), [-3712500, 1089000]);
+  assert.deepEqual(pick({ joint: 0, sellShare: 50 }), [-1650000, 3151500]);
+  assert.deepEqual(pick({ joint: 0 }), [-5940000, 8184000]);                                   /* 비우면 100% */
+});
+test('중과 제외·비조정지역은 양도세 변화 0, 보유 2년 미만도 0이고 묻지 않는다', () => {
+  for (const a of [{ sellKind: 2 }, { sellAdj: 1 }, { holdYears: 1 }]) { const r = m(a); assert.equal(won(r, 'cgt'), 0); assert.ok(!r.missing.includes('cgt')); }
+});
+
+/* ---- 모름, 어긋난 답, 지난 달 (Review Focus 2, 3) ---- */
+test('모름, 어긋난 답, 지난 달', () => {
+  assert.ok(m({ sellAdj: 2 }).missing.includes('cgt')); assert.ok(m({ sellKind: 3 }).missing.includes('cgt'));
+  assert.ok(m({ homesMine: 3 }).missing.includes('jbt')); assert.ok(m({ gongLive: 250000 }).missing.includes('jbt'));
+  assert.ok(m({ sellShare: 120 }).missing.includes('cgt')); assert.ok(m({ sellGain: 130000 }).missing.includes('cgt')); assert.ok(m({ sellPrice: '많이' }).missing.includes('cgt'));
+  const old = m({ sellYm: 202612 }); assert.deepEqual(old.past, ['sell']); assert.equal(won(old, 'cgt'), 0);
+});
+test('어긋난 답으로는 어떤 금액도 내지 않는다', () => {
+  const none = (r, id) => { assert.ok(r.missing.includes(id), id); assert.equal(item(r, id), undefined); };
+  none(m({ homesMine: 3 }), 'jbt'); none(m({ homesMine: 3 }), 'cgt');
+  none(m({ sellYm: 0, gongLive: 250000 }), 'jbt');
+  none(m({ sellGong: 250000 }), 'jbt');                                                        /* 팔 집 몫 > 내 몫 합계 */
+  none(m({ gongLive: 150000 }), 'jbt');                                                        /* 두 집의 몫을 더하면 합계보다 크다 */
+  none(m({ gongLive: 100000 }), 'jbt');                                                        /* 두 채뿐인데 더해도 합계가 안 된다 */
+  none(run({ ...ONE, gongLive: 120000 }), 'jbt');                                              /* 한 채인데 사는 집 몫이 합계와 다르다 */
+  none(run({ ...ONE, liveYears: 4 }), 'jbt'); none(m({ liveYears: 11 }), 'cgt');               /* 산 기간 > 보유 기간 */
+  for (const sellShare of [120, 0, -1, '50', NaN]) none(m({ sellShare }), 'cgt');
+  none(m({ sellGain: 130000 }), 'cgt'); none(m({ sellGain: -1 }), 'cgt');
+  none(m({ homesHouse: 3, sellKind: 1 }), 'cgt');                                              /* 세 채는 이사로 잠시 두 채일 수 없다 */
+  for (const sellYm of [202713, 202700, 202802, 2027, '202704', 1]) none(m({ sellYm }), 'cgt');  /* 12개월 밖이거나 달이 아니다 */
+  none(run({ carKind: 2, carPrice: 4000, carYm: 202801 }), 'car');
+});
+test('지난 매도 달은 계획 없음: 종부세는 두 채로, 다시 고르면 계산한다', () => {
+  const r = m({ sellYm: 202703 }, '2027-04');
+  assert.deepEqual(r.past, ['sell']); assert.ok(!r.missing.includes('cgt')); assert.equal(won(r, 'jbt'), 3504777);
+  assert.deepEqual(m({ sellYm: 202704 }, '2027-04').past, []); assert.equal(won(m({ sellYm: 202704 }, '2027-04'), 'cgt'), 45905000);
+  assert.equal(won(m({ sellYm: 202803 }, '2027-04'), 'cgt') > 0, true);                        /* the last month of the window */
+});
+test('지난 구입 달도 다시 묻는다. 팔 집과 차가 모두 지났으면 둘 다', () => {
+  const r = m({ sellYm: 202703, carKind: 3, carYm: 202702, carPrice: 6000 }, '2027-04');
+  assert.deepEqual(r.past, ['sell', 'car']); assert.equal(won(r, 'car'), 0); assert.ok(!r.missing.includes('car'));
+});
+test('숨은 칸에 남은 답은 계산에도 다시 묻기에도 쓰지 않는다', () => {
+  const r = m({ homesHouse: 0, sellYm: 202612, carKind: 0, carYm: 202612, carPrice: 'x' });
+  assert.deepEqual(r.past, []); assert.ok(!r.missing.includes('jbt') && !r.missing.includes('cgt') && !r.missing.includes('car')); assert.equal(won(r, 'jbt'), 0);
+  assert.equal(won(m({ homesMine: 0, sellYm: 202612 }), 'jbt'), 0); assert.deepEqual(m({ homesMine: 0, sellYm: 202612 }).past, []);
+  assert.equal(won(m({ sellYm: 0, sellKind: 1, sellGong: 5 }), 'jbt'), 3504777);               /* 팔 계획이 없으면 이사도, 팔 집 몫도 없다 */
+  assert.equal(won(run({ ...ONE, sellYm: 0, sellKind: 1, sellGong: 5 }), 'jbt'), -374400);
+});
+
+/* ---- 차 ---- */
+test('하이브리드 4,000만 원: 4월과 7월 구입이 같은 값', () => {
+  for (const ym of [202704, 202707]) assert.equal(won(C.compute(T, W({ a: { carKind: 2, carYm: ym, carPrice: 4000 } }), '2027-01'), 'car'), 1594156);
+});
+test('차의 실제 세금도 나온다. 경차와 계획 없음은 묻지 않는다', () => {
+  const x = item(run({ carKind: 1, carYm: 202704, carPrice: 4000 }), 'car');
+  assert.equal(x.total, Math.round(27652955 * .05 * 1.43)); assert.ok(x.won > 0 && x.won < x.total);
+  for (const a of [{ carKind: 5 }, { carKind: 0 }, { carKind: 2, carYm: 0 }]) { const r = run(a); assert.equal(won(r, 'car'), 0); assert.ok(!r.missing.includes('car')); }
+  for (const a of [{ carKind: 2 }, { carKind: 2, carYm: 202704 }, { carKind: 2, carPrice: 4000 }]) assert.ok(run(a).missing.includes('car'));
+});
+
+/* ---- 연말정산 ---- */
+test('카드 +49,500, 월세 6,000만·150만 −660,000, 2,400만·110만은 0', () => {
+  assert.equal(won(C.compute(T, W({ monthly: 5e7 / 12, a: { cardYear: 1500, transitYear: 120 } }), '2027-01'), 'card'), 49500);
+  assert.equal(won(C.compute(T, W({ monthly: 5e6, a: { rentMonth: 150 } }), '2027-01'), 'rent'), -660000);
+  assert.equal(won(C.compute(T, W({ monthly: 2e6, a: { rentMonth: 110 } }), '2027-01'), 'rent'), 0);
+});
+test('월세 공제율은 연봉 5,500만까지 17%, 8,000만까지 15%, 그 위는 없다', () => {
+  const rent = (year) => run({ rentMonth: 150 }, '2027-01', { monthly: year / 12 });
+  assert.equal(won(rent(55e6), 'rent'), -Math.round(4e6 * .17 * 1.1)); assert.equal(won(rent(55e6 + 12), 'rent'), -660000);
+  assert.equal(won(rent(80e6), 'rent'), -660000);
+  assert.equal(won(rent(80e6 + 12), 'rent'), 0); assert.ok(!run({}, '2027-01', { monthly: 80e6 / 12 + 1 }).missing.includes('rent'));
+});
+test('카드로 는 세금을 월세 공제가 그대로 덮으면 둘의 합은 0', () => {
+  /* 2,400만, 카드 1,500만 + 대중교통 120만: 공제 183만 → 153만. 6% 구간에서 근로소득세액공제 55%를 빼고 8,100 × 1.1 */
+  const r = run({ cardYear: 1500, transitYear: 120, rentMonth: 110 }, '2027-01', { monthly: 2e6 });
+  assert.equal(won(r, 'card'), 8910); assert.equal(won(r, 'rent'), -8910); assert.equal(r.sum, won(r, 'nps'));
+});
+test('카드·월세는 직장인만, 집이 있으면 월세는 없다', () => {
+  const a = { cardYear: 1500, transitYear: 120, rentMonth: 150 };
+  for (const occ of [8, 10, 11, 12, 13, 14]) { const r = run(a, '2027-01', { occ, monthly: 5e6 }), e = run({}, '2027-01', { occ }); assert.equal(won(r, 'card') + won(r, 'rent'), 0); assert.ok(!e.missing.includes('card') && !e.missing.includes('rent')); }
+  assert.ok(won(run(a, '2027-01', { occ: 9, monthly: 5e6 }), 'rent') < 0);
+  const h = run({ ...ONE, rentMonth: 150 }, '2027-01', { monthly: 5e6 }); assert.equal(won(h, 'rent'), 0); assert.ok(!run(ONE).missing.includes('rent'));
+  assert.ok(run({ cardYear: 1500 }).missing.includes('card')); assert.ok(run({ transitYear: 0 }).missing.includes('card'));
+});
+test('쓴 달에 센다: 2027-07에는 상반기가 이미 새 제도라 반만', () => {
+  assert.equal(won(run({ rentMonth: 150 }, '2027-07', { monthly: 5e6 }), 'rent'), -330000);
+  assert.equal(won(run({ cardYear: 1500, transitYear: 120, rentMonth: 150 }, '2028-01', { monthly: 5e6 }), 'card'), 0);
+});
+
+/* ---- 통행료, 하수도 ---- */
+test('통행료 100만: 2027-01 +100,000, 2027-07 +150,000 · 서울 하수도 +5,760', () => {
+  assert.equal(won(C.compute(T, W({ a: { tollYear: 100 } }), '2027-01'), 'toll'), 100000);
+  assert.equal(won(C.compute(T, W({ a: { tollYear: 100 } }), '2027-07'), 'toll'), 150000);
+  assert.equal(won(C.compute(T, W({ sido: '서울특별시' }), '2027-01'), 'sewer'), 5760);
+});
+test('2028-01: 통행료 100만 +200,000 · 서울 하수도 (630 − 560) × 6 × 12 = 5,040', () => {
+  assert.equal(won(run({ tollYear: 100 }, '2028-01'), 'toll'), 200000);
+  assert.equal(won(run({}, '2028-01', { sido: '서울특별시' }), 'sewer'), 5040); assert.equal(won(run({}, '2028-01'), 'sewer'), 0);
+});
+
+/* ---- 결과의 모양 ---- */
+test('아무 답도 없으면 빠진 항목의 이름만, 집·차·계획이 없으면 그것도 없다', () => {
+  assert.deepEqual(C.compute(T, W(), '2027-01').missing, ['jbt', 'cgt', 'card', 'rent', 'car', 'toll']);
+  assert.deepEqual(C.compute(T, W({ a: { homesHouse: 0, carKind: 0, tollYear: 0, rentMonth: 0, cardYear: 0, transitYear: 0 } }), '2027-01').missing, []);
+});
+test('이름과 시행일: 창 안에서 마지막으로 시작한 확정 변화', () => {
+  const x = item(run({}), 'nps'); assert.deepEqual(x, { id: 'nps', won: 108900, day: '2027-01-01', change: '9.5 → 10%' });
+  assert.equal(item(run({}, '2026-12'), 'nhi').change, '7.09 → 7.19%');
+  assert.equal(item(run({}, '2026-12'), 'ltc').change, '0.9182 → 0.9448%');                    /* the pending 2027 step is not shown */
+  const one = { ...ONE, holdYears: 10, liveYears: 5, sellPrice: 200000, sellGain: 100000 };
+  assert.equal(item(run({ ...one, sellYm: 202801 }, '2027-05'), 'cgt').day, '2028-01-01');
+});
+test('금액이 있는 항목에는 언제나 보여 줄 변화가 있다', () => {
+  const people = [W({ sido: '서울특별시', monthly: 7e6, a: { ...SALE, tollYear: 100, carKind: 3, carPrice: 9000, cardYear: 5000, transitYear: 200 } }),
+    W({ occ: 8, age: 70, a: { ...ONE, gongMine: 900000, gongLive: 900000, holdYears: 15, liveYears: 15, sellPrice: 250000, sellGain: 100000 } }),
+    W({ monthly: 4e6, a: { homesHouse: 3, homesMine: 3, gongMine: 200000, gongLive: 90000, rentMonth: 150 } }), W({ monthly: 4e6, a: { rentMonth: 150, cardYear: 2000, transitYear: 150 } })];
+  let ym = '2026-01', n = 0;
+  for (; ym <= '2033-12'; ym = C.addMonths(ym, 1)) for (const p of people) for (const k of [0, 4, 11]) {
+    const month = +C.addMonths(ym, k).replace('-', ''), r = C.compute(T, { ...p, a: { ...p.a, sellYm: month, carYm: month } }, ym);
+    for (const i of r.items) { n++; assert.ok(i.change && i.day, ym + ' ' + i.id + ' ' + i.won); assert.ok(i.day.slice(0, 7) <= C.addMonths(ym, 11)); }
+    assert.equal(r.sum, r.items.reduce((a, i) => a + i.won, 0));
+  }
+  assert.ok(n > 300);
+});
+test('기준월이 없거나 잘못됐거나 표보다 이르면 2027-01', () => {
+  for (const asOf of [undefined, null, '', '2027-13', '2027-1', 202701, '2025-12', '1999-01', 'x', {}]) { const r = C.compute(T, W(), asOf); assert.equal(r.asOf, '2027-01'); assert.equal(won(r, 'nps'), 108900); }
+  assert.equal(C.compute(T, W(), '2026-01').asOf, '2026-01');
+  for (const k in T.series) if (k !== 'jbt' && k !== 'heavy') assert.ok(T.series[k][0].from <= '2025-01', k);   /* 2026-01 is the first month with a year before it */
+});
+test('addMonths', () => {
+  assert.equal(C.addMonths('2027-01', -12), '2026-01'); assert.equal(C.addMonths('2027-01', -1), '2026-12'); assert.equal(C.addMonths('2027-02', 11), '2028-01'); assert.equal(C.addMonths('2027-12', 0), '2027-12');
+});
+test('어떤 값이 와도 던지지 않고, 금액은 정수다', () => {
+  const bad = ['', '12', '많이', null, undefined, NaN, Infinity, -Infinity, -1, 1e30, Number.MAX_VALUE, 1.5, true, [], {}];
+  const full = { ...SALE, joint: 1, tollYear: 100, carKind: 2, carYm: 202704, carPrice: 4000, rentMonth: 100, cardYear: 1500, transitYear: 100, pensionKind: 0 };
+  assert.deepEqual(Object.keys(full).sort(), C.FIELDS.slice().sort());
+  const good = (r) => { assert.ok(Number.isInteger(r.sum)); for (const i of r.items) { assert.ok(Number.isInteger(i.won) && i.won !== 0); if ('total' in i) assert.ok(Number.isInteger(i.total) && i.total >= 0); } };
+  for (const asOf of ['2026-01', '2027-01', '2028-07', '2099-12', null]) for (const v of bad) {
+    for (const base of [full, { ...full, ...ONE }, { ...full, homesHouse: 3, homesMine: 3 }]) for (const k of C.FIELDS) good(C.compute(T, W({ a: { ...base, [k]: v } }), asOf));
+    for (const k of ['age', 'occ', 'monthly', 'sido', 'a']) good(C.compute(T, W({ a: full, [k]: v }), asOf));
+    good(C.compute(T, v, asOf));
+    good(C.compute(T, W({ a: Object.fromEntries(C.FIELDS.map((k) => [k, v])) }), asOf));
+  }
+  const bare = W(); delete bare.a; assert.equal(won(C.compute(T, bare, '2027-01'), 'nps'), 108900);
+});
+test('쓸 수 없는 1단계 답은 0으로 치지 않고 빠진 답으로', () => {
+  assert.deepEqual(run({}, '2027-01', { monthly: NaN }).missing.slice(0, 3), ['nps', 'nhi', 'ltc']);
+  assert.deepEqual(run({}, '2027-01', { occ: 'x' }).missing.slice(0, 3), ['nps', 'nhi', 'ltc']);
+  assert.ok(run({}, '2027-01', { age: null }).missing.includes('nps')); assert.ok(run(ONE, '2027-01', { age: null }).missing.includes('jbt'));
+  assert.deepEqual(run({}, '2027-01', { age: null, occ: 14 }).missing, ['jbt', 'cgt', 'car', 'toll']);
+});
+test('the inputs are not changed and the same input gives the same answer', () => {
+  const F = deepFreeze(clone(T)), who = deepFreeze(W({ a: { ...SALE, sellKind: 1, sellYm: 202706, tollYear: 100, carKind: 2, carYm: 202704, carPrice: 4000, cardYear: 1500, transitYear: 120, rentMonth: 100 } }));
+  const a = C.compute(F, who, '2027-01'); assert.deepEqual(C.compute(F, who, '2027-01'), a); assert.ok(a.items.length > 3); assert.deepEqual(F, T);
+});
