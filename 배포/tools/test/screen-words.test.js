@@ -49,7 +49,10 @@ test('no audit record is promised: there is none in the code', () => {
   assert.ok(onboard.includes('소득·건강 정보와 상세 주소는 서버에 저장하지 않아요. 알림이나 장소 연결을 켜면 시·군·구 이름까지 저장돼요.'));
   assert.ok(onboard.includes("['소득·건강·상세 주소·입력값','없음']"));
   assert.ok(onboard.includes("['Income, health, street address, inputs','never']"));
-  assert.ok(page.includes('지수 기록은 이름 대신 쓰는 번호로만 저장됩니다'));
+  assert.ok(page.includes('지수 기록은 무작위 번호로만 저장됩니다'));
+  assert.ok(!page.includes('이름 대신 쓰는 번호') && !read('privacy.html').includes('이름 대신 쓰는 번호'), 'the number is explained, not hinted at');
+  assert.ok(page.includes('기록을 구분하려고 무작위로 만든 번호(이름이나 전화번호가 아니에요)'));
+  assert.ok(read('privacy.html').includes('무작위로 만든 번호(이름이나 전화번호가 아니에요)로 묶인 결과 숫자만'));
   assert.ok(!read('index.html').includes('audited request'), 'the English page');
   assert.ok(read('index.html').includes('Your index record is stored under this ID only'));
 });
