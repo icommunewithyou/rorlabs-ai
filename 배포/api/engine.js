@@ -321,11 +321,14 @@
       rrA: rrA, sA: sA, air: a ? { pm: a.pm, dpm: aLevel === 'district' ? a.dpm || 0 : null, wf: aLevel === 'district' ? a.wf || 0 : null, level: aLevel, pmNat: AD.meta.pmNat } : null,
       fire: f ? { n: f.n, dead: f.dead, inj: f.inj, perCap: f.perCap } : null, natFire: FD ? FD.meta.perCap : null, years: FD ? FD.meta.years : null, sido: sido, sgg: sgg };
   }
-  function courtEffect(sido, sgg) {                                /* M9: first-instance cases per person by court district */
+  /* M9: first-instance cases per person by court district. It moves the civil-suit part of the base only (K.c, older
+     models: all of it); the traffic-fine part is the national average, and nothing for who does not drive. */
+  function courtEffect(sido, sgg, drives) {
     if (!CAL || !sido) return null; var K = CAL.court, rr, part = null;
     if (sido === '경기도') { part = K.north.indexOf(sgg) > -1 ? 'north' : 'south'; rr = K.gyeonggi[part]; } else rr = sidoValue(K.sido, sido, sgg);
     if (rr == null) return null;
-    return { v: r1(capped(pts(1 - K.s + K.s * rr))), rr: rr, s: K.s, sido: sido, part: part };
+    var c = K.c == null ? 1 : K.c, factor = c * (1 - K.s + K.s * rr) + (1 - c) * (drives === false ? 0 : 1);
+    return { v: r1(capped(pts(factor))), rr: rr, s: K.s, sido: sido, part: part };
   }
   /* investments are direct: expected yearly loss in won (amount × downside rate of the asset class) added to the
      money area's own expected loss. loss_M4 = A × f_M4 × 2^((500 − m)/100). */
