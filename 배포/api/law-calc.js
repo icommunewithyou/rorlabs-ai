@@ -87,14 +87,28 @@
       toll: won(a.tollYear), rent: won(a.rentMonth), card: won(a.cardYear), transit: won(a.transitYear), pension: code(a.pensionKind, 3) };
   }
 
-  /* ---- the items. Each gives MISSING, null for nothing to count, or {won, until, since, touches, total}: the rule shown
-     is the last one that started after `since`, not after `until`, and touches(month) says it changed this person's money ---- */
+  /* ---- the items. Each gives MISSING, null for nothing to count, or {won, until, since, touches, parts, total}: the rule
+     shown is the last one that started after `since`, not after `until`, and touches(month) says it changed this person's
+     money. parts(month): what in that rule did, [{key, won}], for a rule with a text for each situation ---- */
   function differs(a, b) { return Math.abs(a - b) > SAME; }
   function yearly(asOf, f) {
     return { won: overYear(asOf, f), until: lastMonth(asOf), since: addMonths(asOf, -MONTHS), touches: function (from) {
       for (var i = 0; i < MONTHS; i++) { var now = addMonths(asOf, i); if (differs(f(from, now), f(addMonths(from, -1), now))) return true; }
       return false;
     } };
+  }
+
+  /* the table with one rule replaced: undoing a part of a change shows what that part does to this person */
+  function withRule(T, name, v) {
+    var s = {};
+    for (var k in T.series) s[k] = T.series[k];
+    s[name] = [{ from: '2000-01', v: v, status: 'final' }];
+    return { series: s, tables: T.tables, assume: T.assume };
+  }
+  function mixed(now, old, keys) {
+    var v = {};
+    for (var k in now) v[k] = keys.indexOf(k) < 0 ? now[k] : old[k];
+    return v;
   }
 
   function pensionShare(r) {
@@ -106,18 +120,26 @@
     var share = pensionShare(r), S = T.series;
     if (share === 0 || r.monthly === 0 || (r.age !== null && (r.age < PENSION_AGE.from || r.age >= PENSION_AGE.until))) return null;
     if (share === null || r.monthly === null || r.age === null) return MISSING;
-    return yearly(asOf, function (ym) { return Math.min(Math.max(r.monthly, X.at(S.npsFloor, ym)), X.at(S.npsCeil, ym)) * X.at(S.npsRate, ym) * share; });
+    var d = yearly(asOf, function (ym) { return Math.min(Math.max(r.monthly, X.at(S.npsFloor, ym)), X.at(S.npsCeil, ym)) * X.at(S.npsRate, ym) * share; });
+    d.parts = function (from) { return [{ key: r.monthly > X.at(S.npsCeil, addMonths(from, -1)) ? 'high' : 'low', won: d.won }]; };
+    return d;
   }
   function health(T, r, asOf, premium) {
     if (NOT_WORKING[r.occ] || r.monthly === 0) return null;
     if (r.occ === null || r.monthly === null) return MISSING;
-    return yearly(asOf, function (ym) {
-      return premium(Math.min(r.monthly * X.at(T.series.nhiRate, ym) * (ALONE[r.occ] ? WHOLE : HALF), X.at(T.series.nhiCap, ym)), ym);
-    });
+    function pay(S, ym) { return premium(Math.min(r.monthly * X.at(S.nhiRate, ym) * (ALONE[r.occ] ? WHOLE : HALF), X.at(S.nhiCap, ym)), ym, S); }
+    var d = yearly(asOf, function (ym) { return pay(T.series, ym); });
+    d.parts = function (from) {
+      var last = addMonths(from, -1), rates = T;
+      ['nhiRate', 'ltcRate'].forEach(function (k) { rates = withRule(rates, k, X.at(T.series[k], last)); });
+      return [{ key: 'rate', won: pay(T.series, from) - pay(rates.series, from) },
+        { key: 'cap', won: pay(T.series, from) - pay(withRule(T, 'nhiCap', X.at(T.series.nhiCap, last)).series, from) }];
+    };
+    return d;
   }
   function nhi(T, r, asOf) { return health(T, r, asOf, function (p) { return p; }); }
   /* 장기요양 is a share of the health premium (노인장기요양보험법 제9조) */
-  function ltc(T, r, asOf) { return health(T, r, asOf, function (p, ym) { return p * X.at(T.series.ltcRate, ym) / X.at(T.series.nhiRate, ym); }); }
+  function ltc(T, r, asOf) { return health(T, r, asOf, function (p, ym, S) { return p * X.at(S.ltcRate, ym) / X.at(S.nhiRate, ym); }); }
 
   /* ---- 종합부동산세: once, on the 6월 1일 inside the window ---- */
   /* my part of each home: the one lived in, the one to sell if known, the rest in equal parts. null: they do not add
@@ -173,12 +195,31 @@
     if (!p || (p.homes === 1 && p.age === null)) return MISSING;
     var d = X.jbtChange(T, +june.slice(0, 4), p);
     /* a year further back than the comparison: what last year's 150% limit held back of a change is paid this year */
-    return d && { won: d.won, until: june, since: addMonths(june, -2 * MONTHS), touches: function (from) { return jbtTouched(T, from, p); } };
+    return d && { won: d.won, until: june, since: addMonths(june, -2 * MONTHS), touches: function (from) { return jbtTouched(T, from, p); },
+      parts: function (from) { return jbtParts(T, from, p, d.won); } };
   }
   /* the first 6월 1일 under a rule against the one before it, without the 150% limit */
+  function firstJune(from) { return +addMonths(from, 6).slice(0, 4); }
   function jbtTouched(T, from, p) {
-    var year = +addMonths(from, 6).slice(0, 4), now = X.jbt(T, year, p), last = X.jbt(T, year - 1, p);
+    var year = firstJune(from), now = X.jbt(T, year, p), last = X.jbt(T, year - 1, p);
     return !!now && !!last && (differs(now.tax, last.tax) || differs(now.prop, last.prop));
+  }
+
+  function jbtParts(T, from, p, won) {
+    var year = firstJune(from), now = X.jbt(T, year, p), v = X.at(T.series.jbt, year + '-06'), old = X.at(T.series.jbt, (year - 1) + '-06');
+    var before = X.jbt(T, year - 1, p).way, way = now.way === 'any' ? before : now.way, turned = p.joint && before !== 'any' && before !== way;
+    var rule = p.homes !== 1 ? 'other' : p.joint && way === 'each' ? 'joint' : 'one';
+    function part(key, v2) { return { key: key, won: now.tax - X.jbt(withRule(T, 'jbt', v2), year, p).tax }; }
+    /* a couple that turns to the other way does so for what happened to the way it leaves, or for the larger deduction of the new one */
+    if (turned) rule = way === 'one' && !p.live ? 'joint' : 'one';
+    var list = [part(rule === 'other' ? 'many' : (rule === 'joint' ? 'each' : p.joint && p.live > 0 ? 'couple' : 'one') + (p.live > 0 ? 'Live' : 'Away'), mixed(v, old, [rule])),
+      part('ratio', mixed(v, old, ['ratio'])), part('rates', mixed(v, old, ['rates2', 'rates3']))];
+    if ((way === 'each') === turned) {                /* filing each alone has no credit: it counts for who stays with the one-home way, or leaves it */
+      list.push(part('credit', mixed(v, { credit: mixed(v.credit, old.credit, ['stay', 'hold']) }, ['credit'])));
+      list.push(part('cap', mixed(v, { credit: mixed(v.credit, old.credit, ['cap']) }, ['credit'])));
+    }
+    if (turned) list.push({ key: way === 'one' ? 'toOne' : 'toEach', won: won, first: true });
+    return list;
   }
 
   /* ---- once, in the month picked. The other side is always the rules of 12 months before asOf: with a year before each
@@ -199,7 +240,21 @@
     if (moving && h.house > 2) return MISSING;        /* three homes are not two for a while */
     var o = { homes: moving ? 1 : h.house, adj: s.adj === 0, exempt: s.kind === EXEMPT, price: s.price, gain: s.gain, share: s.share, hold: h.hold, stay: h.stay,
       couple: !many && h.joint === 1 };
-    return once(asOf, s.ym, function (ym) { return X.cgt(T, ym, o); });
+    var d = once(asOf, s.ym, function (ym) { return X.cgt(T, ym, o); });
+    if (d) d.parts = function (from) { return cgtParts(T, from, o); };
+    return d;
+  }
+  function cgtParts(T, from, o) {
+    var last = addMonths(from, -1), a = X.cgtTerms(T, last, o), b = X.cgtTerms(T, from, o);
+    if (b.heavy) {
+      var plain = X.cgt(withRule(T, 'heavy', { two: 0, three: 0, localTwo: 0, localThree: 0 }), from, o);
+      return [{ key: o.homes > 2 ? 'three' : 'two', won: X.cgt(T, from, o) - plain, first: true }, { key: 'noLong', won: a.rate ? plain - X.cgt(T, last, o) : 0 }];
+    }
+    /* less taken off is more tax. Living in it counts only where the rate would be another without */
+    var kept = Math.min(a.gain * b.rate, a.limit), lived = b.rate !== X.cgtTerms(T, from, mixed(o, { stay: 0 }, ['stay'])).rate;
+    return [{ key: b.basic < X.at(T.series.basicLong, from) ? 'basicShared' : 'basic', won: a.basic - b.basic },
+      { key: !b.rate ? 'noLong' : lived ? 'living' : 'holding', won: Math.min(a.gain * a.rate, a.limit) - kept },
+      { key: 'limit', won: kept - Math.min(b.gain * b.rate, b.limit) }];
   }
   function car(T, r, asOf) {
     var c = r.car, kind = CARS[c.kind];
@@ -207,11 +262,14 @@
     if (!kind || c.ym === 0 || c.ym === 'past') return null;
     if (c.ym === null || c.price === null) return MISSING;
     var base = X.carBase(T, c.ym, kind, c.price);     /* the same car on both sides */
-    return once(asOf, c.ym, function (ym) { return X.carTax(T, ym, kind, base); });
+    var d = once(asOf, c.ym, function (ym) { return X.carTax(T, ym, kind, base); });
+    d.parts = function () { return [{ key: kind, won: d.won }]; };
+    return d;
   }
 
   /* ---- 연말정산, employees only. The wage tax itself is always that of the month (`now`): a new pension rate moves it
-     too, and that is not a change of the credit ---- */
+     too, and that is not a change of the credit. The two credits change one after the other: card by its new rule with the
+     rent rule of a year before, then rent by its new rule, so each has its own part and together they are the whole ---- */
   function employee(r) {
     if (ALONE[r.occ] || NOT_WORKING[r.occ] || r.wage === 0) return null;
     return r.occ === null || r.wage === null ? MISSING : r;
@@ -225,18 +283,21 @@
     var e = employee(r);
     if (e !== r) return e;
     if (r.card === null || r.transit === null) return MISSING;
-    return yearly(asOf, function (ym, now) { return taxAfterCard(T, r, ym, now) * LOCAL / MONTHS; });
+    return yearly(asOf, function (ym, now) { return taxLeft(T, r, ym, addMonths(now, -MONTHS), now); });
   }
-  /* never more than the tax that is left after the card deduction, so the two together are right */
+  /* a month of the tax after both: the rent credit is never more than what the card deduction leaves */
+  function taxLeft(T, r, cardRule, rentRule, now) {
+    var tax = taxAfterCard(T, r, cardRule, now), rate = r.wage <= RENT.lowPay ? RENT.low : r.wage <= RENT.topPay ? RENT.high : 0;
+    var paid = r.rent === null || r.homes.house > 0 ? 0 : r.rent * MONTHS;
+    return (tax - Math.min(Math.min(paid, X.at(T.series.rentCap, rentRule)) * rate, tax)) * LOCAL / MONTHS;
+  }
   function rent(T, r, asOf) {
-    var e = employee(r), rate = r.wage <= RENT.lowPay ? RENT.low : RENT.high;
+    var e = employee(r);
     if (r.homes.house > 0) return null;
     if (e !== r) return e;
     if (r.wage > RENT.topPay) return null;
     if (r.rent === null) return MISSING;
-    return yearly(asOf, function (ym, now) {
-      return -Math.min(Math.min(r.rent * MONTHS, X.at(T.series.rentCap, ym)) * rate, taxAfterCard(T, r, ym, now)) * LOCAL / MONTHS;
-    });
+    return yearly(asOf, function (ym, now) { return taxLeft(T, r, now, ym, now); });
   }
 
   function toll(T, r, asOf) {
@@ -254,6 +315,15 @@
     steps.forEach(function (x) { if (x.status !== 'pending' && x.from > d.since && x.from <= d.until && (!s || x.from > s.from) && d.touches(x.from)) s = x; });
     return s || { day: '', change: '' };
   }
+  /* its text: one for everybody, or the ones for what the rule did to this person. Two at most: the larger one that goes
+     the same way as the amount, and the larger of the others, in the order of the rule */
+  function textOf(change, d, from) {
+    if (typeof change === 'string') return change;
+    var list = (d.parts ? d.parts(from) : []).filter(function (p) { return Math.abs(p.won) > SAME && change[p.key]; });
+    function largest(l) { return l.reduce(function (a, b) { return !a || (!a.first && (b.first || Math.abs(b.won) > Math.abs(a.won))) ? b : a; }, null); }
+    var one = largest(list.filter(function (p) { return p.first || p.won > 0 === d.won > 0; })) || largest(list), two = largest(list.filter(function (p) { return p !== one; }));
+    return list.filter(function (p) { return p === one || p === two; }).map(function (p) { return change[p.key]; }).join(' · ');
+  }
   function pastPlans(r) {
     var list = [];
     if (r.sale.ym === 'past') list.push('sell');
@@ -268,7 +338,7 @@
       var amount = d ? Math.round(d.won) : 0, step;
       if (!amount) return;
       step = stepOf(it.steps, d);
-      var line = { id: it.id, won: amount, day: step.day, change: step.change };
+      var line = { id: it.id, won: amount, day: step.day, change: textOf(step.change, d, step.from) };
       if (d.total !== undefined) line.total = d.total;
       out.items.push(line); out.sum += amount;
     });

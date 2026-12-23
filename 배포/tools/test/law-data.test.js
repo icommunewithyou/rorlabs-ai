@@ -71,10 +71,27 @@ test('the car margin is an estimate with its basis, not a rule, and the basis st
 });
 test('the visitor texts say what the law says', () => {
   const item = (id) => SRC.items.find(i => i.id === id), change = (id, from) => item(id).steps.find(s => s.from === from).change;
-  assert.equal(change('cgt', '2027-01'), '10년 이상 산 1주택(30억 원 이하) 기본공제 250만 → 2,500만 원');
-  assert.equal(change('jbt', '2027-01'), '1주택 공제 12억 → 사는 집 14억·안 사는 집 12억 원, 그 밖에는 9억 → 4억 원 + 사는 집 비중만큼 최대 5억 원, 반영 비율 60 → 70%, 세율 개편, 세액공제 한도 800만 원');
+  assert.equal(change('cgt', '2027-01').basic, '10년 이상 산 1주택(30억 원 이하) 기본공제 250만 → 2,500만 원');
+  assert.equal(change('jbt', '2027-01').oneLive, '1주택 공제 12억 → 14억 원(사는 집)'); assert.equal(change('jbt', '2027-01').eachAway, '부부가 각자 받는 공제 9억 → 6억 원(안 사는 집)');
   assert.equal(item('cgt').note, '2년 이상 가진 집으로 계산했어요. 필요경비와 다른 양도는 넣지 않았어요.');
   assert.equal(SRC.maybe.find(m => m.name === '조합 예탁금에 세금 매기기').who, '소득이 많고 조합 예금에 새로 드는 사람');
+});
+test('a step says one thing to everybody, or one thing for each situation the rule tells apart', () => {
+  const at = (t, id, from) => t.items.find(i => i.id === id).steps.find(s => s.from === from), says = (f) => { const t = copy(); f(t); return B.check(t).join(); };
+  assert.match(says(t => { at(t, 'cgt', '2028-01').change.four = 'x'; }), /cgt step 2028-01.*unknown situation four/);
+  assert.match(says(t => { at(t, 'jbt', '2027-01').change.two = 'x'; }), /unknown situation two/);
+  assert.match(says(t => { at(t, 'nps', '2027-01').change = { two: 'x' }; }), /unknown situation two/);
+  assert.match(says(t => { at(t, 'toll', '2027-01').change = { rate: 'x' }; }), /unknown situation rate/);
+  assert.match(says(t => { at(t, 'cgt', '2028-01').change.two = ''; }), /two: no text/); assert.match(says(t => { at(t, 'cgt', '2028-01').change.two = 5; }), /two: no text/);
+  for (const change of ['', null, 5, [], ['x'], {}]) assert.ok(bad(t => { at(t, 'cgt', '2028-01').change = change; }), JSON.stringify(change));
+  /* a situation the values call for may not be left out, or that person would read nothing */
+  const lost = { cgt: { '2026-05': ['two', 'three', 'noLong'], '2027-01': ['basic', 'basicShared'], '2028-01': ['two', 'three', 'living', 'holding', 'limit'], '2029-01': ['two', 'three', 'living', 'noLong', 'limit'] },
+    jbt: { '2027-01': ['oneLive', 'oneAway', 'coupleLive', 'eachAway', 'many', 'ratio', 'rates', 'credit', 'cap', 'toOne', 'toEach'], '2028-01': ['rates', 'credit', 'cap', 'toOne', 'toEach'] },
+    car: { '2027-01': ['hy', 'ev', 'h2'], '2028-01': ['ev', 'h2'], '2029-01': ['ev', 'h2'] }, nps: { '2026-07': ['high', 'low'] }, nhi: { '2026-01': ['rate', 'cap'] }, ltc: { '2026-01': ['rate', 'cap'] } };
+  for (const id in lost) for (const from in lost[id]) {
+    assert.deepEqual(Object.keys(at(SRC, id, from).change).sort(), lost[id][from].slice().sort(), id + ' ' + from);
+    for (const k of lost[id][from]) assert.match(says(t => { delete at(t, id, from).change[k]; }), new RegExp(id + ' step ' + from + '.*' + k + ': no text'));
+  }
 });
 test('the long-term care rate for 2027 waits until a person confirms it', () => {
   assert.equal(SRC.series.ltcRate.find(x => x.from === '2027-01').status, 'pending');

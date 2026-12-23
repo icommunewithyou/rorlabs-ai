@@ -19,6 +19,19 @@ const PARTS = { card: ['transit', 'extraLow', 'extraHigh'], carRate: ['rate'], c
 /* the series behind each visitor item, to keep the two pending marks the same */
 const ITEM_SERIES = { nps: ['npsRate', 'npsCeil', 'npsFloor'], nhi: ['nhiRate', 'nhiCap'], ltc: ['ltcRate'], jbt: ['jbt'],
   cgt: ['heavy', 'basicLong', 'ltRule'], card: ['card'], rent: ['rentCap'], car: ['carRate', 'carRelief'], toll: ['evToll'], sewer: ['sewer'] };
+/* the situations a step's text may tell apart, and which of them a new value calls for (v against the one before it):
+   api/law-calc.js finds what the rule did to a person and shows the text under that name */
+const SITUATIONS = { nps: ['high', 'low'], nhi: ['rate', 'cap'], ltc: ['rate', 'cap'], car: ['hy', 'ev', 'h2'],
+  jbt: ['oneLive', 'oneAway', 'coupleLive', 'eachLive', 'eachAway', 'many', 'ratio', 'rates', 'credit', 'cap', 'toOne', 'toEach'],
+  cgt: ['two', 'three', 'noLong', 'basic', 'basicShared', 'living', 'holding', 'limit'] };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const CALLS_FOR = { npsCeil: () => ['high'], npsFloor: () => ['low'], nhiRate: () => ['rate'], nhiCap: () => ['cap'], ltcRate: () => ['rate'],
+  carRelief: (v, p) => Object.keys(v).filter(k => v[k] !== p[k]), basicLong: () => ['basic', 'basicShared'],
+  heavy: (v, p) => ['two', 'three'].concat(p ? [] : ['noLong']), ltRule: v => ['living', v === 'stay' ? 'noLong' : 'holding', 'limit'],
+  jbt: (v, p) => [['oneLive', v.one.live, p.one.live], ['coupleLive', v.one.live, p.one.live], ['oneAway', [v.one.away, v.one.min], [p.one.away, p.one.min]],
+    ['eachLive', v.joint.live, p.joint.live], ['eachAway', v.joint.away, p.joint.away], ['many', v.other, p.other], ['ratio', v.ratio, p.ratio],
+    ['rates', [v.rates2, v.rates3], [p.rates2, p.rates3]], ['credit', [v.credit.stay, v.credit.hold], [p.credit.stay, p.credit.hold]],
+    ['cap', v.credit.cap, p.credit.cap]].filter(x => !same(x[1], x[2])).map(x => x[0]).concat('toOne', 'toEach') };
 
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const isRate = v => isNum(v) && v >= 0 && v <= 1;
@@ -101,6 +114,19 @@ function tables(tb, out) {
   steps(wc.limits, 'tables.wageCredit.limits', out, ['base', 'min']);
   rows(wc.limits, 'tables.wageCredit.limits', out, (r, at) => need(r, ['cut'], isRate, at, out));
 }
+/* one text for everybody, or one for each situation */
+function texts(id, p, s, at, out) {
+  const c = p.change;
+  if (typeof c === 'string' && c) return;
+  if (!c || typeof c !== 'object' || Array.isArray(c) || !Object.keys(c).length) { out.push(at + ': no text'); return; }
+  const wanted = new Set(Object.keys(c));
+  wanted.forEach(k => { if ((SITUATIONS[id] || []).indexOf(k) < 0) out.push(at + ': unknown situation ' + k); });
+  (ITEM_SERIES[id] || []).concat(id === 'ltc' ? 'nhiCap' : []).forEach(name => {
+    const list = [].concat(s[name] || []), i = list.findIndex(x => x && x.from === p.from);
+    if (i > 0 && CALLS_FOR[name]) { try { CALLS_FOR[name](list[i].v, list[i - 1].v).forEach(k => wanted.add(k)); } catch (e) { out.push(at + ': its value in ' + name + ' cannot be read'); } }
+  });
+  wanted.forEach(k => { if (typeof c[k] !== 'string' || !c[k]) out.push(at + ': ' + k + ': no text'); });
+}
 function items(list, s, out) {
   const ids = {};
   list.forEach(entry => {
@@ -111,7 +137,8 @@ function items(list, s, out) {
     if (!it.steps || !it.steps.length) out.push('items.' + it.id + ': no steps');
     (it.steps || []).forEach(p => {
       const at = 'items.' + it.id + ' step ' + p.from;
-      if (!MONTH.test(p.from) || String(p.day).slice(0, 7) !== p.from || !p.change) out.push(at + ': bad step');
+      if (!MONTH.test(p.from) || String(p.day).slice(0, 7) !== p.from) out.push(at + ': bad step');
+      texts(it.id, p, s, at, out);
       if (p.status !== undefined && STATUS.indexOf(p.status) < 0) out.push(at + ': unknown status ' + p.status);
       const waits = (ITEM_SERIES[it.id] || []).some(k => [].concat(s[k] || []).some(x => x && x.from === p.from && x.status === 'pending'));
       if (waits !== (p.status === 'pending')) out.push(at + ': pending in one of the step and the series, not both');

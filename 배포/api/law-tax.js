@@ -88,8 +88,8 @@
     var base = Math.max(0, total - v.other.flat - v.other.perLive * h.live / total) * v.ratio;
     return Math.max(0, bracket(base, h.mine >= 3 ? v.rates3 : v.rates2) - overlap(T, h.parts, v.propRatio.other, base));
   }
-  /* a year's tax before the 150% limit and before 농어촌특별세, and the property tax the limit is counted with.
-     null: the table does not have that year */
+  /* a year's tax before the 150% limit and before 농어촌특별세, and the property tax the limit is counted with. way: how a
+     couple files for the smaller tax, 'one' or 'each' ('any': the same either way). null: the table does not have that year */
   function jbt(T, year, h) {
     var v = at(T.series.jbt, year + JUNE);
     if (!v) return null;
@@ -98,7 +98,8 @@
     var mine = h.joint ? .5 : 1, full = h.parts.map(function (p) { return p / mine; });
     var tax = jbtOne(T, v, full, 1, v.one, h);
     tax = (tax - jbtCredit(v.credit, tax, h)) * mine;
-    return { tax: h.joint ? Math.min(tax, jbtOne(T, v, full, mine, v.joint, h)) : tax, prop: homeTax(T, full, oneRatio(v, full)) * mine };
+    var each = h.joint ? jbtOne(T, v, full, mine, v.joint, h) : Infinity;
+    return { tax: Math.min(tax, each), prop: homeTax(T, full, oneRatio(v, full)) * mine, way: tax < each ? 'one' : each < tax ? 'each' : 'any' };
   }
   /* the same person a year earlier */
   function yearAgo(h) {
@@ -134,22 +135,21 @@
     if (rule !== 'hold') return ltNew(rule, lived ? 'one' : 'other', hold, stay);
     return lived ? step(T.tables.ltOneHome.holding, hold) + step(T.tables.ltOneHome.residence, stay) : step(T.tables.ltTable1, hold);
   }
-  function longDeduct(T, rule, gain, rate, share) {
-    var limit = LT_LIMIT[rule];
-    return limit == null ? gain * rate : Math.min(gain * rate, limit * share);   /* a shared home shares the limit (제95조⑤2호) */
+  /* what the tax is made of: my taxed gain, the surcharge if there is one, the long-holding rate and the most it may take
+     off, the basic deduction */
+  function cgtTerms(T, ym, o) {
+    var oneHome = o.homes === 1, rule = at(T.series.ltRule, ym), limit = LT_LIMIT[rule];
+    var heavy = o.homes >= 2 && o.adj && !o.exempt ? at(T.series.heavy, ym) : null, basic = first(T.series.basicLong);
+    if (oneHome && o.stay >= LONG_STAY && o.price <= LONG_PRICE)
+      basic = Math.max(basic, at(T.series.basicLong, ym) * (o.couple ? 1 : o.share));   /* co-owners divide it, a couple does not (제103조④) */
+    return { gain: o.gain * o.share * (oneHome ? (o.price - HIGH_PRICE) / o.price : 1), heavy: heavy, rate: heavy ? 0 : ltRate(T, rule, oneHome, o.hold, o.stay),
+      limit: limit == null ? Infinity : limit * o.share, basic: basic };                 /* a shared home shares the limit (제95조⑤2호) */
   }
   /* my tax with the local income tax. null: held under 2 years, not counted (short-term rates did not change) */
   function cgt(T, ym, o) {
     if (o.hold < EXEMPT_HOLD) return null;
-    var oneHome = o.homes === 1;
-    if (oneHome && o.price <= HIGH_PRICE) return 0;
-    var gain = o.gain * o.share * (oneHome ? (o.price - HIGH_PRICE) / o.price : 1);
-    var heavy = o.homes >= 2 && o.adj && !o.exempt ? at(T.series.heavy, ym) : null;
-    var rate = heavy ? 0 : ltRate(T, at(T.series.ltRule, ym), oneHome, o.hold, o.stay);
-    var long = oneHome && o.stay >= LONG_STAY && o.price <= LONG_PRICE;
-    var basic = first(T.series.basicLong);
-    if (long) basic = Math.max(basic, at(T.series.basicLong, ym) * (o.couple ? 1 : o.share));   /* co-owners divide it, a couple does not (제103조④) */
-    var base = Math.max(0, gain - longDeduct(T, at(T.series.ltRule, ym), gain, rate, o.share) - basic);
+    if (o.homes === 1 && o.price <= HIGH_PRICE) return 0;
+    var t = cgtTerms(T, ym, o), heavy = t.heavy, base = Math.max(0, t.gain - Math.min(t.gain * t.rate, t.limit) - t.basic);
     var extra = !heavy ? 0 : o.homes >= 3 ? heavy.three + heavy.localThree : heavy.two + heavy.localTwo;
     return bracket(base, T.tables.incomeTax) * (1 + LOCAL_INCOME) + base * extra;
   }
@@ -205,5 +205,5 @@
     return base;
   }
 
-  return { at: at, bracket: bracket, jbt: jbt, jbtChange: jbtChange, cgt: cgt, wageTax: wageTax, cardDeduct: cardDeduct, carTax: carTax, carBase: carBase };
+  return { at: at, bracket: bracket, jbt: jbt, jbtChange: jbtChange, cgt: cgt, cgtTerms: cgtTerms, wageTax: wageTax, cardDeduct: cardDeduct, carTax: carTax, carBase: carBase };
 });
