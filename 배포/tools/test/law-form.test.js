@@ -270,6 +270,12 @@ class El {
   matches(s) { return s.split(',').some((x) => { const [, t, c] = x.trim().match(/^([a-z0-9]*)(?:\.([\w-]+))?/i); return (t || c) && (!t || t === this.tag) && (!c || this.classList.contains(c)); }); }
   querySelectorAll(s) { return this.all().filter((x) => x.matches(s)); } querySelector(s) { return this.querySelectorAll(s)[0] || null; }
   get shown() { return !this.hidden && (!this.parent || this.parent.shown); }
+  closest(s) { return this.matches(s) ? this : this.parent && this.parent.closest(s); }
+  /* a page of one column: each field seen is 100 px high, and the window (.ob-m) is what scrolls */
+  getBoundingClientRect() {
+    const m = this.closest('.ob-m'), box = this.closest('.ob-field');
+    return { top: m.querySelectorAll('.ob-field').filter((x) => x.shown).indexOf(box) * 100 - (m.scrollTop || 0) };
+  }
 }
 function page(o) {
   o = o || {};
@@ -353,11 +359,34 @@ test('a number that cannot be read keeps the stored answer, and the form asks fo
 test('a sale month that brings a question up above says so under the month', () => {
   const p = page({ s2: { ...SALE, sellYm: 0 } }), told = () => { const x = p.modal().all().find((n) => n.attrs.id === 'lw-m-sellYm'); assert.equal(x.attrs.role, 'status'); return x.shown ? x.textContent : ''; };
   assert.equal(told(), '');
-  p.type('sellYm', 202704); assert.equal(told(), '위에 공동명의 질문이 생겼어요.');
+  p.type('sellYm', 202704); assert.equal(told(), '위에 공동명의와 보유 기간 질문이 생겼어요.');
   p.type('joint', 1); assert.equal(told(), '');
   p.type('sellYm', 202706); assert.equal(told(), '');
   p.type('sellYm', 202705); assert.equal(told(), '위에 공동명의 질문이 생겼어요.'); p.type('sellYm', 0); assert.equal(told(), '');
   p.type('sellYm', 202706); assert.equal(told(), '위에 보유 기간 질문이 생겼어요.'); p.type('holdYears', 4); assert.equal(told(), '');
+});
+test('the line under the month names every question that came up and is still open', () => {
+  const p = page({ s2: { homesHouse: 2, homesMine: 2, gongMine: 200000, gongLive: 120000 } }), told = () => { const x = p.modal().all().find((n) => n.attrs.id === 'lw-m-sellYm'); return x.shown ? x.textContent : ''; };
+  const BOTH = '위에 공동명의와 보유 기간 질문이 생겼어요.', YEARS = '위에 보유 기간 질문이 생겼어요.';
+  p.type('sellYm', 202704); assert.equal(told(), BOTH);
+  p.type('sellPrice', 120000); assert.equal(told(), BOTH, 'another answer does not take it away');
+  p.type('sellYm', 202705); assert.equal(told(), BOTH, 'nor another month with the same questions');
+  p.type('joint', 0); assert.equal(told(), YEARS);
+  p.type('holdYears', '', true); assert.equal(told(), YEARS, 'what cannot be read is no answer');
+  p.type('holdYears', 10); assert.equal(told(), '위에 실제로 산 기간 질문이 생겼어요.');
+  p.type('liveYears', 0); assert.equal(told(), '');
+  const q = page({ s2: { homesHouse: 2, homesMine: 2 } }), line = () => q.modal().all().find((n) => n.attrs.id === 'lw-m-sellYm').textContent;
+  q.type('sellYm', 202704); q.type('holdYears', 10); q.type('liveYears', 3); assert.equal(line(), '위에 공동명의 질문이 생겼어요.');
+  q.type('sellYm', 202708); assert.equal(line(), '', 'joint is hidden again');
+  q.type('sellYm', 202704); assert.equal(line(), '위에 공동명의 질문이 생겼어요.');
+  q.type('homesHouse', 3); assert.equal(line(), '', 'and here too');
+});
+test('the month field stays where it is when questions come up or go above it', () => {
+  const p = page({ s2: { homesHouse: 2, homesMine: 2 } }), m = p.modal(), top = () => p.input('sellYm').getBoundingClientRect().top;
+  m.scrollTop = 900; let was = top();
+  p.type('sellYm', 202704); assert.ok(p.input('joint').shown && p.input('holdYears').shown); assert.equal(top(), was); assert.equal(m.scrollTop, 1200);
+  p.type('sellYm', 202708); assert.equal(top(), was); assert.equal(m.scrollTop, 1100);
+  p.type('sellYm', 0); assert.equal(top(), was); assert.equal(m.scrollTop, 900);
 });
 test('a sale month that has passed opens empty with a word, and stays until another choice is saved', () => {
   const p = page({ s2: { ...SALE, sellYm: 202612 } });

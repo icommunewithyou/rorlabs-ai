@@ -19,6 +19,7 @@
   var MAX_MAN = 1e8, MAX_YEARS = 130, MAX_SHARE = 100;
   var MAN_PER_EOK = 1e4, WON_PER_MAN = 1e4;
   var WARN_AFTER = 700;             /* ms without a key: a number half typed is not wrong yet */
+  var ABOVE = ['joint', 'holdYears', 'liveYears'];   /* a sale month brings these up, over its own field */
   var PLAN = ['sellYm', 'carYm'], YEARS = ['holdYears', 'liveYears'];
   var MONEY = ['gongMine', 'gongLive', 'sellPrice', 'sellGain', 'sellGong', 'tollYear', 'carPrice', 'rentMonth', 'cardYear', 'transitYear'];
   var W = {
@@ -28,7 +29,8 @@
     card: '대중교통비는 빼고 적어요. 신용카드로 계산해요.',
     share: function (n) { return '비워 두면 ' + n; },
     past: '지난 달이에요. 다시 골라 주세요.', number: '숫자로 적어 주세요.',
-    newJoint: '위에 공동명의 질문이 생겼어요.', newYears: '위에 보유 기간 질문이 생겼어요.',
+    newJoint: '공동명의', newHold: '보유 기간', newLive: '실제로 산 기간',
+    news: function (names) { return names.length ? '위에 ' + names.join('와 ') + ' 질문이 생겼어요.' : ''; },
     negative: '0 이상으로 적어 주세요.', bigMoney: '숫자가 너무 커요. 만 원 단위인지 확인해 주세요.', bigYears: '숫자가 너무 커요. 확인해 주세요.',
     mine: '우리 세대가 가진 집보다 많아요. 확인해 주세요.',
     total: '집이 여러 채면 0보다 커야 해요. 확인해 주세요.',
@@ -215,26 +217,37 @@
         if (p.back) { var words = p.bad ? '' : readBack(x.v[f]); p.back.textContent = words && p.unit ? ' · ' + words : words; }
       });
       boxes.forEach(function (b) { b.box.hidden = !b.fields.some(function (f) { return x.on[f]; }); });
-      if (!x.on[told]) tell('');
+      tell(told.filter(function (f) { return x.on[f]; }));
       parts.sellShare.input.placeholder = W.share(x.v.homesHouse === 1 && x.v.joint === 1 ? 50 : 100);
     }
-    /* a question that came up above the month just picked, out of sight on a phone */
-    var told = '';
-    function tell(field) { told = field; parts.sellYm.tell.textContent = field === 'joint' ? W.newJoint : field ? W.newYears : ''; }
+    /* the questions that came up above the month just picked, out of sight on a phone: named until they are answered */
+    var told = [];
+    function tell(fields) {
+      function has(f) { return fields.indexOf(f) >= 0; }
+      var words = W.news([has('joint') && W.newJoint, has('holdYears') ? W.newHold : has('liveYears') && W.newLive].filter(Boolean)), line = parts.sellYm.tell;
+      told = fields;
+      if (line.textContent !== words) line.textContent = words;   /* read out only when it changes */
+    }
+    function stillOpen() { var v = see().v; return told.filter(function (f) { return v[f] === null; }); }
     function typed(f, v, input) {
       var n = num(v), bad = !!(input.validity && input.validity.badInput), old = (h.stored() || {})[f];
-      if (f === told) tell('');
       parts[f].bad = bad;                             /* the browser gives '' for what it cannot read: that is not a blank */
-      h.set(f, bad ? (old === undefined ? '' : old) : n === null ? '' : n); draw(); warn(false);
+      h.set(f, bad ? (old === undefined ? '' : old) : n === null ? '' : n);
+      if (told.indexOf(f) >= 0) told = stillOpen();
+      draw(); warn(false);
       clearTimeout(timer); timer = setTimeout(function () { warn(true); }, WARN_AFTER);
     }
     function picked(f, v) {
-      var was = see().on, on;
+      var was = see().on, on, top = topOf(f), room;
       h.set(f, v === '' ? '' : +v); on = see().on;
-      if (f === 'sellYm') tell(on.joint && !was.joint ? 'joint' : on.holdYears && !was.holdYears ? 'holdYears' : '');
-      else if (f === told || f === 'homesHouse' || f === 'homesMine') tell('');
+      if (f === 'sellYm') told = ABOVE.filter(function (q) { return on[q] && !was[q]; }).concat(stillOpen());
+      else if (told.indexOf(f) >= 0) told = stillOpen();
       draw(); warn(true);
+      /* the questions above came or went: the field stays under the finger. Read first, as a browser may have moved it itself */
+      room = topOf(f) - top;
+      if (room) parts[f].box.closest('.ob-m').scrollTop += room;
     }
+    function topOf(f) { return parts[f].box.getBoundingClientRect().top; }
     function field(f, x) {
       var name = f[0], id = 'lw-' + name, p = parts[name] = { said: '' }, by = [];
       p.box = part('div', 'ob-field');
