@@ -12,7 +12,7 @@
   else root.ROREngine = factory(function (g) { return root[g] || null; });
 })(typeof self !== 'undefined' ? self : this, function (get) {
   'use strict';
-  var VERSION = '3.3.0';
+  var VERSION = '3.4.0';
   /* calibration (tools/build-calibration.js): national loss per adult for each area → weights W and the average loss
      rate C. Without it the engine falls back to the old hand-set starting points. */
   var CAL = get('RORCalib', 'calib-data.js');
@@ -31,6 +31,7 @@
   /* T = the reference line: one month of income lost per year. Fixed and published; never recomputed from a
      population. (For reference only: the national average adult sits at C = 8.57% = 1.03 months.) */
   var T = 1 / 12;
+  var MAN = 10000;                                                 /* 만원 → won */
   var GRADES = [[50, 'safe+'], [75, 'safe'], [100, 'ok'], [150, 'watch'], [300, 'risk'], [Infinity, 'risk+']];
   function gradeOf(idx) { for (var i = 0; i < GRADES.length; i++) if (idx < GRADES[i][0]) return GRADES[i][1]; return 'risk+'; }
 
@@ -255,8 +256,8 @@
 
   /* ---- uncertainty: every step carries a relative error (data-driven steps less, hand-set tables more), every area
      carries the error of its national calibration; the band is 1.96 × the share-weighted combination. */
-  var REL = { hazard: .35, district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3 };
-  var REL2 = { krChronic: .3, krCarYears: .35, krCredit: .45, krJobYears: .45 };   /* other second-stage steps: .2 */
+  var REL = { hazard: .35, district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3, law: .2 };
+  var REL2 = { krChronic: .3, krCarYears: .35, krCredit: .45, krJobYears: .45, law2: .2, noFines: .4 };   /* other second-stage steps: .2 */
   function bandOf(tr, sh, tr2, replaced, country) {
     var se2 = 0, k;
     for (k in sh) {
@@ -350,7 +351,27 @@
     return { v: r1(pts(1 + X / l4)), loss: Math.round(X), before: Math.round(l4), items: items };
   }
 
-  /* stage 1 input: {age, sex:'m'|'f', sido, sgg, occ, hours(0-4 weekly-hours band, workers only), house, income(만원/월), health, assets:{dep,stock,deriv,coin}(만원), housing, deposit(0 보증보험·1 1순위·2 선순위/깡통, 전세·반전세만), country:'KR'|'US', fx} */
+  /* what someone who does not drive has less in M9: the traffic fines. Taken as the difference from the district step for
+     a driver, so the two add up to the civil part alone; with no place given the district is the national average. */
+  function noFinesEffect(sido, sgg) {
+    if (!CAL) return null; var on = courtEffect(sido, sgg), c = CAL.court.c;
+    return { v: on ? r1(courtEffect(sido, sgg, false).v - on.v) : c == null ? 0 : r1(pts(c)) };
+  }
+  /* ---- rule changes (engine 3.4): what the next 12 months of confirmed rules cost this person more than a year earlier
+     (api/law-calc.js on the table api/law-data.js, won). Added to M9's own loss like the investments to M4, but not capped:
+     the area's floor of 0 points is the limit, and law.items keep the real amounts. A total below zero counts as zero.
+     Nothing without a month (s.asOf, 'YYYY-MM'), or on a device whose saved model has no law table yet. */
+  var LAW = get('RORLaw', 'law-data.js'), LAW_CALC = get('RORLawCalc', 'law-calc.js');
+  function numberOf(v) { return given(v) ? +v : null; }              /* a blank is a missing answer there, not 0 */
+  function lawEffect(s, monthly, a, A, m9) {                         /* monthly in won; a = the second-stage answers */
+    if (!s.asOf || !LAW || !LAW_CALC) return null;
+    var c = LAW_CALC.compute(LAW, { age: numberOf(s.age), occ: numberOf(s.occ), monthly: monthly, sido: s.sido, a: a }, s.asOf), used = Math.max(0, c.sum);
+    return { v: used ? pts(1 + used / (lossRate('M9', m9) * A)) : 0, used: used, change: c };
+  }
+  /* m9 = the score with the change in, before it is clipped to 0-1000 */
+  function lawResult(e, m9) { var c = e.change; return { asOf: c.asOf, sum: c.sum, used: e.used, over: m9 < 0, items: c.items, missing: c.missing, past: c.past }; }
+
+  /* stage 1 input: {age, sex:'m'|'f', sido, sgg, occ, hours(0-4 weekly-hours band, workers only), house, income(만원/월), health, assets:{dep,stock,deriv,coin}(만원), housing, deposit(0 보증보험·1 1순위·2 선순위/깡통, 전세·반전세만), country:'KR'|'US', fx, asOf('YYYY-MM', the month the rule changes are counted from)} */
   function stage1(s) {
     /* every adjustment goes through add(), which also records it in trace[module] so the site can show
        "why is my transport score 565" step by step. The arithmetic is exactly the sum of the steps. */
@@ -388,8 +409,11 @@
     add('M4', hs[1], 'housing', s.housing);
     var A = Math.max(income * 12 * fx, KR ? 18000000 : 18000);
     var iv = investEffect(s.assets, fx, A, m.M4); if (iv) add('M4', iv.v, 'invest', iv);
-    return finish(m, A, { stage: 1, months: Math.round(months * 10) / 10, risky: Math.round(risky * 100), assetDelta: ae.delta, investV: iv ? iv.v : 0,
-      region: de ? de.level : 'type', trace: tr }, s.country, tr);
+    var lw = KR ? lawEffect(s, given(s.income) ? +s.income * MAN : null, {}, A, m.M9) : null; if (lw) add('M9', lw.v, 'law', { used: lw.used });
+    var meta = { stage: 1, months: Math.round(months * 10) / 10, risky: Math.round(risky * 100), assetDelta: ae.delta, investV: iv ? iv.v : 0,
+      region: de ? de.level : 'type', trace: tr };
+    if (lw) { meta.law = lawResult(lw, m.M9); meta.lawV = lw.v; }   /* lawV: stage 2 takes these points out before it puts its own in */
+    return finish(m, A, meta, s.country, tr);
   }
 
   /* stage 2 input: {credit(0-1000), annualIncome(만원), jobType(0 정규직·1 계약직·2 자영업·3 프리랜서·4 무직), tenure(years),
@@ -405,7 +429,9 @@
      Every step is ratio = group ÷ average from a public statistic (tools/data/calib/stage2.json); inputs without one are ignored.
      SNS 항목은 예외(운영자 결정 2026-12-21): 공공 통계가 아니라 이용자 기록의 변화. sns = the six mind measures worked out on
      the device (site/assets/ror-mind.js forEngine); they move M8 a little (krSns, limits in stage2.json `sns`) and never leave
-     the device on their own: r.shared is the result without them, and that is what is sent (serverPayload). */
+     the device on their own: r.shared is the result without them, and that is what is sent (serverPayload).
+     The questions for the rule changes (LAW_CALC.FIELDS: homes, sale plans, cars, year-end tax) are not among the eight
+     and never leave the device either: see stage2KR. */
   var S2_FIELDS = ['credit', 'annualIncome', 'tenure', 'deposits', 'invest', 'derivCoin', 'chronicN', 'carYears'];
   var NOT_WORKING = { 11: 1, 12: 1, 13: 1, 14: 1 };                 /* OCC_GROUP: student · home · jobless · retired */
   function ratioStep(S, rr) { return capped(pts(1 - S.s + S.s * rr)); }
@@ -501,7 +527,30 @@
     var sp = spread(c), idx = burden(c) / T * 100, bp = bandOf(trace, sp.shares, t2, replaced);
     return { mi: sp.mi, top: sp.sorted.slice(0, 3), shares: sp.shares, idx: r1(idx), idxLo: r1(idx * Math.pow(2, -bp / 100)), idxHi: r1(idx * Math.pow(2, bp / 100)) };
   }
+  /* the first stage's rule changes again with the second-stage answers and income, in place of the first ones. The same
+     amount on the same loss and income is no step. */
+  function krLaw(s1, s2, r1s, A, m, add, replaced) {
+    var monthly = +s2.annualIncome > 0 ? +s2.annualIncome * MAN / 12 : given(s1.income) ? +s1.income * MAN : null, old = r1s.lawV || 0;
+    var e = lawEffect(s1, monthly, s2, A, m.M9 - old); if (!e) return null;
+    if (e.used !== r1s.law.used || A !== r1s.A || m.M9 !== r1s.m.M9) { add('M9', e.v - old, 'law2', { raw: r1(e.v), used: e.used }); replaced.M9 = { law: 1 }; }
+    return lawResult(e, m.M9);
+  }
+  /* A plan to sell a home would show as a jump in M9 and in the overall index. So with any of the new answers the result is
+     worked out a second time as if none had been given, and that is what leaves the device: r.shared is its result without
+     SNS steps, r.shared.out its overall index as the device had it before (SNS counted, as when there is only SNS). */
   function stage2KR(s1, s2) {
+    var r = krResult(s1, s2), old = withoutLawAnswers(s2); if (!old) return r;
+    var before = krResult(s1, old), sh = before.shared || before;
+    r.shared = { mi: sh.mi, top: sh.top, shares: sh.shares, idx: sh.idx, idxLo: sh.idxLo, idxHi: sh.idxHi, out: { idx: before.idx, idxLo: before.idxLo, idxHi: before.idxHi } };
+    return r;
+  }
+  /* the second-stage answers less the new ones; null when there are none */
+  function withoutLawAnswers(s2) {
+    var F = LAW_CALC ? LAW_CALC.FIELDS : [], old = {}, k, found = false;
+    for (k in s2) { if (F.indexOf(k) < 0) old[k] = s2[k]; else if (given(s2[k])) found = true; }
+    return found ? old : null;
+  }
+  function krResult(s1, s2) {
     var r1s = stage1(s1), m = {}, k, tr2 = {}, skipped = [], replaced = {}, noSns = null; for (k in r1s.m) m[k] = r1s.m[k];
     function add(mod, v, f, x) { if (!v) return; m[mod] += v; (tr2[mod] = tr2[mod] || []).push({ f: f, v: r1(v), x: x }); }
     function skip(f, why) { skipped.push({ f: f, why: why }); }
@@ -515,6 +564,10 @@
       if (S.jobYears) krJobYears(S.jobYears, s1, s2, add, skip);
       if (S.chronic) krChronic(S.chronic, s1, s2, add, skip, replaced);
       if (S.carYears) krCarYears(S.carYears, s2, add, skip);
+    }
+    if (whole(s2.carYears, 4) === 4) { var nf = noFinesEffect(s1.sido, s1.sgg); if (nf) add('M9', nf.v, 'noFines'); }
+    var law = krLaw(s1, s2, r1s, A, m, add, replaced);
+    if (S) {
       if (S.sns && s2.sns) { noSns = {}; for (k in m) noSns[k] = m[k]; if (!krSns(S.sns, s2.sns, add)) noSns = null; }   /* last: noSns = every step but SNS */
     }
     var filled = 0; for (k = 0; k < S2_FIELDS.length; k++) if (usable(S2_FIELDS[k], s2[S2_FIELDS[k]])) filled++;
@@ -522,6 +575,7 @@
     r.stage1Idx = r1s.idx; r.trace = r1s.trace; r.trace2 = tr2; r.m1 = r1s.m;
     r.skipped2 = skipped; r.s2Filled = filled; r.s2Fields = S2_FIELDS.length;
     if (noSns) r.shared = withoutSns(noSns, r1s.trace, tr2, replaced);   /* only when an SNS step applied */
+    if (law) r.law = law;
     return r;
   }
 
@@ -569,12 +623,14 @@
   /* the health area (M1) comes from answers about health: it counts toward the overall index but is not sent on its own
      (api/health-area.js, 2026-12-20) */
   /* the SNS part of M8 stays on the device too (spec §6, 2026-12-21): the area indices and factors come from r.shared (the
-     result without SNS steps) when there is one; the overall index is the one the device worked out, as with M1 */
+     result without SNS steps) when there is one; the overall index is the one the device worked out, as with M1. The
+     answers about homes, plans, cars and year-end tax count in nothing that is sent, the overall index included: r.shared.out
+     is that index without them (2026-12-24) */
   function serverPayload(token, s1, r) {
-    var sh = r.shared || r;
+    var sh = r.shared || r, total = sh.out || r;
     var factors = sh.top.filter(function (k) { return k !== 'M1'; }).map(function (k) { return { aru: k, share_bucket: bucket(sh.shares[k]), controllable: k === 'M3' || k === 'M4' || k === 'M1' }; });
     var mods = {}; for (var k in sh.mi) if (k !== 'M1') mods[k] = sh.mi[k];
-    return { token: token, stage: r.stage, index_total: r.idx, index_modules: mods, index_band_95: [r.idxLo, r.idxHi], factors: factors,
+    return { token: token, stage: r.stage, index_total: total.idx, index_modules: mods, index_band_95: [total.idxLo, total.idxHi], factors: factors,
       cohort_key: { country: s1.country || 'KR', age_band: ageBand(s1.age), region: s1.sido || s1.regionName || '', occ: OCC_GROUP[s1.occ] || 'office' },
       data_completeness: r.stage !== 2 ? 0.45 : r.s2Fields ? Math.round((0.45 + 0.40 * r.s2Filled / r.s2Fields) * 100) / 100 : 0.85, source_mode: r.stage === 2 ? 'secure' : 'local', versions: { engine: VERSION } };
   }

@@ -57,8 +57,8 @@
   function snapOf(state) {
     var r = state && state.synced ? (state.r2 || state.r1) : null;
     if (!r) return null;
-    var out = {};
-    if (typeof r.idx === 'number' && isFinite(r.idx)) out.score = Math.round(r.idx);
+    var out = {}, total = (r.shared && r.shared.out) || r;   /* without the answers about homes, plans, cars and year-end tax (api/engine.js, 2026-12-24) */
+    if (typeof total.idx === 'number' && isFinite(total.idx)) out.score = Math.round(total.idx);
     /* the top 3 among the eight areas other than health: the health area stays on the device (api/health-area.js), and so
        does the SNS part of M8 — r.shared is the result without SNS steps (api/engine.js, 2026-12-21) */
     var a = r.shared || r;

@@ -16,7 +16,7 @@ const who = (o) => Object.assign({}, KR, o);
 const step = (r, mod, f) => ((r.trace2 && r.trace2[mod]) || []).find(s => s.f === f);
 const HEALTH_1 = E.TABLES.HEALTH[1];
 
-test('engine version is 3.3.0', () => { assert.equal(E.VERSION, '3.3.0'); });
+test('engine version is 3.4.0', () => { assert.equal(E.VERSION, '3.4.0'); });
 
 test('nothing entered: the second stage equals the first', () => {
   const a = E.stage1(KR), b = E.stage2(KR, {});
