@@ -12,6 +12,8 @@
   var KO = /^ko/i.test(document.documentElement.lang||'') || /[가-힣]/.test((document.querySelector('.hero h1')||{}).textContent||'');
   /* the optional questions about homes, cars and year-end tax (ror-law.js, Korean page only); without them the form is the eight fields */
   var LAW=KO&&E.month?window.RORLawUI||null:null;
+  /* their names, for a save when that script did not load: the stored answers are kept as they are */
+  var LAW_KEYS='homesHouse homesMine joint gongMine gongLive holdYears liveYears sellYm sellPrice sellGain sellShare sellGong sellAdj sellKind tollYear carKind carYm carPrice rentMonth cardYear transitYear pensionKind';
   var API = (window.ROR_API_BASE||'')+'/api'; /* the native app sets ROR_API_BASE to https://rorlabs.ai */
   /* safety rank: where the index falls among 10,000 simulated adults built from public statistics
      (tools/scale/population.js, seed 20261203). Not real users. The table is the index at every 1% of that
@@ -523,7 +525,7 @@
         row.appendChild(fd);});
       grp.appendChild(row);body.appendChild(grp);
     });
-    if(LAW)LAW.form(body,{el:el,mkNum:mkNum,mkSel:mkSel,get:function(){return s2draft;},set:function(k,v){s2draft[k]=v;},s1:state.s1,month:E.month()});
+    if(LAW)LAW.form(body,{el:el,mkNum:mkNum,mkSel:mkSel,get:function(){return s2draft;},set:function(k,v){s2draft[k]=v;},stored:function(){return state.s2;},s1:state.s1,month:E.month()});
     var keep=el('label','ob-sw');var kc=document.createElement('input');kc.type='checkbox';kc.checked=true;keep.appendChild(kc);keep.appendChild(document.createTextNode(' '+T.s2Keep));body.appendChild(keep);
     var ft=el('div','ob-ft');
     var bk=el('button','ob-b gh',T.back);bk.type='button';bk.onclick=function(){renderConnect(m);};m._onBack=function(){renderConnect(m);return true;};
@@ -534,7 +536,7 @@
   function s2Clean(d){
     var shown={},out={},k;T.s2Groups.forEach(function(g){g.f.forEach(function(f){shown[f[0]]=1;});});
     for(k in d)if(d[k]!==''&&d[k]!=null&&(!KO||shown[k]))out[k]=d[k];
-    if(LAW){var law=LAW.clean(d,E.month());for(k in law)out[k]=law[k];}
+    if(KO){var law=LAW?LAW.clean(d):d;LAW_KEYS.split(' ').forEach(function(f){if(law[f]!=null&&law[f]!=='')out[f]=law[f];});}
     if(!KO){out.healthIns=out.healthIns===1||out.healthIns===true;out.carIns=out.carIns===1||out.carIns===true;}
     return out;
   }

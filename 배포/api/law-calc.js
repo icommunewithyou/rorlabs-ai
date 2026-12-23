@@ -2,7 +2,7 @@
    the tax formulas (api/law-tax.js) turned into won per item. Pure functions: the table comes in as T, nothing passed
    in is changed. Income, prices and use stay as answered, so only the rules make the difference.
    An answer that is missing, impossible or at odds with another one is never guessed: its item goes to `missing`.
-   Answers to questions the form hides (no home, no plan) are not read at all.
+   Answers to questions the form hides are not read at all: no home, no plan, or the question before is not answered.
    Money answers come in 만 원 and leave as won; a month is 'YYYY-MM', in an answer the number 202704. */
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) module.exports = factory(function (g, file) { return require('./' + file); });
@@ -64,13 +64,15 @@
   function readHomes(a) {
     var h = { house: code(a.homesHouse, 3), mine: code(a.homesMine, 3), joint: code(a.joint, 1), gong: won(a.gongMine), live: won(a.gongLive),
       hold: num(a.holdYears, MAX.years), stay: num(a.liveYears, MAX.years) };
-    if (h.house !== null && h.mine > h.house) h.mine = null;
+    if (h.house === null) h.mine = null;              /* asked after it: what is left there is an old answer */
+    h.sale = h.mine >= 1;                             /* the form asks about a sale */
+    if (h.mine > h.house) h.mine = null;
     if (h.stay > h.hold) h.stay = null;               /* years lived in count only while it was held */
     h.none = h.house === 0 || h.mine === 0;
     return h;
   }
   function readSale(a, h, asOf) {
-    var s = { ym: h.none ? 0 : planMonth(a.sellYm, asOf), price: won(a.sellPrice), gain: won(a.sellGain), share: shareOf(a.sellShare, h.house === 1 && h.joint === 1),
+    var s = { ym: h.none ? 0 : h.sale ? planMonth(a.sellYm, asOf) : null, price: won(a.sellPrice), gain: won(a.sellGain), share: shareOf(a.sellShare, h.house === 1 && h.joint === 1),
       gong: null, adj: code(a.sellAdj, ADJ_UNKNOWN), kind: code(a.sellKind, KIND_UNKNOWN) };
     if (s.gain > s.price) s.gain = null;
     if (s.adj === ADJ_UNKNOWN) s.adj = null;
@@ -133,13 +135,14 @@
     return { homes: o.homes, mine: o.mine, joint: !!o.joint, parts: o.parts, live: o.live, age: r.age, hold: o.hold || 0, stay: o.stay || 0, creditShare: o.creditShare };
   }
   /* after a sale before June: one home less in both years. The years answered are those of the home sold, so the home
-     that stays gets the age credit only. joint is then about the home that stays */
+     that stays gets the age credit only. joint is then about the home that stays, and read only when that one is mine */
   function homesLeft(r) {
     var h = r.homes, sold = r.sale.gong, list = sold ? parts(h, sold) : null;
-    if (!list || (h.house === 2 && (h.mine === 2 ? h.joint === null : h.joint === 1))) return null;
+    var couple = h.house === 2 && h.mine === 2;
+    if (!list || (couple && h.joint === null)) return null;
     if (sold === h.live && (h.gong - sold) / (h.mine - 1) === sold) return null;   /* homes of the same share: which one goes? */
     list.splice(list.indexOf(sold), 1);
-    return person(r, { homes: h.house - 1, mine: h.mine - 1, joint: h.house === 2 && h.joint === 1, parts: list, live: sold === h.live ? 0 : h.live });
+    return person(r, { homes: h.house - 1, mine: h.mine - 1, joint: couple && h.joint === 1, parts: list, live: sold === h.live ? 0 : h.live });
   }
   /* two homes for a while while moving count as one (종합부동산세법 제8조④2호), if both are mine: with an owner beside me
      in the household nobody is a one-home owner (시행령 제2조의3①). The credit is for the old home's part (제9조⑦⑨) */
@@ -227,7 +230,7 @@
   /* never more than the tax that is left after the card deduction, so the two together are right */
   function rent(T, r, asOf) {
     var e = employee(r), rate = r.wage <= RENT.lowPay ? RENT.low : RENT.high;
-    if (r.homes.house > 0 || r.homes.mine > 0) return null;
+    if (r.homes.house > 0) return null;
     if (e !== r) return e;
     if (r.wage > RENT.topPay) return null;
     if (r.rent === null) return MISSING;

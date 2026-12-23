@@ -69,13 +69,13 @@ test('nothing answered: one question about homes, none about a sale', () => {
 test('no home: the rest about homes and the sale is hidden, also with answers left over', () => {
   const homes = L.groups(MONTH).filter((g) => g.k === 'home' || g.k === 'sell').flatMap((g) => g.f.map((f) => f[0]));
   for (const d of [{ homesHouse: 0 }, { ...SALE, homesHouse: 0 }]) assert.deepEqual(seen(d).filter((f) => homes.includes(f)), ['homesHouse']);
-  assert.deepEqual(seen({ ...SALE, homesHouse: 1, homesMine: 0 }).filter((f) => homes.includes(f)), ['homesHouse', 'homesMine', 'joint']);
+  assert.deepEqual(seen({ ...SALE, homesHouse: 1, homesMine: 0 }).filter((f) => homes.includes(f)), ['homesHouse', 'homesMine']);
 });
 test('the details of a sale follow its month, and two of them the number of homes', () => {
   const sale = (d) => seen(d).filter((f) => /^sell/.test(f));
   assert.deepEqual(sale({ homesHouse: 1, homesMine: 1 }), ['sellYm']);
   assert.deepEqual(sale({ homesHouse: 1, homesMine: 1, sellYm: 0 }), ['sellYm']);
-  assert.deepEqual(sale({ homesHouse: 1, homesMine: 1, sellYm: 202704 }), ['sellYm', 'sellPrice', 'sellGain', 'sellShare', 'sellAdj']);
+  assert.deepEqual(sale({ homesHouse: 1, homesMine: 1, sellYm: 202704 }), ['sellYm', 'sellPrice', 'sellGain', 'sellShare']);
   assert.deepEqual(sale(SALE), ['sellYm', 'sellPrice', 'sellGain', 'sellShare', 'sellGong', 'sellAdj', 'sellKind']);
   assert.deepEqual(sale({ ...SALE, sellYm: 202612 }), ['sellYm'], 'a month that has passed is no plan');
 });
@@ -100,31 +100,72 @@ test('joint ownership with two homes: asked when the sale is before the 6월 1�
   }
   assert.deepEqual(asked, { '2026-12': [202612, 202701, 202702, 202703, 202704, 202705], '2027-05': [202705], '2027-06': [],
     '2027-07': [202707, 202708, 202709, 202710, 202711, 202712, 202801, 202802, 202803, 202804, 202805] });
-  assert.ok(L.shows('joint', { homesHouse: 1 }, S1, '2027-06')); assert.ok(!L.shows('joint', { ...SALE, homesHouse: 3 }, S1, MONTH));
+  assert.ok(L.shows('joint', { homesHouse: 1, homesMine: 1 }, S1, '2027-06')); assert.ok(!L.shows('joint', { homesHouse: 1 }, S1, MONTH));
+  assert.ok(!L.shows('joint', { ...SALE, homesHouse: 3 }, S1, MONTH)); assert.ok(!L.shows('joint', { ...SALE, homesMine: 1 }, S1, MONTH), 'none of mine is left');
+});
+test('how long it was held is asked for one home, or when one is to be sold', () => {
+  const years = (d) => seen(d).filter((f) => /Years$/.test(f));
+  for (const d of [{ homesHouse: 1, homesMine: 1 }, SALE, { ...SALE, homesHouse: 3 }]) assert.deepEqual(years(d), ['holdYears', 'liveYears']);
+  for (const sellYm of [undefined, 0, 202612]) assert.deepEqual(years({ ...SALE, sellYm }), []);
+});
+test('the value of the only home is not asked when it is sold before the counted 6월 1일', () => {
+  const gong = (sellYm, homesHouse) => seen({ homesHouse, homesMine: 1, sellYm }).filter((f) => /^gong/.test(f)).length;
+  assert.deepEqual([gong(undefined, 1), gong(202704, 1), gong(202705, 1), gong(202706, 1), gong(202704, 2)], [2, 0, 0, 2, 2]);
+});
+test('the kind of pension is asked at 18 to 59, as the calculation counts it', () => {
+  assert.deepEqual([17, 18, 59, 60, 75].map((age) => seen({}, { age }).includes('pensionKind')), [false, true, true, false, false]);
 });
 
 /* ---- many answer sets against the calculation ---- */
-function random(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; }
-const VALUES = { homesHouse: [0, 1, 2, 3], homesMine: [0, 1, 2, 3], joint: [0, 1], gongMine: [0, 80000, 200000], gongLive: [0, 80000, 120000, 200000], holdYears: [1, 5, 10], liveYears: [0, 5, 12],
-  sellPrice: [50000, 120000], sellGain: [10000, 60000], sellShare: [0, 50, 100, 120], sellGong: [0, 80000, 120000, 200000], sellAdj: [0, 1, 2], sellKind: [0, 1, 2, 3], tollYear: [0, 60],
+function random(seed) {   /* mulberry32 */
+  return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const VALUES = { homesHouse: [0, 1, 2, 3], homesMine: [0, 1, 2, 3], joint: [0, 1], gongMine: [0, 80000, 200000], gongLive: [0, 80000, 100000, 120000, 200000], holdYears: [1, 5, 10], liveYears: [0, 5, 12],
+  sellPrice: [50000, 120000, 200000], sellGain: [10000, 60000], sellShare: [0, 50, 100, 120], sellGong: [0, 80000, 100000, 120000, 200000], sellAdj: [0, 1, 2], sellKind: [0, 1, 2, 3], tollYear: [0, 60],
   carKind: [0, 1, 2, 3, 4, 5], carPrice: [3000, 9000], rentMonth: [0, 110], cardYear: [0, 3000], transitYear: [0, 120], pensionKind: [0, 1, 2, 3] };
-const values = (f, month) => (f === 'sellYm' || f === 'carYm' ? [0, +C.addMonths(month, -1).replace('-', '')].concat(L.months(month).map((m) => m[0])) : VALUES[f]);
-const PEOPLE = [{ occ: 0 }, { occ: 9 }, { occ: 8 }, { occ: 14, income: 90 }, { occ: 0, age: 62 }, { occ: 2, income: 900 }];
+const lastMonth = (month) => +C.addMonths(month, -1).replace('-', '');
+const values = (f, month) => (f === 'sellYm' ? [0, lastMonth(month)] : f === 'carYm' ? [lastMonth(month)] : []).concat(VALUES[f] || L.months(month).map((m) => m[0]));
+const PEOPLE = [{ occ: 0 }, { occ: 9 }, { occ: 8 }, { occ: 14, income: 90 }, { occ: 0, age: 60 }, { occ: 0, age: 59 }, { occ: 2, income: 900 }];
+const pick = (r, list) => list[Math.floor(r() * list.length)];
 function walk(seed, times, f) {
-  const r = random(seed), of = (list) => list[Math.floor(r() * list.length)];
+  const r = random(seed);
   for (let i = 0; i < times; i++) {
-    const month = of(BASES), who = of(PEOPLE), full = {};
-    for (const k of C.FIELDS) full[k] = of(values(k, month));
+    const month = pick(r, BASES), who = pick(r, PEOPLE), full = {};
+    for (const k of C.FIELDS) full[k] = pick(r, values(k, month));
     f(full, month, who, r);
   }
 }
-/* the two homes have the same share and one goes before 6월 1일: no question tells which (task 3, known limit) */
-const sameShare = (a) => a.gongLive > 0 && a.sellGong === a.gongLive;
-test('answers left over in a hidden question change nothing in the calculation', () => {
-  walk(7, 6000, (full, month, who) => {
-    const on = {}; for (const f of C.FIELDS) if (L.shows(f, full, { ...S1, ...who }, month)) on[f] = full[f];
-    assert.deepEqual(compute(full, month, who), compute(on, month, who), JSON.stringify([month, who, full]));
+const visible = (a, month, who) => Object.fromEntries(C.FIELDS.filter((f) => a[f] !== undefined && L.shows(f, a, { ...S1, ...who }, month)).map((f) => [f, a[f]]));
+test('answers left over in a hidden question change nothing in the calculation, with other questions left blank too', () => {
+  let hidden = 0;
+  walk(7, 12000, (full, month, who, r) => {
+    const keep = pick(r, [1, .8, .5]), a = Object.fromEntries(C.FIELDS.filter(() => r() < keep).map((f) => [f, full[f]])), on = visible(a, month, who);
+    hidden += Object.keys(a).length - Object.keys(on).length;
+    assert.deepEqual(compute(a, month, who), compute(on, month, who), JSON.stringify([month, who, a]));
   });
+  assert.ok(hidden > 12000);
+});
+test('every question on the form can change the result, whatever the answers that brought it there', () => {
+  const r = random(23), GATES = ['homesHouse', 'homesMine', 'sellYm', 'carKind'], REST = C.FIELDS.filter((f) => !GATES.includes(f));
+  let n = 0;
+  const useless = (f, who) => f === 'rentMonth' && who.income > 8000 / 12;   /* no rent credit above 총급여 8,000만 원: the form does not say so */
+  for (const month of BASES) for (const who of PEOPLE) {
+    const s1 = { ...S1, ...who }, months = L.months(month).map((m) => m[0]);
+    for (const homesHouse of [undefined, 0, 1, 2, 3]) for (const homesMine of homesHouse ? [undefined, 0, 1, 2, 3].filter((x) => !(x > homesHouse)) : [undefined]) for (const sellYm of homesMine ? [undefined, 0, lastMonth(month), months[0], months[6], months[11]] : [undefined]) {
+      const gates = { homesHouse, homesMine, sellYm, carKind: pick(r, [undefined, ...VALUES.carKind]) };
+      for (const f of C.FIELDS.filter((x) => L.shows(x, gates, s1, month))) {
+        if (useless(f, who)) continue;
+        let changes = false;
+        for (let i = 0; i < 400 && !changes; i++) {
+          const a = { ...gates }; for (const k of REST) if (r() < .95) a[k] = pick(r, values(k, month));
+          const results = [undefined, ...values(f, month)].map((v) => ({ ...a, [f]: v })).filter((x) => L.shows(f, x, s1, month)).map((x) => JSON.stringify(compute(x, month, who)));
+          changes = new Set(results).size > 1;
+        }
+        assert.ok(changes, f + ' changes nothing with ' + JSON.stringify([month, who, gates])); n++;
+      }
+    }
+  }
+  assert.ok(n > 5000, String(n));
 });
 test('whatever one answer would complete, its question is on the form', () => {
   let tried = 0;
@@ -133,9 +174,6 @@ test('whatever one answer would complete, its question is on the form', () => {
     const lack = missing(a, month, who);
     for (const f of C.FIELDS) {
       if (L.shows(f, a, { ...S1, ...who }, month)) continue;
-      /* the question before it is on the form, not answered yet, and brings this one */
-      const before = { homesMine: ['homesHouse'], sellYm: ['homesHouse', 'homesMine'] }[f];
-      if (before && before.some((k) => a[k] === undefined)) continue;
       for (const v of values(f, month)) {
         const now = missing({ ...a, [f]: v }, month, who); tried++;
         for (const id of lack) assert.ok(now.includes(id), id + ' would be complete with the hidden ' + f + '=' + v + ' ' + JSON.stringify([month, who, a]));
@@ -146,8 +184,7 @@ test('whatever one answer would complete, its question is on the form', () => {
 });
 test('answering only what the form shows completes everything the answers can complete', () => {
   walk(13, 4000, (full, month, who, r) => {
-    let a = {}; for (const f of C.FIELDS) if (r() < .4 && L.shows(f, full, { ...S1, ...who }, month)) a[f] = full[f];
-    if (a.homesHouse === undefined) delete a.homesMine;
+    let a = {}; for (const f of C.FIELDS) if (r() < .4) a[f] = full[f];
     for (let more = true; more;) {
       more = false;
       for (const f of C.FIELDS) if (a[f] === undefined && L.shows(f, a, { ...S1, ...who }, month)) { a = { ...a, [f]: full[f] }; more = true; }
@@ -158,11 +195,11 @@ test('answering only what the form shows completes everything the answers can co
 });
 test('when everything shown is answered and an item is still not counted, the form says why', () => {
   let said = 0;
-  walk(17, 6000, (full, month, who) => {
+  walk(17, 8000, (full, month, who) => {
     const lack = missing(full, month, who); if (!lack.length) return;
-    const s1 = { ...S1, ...who }, w = L.warnings(full, s1, month), unknown = full.sellAdj === 2 || full.sellKind === 3;
+    const on = visible(full, month, who), w = L.warnings(full, { ...S1, ...who }, month);
     if (Object.keys(w).length) { said++; return; }
-    assert.ok(unknown || sameShare(full) || (full.carYm === 0 && lack.join() === 'car'), JSON.stringify([lack, month, who, full]));
+    assert.ok(on.sellAdj === 2 || on.sellKind === 3, JSON.stringify([lack, month, who, full]));
   });
   assert.ok(said > 1000);
 });
@@ -185,10 +222,15 @@ test('each pair of answers that cannot both be right is pointed out at one field
   says({ ...SALE, sellGong: 0 }, 'sellGong', /0보다/);
   for (const sellShare of [0, 100.5, -1]) says({ ...SALE, sellShare }, 'sellShare', /^0보다 크고 100 이하로 적어 주세요\.$/);
   says({ ...SALE, sellGain: 120001 }, 'sellGain', /^차익이 매도가보다 커요\. 확인해 주세요\.$/);
-  says({ ...SALE, homesMine: 1, gongMine: 80000, gongLive: 0, joint: 1 }, 'joint', /확인해 주세요/);
+  says({ ...SALE, sellGain: -5 }, 'sellGain', /^손해를 보면 0으로 적어 주세요\.$/);
   says({ ...SALE, homesHouse: 3, sellKind: 1 }, 'sellKind', /2채/);
   says({ ...HOME, gongMine: -1, gongLive: undefined }, 'gongMine', /0 이상/);
   says({ ...HOME, gongMine: 2e8, gongLive: undefined }, 'gongMine', /만 원/);
+});
+test('two homes with the same share, one sold early: the form says why that tax is not counted', () => {
+  const SAME = '두 집의 내 몫이 같아서 어느 집이 남는지 알 수 없어요. 이 경우 종부세는 계산하지 않아요.', same = { ...SALE, gongMine: 160000, gongLive: 80000, sellGong: 80000 };
+  for (const homesHouse of [2, 3]) { assert.deepEqual(warn({ ...same, homesHouse }), { sellGong: SAME }); assert.ok(missing({ ...same, homesHouse }).includes('jbt')); }
+  assert.deepEqual(warn({ ...same, sellYm: 202706 }), {}); assert.deepEqual(warn({ ...same, gongMine: 170000 }), {}); assert.deepEqual(warn({ ...same, homesMine: 1, gongMine: 80000 }), {});
 });
 test('a hidden answer is not pointed out', () => assert.deepEqual(warn({ ...SALE, homesHouse: 0, homesMine: 3, sellShare: 0, liveYears: 50 }), {}));
 test('a month that has passed is asked for again', () => {
@@ -197,12 +239,12 @@ test('a month that has passed is asked for again', () => {
   assert.deepEqual(warn({ carKind: 0, carYm: 202612 }), {});
 });
 test('large amounts are read back in 억', () => {
-  for (const [man, words] of [[9999, ''], [10000, '1억 원'], [120000, '12억 원'], [123400, '12억 3,400만 원'], [0, ''], ['', ''], [null, ''], [-120000, ''], [1200000, '120억 원']]) assert.equal(L.readBack(man), words, String(man));
+  for (const [man, words] of [[9999, ''], [10000, '1억 원'], [120000, '12억 원'], [123400, '12억 3,400만 원'], [0, ''], ['', ''], [null, ''], [-120000, ''], [1200000, '120억 원'], [9999.6, ''], [19999.6, '1억 9,999만 원'], [1e8, '10,000억 원'], [100000001, '']]) assert.equal(L.readBack(man), words, String(man));
 });
-test('what is kept: 0 is an answer, blank is not, numbers written as text are numbers, a passed month goes', () => {
-  assert.deepEqual(L.clean({ homesHouse: 0, homesMine: '', joint: null, gongMine: '120000', sellYm: 0, carYm: 202612, tollYear: 0, credit: 700, cardYear: 'x' }, MONTH), { homesHouse: 0, gongMine: 120000, sellYm: 0, tollYear: 0 });
-  assert.deepEqual(L.clean(SALE, MONTH), SALE);
-  assert.deepEqual(L.clean({ ...SALE, homesHouse: 0 }, MONTH), { ...SALE, homesHouse: 0 }, 'hidden answers are kept');
+test('what is kept: 0 is an answer, blank is not, numbers written as text are numbers, a passed month stays', () => {
+  assert.deepEqual(L.clean({ homesHouse: 0, homesMine: '', joint: null, gongMine: '120000', sellYm: 0, carYm: 202612, tollYear: 0, credit: 700, cardYear: 'x' }), { homesHouse: 0, gongMine: 120000, sellYm: 0, carYm: 202612, tollYear: 0 });
+  assert.deepEqual(L.clean(SALE), SALE);
+  assert.deepEqual(L.clean({ ...SALE, homesHouse: 0 }), { ...SALE, homesHouse: 0 }, 'hidden answers are kept');
 });
 test('hidden answers do not count as filled', () => {
   assert.equal(L.filled(null, S1, MONTH), 0); assert.equal(L.filled({ credit: 700 }, S1, MONTH), 0);
@@ -249,7 +291,7 @@ function page(o) {
   const modal = () => body.querySelector('.ob-m'), input = (f) => modal().all().find((x) => x.attrs.id === 'lw-' + f);
   return { win, I, body, store, sent, open, modal, input, words: () => modal().all().filter((x) => x.shown).map((x) => x.own).join(' '),
     says: (f) => { const x = modal().all().find((n) => n.attrs.id === 'lw-w-' + f); return x.shown ? x.textContent : ''; },
-    type(f, v) { const x = input(f); x.value = String(v); x.fire(x.tag === 'select' ? 'change' : 'input'); }, wait() { timers.splice(0).forEach((f) => f && f()); },
+    type(f, v, bad) { const x = input(f); x.value = String(v); x.validity = { badInput: !!bad }; x.fire(x.tag === 'select' ? 'change' : 'input'); }, wait() { timers.splice(0).forEach((f) => f && f()); },
     save() { modal().querySelectorAll('button').find((b) => b.classList.contains('pri')).click(); } };
 }
 const chosen = (sel) => (sel.children.find((c) => c.selected) || sel.children[0]).value;
@@ -257,7 +299,7 @@ const chosen = (sel) => (sel.children.find((c) => c.selected) || sel.children[0]
 test('the Korean form shows the eight questions as before, then the new ones with their own label', () => {
   const p = page();
   assert.equal(p.modal().querySelectorAll('.ob-grp').length, 5 + 5);
-  assert.ok(p.words().includes('모두 선택이에요. 답은 이 기기에만 있어요.'));
+  assert.ok(p.words().includes('모두 선택이에요. 답은 이 기기에서만 계산하고, 우리는 볼 수 없어요.'));
   for (const f of C.FIELDS) {
     const label = p.modal().all().find((x) => x.tag === 'label' && x.attrs.for === 'lw-' + f);
     assert.ok(label && label.textContent, f); assert.ok(p.input(f), f);
@@ -300,14 +342,33 @@ test('answers that cannot be right: said once the typing stops, gone as soon as 
   p.save(); assert.equal(p.I.state.s2.homesMine, 3);
   assert.match(page({ s2: { ...HOME, liveYears: 12 } }).says('liveYears'), /길어요/, 'also when the form opens');
 });
-test('a sale month that has passed opens empty with a word, and goes only with a save', () => {
+test('a number that cannot be read keeps the stored answer, and the form asks for a number', () => {
+  const p = page({ s2: { ...HOME, tollYear: 60 } }), echo = (f) => p.modal().all().find((x) => x.attrs.id === 'lw-u-' + f).textContent;
+  p.type('gongMine', 1); p.type('gongMine', '', true); assert.equal(echo('gongMine'), ''); assert.equal(p.says('gongMine'), ''); p.wait();
+  assert.equal(p.says('gongMine'), '숫자로 적어 주세요.'); assert.equal(p.input('gongMine').attrs['aria-invalid'], 'true');
+  p.type('tollYear', ''); p.save(); assert.deepEqual(plain(p.I.state.s2), HOME);
+  const q = page({ s2: HOME }); q.type('gongMine', '', true); q.wait(); q.type('gongMine', 100000); assert.equal(q.says('gongMine'), '');
+  const n = page(); n.type('tollYear', '', true); n.save(); assert.deepEqual(plain(n.I.state.s2), {});
+});
+test('a sale month that brings a question up above says so under the month', () => {
+  const p = page({ s2: { ...SALE, sellYm: 0 } }), told = () => { const x = p.modal().all().find((n) => n.attrs.id === 'lw-m-sellYm'); assert.equal(x.attrs.role, 'status'); return x.shown ? x.textContent : ''; };
+  assert.equal(told(), '');
+  p.type('sellYm', 202704); assert.equal(told(), '위에 공동명의 질문이 생겼어요.');
+  p.type('joint', 1); assert.equal(told(), '');
+  p.type('sellYm', 202706); assert.equal(told(), '');
+  p.type('sellYm', 202705); assert.equal(told(), '위에 공동명의 질문이 생겼어요.'); p.type('sellYm', 0); assert.equal(told(), '');
+  p.type('sellYm', 202706); assert.equal(told(), '위에 보유 기간 질문이 생겼어요.'); p.type('holdYears', 4); assert.equal(told(), '');
+});
+test('a sale month that has passed opens empty with a word, and stays until another choice is saved', () => {
   const p = page({ s2: { ...SALE, sellYm: 202612 } });
   assert.equal(chosen(p.input('sellYm')), ''); assert.equal(p.says('sellYm'), '지난 달이에요. 다시 골라 주세요.');
   assert.equal(p.I.state.s2.sellYm, 202612);
   p.open(); assert.equal(p.says('sellYm'), '지난 달이에요. 다시 골라 주세요.', 'still there when opened again');
   p.type('sellYm', 202703); assert.equal(p.says('sellYm'), ''); assert.equal(p.I.state.s2.sellYm, 202612);
   p.save(); assert.equal(p.I.state.s2.sellYm, 202703);
-  const q = page({ s2: { ...SALE, sellYm: 202612 } }); q.save(); assert.ok(!('sellYm' in q.I.state.s2)); assert.equal(q.I.state.s2.sellPrice, SALE.sellPrice);
+  const q = page({ s2: { ...SALE, sellYm: 202612 } }); q.type('tollYear', 0); q.save(); assert.equal(q.I.state.s2.sellYm, 202612, 'left as it was'); assert.equal(q.I.state.s2.sellPrice, SALE.sellPrice);
+  q.open(); assert.equal(chosen(q.input('sellYm')), ''); assert.equal(q.says('sellYm'), '지난 달이에요. 다시 골라 주세요.');
+  q.type('sellYm', 0); q.save(); assert.equal(q.I.state.s2.sellYm, 0);
 });
 test('a save keeps the new answers with the old ones, 0 too, and drops what was cleared', () => {
   const p = page({ s2: { credit: 700, healthIns: true, homesHouse: 1 } });
@@ -332,7 +393,10 @@ test('the English page, and a Korean page without the new script, keep their for
   const en = page({ lang: 'en' }), was = page({ lang: 'en', law: false });
   assert.equal(en.words(), was.words()); assert.equal(groups({ lang: 'en' }), en.I.T.s2Groups.length); assert.doesNotMatch(en.words(), /[가-힣]/);
   assert.equal(groups({ law: false }), 5); assert.equal(groups({ noMonth: true }), 5);
-  const p = page({ law: false, s2: { credit: 700 } }); p.save(); assert.deepEqual(plain(p.I.state.s2), { credit: 700 });
+  const stored = { ...SALE, sellYm: 202612, tollYear: 0, carPrice: '3000' };
+  for (const o of [{ law: false }, { noMonth: true }]) { const p = page({ ...o, s2: { credit: 700, visits: 3, ...stored } }); p.save(); assert.deepEqual(plain(p.I.state.s2), { credit: 700, ...stored }); }
+  const names = read('assets/ror-onboard.js').match(/var LAW_KEYS='([^']*)'/)[1].split(' ');
+  assert.deepEqual(names.sort(), C.FIELDS.slice().sort());
 });
 test('only the Korean page loads the script, just before the form', () => {
   const load = (f) => read(f).match(/data-load="([^"]*)"/)[1].split('|').map((s) => s.replace(/\?.*/, ''));

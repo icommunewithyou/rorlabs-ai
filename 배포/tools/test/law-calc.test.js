@@ -204,16 +204,17 @@ test('5월까지 팔고 남는 한 채의 공동명의: 부부면 부부 규칙,
   assert.equal(won(left({ joint: 0 }), 'jbt'), 0); asks(left({ joint: undefined }), 'jbt'); asks(left({ joint: undefined, sellKind: 1 }), 'jbt');
   assert.equal(won(left({ joint: undefined, sellYm: 202706 }), 'jbt'), won(left({ sellYm: 202706 }), 'jbt'));  /* not asked when both homes are still there */
   const other = { homesMine: 1, gongMine: 80000, gongLive: 0, sellGong: 80000 };               /* the home that stays is not mine */
-  for (const joint of [0, undefined]) { const r = m({ ...other, joint }); assert.equal(won(r, 'jbt'), 0); assert.ok(!r.missing.includes('jbt')); }
-  asks(m({ ...other, joint: 1 }), 'jbt');                                                      /* then two homes would carry my name */
+  for (const joint of [0, 1, undefined]) { const r = m({ ...other, joint }); assert.equal(won(r, 'jbt'), 0); assert.ok(!r.missing.includes('jbt')); }   /* not asked, so not read */
 });
 test('팔 계획이 없거나 지난 달이면 집 답이 없어도 양도세를 묻지 않는다', () => {
-  for (const sellYm of [0, 202612]) for (const a of [{}, { homesHouse: 1 }, { homesMine: 1 }, { homesHouse: 1, homesMine: 3 }]) assert.ok(!run({ ...a, sellYm }).missing.includes('cgt'));
+  for (const sellYm of [0, 202612]) for (const homesMine of [1, 3]) assert.ok(!run({ homesHouse: 1, homesMine, sellYm }).missing.includes('cgt'));
   assert.ok(run({ homesHouse: 1, homesMine: 1 }).missing.includes('cgt'));
 });
-test('내 이름의 집이 있으면 세대 집 수를 안 적어도 월세 공제는 없다', () => {
-  const r = run({ homesMine: 1, rentMonth: 150 }, '2027-01', { monthly: 5e6 }); assert.equal(won(r, 'rent'), 0); assert.ok(!run({ homesMine: 1 }).missing.includes('rent'));
-  assert.equal(won(run({ homesMine: 0, rentMonth: 150 }, '2027-01', { monthly: 5e6 }), 'rent'), -660000);
+test('앞 질문이 비면 뒤에 남은 답은 읽지 않는다: 집 수 → 내 집 수 → 팔 달', () => {
+  const o = { monthly: 5e6 }, none = run({ rentMonth: 150 }, '2027-01', o);
+  assert.equal(won(none, 'rent'), -660000);
+  for (const homesMine of [0, 1, 2, 3]) for (const sellYm of [undefined, 0, 202612, 202704]) assert.deepEqual(run({ ...SALE, homesHouse: undefined, homesMine, sellYm, rentMonth: 150 }, '2027-01', o), none);
+  for (const sellYm of [undefined, 0, 202612, 202704]) { const r = m({ homesMine: undefined, sellYm }); asks(r, 'cgt'); asks(r, 'jbt'); assert.deepEqual(r.past, []); }
 });
 test('내 집이 여러 채인데 적지 않은 집의 몫이 0으로 남으면 어긋난 답', () => {
   asks(m({ sellYm: 0, gongLive: 200000 }), 'jbt'); asks(m({ sellYm: 0, gongMine: 0, gongLive: 0 }), 'jbt');

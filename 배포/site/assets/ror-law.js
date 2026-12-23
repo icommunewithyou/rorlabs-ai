@@ -10,6 +10,7 @@
   'use strict';
   var E = root.ROREngine || null;   /* taken while the page scripts load: it is withdrawn afterwards */
   var MONTHS = 12, JUNE = 6;
+  var PENSION_AGE = { from: 18, until: 60 };    /* as in api/law-calc.js */
   var NOT_EMPLOYED = [8, 10, 11, 12, 13, 14];   /* s1.occ: 자영업, 프리랜서, 학생, 주부, 무직, 은퇴 */
   var HOMES = [[0, '없음'], [1, '1채'], [2, '2채'], [3, '3채 이상']];
   var KIND = { moving: 1 };
@@ -20,19 +21,20 @@
   var PLAN = ['sellYm', 'carYm'], YEARS = ['holdYears', 'liveYears'];
   var MONEY = ['gongMine', 'gongLive', 'sellPrice', 'sellGain', 'sellGong', 'tollYear', 'carPrice', 'rentMonth', 'cardYear', 'transitYear'];
   var W = {
-    lead: '모두 선택이에요. 답은 이 기기에만 있어요.', pick: '선택', unit: '만 원', unitLine: '단위: 만 원',
+    lead: '모두 선택이에요. 답은 이 기기에서만 계산하고, 우리는 볼 수 없어요.', pick: '선택', unit: '만 원', unitLine: '단위: 만 원',
     source: [['law', '집·차·연말정산·연금', '직접 적어요 · 모두 선택이에요']],
     area: '조정대상지역: 서울 전역, 과천·광명·의왕·하남·구리, 성남 분당·수정·중원, 수원 영통·장안·팔달, 안양 동안, 용인 수지·기흥, 화성 동탄',
     card: '대중교통비는 빼고 적어요. 신용카드로 계산해요.',
     share: function (n) { return '비워 두면 ' + n; },
-    past: '지난 달이에요. 다시 골라 주세요.',
+    past: '지난 달이에요. 다시 골라 주세요.', number: '숫자로 적어 주세요.',
+    newJoint: '위에 공동명의 질문이 생겼어요.', newYears: '위에 보유 기간 질문이 생겼어요.',
     negative: '0 이상으로 적어 주세요.', bigMoney: '숫자가 너무 커요. 만 원 단위인지 확인해 주세요.', bigYears: '숫자가 너무 커요. 확인해 주세요.',
     mine: '우리 세대가 가진 집보다 많아요. 확인해 주세요.',
-    jointNone: '내 이름이 들어간 집이 없다고 답했어요. 확인해 주세요.', jointSold: '팔고 나면 내 이름이 들어간 집이 없어요. 확인해 주세요.',
     total: '집이 여러 채면 0보다 커야 해요. 확인해 주세요.',
     over: '내 몫 합계보다 커요. 확인해 주세요.', only: '내 집이 1채면 내 몫 합계와 같아야 해요. 확인해 주세요.',
     noRest: '다른 집의 몫이 남지 않아요. 확인해 주세요.', noFit: '내 몫 합계와 맞지 않아요. 확인해 주세요.', soldZero: '0보다 커야 해요. 확인해 주세요.',
-    shareRange: '0보다 크고 100 이하로 적어 주세요.', gain: '차익이 매도가보다 커요. 확인해 주세요.',
+    same: '두 집의 내 몫이 같아서 어느 집이 남는지 알 수 없어요. 이 경우 종부세는 계산하지 않아요.',
+    shareRange: '0보다 크고 100 이하로 적어 주세요.', gain: '차익이 매도가보다 커요. 확인해 주세요.', loss: '손해를 보면 0으로 적어 주세요.',
     years: '산 기간이 보유 기간보다 길어요. 확인해 주세요.', moving: '세대가 가진 집이 2채일 때만 골라요. 확인해 주세요.'
   };
 
@@ -77,7 +79,6 @@
   }
   var FIELDS = [];
   groups('2027-01').forEach(function (g) { g.f.forEach(function (f) { FIELDS.push(f[0]); }); });   /* any month: only the names are taken */
-  function has(field) { return FIELDS.indexOf(field) >= 0; }
 
   /* ---- which ones are seen ---- */
   function num(v) {
@@ -99,13 +100,18 @@
         on[f] = !!yes; v[f] = x && PLAN.indexOf(f) >= 0 && !offered(x, m) ? null : x;
       });
     }
-    see(['homesHouse', 'tollYear', 'carKind', 'pensionKind'], true);
+    see(['homesHouse', 'tollYear', 'carKind'], true);
     see(['homesMine'], v.homesHouse >= 1);
-    see(['gongMine', 'gongLive', 'holdYears', 'liveYears', 'sellYm'], v.homesMine >= 1);
-    see(['sellPrice', 'sellGain', 'sellShare', 'sellAdj'], v.sellYm > 0);
-    see(['sellGong', 'sellKind'], v.sellYm > 0 && v.homesHouse >= 2);
-    see(['joint'], v.homesHouse === 1 || (v.homesHouse === 2 && beforeJune(v.sellYm, m)));
+    see(['sellYm'], v.homesMine >= 1);
+    var mine = v.homesMine >= 1, one = mine && v.homesHouse === 1, sale = v.sellYm > 0, early = sale && beforeJune(v.sellYm, m);
+    see(['gongMine', 'gongLive'], mine && !(one && early));   /* the only home, sold before: no such tax */
+    see(['holdYears', 'liveYears'], one || sale);
+    see(['joint'], one || (early && v.homesHouse === 2 && v.homesMine === 2));
+    see(['sellPrice', 'sellGain', 'sellShare'], sale);
+    see(['sellGong', 'sellAdj', 'sellKind'], sale && v.homesHouse >= 2);
     see(['carYm', 'carPrice'], v.carKind >= 1 && v.carKind <= 4);
+    var age = s1 ? num(s1.age) : null;
+    see(['pensionKind'], age === null || (age >= PENSION_AGE.from && age < PENSION_AGE.until));
     var employed = !!s1 && num(s1.occ) !== null && NOT_EMPLOYED.indexOf(+s1.occ) < 0;
     see(['cardYear', 'transitYear'], employed);
     see(['rentMonth'], employed && !(v.homesHouse >= 1));
@@ -126,22 +132,21 @@
     var x = view(draft, s1, month), v = x.v, d = draft || {}, out = {};
     function say(field, wrong, words) { if (wrong && x.on[field] && !out[field]) out[field] = words; }
     PLAN.forEach(function (f) { var ym = num(d[f]); say(f, ym > 0 && ym < +x.month.replace('-', ''), W.past); });
+    say('sellGain', v.sellGain < 0, W.loss);
     MONEY.concat(YEARS).forEach(function (f) {
       say(f, v[f] < 0, W.negative);
       say(f, v[f] > (YEARS.indexOf(f) < 0 ? MAX_MAN : MAX_YEARS), YEARS.indexOf(f) < 0 ? W.bigMoney : W.bigYears);
     });
     say('homesMine', v.homesMine > v.homesHouse, W.mine);
-    say('joint', v.joint === 1 && v.homesMine === 0, W.jointNone);
-    say('joint', v.joint === 1 && v.homesHouse === 2 && v.homesMine === 1, W.jointSold);
     say('liveYears', v.holdYears !== null && v.liveYears > v.holdYears, W.years);
     say('sellShare', v.sellShare !== null && (v.sellShare <= 0 || v.sellShare > MAX_SHARE), W.shareRange);
     say('sellGain', v.sellPrice !== null && v.sellGain > v.sellPrice, W.gain);
     say('sellKind', v.sellKind === KIND.moving && v.homesHouse > 2, W.moving);
     say('sellGong', v.sellGong === 0, W.soldZero);
-    partWarnings(v, out, say);
+    partWarnings(v, out, say, x.month);
     return out;
   }
-  function partWarnings(v, out, say) {
+  function partWarnings(v, out, say, month) {
     var mine = v.homesMine, total = v.gongMine, live = v.gongLive, sold = v.sellGong;
     if (total === null || out.gongMine || out.homesMine) return;
     say('gongMine', total === 0 && mine > 1, W.total);
@@ -150,32 +155,33 @@
     say('gongLive', live > 0 && !fits(total, mine, [live]), mine === 1 ? W.only : W.noRest);
     say('sellGong', sold > total, W.over);
     say('sellGong', sold > 0 && !out.gongLive && !fits(total, mine, [live || 0, sold]), W.noFit);
+    /* nothing is wrong here, but the home that stays cannot be told (homesLeft in api/law-calc.js) */
+    say('sellGong', sold > 0 && sold === live && mine > 1 && won(total) === won(sold) * mine && beforeJune(v.sellYm, month), W.same);
   }
 
-  /* 120000 → '12억 원', 123400 → '12억 3,400만 원'; under 1억 there is nothing to read back */
+  /* 120000 → '12억 원', 123400 → '12억 3,400만 원'; under 1억, or above what is accepted, there is
+     nothing to read back. Cut, not rounded: 9999.6 is not 1억 */
   function readBack(man) {
-    var n = Math.round(num(man)), rest = n % MAN_PER_EOK;
-    if (!(n >= MAN_PER_EOK)) return '';
+    var x = num(man), n = Math.floor(x), rest = n % MAN_PER_EOK;
+    if (n < MAN_PER_EOK || x > MAX_MAN) return '';
     return comma(Math.floor(n / MAN_PER_EOK)) + '억' + (rest ? ' ' + comma(rest) + '만' : '') + ' 원';
   }
   function comma(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
 
-  /* what a save keeps of these answers: usable numbers, 0 too. A month that has passed goes, hidden answers stay */
-  function clean(draft, month) {
-    var out = {}, m = monthNow(month);
-    FIELDS.forEach(function (f) {
-      var v = num((draft || {})[f]);
-      if (v !== null && (!v || PLAN.indexOf(f) < 0 || offered(v, m))) out[f] = v;
-    });
+  /* what a save keeps of these answers: usable numbers, 0 too. Hidden answers stay, and so does a month that has passed
+     until another choice is made: the form asks again each time */
+  function clean(draft) {
+    var out = {};
+    FIELDS.forEach(function (f) { var v = num((draft || {})[f]); if (v !== null) out[f] = v; });
     return out;
   }
 
-  /* ---- the form. h: {el, mkNum, mkSel} of ror-onboard.js, get() the answers being given, set(field, value), s1, month.
+  /* ---- the form. h: {el, mkNum, mkSel} of ror-onboard.js, get() the answers being given, set(field, value), stored() the saved ones, s1, month.
      It is drawn once: afterwards fields are only shown or hidden, so the cursor stays where it is ---- */
   function styles() {
     var doc = root.document, st = doc.createElement('style');
     st.textContent = '.ob-grp[hidden],.ob-field[hidden]{display:none}.lw-lead{margin:18px 0 0}.lw-q{display:block}.lw-u{font-size:12px;color:var(--muted,#5C5C66);margin-top:4px}.lw-u b{color:var(--ink,#141414)}' +
-      '.lw-n{font-size:12px;line-height:1.5;color:var(--muted,#5C5C66);margin:6px 0 0;word-break:keep-all}.lw-w{font-size:13px;line-height:1.5;font-weight:600;color:var(--bad,#C63B3B);margin:6px 0 0;word-break:keep-all}.lw-w:empty{margin:0}';
+      '.lw-n{font-size:12px;line-height:1.5;color:var(--muted,#5C5C66);margin:6px 0 0;word-break:keep-all}.lw-w{font-size:13px;line-height:1.5;font-weight:600;color:var(--bad,#C63B3B);margin:6px 0 0;word-break:keep-all}.lw-w:empty,.lw-n:empty{margin:0}';
     doc.head.appendChild(st);
     styles = function () {};
   }
@@ -188,11 +194,12 @@
     function warn(now) {
       var words = warnings(h.get(), h.s1, h.month);
       FIELDS.forEach(function (f) {
-        var p = parts[f], w = words[f] || '';
+        var p = parts[f], w = p.bad ? W.number : words[f] || '', wrong;
         if (p.said !== w && !now) w = '';
         if (p.said === w) return;
         p.said = w; p.warn.textContent = w;
-        if (w) p.input.setAttribute('aria-invalid', 'true'); else p.input.removeAttribute('aria-invalid');
+        wrong = w && w !== W.same;
+        if (wrong) p.input.setAttribute('aria-invalid', 'true'); else p.input.removeAttribute('aria-invalid');
       });
     }
     function draw() {
@@ -200,21 +207,34 @@
       FIELDS.forEach(function (f) {
         var p = parts[f]; p.box.hidden = !x.on[f];
         if (p.note) p.note.hidden = !x.on[f];
-        if (p.back) { var words = readBack(x.v[f]); p.back.textContent = words && p.unit ? ' · ' + words : words; }
+        if (p.back) { var words = p.bad ? '' : readBack(x.v[f]); p.back.textContent = words && p.unit ? ' · ' + words : words; }
       });
       boxes.forEach(function (b) { b.box.hidden = !b.fields.some(function (f) { return x.on[f]; }); });
+      if (!x.on[told]) tell('');
       parts.sellShare.input.placeholder = W.share(x.v.homesHouse === 1 && x.v.joint === 1 ? 50 : 100);
     }
-    function typed(f, v) {
-      var n = num(v); h.set(f, n === null ? '' : n); draw(); warn(false);
+    /* a question that came up above the month just picked, out of sight on a phone */
+    var told = '';
+    function tell(field) { told = field; parts.sellYm.tell.textContent = field === 'joint' ? W.newJoint : field ? W.newYears : ''; }
+    function typed(f, v, input) {
+      var n = num(v), bad = !!(input.validity && input.validity.badInput), old = (h.stored() || {})[f];
+      if (f === told) tell('');
+      parts[f].bad = bad;                             /* the browser gives '' for what it cannot read: that is not a blank */
+      h.set(f, bad ? (old === undefined ? '' : old) : n === null ? '' : n); draw(); warn(false);
       clearTimeout(timer); timer = setTimeout(function () { warn(true); }, WARN_AFTER);
     }
-    function picked(f, v) { h.set(f, v === '' ? '' : +v); draw(); warn(true); }
+    function picked(f, v) {
+      var was = see().on, on;
+      h.set(f, v === '' ? '' : +v); on = see().on;
+      if (f === 'sellYm') tell(on.joint && !was.joint ? 'joint' : on.holdYears && !was.holdYears ? 'holdYears' : '');
+      else if (f === told || f === 'homesHouse' || f === 'homesMine') tell('');
+      draw(); warn(true);
+    }
     function field(f, x) {
       var name = f[0], id = 'lw-' + name, p = parts[name] = { said: '' }, by = [];
       p.box = part('div', 'ob-field');
       var label = part('label', 'ob-lbl lw-q', f[1]); label.setAttribute('for', id); p.box.appendChild(label);
-      p.input = f[2] === 'num' ? h.mkNum(f[3], num(h.get()[name]), function (v) { typed(name, v); }) : h.mkSel(f[3], x.v[name], function (v) { picked(name, v); }, W.pick);
+      p.input = f[2] === 'num' ? h.mkNum(f[3], num(h.get()[name]), function (v, input) { typed(name, v, input); }) : h.mkSel(f[3], x.v[name], function (v) { picked(name, v); }, W.pick);
       if (f[2] === 'num') p.input.min = '0';
       p.input.setAttribute('id', id); p.box.appendChild(p.input);
       if (MONEY.indexOf(name) >= 0) {
@@ -223,6 +243,7 @@
         if (p.unit) unit.appendChild(part('span', '', W.unitLine));
         unit.appendChild(p.back); p.box.appendChild(unit); by.push('lw-u-' + name);
       }
+      if (name === 'sellYm') { p.tell = part('p', 'lw-n', '', 'lw-m-' + name); p.tell.setAttribute('role', 'status'); p.box.appendChild(p.tell); by.push('lw-m-' + name); }
       if (name === 'cardYear') { p.box.appendChild(part('p', 'lw-n', W.card, 'lw-n-' + name)); by.push('lw-n-' + name); }
       if (name === 'sellAdj') { p.note = part('p', 'lw-n', W.area, 'lw-n-' + name); by.push('lw-n-' + name); }
       p.warn = part('p', 'lw-w', '', 'lw-w-' + name); p.warn.setAttribute('role', 'status'); p.box.appendChild(p.warn); by.push('lw-w-' + name);
@@ -244,5 +265,5 @@
     draw(); warn(true);
   }
 
-  return { FIELDS: FIELDS, SOURCES: W.source, groups: groups, months: months, shows: shows, warnings: warnings, readBack: readBack, clean: clean, filled: filled, has: has, form: form };
+  return { FIELDS: FIELDS, SOURCES: W.source, groups: groups, months: months, shows: shows, warnings: warnings, readBack: readBack, clean: clean, filled: filled, form: form };
 });
