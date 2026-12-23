@@ -255,16 +255,18 @@
   function shares(m, country) { var b = burden(m, country), o = {}, k; for (k in m) o[k] = lossRate(k, m[k], country) / b; return o; }
 
   /* ---- uncertainty: every step carries a relative error (data-driven steps less, hand-set tables more), every area
-     carries the error of its national calibration; the band is 1.96 × the share-weighted combination. */
+     carries the error of its national calibration; the band is 1.96 × the share-weighted combination. A step that adds or
+     takes out a won amount (law, law2, noFines) has the error of that amount: worked out in points by moved(), in x.err. */
   var REL = { hazard: .35, district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3, law: .2 };
   var REL2 = { krChronic: .3, krCarYears: .35, krCredit: .45, krJobYears: .45, law2: .2, noFines: .4 };   /* other second-stage steps: .2 */
+  function ownErr(s) { return s.x && typeof s.x.err === 'number' ? s.x.err : null; }
   function bandOf(tr, sh, tr2, replaced, country) {
     var se2 = 0, k;
     for (k in sh) {
       var base = CAL ? pts(1 / (1 + relOf(k, country))) : 15, v2 = base * base;
       var gone = (replaced && replaced[k]) || {};
-      (tr[k] || []).forEach(function (s) { if (s.f === 'base' || gone[s.f]) return; var e = (REL[s.f] || .5) * Math.abs(s.v); v2 += e * e; });
-      ((tr2 && tr2[k]) || []).forEach(function (s) { var size = s.x && typeof s.x.raw === 'number' ? s.x.raw : s.v, e = (REL2[s.f] || .2) * Math.abs(size); v2 += e * e; });
+      (tr[k] || []).forEach(function (s) { if (s.f === 'base' || gone[s.f]) return; var e = ownErr(s); if (e == null) e = (REL[s.f] || .5) * Math.abs(s.v); v2 += e * e; });
+      ((tr2 && tr2[k]) || []).forEach(function (s) { var size = s.x && typeof s.x.raw === 'number' ? s.x.raw : s.v, e = ownErr(s); if (e == null) e = (REL2[s.f] || .2) * Math.abs(size); v2 += e * e; });
       se2 += sh[k] * sh[k] * v2;
     }
     return Math.max(10, Math.round(1.96 * Math.sqrt(se2)));
@@ -368,11 +370,20 @@
     var c = LAW_CALC.compute(LAW, { age: numberOf(s.age), occ: numberOf(s.occ), monthly: monthly, sido: s.sido, a: a }, s.asOf), used = Math.max(0, c.sum);
     return { v: used ? pts(1 + used / (lossRate('M9', m9) * A)) : 0, used: used, change: c };
   }
+  /* the points M9 would move if an amount in it (a share of income; below 0 when it was taken out) were `rel` larger. Only
+     what shows inside 0-1000 counts: far over the limit 20% more changes nothing. m9 = the score before it is clipped. */
+  function moved(m9, share, rel) {
+    function shown(v) { return Math.max(0, Math.min(1000, v)); }
+    return Math.abs(shown(m9) - shown(m9 + pts(Math.max(0, 1 + rel * share / lossRate('M9', m9)))));
+  }
   /* m9 = the score with the change in, before it is clipped to 0-1000 */
   function lawResult(e, m9) { var c = e.change; return { asOf: c.asOf, sum: c.sum, used: e.used, over: m9 < 0, items: c.items, missing: c.missing, past: c.past }; }
 
   /* stage 1 input: {age, sex:'m'|'f', sido, sgg, occ, hours(0-4 weekly-hours band, workers only), house, income(만원/월), health, assets:{dep,stock,deriv,coin}(만원), housing, deposit(0 보증보험·1 1순위·2 선순위/깡통, 전세·반전세만), country:'KR'|'US', fx, asOf('YYYY-MM', the month the rule changes are counted from)} */
-  function stage1(s) {
+  function stage1(s) { return firstStage(s).r; }
+  /* {r: the result, m9: the M9 score before the rule changes, not rounded or clipped, lawV: their points}. Stage 2 puts its
+     own rule changes in from m9; neither is in the result, so the page never has them. */
+  function firstStage(s) {
     /* every adjustment goes through add(), which also records it in trace[module] so the site can show
        "why is my transport score 565" step by step. The arithmetic is exactly the sum of the steps. */
     var m = {}, tr = {}, k, KR = s.country !== 'US';
@@ -409,11 +420,12 @@
     add('M4', hs[1], 'housing', s.housing);
     var A = Math.max(income * 12 * fx, KR ? 18000000 : 18000);
     var iv = investEffect(s.assets, fx, A, m.M4); if (iv) add('M4', iv.v, 'invest', iv);
-    var lw = KR ? lawEffect(s, given(s.income) ? +s.income * MAN : null, {}, A, m.M9) : null; if (lw) add('M9', lw.v, 'law', { used: lw.used });
+    var lw = KR ? lawEffect(s, given(s.income) ? +s.income * MAN : null, {}, A, m.M9) : null, m9 = m.M9;
+    if (lw) add('M9', lw.v, 'law', { used: lw.used, err: moved(m9 + lw.v, lw.used / A, REL.law) });
     var meta = { stage: 1, months: Math.round(months * 10) / 10, risky: Math.round(risky * 100), assetDelta: ae.delta, investV: iv ? iv.v : 0,
       region: de ? de.level : 'type', trace: tr };
-    if (lw) { meta.law = lawResult(lw, m.M9); meta.lawV = lw.v; }   /* lawV: stage 2 takes these points out before it puts its own in */
-    return finish(m, A, meta, s.country, tr);
+    if (lw) meta.law = lawResult(lw, m.M9);
+    return { r: finish(m, A, meta, s.country, tr), m9: m9, lawV: lw ? lw.v : 0 };
   }
 
   /* stage 2 input: {credit(0-1000), annualIncome(만원), jobType(0 정규직·1 계약직·2 자영업·3 프리랜서·4 무직), tenure(years),
@@ -527,13 +539,20 @@
     var sp = spread(c), idx = burden(c) / T * 100, bp = bandOf(trace, sp.shares, t2, replaced);
     return { mi: sp.mi, top: sp.sorted.slice(0, 3), shares: sp.shares, idx: r1(idx), idxLo: r1(idx * Math.pow(2, -bp / 100)), idxHi: r1(idx * Math.pow(2, bp / 100)) };
   }
-  /* the first stage's rule changes again with the second-stage answers and income, in place of the first ones. The same
-     amount on the same loss and income is no step. */
-  function krLaw(s1, s2, r1s, A, m, add, replaced) {
-    var monthly = +s2.annualIncome > 0 ? +s2.annualIncome * MAN / 12 : given(s1.income) ? +s1.income * MAN : null, old = r1s.lawV || 0;
-    var e = lawEffect(s1, monthly, s2, A, m.M9 - old); if (!e) return null;
-    if (e.used !== r1s.law.used || A !== r1s.A || m.M9 !== r1s.m.M9) { add('M9', e.v - old, 'law2', { raw: r1(e.v), used: e.used }); replaced.M9 = { law: 1 }; }
-    return lawResult(e, m.M9);
+  /* M9 in the second stage: no fines for who does not drive, then the rule changes again with the second-stage answers and
+     income in place of the first ones (the same points are no step). It starts from the score before the first ones, so an
+     amount over the limit there is replaced like any other. */
+  function krLegal(s1, s2, one, A, m, add, replaced) {
+    var had = !!one.r.law, nf = whole(s2.carYears, 4) === 4 ? noFinesEffect(s1.sido, s1.sgg) : null, fines = 0, nx = {}, e = null;
+    if (had) m.M9 = one.m9;
+    if (nf) { fines = lossRate('M9', m.M9 + nf.v) - lossRate('M9', m.M9); add('M9', nf.v, 'noFines', nx); }
+    if (had) {
+      var monthly = +s2.annualIncome > 0 ? +s2.annualIncome * MAN / 12 : given(s1.income) ? +s1.income * MAN : null;
+      e = lawEffect(s1, monthly, s2, A, m.M9); m.M9 += one.lawV;
+      if (e.v !== one.lawV) { replaced.M9 = { law: 1 }; add('M9', e.v - one.lawV, 'law2', { raw: r1(e.v), used: e.used, err: moved(m.M9 - one.lawV + e.v, e.used / A, REL2.law2) }); }
+    }
+    nx.err = moved(m.M9, fines, REL2.noFines);                       /* on the final score: the fines are a part of all of it */
+    return e && lawResult(e, m.M9);
   }
   /* A plan to sell a home would show as a jump in M9 and in the overall index. So with any of the new answers the result is
      worked out a second time as if none had been given, and that is what leaves the device: r.shared is its result without
@@ -551,7 +570,7 @@
     return found ? old : null;
   }
   function krResult(s1, s2) {
-    var r1s = stage1(s1), m = {}, k, tr2 = {}, skipped = [], replaced = {}, noSns = null; for (k in r1s.m) m[k] = r1s.m[k];
+    var one = firstStage(s1), r1s = one.r, m = {}, k, tr2 = {}, skipped = [], replaced = {}, noSns = null; for (k in r1s.m) m[k] = r1s.m[k];
     function add(mod, v, f, x) { if (!v) return; m[mod] += v; (tr2[mod] = tr2[mod] || []).push({ f: f, v: r1(v), x: x }); }
     function skip(f, why) { skipped.push({ f: f, why: why }); }
     var fx = s1.fx || 10000;
@@ -565,11 +584,8 @@
       if (S.chronic) krChronic(S.chronic, s1, s2, add, skip, replaced);
       if (S.carYears) krCarYears(S.carYears, s2, add, skip);
     }
-    if (whole(s2.carYears, 4) === 4) { var nf = noFinesEffect(s1.sido, s1.sgg); if (nf) add('M9', nf.v, 'noFines'); }
-    var law = krLaw(s1, s2, r1s, A, m, add, replaced);
-    if (S) {
-      if (S.sns && s2.sns) { noSns = {}; for (k in m) noSns[k] = m[k]; if (!krSns(S.sns, s2.sns, add)) noSns = null; }   /* last: noSns = every step but SNS */
-    }
+    var law = krLegal(s1, s2, one, A, m, add, replaced);
+    if (S && S.sns && s2.sns) { noSns = {}; for (k in m) noSns[k] = m[k]; if (!krSns(S.sns, s2.sns, add)) noSns = null; }   /* last: noSns = every step but SNS */
     var filled = 0; for (k = 0; k < S2_FIELDS.length; k++) if (usable(S2_FIELDS[k], s2[S2_FIELDS[k]])) filled++;
     var r = finish(m, A, { stage: 2 }, s1.country, r1s.trace, tr2, replaced);
     r.stage1Idx = r1s.idx; r.trace = r1s.trace; r.trace2 = tr2; r.m1 = r1s.m;

@@ -157,17 +157,65 @@ test('no-fines works without a month and is not one of the new answers', () => {
   const r = E.stage2({ ...P, asOf: undefined }, { carYears: 4 }); assert.ok(step(r.trace2, 'noFines').v > 0); assert.equal(r.law, undefined); assert.equal(r.shared, undefined);
 });
 
-/* ---- the error band ---- */
-test('the band carries 20% of the rule changes and 40% of the fines', () => {
+/* ---- the error band: 20% of the won of the rule changes, 40% of the won of the fines, as the points they move ---- */
+const lossOf = (points) => CAL.meta.F * CAL.W.M9 * Math.pow(2, (500 - points) / 100);         /* a share of income */
+const without = (tr, f) => ({ ...tr, M9: (tr.M9 || []).filter((s) => !f.includes(s.f)) });
+test('a step that brings its own error is counted with it, and in place of the first stage one', () => {
   const sh = { M9: 1 }, of = (tr, tr2, gone) => E.bandOf({ M9: tr }, sh, tr2 && { M9: tr2 }, gone);
   const want = (e) => Math.round(1.96 * Math.sqrt(Math.pow(pts(1 / (1 + CAL.L.M9.rel)), 2) + e * e));
   assert.equal(of([]), want(0));
-  assert.equal(of([{ f: 'law', v: -300 }]), want(60));
-  assert.equal(of([{ f: 'law', v: -300 }], [{ f: 'law2', v: -200, x: { raw: -500 } }], { M9: { law: 1 } }), want(100));
-  assert.equal(of([], [{ f: 'noFines', v: 100 }]), want(40));
-  /* the second stage hands the first one's step over */
-  const r = E.stage2(P, { carKind: 1, carYm: 202704, carPrice: 3000 });
-  assert.equal(r.band, E.bandOf(r.trace, r.shares, r.trace2, { M9: { law: 1 } })); assert.notEqual(r.band, E.bandOf(r.trace, r.shares, r.trace2, {}));
+  assert.equal(of([{ f: 'law', v: -300, x: { err: 25 } }]), want(25)); assert.equal(of([{ f: 'law', v: -300, x: { err: 0 } }]), want(0));
+  assert.equal(of([{ f: 'law', v: -300, x: { err: 25 } }], [{ f: 'law2', v: -200, x: { raw: -500, err: 28 } }], { M9: { law: 1 } }), want(28));
+  assert.equal(of([], [{ f: 'noFines', v: 100, x: { err: 50 } }]), want(50));
+});
+test('the employee: the error is what 20% more won would move', () => {
+  const r = E.stage1(P), s = step(r.trace, 'law'), before = lossOf(500 + step(r.trace, 'court').v), x = 108900 / r.A;
+  near(s.x.err, 100 * Math.log2((before + 1.2 * x) / (before + x)), 0.01); assert.ok(s.x.err > 10 && s.x.err < 100 * Math.log2(1.2));
+  assert.deepEqual([r.band, r.idxLo, r.idxHi], [28, 80.7, 119]);
+});
+test('SALE: far over the limit, 20% more would show nothing, so the step adds no width', () => {
+  const r = E.stage2(P, SALE);
+  assert.equal(step(r.trace2, 'law2').x.err, 0);
+  assert.equal(r.band, E.bandOf(without(r.trace, ['law']), r.shares, without(r.trace2, ['law2'])));
+  assert.deepEqual([r.band, r.idxLo, r.idxHi], [50, 111.3, 222.5]);                          /* 158, 52.6 ~ 470.5 when it was 20% of the points */
+});
+test('just under the limit only the part that still shows counts', () => {
+  const before = 500 + E.courtEffect(P.sido, P.sgg).v, A = 363 * 12 * 10000, wonAt = (score) => Math.round(A * (lossOf(score) - lossOf(before)));
+  near(step(withSum(wonAt(5)).stage1(P).trace, 'law').x.err, 5, 0.01);
+  near(step(withSum(wonAt(100)).stage1(P).trace, 'law').x.err, 100 * Math.log2(1 + 0.2 * (1 - lossOf(before) / lossOf(100))), 0.01);
+});
+test('the second stage hands over the error of its own amount', () => {
+  const car = { carKind: 1, carYm: 202704, carPrice: 3000 }, r = E.stage2(P, car), s = step(r.trace2, 'law2');
+  const before = lossOf(500 + step(r.trace, 'court').v), x = r.law.sum / r.A;
+  near(s.x.err, 100 * Math.log2((before + 1.2 * x) / (before + x)), 0.01);
+  assert.equal(r.band, E.bandOf(r.trace, r.shares, r.trace2, { M9: { law: 1 } }));
+});
+test('no fines: the error is what 40% more fines taken out would move', () => {
+  const r = E.stage2({ ...P, asOf: undefined }, { carYears: 4 }), s = step(r.trace2, 'noFines');
+  const q = Math.pow(2, -s.v / 100);                                                            /* what is left of the loss */
+  near(s.x.err, -100 * Math.log2((q - 0.4 * (1 - q)) / q), 0.01);
+  const on = E.stage2(P, { carYears: 4 }), over = E.stage2(P, { ...SALE, carYears: 4 });
+  assert.ok(step(on.trace2, 'noFines').x.err < s.x.err, 'the fines are a smaller part of a loss with rule changes in it');
+  assert.equal(step(over.trace2, 'noFines').x.err, 0);
+});
+test('a fines share too big to take 40% more of stops at the top score', () => {
+  const cal = JSON.parse(JSON.stringify(CAL)); cal.court.c = 0.1;
+  const r = engineWith({ RORCalib: cal }).stage2({ ...P, asOf: undefined }, { carYears: 4 }); assert.ok(isFinite(r.band) && isFinite(r.idxHi)); assert.ok(step(r.trace2, 'noFines').x.err <= 1000);
+});
+
+/* ---- a first stage over the limit (no real person gets there: a made-up amount) ---- */
+test('the second stage starts from the score before the first stage amount, not from the clipped one', () => {
+  const FAR = 100000000, SMALL = 500000;
+  const made = engineWith({ RORLawCalc: { FIELDS: CALC.FIELDS, compute: (T, who, asOf) => ({ asOf, sum: who.a.rentMonth ? SMALL : FAR, items: [], missing: [], past: [] }) } });
+  const one = made.stage1(P), same = made.stage2(P, {}), small = made.stage2(P, { rentMonth: 1 }), right = withSum(SMALL).stage1(P);
+  assert.deepEqual([one.m.M9, one.law.over], [0, true]);
+  assert.deepEqual([same.m, same.law, same.trace2, same.idx, same.band], [one.m, one.law, {}, one.idx, one.band]);
+  assert.equal(small.m.M9, right.m.M9); assert.equal(small.law.over, false); assert.equal(small.idx, right.idx); assert.equal(small.band, right.band);
+  const idle = made.stage2(P, { carYears: 4 }); assert.deepEqual([idle.m.M9, idle.law.over], [0, true]);
+});
+test('a result says nothing of it: with a month there is only `law` more', () => {
+  const keys = (r) => Object.keys(r).sort(), plus = (r) => keys(r).concat('law').sort(), N = { ...P, asOf: undefined };
+  assert.deepEqual(keys(E.stage1(P)), plus(E.stage1(N))); assert.deepEqual(keys(E.stage2(P, {})), plus(E.stage2(N, {})));
 });
 
 /* ---- a model saved before the law table ---- */

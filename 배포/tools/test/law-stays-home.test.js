@@ -64,6 +64,8 @@ test('a first-stage result is sent as it is', () => {
 test('through the browser wrapper what is sent is still the same', () => {
   const vm = require('node:vm'), core = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../web-src/ror-core.js'), 'utf8');
   const box = {}; vm.runInNewContext(core.slice(core.indexOf('var SHOW={'), core.indexOf('function facade(')) + '\nthis.clean = clean;', box);
+  /* the errors of the steps and the first stage's score before the rule changes are the engine's own */
+  for (const r of [E.stage1(S1), E.stage2(S1, { ...ALL, carYears: 4 })]) assert.doesNotMatch(JSON.stringify([box.clean(r), E.serverPayload(TOKEN, S1, r)]), /"(err|m9|lawV)"/);
   for (const name in BEFORE) assert.deepEqual(sent(box.clean(E.stage2(S1, { ...BEFORE[name], ...ALL }))), sent(box.clean(E.stage2(S1, BEFORE[name]))), name);
 });
 test('from the first stage straight to new answers only the stage is new, not one number', () => {
