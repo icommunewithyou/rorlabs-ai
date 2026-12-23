@@ -1,0 +1,832 @@
+[
+ {
+  "id": "repeat_surcharge",
+  "name_ko": "상습 교통법규 위반 차량 과태료 가중",
+  "area": "도로교통법 과태료",
+  "law": "도로교통법 제160조제3항 후단(법률 제21728호)",
+  "status": "promulgated",
+  "effective": "2027-06-03",
+  "before": "위반 1건당 20만원 이하 과태료, 횟수 가중 없음",
+  "after": "최초 처분일부터 1년 내 신호(제5조)·중앙선 등(제13조③)·속도(제17조③)·보행자보호(제27조①) 합산 3회 이상이면 100만원 이하로 가중 가능",
+  "burden_or_benefit": "burden",
+  "who": "영상·무인단속에 반복 적발되는 차량의 고용주등(소유자)",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "P(시행 후 1년 내 4개 항목 3회 이상) × (가중 과태료 - 기본 과태료); 가중액은 시행령 미정(상한 100만원)",
+  "inputs_needed": [
+   "최근 1년 해당 위반 적발 횟수"
+  ],
+  "sources": [
+   {
+    "title": "도로교통법 2027-06-03 시행본 제160조 및 부칙 제2조",
+    "org": "법제처 국가법령정보센터(법령 API 조회)",
+    "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=286419",
+    "date": "2026-06-02"
+   }
+  ],
+  "verified": "primary",
+  "note": "시행 이후 위반부터 횟수 산정. '부과할 수 있다'(재량). 시행령 가중기준은 확인 못 함."
+ },
+ {
+  "id": "dui_abet_ban",
+  "name_ko": "음주운전자에게 차량 제공 등 음주운전 조장 금지",
+  "area": "음주운전",
+  "law": "도로교통법(법률 제21728호)",
+  "status": "promulgated",
+  "effective": "2027-06-03",
+  "before": "별도 금지·처벌 규정 신설 전",
+  "after": "취한 상태를 알면서 차량 제공 등: 3년 이하 징역 또는 1천만원 이하 벌금",
+  "burden_or_benefit": "burden",
+  "who": "음주운전 차량 제공자 등",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "P(위반) × 벌금(1천만원 이하)",
+  "inputs_needed": [
+   "차량 대여·제공 행태"
+  ],
+  "sources": [
+   {
+    "title": "도로교통법 개정이유(법률 제21728호)",
+    "org": "법제처 국가법령정보센터(법령 API 조회)",
+    "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=286419",
+    "date": "2026-06-02"
+   }
+  ],
+  "verified": "primary",
+  "note": "시행일은 공포본 기본 시행일. 조문번호 미확인."
+ },
+ {
+  "id": "drug_driving",
+  "name_ko": "약물운전 처벌 강화·측정불응죄 신설",
+  "area": "약물운전",
+  "law": "도로교통법 제45조, 제148조의2(법률 제20864호)",
+  "status": "in_force",
+  "effective": "2026-04-02",
+  "before": "약물운전 3년 이하 징역/1천만원 이하 벌금, 측정불응 처벌 없음",
+  "after": "약물운전·측정불응 5년 이하 징역/2천만원 이하 벌금; 상습(2회 이상) 별도 가중",
+  "burden_or_benefit": "burden",
+  "who": "약물(처방약 포함) 영향 상태 운전자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "P(적발) × 벌금(2천만원 이하); 평균 선고 벌금 자료 없음",
+  "inputs_needed": [
+   "복용 약물",
+   "운전 빈도"
+  ],
+  "sources": [
+   {
+    "title": "2026년 달라지는 도로교통법령(경찰청 자료, 대한상의 게시본)",
+    "org": "경찰청",
+    "url": "https://jincci.korcham.net/file/dext5uploaddata/2026/[경찰청] 2026년 달라지는 도로교통법령.pdf",
+    "date": null
+   },
+   {
+    "title": "도로교통법 부칙(법률 제20864호, 제21246호)",
+    "org": "법제처 국가법령정보센터(법령 API 조회)",
+    "url": "https://www.law.go.kr/lsInfoP.do?lsId=001638",
+    "date": "2025-04-01"
+   }
+  ],
+  "verified": "primary",
+  "note": "상습: 약물운전 2~6년 또는 1천만~3천만원, 불응 1~6년 또는 500만~3천만원."
+ },
+ {
+  "id": "dui_interlock",
+  "name_ko": "음주운전 방지장치 부착 조건부면허 첫 적용",
+  "area": "음주운전",
+  "law": "도로교통법 제80조의2, 제148조의3, 제152조",
+  "status": "in_force",
+  "effective": "2026-10-24",
+  "before": "결격기간 경과 후 일반면허 재취득",
+  "after": "5년 내 2회 이상 음주운전자는 결격기간만큼 장치 부착 조건부면허. 미설치 운전 1년 이하/300만원 이하",
+  "burden_or_benefit": "burden",
+  "who": "5년 내 2회 이상 음주운전 적발자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "P(대상) × 장치 비용(약 300만원, 대여 가능성 협의 중)",
+  "inputs_needed": [
+   "최근 5년 음주운전 이력"
+  ],
+  "sources": [
+   {
+    "title": "2026년 달라지는 도로교통법령(경찰청 자료, 대한상의 게시본)",
+    "org": "경찰청",
+    "url": "https://jincci.korcham.net/file/dext5uploaddata/2026/[경찰청] 2026년 달라지는 도로교통법령.pdf",
+    "date": null
+   }
+  ],
+  "verified": "primary",
+  "note": "법 시행은 2024-10-25, 2026-10-24는 최초 적용 가능일. 대상자 수 미확인."
+ },
+ {
+  "id": "interlock_unlicensed",
+  "name_ko": "방지장치 대상에 무면허 음주운전 재범자 추가 등",
+  "area": "음주운전·면허",
+  "law": "도로교통법 제80조의2 등(법률 제22067호)",
+  "status": "promulgated",
+  "effective": "2027-04-14",
+  "before": "무면허 상태 음주운전 재범자는 대상 명시 안 됨",
+  "after": "대상에 추가(제80조의2는 2026-10-13 시행), 수시 적성검사 요청 근거 신설",
+  "burden_or_benefit": "burden",
+  "who": "무면허 음주운전 재범자, 수시적성검사 대상",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "P(대상) × 장치 비용",
+  "inputs_needed": [
+   "음주·무면허 이력"
+  ],
+  "sources": [
+   {
+    "title": "법률 제22067호 개정이유·부칙",
+    "org": "법제처 국가법령정보센터(법령 API 조회)",
+    "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=291133",
+    "date": "2026-10-13"
+   }
+  ],
+  "verified": "primary",
+  "note": "법령 API상 시행일 2027-04-14(부칙 문언은 공포 후 6개월). 제89조의2는 2027-10-14."
+ },
+ {
+  "id": "highway_stop_camera",
+  "name_ko": "고속도로 정차·주차 위반 무인단속 과태료",
+  "area": "주정차·무인단속",
+  "law": "도로교통법 제160조제3항(제64조 위반, 법률 제22067호)",
+  "status": "promulgated",
+  "effective": "2027-04-14",
+  "before": "고속도로 주정차 위반은 영상 과태료 근거 제한",
+  "after": "무인단속 장비로 과태료 부과(20만원 이하)",
+  "burden_or_benefit": "burden",
+  "who": "고속도로·자동차전용도로 갓길 정차 차량",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "P(적발) × 과태료(시행령 금액, 미확인)",
+  "inputs_needed": [
+   "고속도로 주행 빈도"
+  ],
+  "sources": [
+   {
+    "title": "법률 제22067호 개정이유",
+    "org": "법제처 국가법령정보센터(법령 API 조회)",
+    "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=291133",
+    "date": "2026-10-13"
+   }
+  ],
+  "verified": "primary",
+  "note": "장비 설치·단속 개시 시점은 별개."
+ },
+ {
+  "id": "license_renewal_window",
+  "name_ko": "운전면허 갱신기간 생일 전후 6개월로 변경",
+  "area": "면허 갱신",
+  "law": "도로교통법 제87조(법률 제21016호)",
+  "status": "in_force",
+  "effective": "2026-01-01",
+  "before": "갱신연도 1.1~12.31",
+  "after": "갱신연도 생일 전후 6개월(총 1년 동일); 첫 갱신은 신·구 기준 중 선택",
+  "burden_or_benefit": "burden",
+  "who": "면허 소지자(갱신 대상 연도)",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "추가 비용 0; 기간 착오 시 과태료 위험만 증가",
+  "inputs_needed": [
+   "생년월일",
+   "최종 갱신일"
+  ],
+  "sources": [
+   {
+    "title": "2026년 달라지는 도로교통법령(경찰청 자료, 대한상의 게시본)",
+    "org": "경찰청",
+    "url": "https://jincci.korcham.net/file/dext5uploaddata/2026/[경찰청] 2026년 달라지는 도로교통법령.pdf",
+    "date": null
+   },
+   {
+    "title": "도로교통법 부칙(법률 제21016호)",
+    "org": "법제처 국가법령정보센터(법령 API 조회)",
+    "url": "https://www.law.go.kr/lsInfoP.do?lsId=001638",
+    "date": "2025-08-14"
+   }
+  ],
+  "verified": "primary",
+  "note": "과태료 금액 변경 없음(법 상한 20만원)."
+ },
+ {
+  "id": "penalty_points_2027",
+  "name_ko": "긴급차 통행방해·용도외 운행 벌점 신설 등",
+  "area": "벌점",
+  "law": "도로교통법 시행규칙 별표 28(행안부령 제636호)",
+  "status": "promulgated",
+  "effective": "2027-02-25",
+  "before": "해당 벌점 규정 없음",
+  "after": "긴급자동차 우선통행 방해 등 벌점 부과",
+  "burden_or_benefit": "burden",
+  "who": "운전자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "직접 금전 부담 없음(벌점 누적 → 면허정지 위험)",
+  "inputs_needed": [],
+  "sources": [
+   {
+    "title": "행안부령 제636호 개정이유·부칙",
+    "org": "법제처 국가법령정보센터(법령 API 조회)",
+    "url": "https://www.law.go.kr/LSW/lsRvsDocInfoR.do?lsiSeq=289009",
+    "date": "2026-08-24"
+   }
+  ],
+  "verified": "primary",
+  "note": "별표 28 시행은 공포 후 6개월. 벌점 값 미확인."
+ },
+ {
+  "id": "fixie_brake",
+  "name_ko": "무제동 픽시 등 불법개조 자전거 자전거도로 운행 과태료",
+  "area": "자전거",
+  "law": "자전거 이용 활성화에 관한 법률 제24조, 제25조(법률 제21833호)",
+  "status": "promulgated",
+  "effective": "2027-01-08",
+  "before": "일반 자전거 안전요건 위반 처벌 근거 없음",
+  "after": "자전거도로 운행 50만원 이하 과태료; 불법 개조 6개월 이하 징역 또는 500만원 이하 벌금",
+  "burden_or_benefit": "burden",
+  "who": "제동장치 제거 자전거 이용자·개조자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "P(적발) × 과태료(상한 50만원; 시행령 금액 미확인)",
+  "inputs_needed": [
+   "픽시 보유 여부"
+  ],
+  "sources": [
+   {
+    "title": "자전거법 개정(법률 제21833호) 벌칙·개정이유",
+    "org": "법제처 국가법령정보센터(법령 API 조회)",
+    "url": "https://www.law.go.kr/lsInfoP.do?lsId=000993",
+    "date": "2026-07-07"
+   }
+  ],
+  "verified": "primary",
+  "note": "언론의 '4만원' 보도는 원문 미확인. 도로(차도)에서의 도로교통법 단속 지침은 확인 못 함."
+ },
+ {
+  "id": "ins_8week",
+  "name_ko": "자동차보험 경상환자 8주 초과 치료 심사(8주룰)",
+  "area": "자동차보험",
+  "law": "자동차손해배상 보장법 시행령 개정",
+  "status": "in_force",
+  "effective": "2026-09-10",
+  "before": "경상(12~14급) 환자 장기치료에 별도 심사 없음",
+  "after": "8주 초과 치료는 전문의료인 검토 필요(7주 내 서류 제출)",
+  "burden_or_benefit": "burden",
+  "who": "시행일 이후 사고의 상해 12~14급 피해자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "P(사고 경상 & 8주 초과) × 불인정 치료비; 금액 자료 없음",
+  "inputs_needed": [
+   "연간 사고 부상 확률"
+  ],
+  "sources": [
+   {
+    "title": "車사고 '8주룰' 10일부터 시행",
+    "org": "SBS Biz",
+    "url": "https://biz.sbs.co.kr/amp/article/20000332265",
+    "date": null
+   },
+   {
+    "title": "8주룰 시행 관련 보도",
+    "org": "ceoscoredaily",
+    "url": "https://www.ceoscoredaily.com/page/view/2026080615374418596",
+    "date": "2026-08-06"
+   }
+  ],
+  "verified": "press",
+  "note": "보험료 절감 효과(정부 2025년 전망 약 3%)는 미검증."
+ },
+ {
+  "id": "ins_future_care",
+  "name_ko": "경상환자 향후치료비 지급 제한(표준약관)",
+  "area": "자동차보험",
+  "law": "자동차보험 표준약관",
+  "status": "in_force",
+  "effective": "2026-10-25",
+  "before": "경상환자에게도 관행적으로 향후치료비(합의금) 지급",
+  "after": "1~11급 중상환자만 입증 비용 지급; 해당 약관 계약부터 적용",
+  "burden_or_benefit": "burden",
+  "who": "경상 피해자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "P(경상 피해) × 1인당 향후치료비 평균(미확인); 2023년 경상 향후치료비 총 약 1.4조원",
+  "inputs_needed": [
+   "연간 경상 부상 확률"
+  ],
+  "sources": [
+   {
+    "title": "8주룰·약관 개정 보도",
+    "org": "KB Think / 언론",
+    "url": "https://kbthink.com/insurance/trend/auto-insurance-8week-rule.html",
+    "date": null
+   },
+   {
+    "title": "車보험 부정수급 개선 대책",
+    "org": "한국경제",
+    "url": "https://www.hankyung.com/article/2025022612941",
+    "date": "2025-02-26"
+   }
+  ],
+  "verified": "press",
+  "note": "적용일·기준은 2차 자료. 1.4조원은 2023년 보도 수치."
+ },
+ {
+  "id": "ins_premium_2026",
+  "name_ko": "2026년 개인용 자동차보험료 인상",
+  "area": "자동차보험 요율",
+  "law": "보험사 요율(법령 아님)",
+  "status": "in_force",
+  "effective": "2026-01-01",
+  "before": "5년 만의 인상 전 요율",
+  "after": "주요 손보사 1.3~1.4% 인상",
+  "burden_or_benefit": "burden",
+  "who": "자동차보험 가입 차량 소유자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "현재 연 보험료 × 0.013~0.014",
+  "inputs_needed": [
+   "연간 보험료"
+  ],
+  "sources": [
+   {
+    "title": "2026년 자동차보험료 인상 보도",
+    "org": "bizwatch",
+    "url": "https://news.bizwatch.co.kr/article/finance/2025/12/30/0017",
+    "date": "2025-12-30"
+   },
+   {
+    "title": "자동차보험료 전망",
+    "org": "경향신문",
+    "url": "https://khan.co.kr/article/202612202110025",
+    "date": "2026-12-20"
+   }
+  ],
+  "verified": "press",
+  "note": "회사별 적용일 상이(효력일은 대표값 아님, 연초~갱신계약)."
+ },
+ {
+  "id": "ins_premium_2027",
+  "name_ko": "2027년 자동차보험료 추가 인상 추진",
+  "area": "자동차보험 요율",
+  "law": "보험사 요율",
+  "status": "announced",
+  "effective": "2027-01-01",
+  "before": "2026년 요율",
+  "after": "인상률 미확정(손해율에 따라)",
+  "burden_or_benefit": "burden",
+  "who": "자동차보험 가입자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "연 보험료 × r (r 미정)",
+  "inputs_needed": [
+   "연간 보험료"
+  ],
+  "sources": [
+   {
+    "title": "2027년 자동차보험료 전망",
+    "org": "경향신문",
+    "url": "https://khan.co.kr/article/202612202110025",
+    "date": "2026-12-20"
+   }
+  ],
+  "verified": "press",
+  "note": "업계 추진 단계. effective는 가정치."
+ },
+ {
+  "id": "ev_toll_cut",
+  "name_ko": "전기·수소차 고속도로 통행료 감면 축소 후 종료",
+  "area": "통행료",
+  "law": "유료도로법 시행령",
+  "status": "promulgated",
+  "effective": "2027-01-01",
+  "before": "할인율 30%(2026)",
+  "after": "2027년 20%, 2027-12-31 감면 종료 예정(연장 없으면)",
+  "burden_or_benefit": "burden",
+  "who": "전기·수소차 이용자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "연간 고속도로 통행료(정가) × 0.10 (2027); 2028년 이후 × 0.30 대비 2026",
+  "inputs_needed": [
+   "전기/수소차 여부",
+   "연간 통행료"
+  ],
+  "sources": [
+   {
+    "title": "반값이던 전기차 톨비…내년엔 얼마?",
+    "org": "SBS Biz",
+    "url": "https://biz.sbs.co.kr/amp/article/20000353777",
+    "date": null
+   },
+   {
+    "title": "정책뉴스(통행료 감면)",
+    "org": "korea.kr",
+    "url": "https://www.korea.kr/news/customizedNewsView.do?newsId=148973357",
+    "date": null
+   }
+  ],
+  "verified": "press",
+  "note": "검색 요약 기반. 법령 원문 미확인. 3축 이상 화물차 심야할인의 2026-12-31 이후 연장 여부 미확인."
+ },
+ {
+  "id": "toll_multichild",
+  "name_ko": "다자녀 가구 통행료 할인 신설·장애인 임차차량 확대",
+  "area": "통행료",
+  "law": "유료도로법 시행령",
+  "status": "in_force",
+  "effective": "2026-07-28",
+  "before": "다자녀 할인 없음",
+  "after": "미성년 자녀 2명 10%, 3명 이상 20%(도로공사 노선)",
+  "burden_or_benefit": "benefit",
+  "who": "다자녀 가구",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "-(연간 도로공사 통행료 × 0.10 또는 0.20)",
+  "inputs_needed": [
+   "미성년 자녀 수",
+   "연간 통행료"
+  ],
+  "sources": [
+   {
+    "title": "정책뉴스(통행료 감면 확대)",
+    "org": "korea.kr",
+    "url": "https://www.korea.kr/news/customizedNewsView.do?newsId=148968498",
+    "date": null
+   }
+  ],
+  "verified": "press",
+  "note": "적용 요건(요일 등) 미확인."
+ },
+ {
+  "id": "arrears_crackdown",
+  "name_ko": "교통과태료 체납 번호판 영치 등 특별단속 강화",
+  "area": "체납 제재",
+  "law": "질서위반행위규제법 등(법 개정 아님)",
+  "status": "in_force",
+  "effective": "2026-01-01",
+  "before": "-",
+  "after": "2026년 1~4월 1,016억원 징수(전년 동기 대비 약 49% 증가)",
+  "burden_or_benefit": "burden",
+  "who": "과태료 체납자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "새 부과 없음(기존 체납액의 징수·가산금)",
+  "inputs_needed": [
+   "체납액"
+  ],
+  "sources": [
+   {
+    "title": "경찰청 장기체납 과태료 1,016억 강제징수",
+    "org": "사이드뷰",
+    "url": "https://www.sideview.co.kr/news/articleView.html?idxno=16796",
+    "date": "2026-05"
+   }
+  ],
+  "verified": "press",
+  "note": "집행 강화일 뿐 제도 변화 아님."
+ },
+ {
+  "kind": "base",
+  "id": "traffic_fines_2023",
+  "name_ko": "교통 과태료+범칙금 부과액(전국)",
+  "year": 2023,
+  "count": null,
+  "won": 1386500000000,
+  "population": null,
+  "sources": [
+   {
+    "title": "공익신고·교통 과태료 분석(한국경제의 경찰청 통계 분석)",
+    "org": "한국경제TV",
+    "url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202608260480",
+    "date": "2026-08-26"
+   }
+  ],
+  "verified": "press",
+  "note": "건수·과태료/범칙금 분리 없음."
+ },
+ {
+  "kind": "base",
+  "id": "traffic_fines_2024",
+  "name_ko": "교통 과태료+범칙금 부과액(전국)",
+  "year": 2024,
+  "count": null,
+  "won": 1421300000000,
+  "population": null,
+  "sources": [
+   {
+    "title": "공익신고·교통 과태료 분석(한국경제의 경찰청 통계 분석)",
+    "org": "한국경제TV",
+    "url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202608260480",
+    "date": "2026-08-26"
+   }
+  ],
+  "verified": "press",
+  "note": "건수·과태료/범칙금 분리 없음."
+ },
+ {
+  "kind": "base",
+  "id": "traffic_fines_2025",
+  "name_ko": "교통 과태료+범칙금 부과액(전국)",
+  "year": 2025,
+  "count": null,
+  "won": 1313600000000,
+  "population": null,
+  "sources": [
+   {
+    "title": "공익신고·교통 과태료 분석(한국경제의 경찰청 통계 분석)",
+    "org": "한국경제TV",
+    "url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202608260480",
+    "date": "2026-08-26"
+   }
+  ],
+  "verified": "press",
+  "note": "건수·과태료/범칙금 분리 없음. 참고: 면허소지자(2024) 34,707,289명으로 나누면 1인당 약 37,848원(연도 불일치, 법인차 포함)."
+ },
+ {
+  "kind": "base",
+  "id": "traffic_fines_2026_jan_jul",
+  "name_ko": "교통 과태료+범칙금(2026년 1~7월)",
+  "year": 2026,
+  "count": null,
+  "won": 857200000000,
+  "population": null,
+  "sources": [
+   {
+    "title": "공익신고·교통 과태료 분석(한국경제의 경찰청 통계 분석)",
+    "org": "한국경제TV",
+    "url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202608260480",
+    "date": "2026-08-26"
+   }
+  ],
+  "verified": "press",
+  "note": "7개월치. 2025년 동기 8,106억원."
+ },
+ {
+  "kind": "base",
+  "id": "admin_fine_2026_jan_jul",
+  "name_ko": "교통 과태료(2026년 1~7월)",
+  "year": 2026,
+  "count": null,
+  "won": 812100000000,
+  "population": null,
+  "sources": [
+   {
+    "title": "공익신고·교통 과태료 분석(한국경제의 경찰청 통계 분석)",
+    "org": "한국경제TV",
+    "url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202608260480",
+    "date": "2026-08-26"
+   }
+  ],
+  "verified": "press",
+  "note": "7개월치."
+ },
+ {
+  "kind": "base",
+  "id": "penalty_notice_2026_jan_jul",
+  "name_ko": "교통 범칙금 통고처분(2026년 1~7월)",
+  "year": 2026,
+  "count": null,
+  "won": 45100000000,
+  "population": null,
+  "sources": [
+   {
+    "title": "공익신고·교통 과태료 분석(한국경제의 경찰청 통계 분석)",
+    "org": "한국경제TV",
+    "url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202608260480",
+    "date": "2026-08-26"
+   }
+  ],
+  "verified": "press",
+  "note": "7개월치, 건수 없음."
+ },
+ {
+  "kind": "base",
+  "id": "camera_fines_2024",
+  "name_ko": "무인교통단속장비 과태료 수입",
+  "year": 2024,
+  "count": null,
+  "won": 1350000000000,
+  "population": null,
+  "sources": [
+   {
+    "title": "폐교 앞에도 무인교통단속장비...교통과태료 수입 1조3,500억",
+    "org": "위키트리(임미애 의원 자료)",
+    "url": "https://www.wikitree.co.kr/articles/1077282",
+    "date": null
+   },
+   {
+    "title": "5년 새 무인교통단속 과태료 2배",
+    "org": "세계일보",
+    "url": "https://www.segye.com/newsView/20250901510024",
+    "date": "2025-09-01"
+   }
+  ],
+  "verified": "press",
+  "note": "2019년 7,198억원. 건수 없음."
+ },
+ {
+  "kind": "base",
+  "id": "public_reports_2025",
+  "name_ko": "교통법규 위반 공익신고",
+  "year": 2025,
+  "count": 3470000,
+  "won": null,
+  "population": null,
+  "sources": [
+   {
+    "title": "공익신고·교통 과태료 분석(한국경제의 경찰청 통계 분석)",
+    "org": "한국경제TV",
+    "url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202608260480",
+    "date": "2026-08-26"
+   }
+  ],
+  "verified": "press",
+  "note": "과태료 처분 비율 2025년 65.2%(2024년 60.0%)."
+ },
+ {
+  "kind": "base",
+  "id": "licence_holders_2024",
+  "name_ko": "운전면허 소지자(전국)",
+  "year": 2024,
+  "count": null,
+  "won": null,
+  "population": 34707289,
+  "sources": [
+   {
+    "title": "운전면허소지자현황(연령대별)",
+    "org": "KOSIS",
+    "url": "https://kosis.kr/statHtml/statHtml.do?orgId=132&tblId=DT_13201_A002",
+    "date": null
+   }
+  ],
+  "verified": "primary",
+  "note": "KOSIS 최신 2024. 연령별 값은 같은 표에 있으나 이번에 라벨 추출 못 함. 시·도별은 미수집."
+ },
+ {
+  "kind": "base",
+  "id": "private_vehicles_2025",
+  "name_ko": "자가용 자동차 등록(전 차종)",
+  "year": 2025,
+  "count": 24389685,
+  "won": null,
+  "population": null,
+  "sources": [
+   {
+    "title": "자동차등록대수현황_연도별",
+    "org": "KOSIS",
+    "url": "https://kosis.kr/statHtml/statHtml.do?orgId=116&tblId=DT_MLTM_1244",
+    "date": null
+   }
+  ],
+  "verified": "primary",
+  "note": "2025년 말. 법인 소유 자가용 포함. 전체 26,514,873."
+ },
+ {
+  "kind": "base",
+  "id": "private_cars_2025",
+  "name_ko": "자가용 승용차 등록",
+  "year": 2025,
+  "count": 20632170,
+  "won": null,
+  "population": null,
+  "sources": [
+   {
+    "title": "자동차등록대수현황_연도별",
+    "org": "KOSIS",
+    "url": "https://kosis.kr/statHtml/statHtml.do?orgId=116&tblId=DT_MLTM_1244",
+    "date": null
+   }
+  ],
+  "verified": "primary",
+  "note": "시·도별은 DT_MLTM_5498(미수집)."
+ },
+ {
+  "kind": "base",
+  "id": "seoul_parking_2024",
+  "name_ko": "불법 주정차 단속(서울만)",
+  "year": 2024,
+  "count": 2210099,
+  "won": null,
+  "population": null,
+  "sources": [
+   {
+    "title": "불법 주·정차 단속 실적",
+    "org": "서울시",
+    "url": "https://news.seoul.go.kr/traffic/archives/35239",
+    "date": null
+   }
+  ],
+  "verified": "press",
+  "note": "서울시 페이지 검색 요약. 전국 합계 확인 못 함."
+ },
+ {
+  "kind": "base",
+  "id": "seoul_parking_collected_2024_9m",
+  "name_ko": "불법 주정차 과태료 징수(서울, 2024년 1~9월)",
+  "year": 2024,
+  "count": null,
+  "won": 59705000000,
+  "population": null,
+  "sources": [
+   {
+    "title": "전체 징수 과태료는 600억원 육박",
+    "org": "세계일보(박용갑 의원 자료)",
+    "url": "https://www.segye.com/newsView/20241027510677",
+    "date": "2024-10-27"
+   }
+  ],
+  "verified": "press",
+  "note": "징수액, 서울만. 2023년 연간 835.16억원."
+ },
+ {
+  "kind": "base",
+  "id": "seoul_waste_fines_2024_9m",
+  "name_ko": "쓰레기·폐기물 과태료 부과(서울, 2024년 1~9월)",
+  "year": 2024,
+  "count": 85492,
+  "won": null,
+  "population": null,
+  "sources": [
+   {
+    "title": "쓰레기·폐기물 무단투기 과태료 매달 9400여건",
+    "org": "아시아경제",
+    "url": "https://view.asiae.co.kr/article/2024102815205607979",
+    "date": "2024-10-28"
+   }
+  ],
+  "verified": "press",
+  "note": "금액 없음, 서울만."
+ },
+ {
+  "kind": "base",
+  "id": "dui_cases",
+  "name_ko": "음주운전 적발·벌금(전국)",
+  "year": null,
+  "count": null,
+  "won": null,
+  "population": null,
+  "sources": [],
+  "verified": "unverified",
+  "note": "전국 연간 건수·벌금액 확인 못 함"
+ },
+ {
+  "kind": "base",
+  "id": "penalty_notice_annual",
+  "name_ko": "교통 범칙금 통고처분 연간 건수·금액",
+  "year": null,
+  "count": null,
+  "won": null,
+  "population": null,
+  "sources": [],
+  "verified": "unverified",
+  "note": "경찰청 통계 PDF(resrceSn=871) 미열람"
+ },
+ {
+  "kind": "base",
+  "id": "parking_national",
+  "name_ko": "주정차 과태료 전국",
+  "year": null,
+  "count": null,
+  "won": null,
+  "population": null,
+  "sources": [],
+  "verified": "unverified",
+  "note": "전국 합계 확인 못 함"
+ },
+ {
+  "kind": "base",
+  "id": "inspection_delay",
+  "name_ko": "자동차검사 지연 과태료 전국",
+  "year": null,
+  "count": null,
+  "won": null,
+  "population": null,
+  "sources": [],
+  "verified": "unverified",
+  "note": "전국 합계 확인 못 함"
+ },
+ {
+  "kind": "base",
+  "id": "uninsured",
+  "name_ko": "의무보험 미가입 과태료 전국",
+  "year": null,
+  "count": null,
+  "won": null,
+  "population": null,
+  "sources": [],
+  "verified": "unverified",
+  "note": "전국 합계 확인 못 함"
+ },
+ {
+  "kind": "base",
+  "id": "waste_national",
+  "name_ko": "폐기물 무단투기 과태료 전국",
+  "year": null,
+  "count": null,
+  "won": null,
+  "population": null,
+  "sources": [],
+  "verified": "unverified",
+  "note": "전국 합계 확인 못 함"
+ }
+]

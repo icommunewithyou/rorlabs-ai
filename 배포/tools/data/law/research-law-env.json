@@ -1,0 +1,803 @@
+[
+ {
+  "id": "diesel5_season",
+  "name_ko": "5등급차 계절관리제 운행제한",
+  "area": "환경-차량",
+  "law": "미세먼지 저감 및 관리에 관한 특별법 제21조(계절관리기간 12.1~3.31; 시·도 조례로 운행제한)",
+  "status": "in_force",
+  "effective": null,
+  "before": "5등급차 운행제한(계절관리제) 시행",
+  "after": "제7차 계절관리제(2025.12~2026.3.31)에도 유지. 서울 녹색교통지역 위반 1일 1회 10만원",
+  "burden_or_benefit": "burden",
+  "who": "5등급 차를 겨울철 또는 서울 도심에서 운행하는 사람",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "위반일수 x 100000 (준수하면 0)",
+  "inputs_needed": [
+   "차량 배출등급",
+   "저감장치/저공해조치 여부",
+   "운행지역",
+   "위반 예상일수"
+  ],
+  "sources": [
+   {
+    "title": "미세먼지 계절관리제 안내",
+    "org": "서울특별시",
+    "url": "https://mediahub.seoul.go.kr/archives/2020204",
+    "date": null
+   },
+   {
+    "title": "교통분야 녹색교통지역 안내",
+    "org": "서울특별시",
+    "url": "https://news.seoul.go.kr/traffic/?p=501840",
+    "date": null
+   },
+   {
+    "title": "미세먼지법 제21조",
+    "org": "국가법령정보",
+    "url": "https://www.law.go.kr/법령/미세먼지저감및관리에관한특별법",
+    "date": "2026-01-27"
+   }
+  ],
+  "verified": "press",
+  "note": "법 제21조는 법령 커넥터로 원문 확인. 과태료 금액은 검색 요약 기준이며 가감 가능. 2025년 이전부터 있던 제도라 신규 증분 부담은 아님."
+ },
+ {
+  "id": "diesel5_scrap_end",
+  "name_ko": "5등급차 조기폐차·DPF 보조금 종료",
+  "area": "환경-차량",
+  "law": "대기환경보전법 관련 보조사업(조문 미확인)",
+  "status": "announced",
+  "effective": "2027-01-01",
+  "before": "5등급 조기폐차·저감장치 보조금 지원",
+  "after": "2026년까지만 지원, 이후 종료",
+  "burden_or_benefit": "burden",
+  "who": "아직 폐차·저감장치를 하지 않은 5등급 차 소유자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "2027년 이후 처분 시 못 받는 보조금액(금액 미확보) x 처분확률",
+  "inputs_needed": [
+   "5등급차 보유 여부",
+   "차종·총중량",
+   "지자체"
+  ],
+  "sources": [
+   {
+    "title": "5등급 차량, 올해 마지막",
+    "org": "서울특별시",
+    "url": "https://mediahub.seoul.go.kr/archives/2017302",
+    "date": null
+   }
+  ],
+  "verified": "press",
+  "note": "1회성 손실. 지원액을 확보하지 못함."
+ },
+ {
+  "id": "diesel4_scrap_2026",
+  "name_ko": "4등급 경유차 조기폐차 지원 확대(2026)",
+  "area": "환경-차량",
+  "law": "서울시 2026년 조기폐차 보조사업 공고",
+  "status": "expired_or_dropped",
+  "effective": "2026-03-03",
+  "before": "전년 지원대수",
+  "after": "대수 약 2배, 녹색교통지역 거주자 3.5t 미만 100만원 추가(접수 2026.3.3~10.16 선착순)",
+  "burden_or_benefit": "benefit",
+  "who": "4등급 경유차를 가진 서울 거주자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "받은 해 1회: 기본지원액(미확보) + 녹색교통지역이면 1000000",
+  "inputs_needed": [
+   "4등급차 보유",
+   "거주지",
+   "총중량"
+  ],
+  "sources": [
+   {
+    "title": "환경분야 조기폐차 안내",
+    "org": "서울특별시",
+    "url": "https://news.seoul.go.kr/env/?p=505703",
+    "date": null
+   }
+  ],
+  "verified": "press",
+  "note": "2026년 접수 종료. 2027년 사업 여부 미확인."
+ },
+ {
+  "id": "diesel4_ban_plan",
+  "name_ko": "4등급 경유차 도심 운행제한 계획",
+  "area": "환경-차량",
+  "law": "대기관리권역법·자동차관리법 개정 필요(서울시 2022 계획)",
+  "status": "announced",
+  "effective": null,
+  "before": "일반 4등급 경유차 제한 없음(서울시 보유차 시범 제한)",
+  "after": "2022년 계획: 2025년 사대문 안, 2030년 서울 전역. 시행 확정 근거 미확인",
+  "burden_or_benefit": "burden",
+  "who": "4등급 경유차를 서울 도심에서 운행하는 사람",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "현재 0",
+  "inputs_needed": [
+   "4등급차 보유",
+   "도심 운행 여부"
+  ],
+  "sources": [
+   {
+    "title": "더 맑은 서울 2030",
+    "org": "뉴시스",
+    "url": "https://mobile.newsis.com/view/NISX20220928_0002029463",
+    "date": "2022-09-28"
+   }
+  ],
+  "verified": "press",
+  "note": "2027년까지 부담으로 계산하지 말 것."
+ },
+ {
+  "id": "ev_convert_2026",
+  "name_ko": "전기차 전환지원금(내연차 교체)",
+  "area": "환경-차량",
+  "law": "2026년 전기차 구매보조금 업무처리지침",
+  "status": "in_force",
+  "effective": "2026-01-01",
+  "before": "전환지원금 없음(국고 최대 580만원)",
+  "after": "3년 이상 보유 내연차 처분+전기차 구매 시 최대 100만원(국고 최대 680만원)",
+  "burden_or_benefit": "benefit",
+  "who": "오래된 내연차를 전기차로 바꾸는 사람",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "구매연도 1회: +최대 1000000 x 구매확률",
+  "inputs_needed": [
+   "내연차 연식·보유기간",
+   "전기차 구매계획"
+  ],
+  "sources": [
+   {
+    "title": "내연차 교체 시 최대 680만원",
+    "org": "다음뉴스",
+    "url": "https://v.daum.net/v/20260101120154947",
+    "date": "2026-01-01"
+   },
+   {
+    "title": "전기차 국고 보조금",
+    "org": "ZDNet Korea",
+    "url": "https://zdnet.co.kr/view/?no=20251231124742",
+    "date": "2025-12-31"
+   }
+  ],
+  "verified": "press",
+  "note": "지침 원문 미확인."
+ },
+ {
+  "id": "ev_2027",
+  "name_ko": "2027년 전기차 보조금 기준 강화·물량 확대",
+  "area": "환경-차량",
+  "law": "2027년 전기차 보조금 지침(미확정); 2027년 예산(2026-12-02 국회 의결)",
+  "status": "announced",
+  "effective": "2027-01-01",
+  "before": "전액 지원 기본가격 5,300만원 미만, 50% 8,500만원; 전기차 예산 1조6,114억, 30만대",
+  "after": "예고: 5,000만원/8,000만원; 정부안 2조1,403억, 43만대; 영업용 전환지원금 도입",
+  "burden_or_benefit": "burden",
+  "who": "5,000만~5,300만원(또는 8,000만~8,500만원) 전기차를 사려는 사람",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "해당 가격대 차량: 줄어드는 보조금(차종별, 2027 지침 확정 후 계산)",
+  "inputs_needed": [
+   "차량 기본가격",
+   "구매시점",
+   "영업용 여부"
+  ],
+  "sources": [
+   {
+    "title": "2027 예산안 전기차 보조금",
+    "org": "SBS Biz",
+    "url": "https://biz.sbs.co.kr/amp/article/20000331962",
+    "date": null
+   },
+   {
+    "title": "825조 예산 확정",
+    "org": "SBS Biz",
+    "url": "https://biz.sbs.co.kr/amp/article/20000350437",
+    "date": "2026-12-02"
+   }
+  ],
+  "verified": "press",
+  "note": "예산 총액은 확정됐으나 전기차 항목 확정액은 미확인. 개별소비세 감면한도 300만→200만원 안도 보도됐으나 확정 미확인."
+ },
+ {
+  "id": "elec_2027q1",
+  "name_ko": "2027년 1분기 전기요금 동결",
+  "area": "에너지",
+  "law": "전기사업법(전기공급약관); 연료비조정단가",
+  "status": "announced",
+  "effective": "2027-01-01",
+  "before": "연료비조정단가 +5원/kWh",
+  "after": "+5원 유지, 다른 요금 항목 조정 발표 없음",
+  "burden_or_benefit": "neutral",
+  "who": "전기를 쓰는 모든 가구",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "0",
+  "inputs_needed": [
+   "월 사용량"
+  ],
+  "sources": [
+   {
+    "title": "내년 1분기 전기요금 동결",
+    "org": "뉴시스",
+    "url": "https://mobile.newsis.com/view/NISX20261221_0003917577",
+    "date": "2026-12-21"
+   }
+  ],
+  "verified": "press",
+  "note": "개인 연간 금액 변화 없음(1분기). 필요 조정단가는 12.9원."
+ },
+ {
+  "id": "elec_band",
+  "name_ko": "연료비조정단가 상하한 확대 검토",
+  "area": "에너지",
+  "law": "전기공급약관(개정 전)",
+  "status": "announced",
+  "effective": null,
+  "before": "±5원/kWh",
+  "after": "±10원/kWh 검토, 이르면 2027년 4월 인상 가능 보도",
+  "burden_or_benefit": "burden",
+  "who": "전기를 쓰는 모든 가구",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "최대 5 x 가구 연간 kWh(4월 이후분) ÷ 가구원수 (부가세·기금 별도)",
+  "inputs_needed": [
+   "가구 월 사용량",
+   "가구원수",
+   "시행확률"
+  ],
+  "sources": [
+   {
+    "title": "새해 전기요금 동결, 4월 인상 가능",
+    "org": "SBS Biz",
+    "url": "https://biz.sbs.co.kr/amp/article/20000354054",
+    "date": "2026-12-21"
+   },
+   {
+    "title": "연료비 조정폭 확대 검토",
+    "org": "뉴시스",
+    "url": "https://mobile.newsis.com/view/NISX20261221_0003917577",
+    "date": "2026-12-21"
+   }
+  ],
+  "verified": "press",
+  "note": "검토 단계이며 확정 아님. 계산식은 상한까지 오른다는 가정."
+ },
+ {
+  "id": "gas_daegu_2026",
+  "name_ko": "대구권 도시가스 소매요금 조정",
+  "area": "에너지",
+  "law": "도시가스사업법(시·도지사 소매공급비용 승인)",
+  "status": "in_force",
+  "effective": "2026-08-01",
+  "before": "평균 2.4695원/MJ(사용요금)",
+  "after": "2.5919원/MJ, 평균 0.53% 인상, 주택용 기본요금 동결",
+  "burden_or_benefit": "burden",
+  "who": "대성에너지 공급권역(대구·경산·고령·칠곡) 가구",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "취사난방 301 x 12 ÷ 가구원수; 취사전용 27 x 12 ÷ 가구원수",
+  "inputs_needed": [
+   "공급권역",
+   "난방/취사 구분",
+   "가구원수"
+  ],
+  "sources": [
+   {
+    "title": "대구 도시가스 요금 조정",
+    "org": "세계일보",
+    "url": "https://www.segye.com/newsView/20260730517199",
+    "date": "2026-07-30"
+   }
+  ],
+  "verified": "press",
+  "note": "MJ당 수치와 0.53%는 검색 요약 그대로이며 정합성(공급비용분 여부) 원문 확인 필요. 다른 시도는 별도. 경북은 2026-07-01 공급비용 4.78% 인상(주택용 사실상 동결)."
+ },
+ {
+  "id": "heat_rate",
+  "name_ko": "지역난방 열요금 산정기준(상한 비율 단계 축소)",
+  "area": "에너지",
+  "law": "집단에너지사업법 열요금 산정기준 고시",
+  "status": "announced",
+  "effective": null,
+  "before": "상한 적용비율 98%",
+  "after": "97% → 95% 단계 적용(적용시점 문서마다 1년 차이)",
+  "burden_or_benefit": "benefit",
+  "who": "민간 지역난방 사업자 공급 가구(영향 여부는 사업자별)",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": null,
+  "inputs_needed": [
+   "공급사업자",
+   "연간 열사용량"
+  ],
+  "sources": [
+   {
+    "title": "열요금 산정기준 고시 개정안",
+    "org": "국가법령정보",
+    "url": "https://www.law.go.kr/LSW/flDownload.do?flSeq=155638761",
+    "date": null
+   }
+  ],
+  "verified": "unverified",
+  "note": "실제 요금 변화액 미확인. 점수에 넣지 말 것."
+ },
+ {
+  "id": "kets4",
+  "name_ko": "4차 배출권거래제 발전부문 유상할당 확대",
+  "area": "에너지-탄소",
+  "law": "온실가스 배출권의 할당 및 거래에 관한 법률; 제4차 할당계획(2026~2030)",
+  "status": "promulgated",
+  "effective": "2026-01-01",
+  "before": "발전부문 유상할당 10%",
+  "after": "2026년 15%, 2027년 20%, 2028 30%, 2029 40%, 2030 50%",
+  "burden_or_benefit": "burden",
+  "who": "전기를 쓰는 모든 가구(간접)",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": null,
+  "inputs_needed": [
+   "전기 사용량",
+   "요금 전가율"
+  ],
+  "sources": [
+   {
+    "title": "배출권 유상할당 10%→50%",
+    "org": "뉴시스",
+    "url": "https://www.newsis.com/view/NISX20250912_0003327284",
+    "date": "2025-09-12"
+   },
+   {
+    "title": "배출권 할당 보도자료",
+    "org": "정책브리핑",
+    "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156737066",
+    "date": null
+   }
+  ],
+  "verified": "press",
+  "note": "현재 가구 요금의 별도 조정 발표가 없어 직접 증분은 0. 전가액 추정치 미확보."
+ },
+ {
+  "id": "landfill_ban",
+  "name_ko": "수도권 생활폐기물 직매립 금지",
+  "area": "생활-폐기물",
+  "law": "폐기물관리법 시행규칙(조문 미확인)",
+  "status": "in_force",
+  "effective": "2026-01-01",
+  "before": "종량제 폐기물 직매립 가능",
+  "after": "수도권 직매립 금지(수도권 외 2030년). 민간 소각 위탁 증가",
+  "burden_or_benefit": "burden",
+  "who": "수도권 거주자(봉투값 인상 시)",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "(새 봉투값-현 봉투값) x 연간 봉투수 ÷ 가구원수 ; 확정 인상 없으면 0",
+  "inputs_needed": [
+   "시군구",
+   "연간 봉투 사용량",
+   "봉투가격 인상 여부"
+  ],
+  "sources": [
+   {
+    "title": "수도권 직매립 금지",
+    "org": "뉴시스",
+    "url": "https://mobile.newsis.com/view/NISX20260102_0003463344",
+    "date": "2026-01-02"
+   },
+   {
+    "title": "직매립 금지와 서울 민간처리량",
+    "org": "서울특별시",
+    "url": "https://mediahub.seoul.go.kr/archives/2019699",
+    "date": null
+   }
+  ],
+  "verified": "press",
+  "note": "2027년 봉투값 인상 확정 사례는 확인 못 함. 그 자체로는 개인 금액 변화가 확정되지 않음."
+ },
+ {
+  "id": "cup_price",
+  "name_ko": "일회용컵 따로 계산제",
+  "area": "생활-폐기물",
+  "law": "자원재활용법 등 개정 필요(탈플라스틱 종합대책안)",
+  "status": "announced",
+  "effective": null,
+  "before": "컵값이 음료값에 포함, 별도 표시 없음",
+  "after": "영수증에 컵값(약 100~200원) 별도 표시. 시범 ~2027, 본격 2028년 이후 계획",
+  "burden_or_benefit": "neutral",
+  "who": "테이크아웃 음료를 사는 사람",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "0 (표시 방식 변경; 가게가 가격을 올릴 때만 +)",
+  "inputs_needed": [
+   "일회용컵 음료 구매 횟수"
+  ],
+  "sources": [
+   {
+    "title": "내년부터 컵값 따로 계산",
+    "org": "다음뉴스",
+    "url": "https://v.daum.net/v/20251224113702357",
+    "date": "2025-12-24"
+   },
+   {
+    "title": "정부 설명",
+    "org": "세계일보",
+    "url": "https://www.segye.com/newsView/20251223516004",
+    "date": "2025-12-23"
+   }
+  ],
+  "verified": "press",
+  "note": "개인 연간 금액을 바꾸지 않는 것으로 처리. 2026년 최종안 확정 여부 미확인."
+ },
+ {
+  "id": "seoul_sewer",
+  "name_ko": "서울 하수도 사용료 단계 인상",
+  "area": "생활-수도",
+  "law": "서울특별시 하수도 사용 조례(2025년 9월 개정 공포)",
+  "status": "promulgated",
+  "effective": "2026-01-01",
+  "before": "2025년 요율",
+  "after": "2026~2030 연평균 9.5%(㎥당 연평균 84.4원). 가정용 30톤 이하 2026년 480원/t → 2027년 560원/t(인상안 기준)",
+  "burden_or_benefit": "burden",
+  "who": "서울 거주 수도 사용 가구",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "2027 추가(전년 대비) = 80 x 가구 연간 ㎥ ÷ 가구원수",
+  "inputs_needed": [
+   "서울 거주",
+   "월 사용량",
+   "가구원수",
+   "다자녀 감면"
+  ],
+  "sources": [
+   {
+    "title": "서울시 하수도요금 인상",
+    "org": "서울특별시",
+    "url": "https://www.seoul.go.kr/news/news_report.do?nttNo=443846",
+    "date": null
+   },
+   {
+    "title": "하수도요금 9.5%씩 인상",
+    "org": "다음뉴스",
+    "url": "https://v.daum.net/v/20250525132405318",
+    "date": "2025-05-25"
+   }
+  ],
+  "verified": "press",
+  "note": "t당 단가는 조례 확정 전 보도값. 2자녀 이상 30% 감면이 2027년 3월 납기분부터(혜택). 수도요금·물이용부담금의 2027 변경은 확인 못 함."
+ },
+ {
+  "id": "toheo_extend",
+  "name_ko": "서울 전역·경기 12곳 토지거래허가구역 연장",
+  "area": "주택규제",
+  "law": "부동산 거래신고 등에 관한 법률 제10조·제11조·제17조",
+  "status": "announced",
+  "effective": "2027-01-01",
+  "before": "2026-12-31 만료 예정",
+  "after": "2027-06-30까지 연장(국토부 12-17 심의). 조정대상지역·투기과열지구 유지",
+  "burden_or_benefit": "burden",
+  "who": "해당 구역에서 집을 사려는 사람(실거주 2년 의무)",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "정기 금액 0 (거래 제약)",
+  "inputs_needed": [
+   "매수 계획",
+   "지역",
+   "무주택 여부"
+  ],
+  "sources": [
+   {
+    "title": "토허구역 6개월 연장",
+    "org": "SBS Biz",
+    "url": "https://biz.sbs.co.kr/amp/article/20000353732",
+    "date": "2026-12-17"
+   }
+  ],
+  "verified": "press",
+  "note": "개인 연간 금액을 직접 바꾸지 않음. 고시 공고 원문 미확인."
+ },
+ {
+  "id": "toheo_deferral",
+  "name_ko": "토허구역 실거주 의무 유예 연장",
+  "area": "주택규제",
+  "law": "부동산 거래신고 등에 관한 법률 시행령(특례)",
+  "status": "announced",
+  "effective": "2027-01-01",
+  "before": "유예 신청 2026년 말까지",
+  "after": "2027-12-31까지, 갱신계약까지 인정",
+  "burden_or_benefit": "benefit",
+  "who": "세입자 있는 집을 사는 무주택자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": null,
+  "inputs_needed": [
+   "무주택 여부",
+   "임차 낀 매수 여부"
+  ],
+  "sources": [
+   {
+    "title": "토허제 실거주 유예 연장",
+    "org": "뷰어스/비바100",
+    "url": "https://viva100.com/article/20261218500640",
+    "date": "2026-12-18"
+   }
+  ],
+  "verified": "press",
+  "note": "금전 변화 직접 산정 불가."
+ },
+ {
+  "id": "toheo_fine",
+  "name_ko": "토지 이용의무 위반 이행강제금",
+  "area": "주택규제",
+  "law": "부동산 거래신고 등에 관한 법률 제18조",
+  "status": "in_force",
+  "effective": null,
+  "before": "동일",
+  "after": "미이행 시 취득가액의 10% 범위(대통령령)에서 연 1회 반복 부과",
+  "burden_or_benefit": "burden",
+  "who": "허가받아 산 집의 실거주 의무를 어긴 사람",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "위반확률 x (취득가액 x 시행령 비율, 상한 0.10)",
+  "inputs_needed": [
+   "취득가액",
+   "의무 위반 가능성"
+  ],
+  "sources": [
+   {
+    "title": "부동산거래신고법 제18조",
+    "org": "국가법령정보",
+    "url": "https://www.law.go.kr/법령/부동산거래신고등에관한법률",
+    "date": "2026-12-17 시행본"
+   }
+  ],
+  "verified": "primary",
+  "note": "신규 변화가 아니라 구역 확대에 따라 노출되는 기존 제재."
+ },
+ {
+  "id": "recon_levy_repeal",
+  "name_ko": "재건축초과이익 환수 폐지 법안",
+  "area": "주택규제",
+  "law": "재건축초과이익 환수에 관한 법률(폐지법률안: 김은혜 2024-06, 고동진 2026-11-19)",
+  "status": "bill",
+  "effective": null,
+  "before": "1인당 평균 초과이익 8,000만원 초과분에 부담금",
+  "after": "폐지(시행 당시 이미 부과분은 종전 규정)",
+  "burden_or_benefit": "benefit",
+  "who": "재건축 조합원(부담금 대상 단지)",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "P(폐지) x 예정 부담금(1인당, 1회) ",
+  "inputs_needed": [
+   "조합원 여부",
+   "단지 예정액",
+   "부과 시점"
+  ],
+  "sources": [
+   {
+    "title": "폐지법안 계류",
+    "org": "supple",
+    "url": "https://supple.kr/news/cmwohq45gihxhkwp8wbpcenm4",
+    "date": null
+   },
+   {
+    "title": "재초환 동향",
+    "org": "Bizwatch",
+    "url": "https://news.bizwatch.co.kr/article/real_estate/2026/11/27/0022",
+    "date": "2026-11-27"
+   }
+  ],
+  "verified": "press",
+  "note": "의원안. 국토장관은 2026-01 제도 유지 입장. 대상 단지 약 58곳 추산(보도)."
+ },
+ {
+  "id": "zeb_private",
+  "name_ko": "민간 공동주택 ZEB 5등급 수준 의무화",
+  "area": "주택-에너지",
+  "law": "에너지절약형 친환경주택의 건설기준(국토부 고시)",
+  "status": "in_force",
+  "effective": "2025-06-30",
+  "before": "의무 없음",
+  "after": "5등급 수준 에너지 기준 적용",
+  "burden_or_benefit": "burden",
+  "who": "신규 민간 아파트 분양받는 사람(대신 에너지비 절감)",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "(가구당 추가공사비 - 절감액 현재가치): 값 미확보",
+  "inputs_needed": [
+   "분양 계획"
+  ],
+  "sources": [
+   {
+    "title": "7월부터 민간아파트 제로에너지",
+    "org": "다음뉴스",
+    "url": "https://v.daum.net/v/20250829030356443",
+    "date": "2025-08-29"
+   }
+  ],
+  "verified": "press",
+  "note": "조사 기간 이전 시행. 가구당 추가비용 확정치 없음. 연간 금액으로 넣지 말 것."
+ },
+ {
+  "id": "animal_2027",
+  "name_ko": "동물보호법 개정",
+  "area": "생활-반려동물",
+  "law": "동물보호법 개정(2026-10-27 공포)",
+  "status": "promulgated",
+  "effective": "2027-10-28",
+  "before": "현행",
+  "after": "신종 펫숍 영리행위 금지, 생산업 5년 갱신, 중대 학대자 사육금지",
+  "burden_or_benefit": "neutral",
+  "who": "일반 반려인에게는 금전 변화 없음(영업자·학대범 대상)",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "0",
+  "inputs_needed": [],
+  "sources": [
+   {
+    "title": "2027 달라지는 제도",
+    "org": "위키트리",
+    "url": "https://www.wikitree.co.kr/articles/1180812",
+    "date": null
+   }
+  ],
+  "verified": "press",
+  "note": "개인 연간 금액 변화 없음. 반려동물 등록 과태료 변경은 확인 못 함. 개식용 금지(2027-02-07)도 일반 개인 금액 변화 없음."
+ },
+ {
+  "kind": "method",
+  "id": "na22_overall",
+  "finding": "22대 국회(2026-12 중순 기준) 법률안 23,313건(의원 21,778, 정부 517, 위원장 1,018). 가결률 7.49%, 대안반영 포함 반영률 27.75%. 21대 동기 반영률 35.05%, 20대 36.45%; 가결률 11.44%, 13.23%.",
+  "parameter": {
+   "pass_rate": 0.0749,
+   "reflect_rate": 0.2775
+  },
+  "citation": "KB Think, [2026 국회의 선택1] 숫자로 돌아본 국회의 1년 (2026-12-14)",
+  "url": "https://kbthink.com/news-list/view.html?newsId=20261214082502059",
+  "verified": "press"
+ },
+ {
+  "kind": "method",
+  "id": "na22_firsthalf",
+  "finding": "22대 전반기 18,572건, 가결률 7.7%(21대 전반기 9.8%), 법률반영률 28.2%(29.5%), 평균 처리 196.3일. 의원안 가결률 국민의힘 4.4%, 민주당 2.9%.",
+  "parameter": {
+   "pass_rate": 0.077,
+   "reflect_rate": 0.282,
+   "days_to_process": 196.3
+  },
+  "citation": "국회입법조사처, 제22대 국회 전반기 입법활동 분석 (굿모닝경제 2026-12-16 보도)",
+  "url": "https://www.goodkyung.com/news/articleView.html?idxno=294565",
+  "verified": "press"
+ },
+ {
+  "kind": "method",
+  "id": "na21_tax",
+  "finding": "21대 국세 세법개정안 1,638건: 반영(가결) 정부안 98.6%, 의원안 51.5%, 전체 53.5%. 정부안은 여러 항목을 한 법안에 담아 단순 비교 주의.",
+  "parameter": {
+   "gov_tax": 0.986,
+   "member_tax": 0.515
+  },
+  "citation": "국회예산정책처 NABO 재정추계&세제이슈 (세정일보 보도)",
+  "url": "https://www.sejungilbo.com/news/articleView.html?idxno=48735",
+  "verified": "press"
+ },
+ {
+  "kind": "method",
+  "id": "na20_processing",
+  "finding": "20대(2019-05-28 중간시점) 처리율: 정부안 548/992=55.24%, 의원안 5,430/19,068=28.47%. 가결률이 아니라 처리율.",
+  "parameter": {
+   "gov_processing": 0.5524,
+   "member_processing": 0.2847
+  },
+  "citation": "주간경향, 20대 국회는 식물국회 (2019-05-31)",
+  "url": "https://weekly.khan.co.kr/article/201905311508541",
+  "verified": "press"
+ },
+ {
+  "kind": "method",
+  "id": "member_reflect_hist",
+  "finding": "의원안 법률반영률 13대 52.8%, 19대 34.6%, 20대 30.6% (21대 18.6%는 2021-05 중간값).",
+  "parameter": {
+   "member_reflect_19": 0.346,
+   "member_reflect_20": 0.306
+  },
+  "citation": "SBS 프리미엄",
+  "url": "https://premium.sbs.co.kr/article/odkg5rzPv6i",
+  "verified": "press"
+ },
+ {
+  "kind": "method",
+  "id": "moleg_agenda",
+  "finding": "법제처: 2022.5~2024.5 국회 제출 국정과제 법률안 411건 중 254건 통과(61.8%). 정부의 우선순위 법안 표본.",
+  "parameter": {
+   "gov_priority_pass_2y": 0.618
+  },
+  "citation": "법제처장 브리핑, 정책브리핑 2024-05-13",
+  "url": "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156630240",
+  "verified": "primary"
+ },
+ {
+  "kind": "method",
+  "id": "moleg_2026",
+  "finding": "법제처 집계(2026-07-28경): 국정입법과제 782건 중 국회 제출 556건, 통과 213건(전체의 27%; 제출 대비 계산값 38%). 정부 출범 약 1년.",
+  "parameter": {
+   "gov_priority_pass_1y_of_submitted": 0.383
+  },
+  "citation": "twig24 2026-08-05 (법제처 자료)",
+  "url": "https://twig24.com/news/2026/08/05/20260805500257",
+  "verified": "press"
+ },
+ {
+  "kind": "method",
+  "id": "na_text_model",
+  "finding": "21대 23,655건으로 법안 문구가 통과확률 예측력을 더함. 재분배·갈등 소지 표현은 통과확률 낮음.",
+  "parameter": null,
+  "citation": "Ka, S. (2026), J. of Legislative Studies, doi:10.1080/13572334.2026.2656961",
+  "url": "https://doi.org/10.1080/13572334.2026.2656961",
+  "verified": "primary"
+ },
+ {
+  "kind": "method",
+  "id": "ss_risk_premium",
+  "finding": "정책 불확실성 제거를 위해 개인은 현행법상 급여의 4~6%를 포기할 의향(기대급여의 7~10% 위험프리미엄). 평균 기대수령액은 법정액의 약 60%.",
+  "parameter": {
+   "risk_premium_of_expected": [
+    0.07,
+    0.1
+   ]
+  },
+  "citation": "Luttmer & Samwick (2015), NBER WP 21818",
+  "url": "https://doi.org/10.3386/w21818",
+  "verified": "primary"
+ },
+ {
+  "kind": "method",
+  "id": "pu_saving",
+  "finding": "21개국 분기자료: 정책불확실성 1표준편차 상승 시 6분기 내 가계저축률 +3%p.",
+  "parameter": {
+   "saving_rate_pp_per_sd": 3
+  },
+  "citation": "Xu, C. (2023), Economic Analysis and Policy",
+  "url": "https://doi.org/10.1016/j.eap.2023.09.018",
+  "verified": "primary"
+ },
+ {
+  "kind": "method",
+  "id": "pension_reversal",
+  "finding": "독일 연금개혁 도입·철회 준실험: 불확실성 증가 시 가계 저축과 시간제 노동공급 증가.",
+  "parameter": null,
+  "citation": "Giavazzi & McMahon (2012), Review of Economics and Statistics 94(2)",
+  "url": "https://direct.mit.edu/rest/article-pdf/94/2/517/1916956/rest_a_00158.pdf",
+  "verified": "primary"
+ },
+ {
+  "kind": "method",
+  "id": "epu_bbd",
+  "finding": "신문기사 빈도 기반 경제정책불확실성 지수(EPU). 한국 지수 있음. 가구 금액이 아니라 불확실성 수준 지표.",
+  "parameter": null,
+  "citation": "Baker, Bloom & Davis (2016), Measuring Economic Policy Uncertainty",
+  "url": "http://citeseerx.ist.psu.edu/viewdoc/summary?doi=10.1.1.906.7525",
+  "verified": "primary"
+ },
+ {
+  "kind": "method",
+  "id": "epu_korea",
+  "finding": "13개 신문으로 만든 개선 한국 EPU(월별, 1990~, 통화·재정·무역·외환 세부).",
+  "parameter": null,
+  "citation": "Cho & Kim (2023), Journal of Asian Economics 84",
+  "url": "https://sites.google.com/view/korea-epu",
+  "verified": "press"
+ },
+ {
+  "kind": "method",
+  "id": "scm_proration",
+  "finding": "표준비용모형: 비용 = 수량변수 x 비용변수. 규제영향분석에서 시행연도 비용은 시행월에 따라 일할(9월 시행이면 50%로 계상한다는 FAQ).",
+  "parameter": {
+   "first_year_proration": "시행월 기준 비례"
+  },
+  "citation": "KDI 규제정보포털/규제연구실 (FAQ 원문 링크는 검색 요약 기준)",
+  "url": "https://www.kdi.re.kr/introduce/regInfoyard",
+  "verified": "unverified"
+ }
+]

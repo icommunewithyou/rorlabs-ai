@@ -1,0 +1,968 @@
+[
+ {
+  "id": "nps_rate_2026",
+  "name_ko": "국민연금 보험료율 9.5% 및 소득대체율 43%",
+  "area": "국민연금",
+  "law": "국민연금법 제88조, 법률 제20903호 부칙 제4조",
+  "status": "in_force",
+  "effective": "2026-01-01",
+  "before": "보험료율 9%(직장 본인 4.5%), 소득대체율 41.5%(2025)",
+  "after": "9.5%(직장 본인 4.75%, 지역 9.5% 전액 본인), 소득대체율 43%",
+  "burden_or_benefit": "mixed",
+  "who": "국민연금 가입자 전원",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "2025년 대비 연간 추가: 직장 = 기준소득월액×0.0025×12, 지역 = 기준소득월액×0.005×12",
+  "inputs_needed": [
+   "기준소득월액",
+   "직장/지역"
+  ],
+  "sources": [
+   {
+    "title": "국민연금법",
+    "org": "법제처(법령 커넥터)",
+    "url": "https://www.law.go.kr/법령/국민연금법",
+    "date": "2026-10-20"
+   }
+  ],
+  "verified": "primary",
+  "note": "보험료율은 부칙 원문 확인. 소득대체율 41.5→43%는 보도 기준이며 2026년 이후 가입기간에만 적용."
+ },
+ {
+  "id": "nps_rate_2027",
+  "name_ko": "국민연금 보험료율 10% (2028~2033 매년 0.5%p, 최종 13%)",
+  "area": "국민연금",
+  "law": "국민연금법 부칙(법률 제20903호) 제4조",
+  "status": "promulgated",
+  "effective": "2027-01-01",
+  "before": "9.5%(직장 본인 4.75%)",
+  "after": "10%(직장 본인 5.0%). 이후 2028 10.5, 2029 11, 2030 11.5, 2031 12, 2032 12.5, 2033~ 13%",
+  "burden_or_benefit": "burden",
+  "who": "국민연금 가입자 전원",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "2026년 대비 연간 추가: 직장 = 기준소득월액×0.0025×12, 지역 = ×0.005×12 (2025년 대비는 각각 두 배)",
+  "inputs_needed": [
+   "기준소득월액",
+   "직장/지역"
+  ],
+  "sources": [
+   {
+    "title": "국민연금법",
+    "org": "법제처(법령 커넥터)",
+    "url": "https://www.law.go.kr/법령/국민연금법",
+    "date": "2026-10-20"
+   }
+  ],
+  "verified": "primary",
+  "note": "부칙 원문 확인."
+ },
+ {
+  "id": "nps_base_2026",
+  "name_ko": "국민연금 기준소득월액 상·하한 (2026.7)",
+  "area": "국민연금",
+  "law": "국민연금법 시행령·복지부 고시",
+  "status": "in_force",
+  "effective": "2026-07-01",
+  "before": "상한 637만원, 하한 40만원",
+  "after": "상한 659만원, 하한 41만원 (2027.6까지)",
+  "burden_or_benefit": "burden",
+  "who": "월소득이 637만원을 넘거나 41만원 미만인 가입자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "월 추가 = (min(소득,6590000)-6370000)×4.75% (직장, 최대 10,450원) 또는 ×9.5% (지역, 최대 20,900원). 2027년은 5%/10%",
+  "inputs_needed": [
+   "월소득",
+   "직장/지역"
+  ],
+  "sources": [
+   {
+    "title": "2026 상·하한 조정 보도",
+    "org": "언론",
+    "url": "https://www.segye.com/newsView/20260111508142",
+    "date": "2026-01-11"
+   }
+  ],
+  "verified": "press",
+  "note": "고시 원문 미확인."
+ },
+ {
+  "id": "nps_base_2027",
+  "name_ko": "국민연금 기준소득월액 상·하한 (2027.7)",
+  "area": "국민연금",
+  "law": "국민연금법 시행령",
+  "status": "announced",
+  "effective": "2027-07-01",
+  "before": "상한 659만원, 하한 41만원",
+  "after": "미정",
+  "burden_or_benefit": "mixed",
+  "who": "상·하한 구간 가입자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": null,
+  "inputs_needed": [
+   "월소득"
+  ],
+  "sources": [
+   {
+    "title": "국민연금법",
+    "org": "법제처(법령 커넥터)",
+    "url": "https://www.law.go.kr/법령/국민연금법",
+    "date": "2026-10-20"
+   }
+  ],
+  "verified": "unverified",
+  "note": "2027년 값은 아직 결정 전(가입자 평균소득 변동률에 따라 매년 조정). 수치 없음."
+ },
+ {
+  "id": "nps_old_age_reduction",
+  "name_ko": "노령연금 소득활동 감액 완화",
+  "area": "국민연금",
+  "law": "국민연금법 제63조의2 (법률 제21203호)",
+  "status": "in_force",
+  "effective": "2026-06-17",
+  "before": "A값(월 319만3511원) 초과 소득이면 감액",
+  "after": "월 519만3511원 미만이면 감액 없음(2025년 소득분부터 적용)",
+  "burden_or_benefit": "benefit",
+  "who": "일하면서 노령연금을 받는 사람",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "돌려받는 금액 = 종전 감액액(1·2구간 해당분). 정확한 산식은 조문 확인 필요",
+  "inputs_needed": [
+   "월 근로·사업소득",
+   "노령연금액"
+  ],
+  "sources": [
+   {
+    "title": "국민연금법",
+    "org": "법제처(법령 커넥터)",
+    "url": "https://www.law.go.kr/법령/국민연금법",
+    "date": "2026-10-20"
+   },
+   {
+    "title": "노령연금 감액 완화 보도",
+    "org": "파이낸셜뉴스",
+    "url": "https://www.fnnews.com/news/202606161136016028",
+    "date": "2026-06-16"
+   }
+  ],
+  "verified": "press",
+  "note": "시행일은 부칙(공포 후 6개월)에서 계산. 기준액은 보도(509만원 표기도 있음)."
+ },
+ {
+  "id": "nps_youth_first_premium",
+  "name_ko": "청년 생애 최초 국민연금 보험료 지원",
+  "area": "국민연금",
+  "law": "국민연금법 제100조의5 (법률 제21689호)",
+  "status": "promulgated",
+  "effective": "2027-01-01",
+  "before": "없음",
+  "after": "시행 후 18세가 되는 사람에게 생애 최초 연금보험료 지원",
+  "burden_or_benefit": "benefit",
+  "who": "2027년부터 18세가 되는 청년",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": null,
+  "inputs_needed": [
+   "출생연도"
+  ],
+  "sources": [
+   {
+    "title": "국민연금법",
+    "org": "법제처(법령 커넥터)",
+    "url": "https://www.law.go.kr/법령/국민연금법",
+    "date": "2026-10-20"
+   }
+  ],
+  "verified": "primary",
+  "note": "부칙 원문 확인. 지원액은 조문 미조회."
+ },
+ {
+  "id": "nhi_rate_2026",
+  "name_ko": "건강보험료율 2026",
+  "area": "건강보험",
+  "law": "국민건강보험법 시행령 제44조",
+  "status": "in_force",
+  "effective": "2026-01-01",
+  "before": "7.09%, 재산점수당 208.4원",
+  "after": "7.19%, 재산점수당 211.5원",
+  "burden_or_benefit": "burden",
+  "who": "직장·지역 가입자 전원",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "2025 대비 연간: 직장 = 월보수×0.0005×12, 지역 = 월소득×0.001×12 + 재산점수×3.1원×12 (장기요양 별도)",
+  "inputs_needed": [
+   "월보수",
+   "직장/지역",
+   "재산점수(지역)"
+  ],
+  "sources": [
+   {
+    "title": "국민건강보험법 시행령",
+    "org": "법제처(법령 커넥터)",
+    "url": "https://www.law.go.kr/법령/국민건강보험법시행령",
+    "date": "2026-11-30"
+   }
+  ],
+  "verified": "primary",
+  "note": "2026 값은 시행령 원문 확인. 종전값 7.09%·208.4원은 이번 조사에서 원문 미확인."
+ },
+ {
+  "id": "nhi_rate_2027",
+  "name_ko": "건강보험료율 2027 동결",
+  "area": "건강보험",
+  "law": "국민건강보험법 시행령 제44조",
+  "status": "announced",
+  "effective": "2027-01-01",
+  "before": "7.19%",
+  "after": "7.19% (동결), 재산점수당 211.5원 유지",
+  "burden_or_benefit": "mixed",
+  "who": "직장·지역 가입자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "추가 0원",
+  "inputs_needed": [
+   "없음"
+  ],
+  "sources": [
+   {
+    "title": "2027 건보료율 동결",
+    "org": "정책브리핑",
+    "url": "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156780681",
+    "date": "2026-09-08"
+   }
+  ],
+  "verified": "press",
+  "note": "건정심 의결. 연간 추가부담 없음."
+ },
+ {
+  "id": "nhi_regional_relief_end",
+  "name_ko": "2022년 부과체계 개편 인상분 50% 감액 특례 종료",
+  "area": "건강보험",
+  "law": "국민건강보험법 시행령 부칙(대통령령 제32894호) 제7조",
+  "status": "expired_or_dropped",
+  "effective": "2026-09-01",
+  "before": "2022.9 개편으로 오른 저소득 지역가입자 인상분 50% 감액",
+  "after": "2026년 8월분으로 감액 종료",
+  "burden_or_benefit": "burden",
+  "who": "연 소득 336만원 이하이고 재산·자동차 점수가 없는 지역가입자 중 감액 대상자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "월 추가 = 감액받던 금액(인상분의 50%)×12",
+  "inputs_needed": [
+   "고지서의 감액액"
+  ],
+  "sources": [
+   {
+    "title": "국민건강보험법 시행령",
+    "org": "법제처(법령 커넥터)",
+    "url": "https://www.law.go.kr/법령/국민건강보험법시행령",
+    "date": "2026-11-30"
+   }
+  ],
+  "verified": "primary",
+  "note": "부칙 원문 확인. 그 뒤 연장 조치가 있었는지는 미확인. 대상 인원·금액 미확인."
+ },
+ {
+  "id": "nhi_nonwage_income_reform",
+  "name_ko": "보수 외 소득 건보료 공제 2000만→1000만원 등 부과 개편안",
+  "area": "건강보험",
+  "law": "국민건강보험법 시행령 개정 필요",
+  "status": "announced",
+  "effective": null,
+  "before": "보수 외 소득 연 2000만원 초과분에 부과, 월 상한 459만원",
+  "after": "공제 1000만원, 월 상한 612만원, 최저보험료 인상(월 1만80원→2만2260원)",
+  "burden_or_benefit": "burden",
+  "who": "월급 외 이자·배당·임대 소득이 연 1000만원을 넘는 직장인, 초고소득자",
+  "affected_people": {
+   "number": 1780000,
+   "year": 2026
+  },
+  "national_amount_won_per_year": 707000000000,
+  "per_person_formula": "연 추가 = (min(월급외소득,2000만)-1000만)×7.19%×1.1314 (소득 1000만 초과일 때, 장기요양 포함, 소득종류별 반영률 미적용)",
+  "inputs_needed": [
+   "연 월급외소득"
+  ],
+  "sources": [
+   {
+    "title": "건보 부과개편 보고안",
+    "org": "뉴시스",
+    "url": "https://www.newsis.com/view/NISX20260727_0003724834",
+    "date": "2026-07-27"
+   },
+   {
+    "title": "건정심 회의 연기",
+    "org": "서울신문",
+    "url": "https://m.seoul.co.kr/news/society/2026/07/29/20260729500216",
+    "date": "2026-07-29"
+   }
+  ],
+  "verified": "press",
+  "note": "확정 아님. 7월 말 건정심 연기 이후 의결·입법예고 확인 못 함. 점수에 반영할 때 확률 가중 필요. 산식의 장기요양 배수는 근사값."
+ },
+ {
+  "id": "ltc_rate_2026",
+  "name_ko": "장기요양보험료율 2026",
+  "area": "장기요양",
+  "law": "노인장기요양보험법 시행령 제4조",
+  "status": "in_force",
+  "effective": "2026-01-01",
+  "before": "0.9182%",
+  "after": "0.9448%",
+  "burden_or_benefit": "burden",
+  "who": "건강보험 가입자 전원",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "2025 대비 연간: 직장 = 월보수×0.000133×12, 지역 = 월소득×0.000266×12",
+  "inputs_needed": [
+   "월보수",
+   "직장/지역"
+  ],
+  "sources": [
+   {
+    "title": "노인장기요양보험법 시행령",
+    "org": "법제처(법령 커넥터)",
+    "url": "https://www.law.go.kr/법령/노인장기요양보험법시행령",
+    "date": "2026-05-12"
+   }
+  ],
+  "verified": "primary",
+  "note": "2026 값은 원문 확인, 종전값 0.9182%는 원문 미확인."
+ },
+ {
+  "id": "ltc_rate_2027",
+  "name_ko": "장기요양보험료율 2027",
+  "area": "장기요양",
+  "law": "노인장기요양보험법 시행령 제4조(개정 예정)",
+  "status": "announced",
+  "effective": "2027-01-01",
+  "before": "0.9448%",
+  "after": "0.9994% (건보료의 13.90%)",
+  "burden_or_benefit": "burden",
+  "who": "건강보험 가입자 전원",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "2026 대비 연간: 직장 = 월보수×0.000273×12, 지역 = 월소득×0.000546×12",
+  "inputs_needed": [
+   "월보수",
+   "직장/지역"
+  ],
+  "sources": [
+   {
+    "title": "2027 장기요양 수가·보험료율",
+    "org": "정책브리핑",
+    "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148974757",
+    "date": "2026-10-30"
+   }
+  ],
+  "verified": "press",
+  "note": "장기요양위원회 의결(2026-10-30). 시행령은 아직 0.9448%."
+ },
+ {
+  "id": "ei_rate_2027",
+  "name_ko": "고용보험 실업급여 보험료율 인상",
+  "area": "고용보험",
+  "law": "보험료징수법 시행령 제12조",
+  "status": "announced",
+  "effective": "2027-01-01",
+  "before": "1.8% (근로자 0.9%)",
+  "after": "2.0% (근로자 1.0%)",
+  "burden_or_benefit": "burden",
+  "who": "고용보험 가입 근로자·사업주",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "연 추가 = 월보수×0.001×12 (근로자)",
+  "inputs_needed": [
+   "월보수"
+  ],
+  "sources": [
+   {
+    "title": "고용보험 및 산업재해보상보험의 보험료징수 등에 관한 법률 시행령",
+    "org": "법제처(법령 커넥터)",
+    "url": "https://www.law.go.kr/법령/고용보험및산업재해보상보험의보험료징수등에관한법률시행령",
+    "date": "2025-12-23"
+   },
+   {
+    "title": "실업급여 개편·보험료율 인상안",
+    "org": "전자신문",
+    "url": "https://www.etnews.com/20260901000131",
+    "date": "2026-09-01"
+   }
+  ],
+  "verified": "press",
+  "note": "현행 1.8%는 원문 확인. 인상은 2026-12-23 현재 시행령 미반영."
+ },
+ {
+  "id": "ui_benefit_reform",
+  "name_ko": "구직급여 주6일 지급·상한=하한의 103%",
+  "area": "고용보험",
+  "law": "고용보험법 제45·46조, 시행령 제68조",
+  "status": "announced",
+  "effective": "2027-01-01",
+  "before": "주7일 지급, 상한 1일 68,100원(2026), 하한 66,048원(2026)",
+  "after": "주6일 지급, 상한은 하한의 103%. 총액·지급일수는 동일, 지급기간 길어짐. 월 수령액 상한 약 204만→181만, 하한 약 198만→176만원",
+  "burden_or_benefit": "mixed",
+  "who": "실직해 구직급여를 받는 사람",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "총수령액 변화 0(일수 동일). 월 현금흐름만 감소. 1일 하한 = 최저임금×0.8×8 (2027: 68,480원)",
+  "inputs_needed": [
+   "이직전 평균임금",
+   "소정급여일수"
+  ],
+  "sources": [
+   {
+    "title": "고용보험법 시행령",
+    "org": "법제처(법령 커넥터)",
+    "url": "https://www.law.go.kr/법령/고용보험법시행령",
+    "date": "2026-08-18"
+   },
+   {
+    "title": "실업급여 개편 카드뉴스",
+    "org": "고용노동부",
+    "url": "https://www.moel.go.kr/news/cardinfo/view.do?bbs_seq=20260900838",
+    "date": "2026-09-28"
+   }
+  ],
+  "verified": "primary",
+  "note": "개편은 정부안(법령 개정 전). 상한 산정 임금일액 11만3500원은 원문 확인. 현행법상 2027 하한 68,480원이 상한 68,100원을 넘음(계산). 반복수급 감액의 입법 상태는 확인 못 함."
+ },
+ {
+  "id": "minwage_2026",
+  "name_ko": "최저임금 2026",
+  "area": "노동",
+  "law": "최저임금법 제10조 고시",
+  "status": "in_force",
+  "effective": "2026-01-01",
+  "before": "시간급 10,030원",
+  "after": "10,320원 (월 2,156,880원)",
+  "burden_or_benefit": "benefit",
+  "who": "최저임금 근로자(사업주에게는 부담)",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "연 증가 = 290원×209시간×12 = 727,320원 (주40시간)",
+  "inputs_needed": [
+   "시급",
+   "월 근로시간"
+  ],
+  "sources": [
+   {
+    "title": "2027 최저임금 고시(2026 금액 비교)",
+    "org": "고용노동부",
+    "url": "https://moel.go.kr/news/enews/report/enewsView.do?news_seq=19744",
+    "date": "2026-08-05"
+   }
+  ],
+  "verified": "press",
+  "note": "10,030원은 원문 미확인."
+ },
+ {
+  "id": "minwage_2027",
+  "name_ko": "최저임금 2027",
+  "area": "노동",
+  "law": "최저임금법 제10조 고시(2026-08-05)",
+  "status": "promulgated",
+  "effective": "2027-01-01",
+  "before": "10,320원",
+  "after": "10,700원 (월 2,236,300원)",
+  "burden_or_benefit": "benefit",
+  "who": "최저임금 근로자(사업주·자영업자에게는 부담)",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "연 증가 = 380원×209시간×12 = 953,040원 (주40시간)",
+  "inputs_needed": [
+   "시급",
+   "월 근로시간"
+  ],
+  "sources": [
+   {
+    "title": "2027년 적용 최저임금 고시",
+    "org": "고용노동부",
+    "url": "https://moel.go.kr/news/enews/report/enewsView.do?news_seq=19744",
+    "date": "2026-08-05"
+   }
+  ],
+  "verified": "press",
+  "note": "검색 결과 요약으로 확인."
+ },
+ {
+  "id": "retirement_age_65",
+  "name_ko": "법정 정년 65세 단계 연장",
+  "area": "노동",
+  "law": "고령자고용법 개정안(의안 2223544)",
+  "status": "bill",
+  "effective": "2029-01-01",
+  "before": "정년 60세 이상",
+  "after": "2028 재고용, 2029년부터 2년마다 1세씩 늘려 2037년 65세. 임금체계 변경 특례 포함",
+  "burden_or_benefit": "mixed",
+  "who": "장년 근로자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": null,
+  "inputs_needed": [
+   "출생연도"
+  ],
+  "sources": [
+   {
+    "title": "與 정년연장 법안 발의",
+    "org": "세계일보",
+    "url": "https://www.segye.com/newsView/20261203520282",
+    "date": "2026-12-03"
+   }
+  ],
+  "verified": "press",
+  "note": "2026-12-03 발의, 계류. 2027년까지는 개인 연간 금액 변화 없음. 시행일은 법안상 단계 시작 연도 기준."
+ },
+ {
+  "id": "retirement_pension_mandatory",
+  "name_ko": "퇴직급여 사외적립(퇴직연금) 의무화",
+  "area": "노동",
+  "law": "근로자퇴직급여 보장법 개정안",
+  "status": "announced",
+  "effective": "2028-01-01",
+  "before": "퇴직금 제도 선택 가능",
+  "after": "2028년 100인 이상, 2029년 10~99인, 2030년 10인 미만",
+  "burden_or_benefit": "benefit",
+  "who": "퇴직금 제도 사업장 근로자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "개인의 연간 지출·손실 변화 없음(체불 위험 감소)",
+  "inputs_needed": [
+   "사업장 규모"
+  ],
+  "sources": [
+   {
+    "title": "퇴직연금 기능강화 방안",
+    "org": "정책브리핑",
+    "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148974546",
+    "date": "2026-10-29"
+   }
+  ],
+  "verified": "press",
+  "note": "연내 국회 통과 여부 확인 못 함. 점수에서 제외 권장."
+ },
+ {
+  "id": "outpatient_over_300",
+  "name_ko": "외래 연 300회 초과 본인부담 90%",
+  "area": "건강보험",
+  "law": "국민건강보험법 시행령 별표2 제5호의2 (대통령령 제36675호)",
+  "status": "promulgated",
+  "effective": "2027-01-01",
+  "before": "연 365회 초과 시 90%",
+  "after": "연 300회 초과 시 90% (아동·임산부·중증·희귀질환자 등 제외)",
+  "burden_or_benefit": "burden",
+  "who": "외래를 연 300회 넘게 이용하는 사람",
+  "affected_people": {
+   "number": 7765,
+   "year": 2025
+  },
+  "national_amount_won_per_year": null,
+  "per_person_formula": "연 추가 = 301~365회 진료의 총진료비 합×(0.9-평소 본인부담률)",
+  "inputs_needed": [
+   "연 외래 횟수",
+   "회당 진료비"
+  ],
+  "sources": [
+   {
+    "title": "국민건강보험법 시행령",
+    "org": "법제처(법령 커넥터)",
+    "url": "https://www.law.go.kr/법령/국민건강보험법시행령",
+    "date": "2026-11-30"
+   },
+   {
+    "title": "외래 300회 초과 90%",
+    "org": "데일리팜",
+    "url": "https://dailypharm.com/user/news/342257",
+    "date": "2026-09-08"
+   }
+  ],
+  "verified": "primary",
+  "note": "시행일은 부칙 원문 확인, 300회 기준 내용은 보도."
+ },
+ {
+  "id": "manual_therapy_managed",
+  "name_ko": "도수치료 관리급여(본인부담 95%, 횟수 제한)",
+  "area": "비급여",
+  "law": "건강보험 요양급여 고시(선별급여 지정기준)",
+  "status": "in_force",
+  "effective": "2026-07-01",
+  "before": "비급여(병원별 가격, 횟수 제한 없음)",
+  "after": "1회 43,850원, 본인부담 95%(약 41,660원), 주2회·연15회(예외 24회), 초과분 불인정",
+  "burden_or_benefit": "mixed",
+  "who": "도수치료 이용자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "연 부담 = min(횟수,15)×41,658원. 종전 대비 증감 = 그 값 - 종전 실부담(실손 환급 반영)",
+  "inputs_needed": [
+   "연 도수치료 횟수",
+   "종전 회당 가격",
+   "실손 세대"
+  ],
+  "sources": [
+   {
+    "title": "도수치료 관리급여 시행",
+    "org": "데일리팜",
+    "url": "https://dailypharm.com/user/news/340008",
+    "date": "2026-07-01"
+   }
+  ],
+  "verified": "press",
+  "note": "고시 원문 미확인. 관리급여 제도 근거 시행령은 2026-02 개정."
+ },
+ {
+  "id": "copay_ceiling_2026",
+  "name_ko": "본인부담상한액 2026",
+  "area": "건강보험",
+  "law": "국민건강보험법 시행령 별표3",
+  "status": "in_force",
+  "effective": "2026-01-01",
+  "before": "2025: 1분위 약 87만~10분위 약 808만원",
+  "after": "2026: 1분위 90만~10분위 843만원 (요양병원 120일 초과 143만~1,096만원)",
+  "burden_or_benefit": "mixed",
+  "who": "연간 급여 본인부담이 큰 사람",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "연 급여 본인부담 상한 = 분위별 상한액(비급여 제외). 상한 초과자만 전년 대비 3만~35만원 증가",
+  "inputs_needed": [
+   "건보료 분위",
+   "연 급여 본인부담"
+  ],
+  "sources": [
+   {
+    "title": "2026 본인부담상한제 정리",
+    "org": "민간(3o3)",
+    "url": "https://help.3o3.co.kr/hc/ko/articles/57910822818073",
+    "date": null
+   }
+  ],
+  "verified": "press",
+  "note": "민간 자료 기준. 2025 값은 신뢰 낮음. 2027 상한액 미정."
+ },
+ {
+  "id": "silson_gen5",
+  "name_ko": "5세대 실손보험",
+  "area": "실손보험",
+  "law": "보험업감독규정·표준약관",
+  "status": "in_force",
+  "effective": "2026-05-06",
+  "before": "4세대: 비급여 자기부담 30%, 한도 5000만원",
+  "after": "비중증 비급여 자기부담 50%, 한도 1000만원, 도수·체외충격파·비급여주사 제외, 중증 보장 유지, 보험료 4세대보다 약 30% 낮음",
+  "burden_or_benefit": "mixed",
+  "who": "신규 가입자·재가입(약관변경) 도래자·전환자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "연 증감 = 비중증 비급여 이용액×0.2 증가분(+제외항목 전액) - 보험료 절감액",
+  "inputs_needed": [
+   "실손 세대",
+   "연 비급여 이용액",
+   "현재 보험료"
+  ],
+  "sources": [
+   {
+    "title": "5세대 실손 출시 보도자료",
+    "org": "금융위원회",
+    "url": "https://www.fsc.go.kr/no010101/86831",
+    "date": "2026-05"
+   }
+  ],
+  "verified": "press",
+  "note": "검색 요약 확인. 기존 계약은 재가입 주기 전에는 바뀌지 않음."
+ },
+ {
+  "id": "loan_multi_home_maturity",
+  "name_ko": "다주택자 수도권·규제지역 아파트 주담대 만기연장 원칙 금지",
+  "area": "대출",
+  "law": "금융위 2026 가계부채 관리방안(행정지도)",
+  "status": "in_force",
+  "effective": "2026-04-17",
+  "before": "만기연장 가능",
+  "after": "원칙 불허(임차인 있는 경우 등 예외)",
+  "burden_or_benefit": "burden",
+  "who": "수도권·규제지역 아파트 담보대출이 있는 다주택자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "일시 상환해야 할 원금 = 만기도래 잔액(연 손실액은 대환금리·매도손실에 달림)",
+  "inputs_needed": [
+   "대출 잔액",
+   "만기",
+   "보유주택 수"
+  ],
+  "sources": [
+   {
+    "title": "2026 가계부채 관리방안",
+    "org": "금융위원회",
+    "url": "https://www.fsc.go.kr/po010106/86606",
+    "date": "2026-04-01"
+   }
+  ],
+  "verified": "press",
+  "note": "검색 요약 확인."
+ },
+ {
+  "id": "jeonse_nonresident_ban",
+  "name_ko": "비거주 1주택자 전세대출 제한·보증비율 축소",
+  "area": "대출",
+  "law": "8·13 금융 종합대책(행정지도·보증규정)",
+  "status": "announced",
+  "effective": "2027-01-01",
+  "before": "1주택자 전세대출 가능, 보증비율 80~90% 수준",
+  "after": "수도권·규제지역 아파트를 사두고 살지 않는 1주택자 전세대출 원칙 제한, 1주택자 보증비율 수도권·규제지역 70%, 그 외 80%",
+  "burden_or_benefit": "burden",
+  "who": "집을 세놓고 전세 사는 1주택자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "손실 = 막힌 전세대출액×(대체자금 금리 - 전세대출 금리)",
+  "inputs_needed": [
+   "전세대출액",
+   "거주 여부",
+   "지역"
+  ],
+  "sources": [
+   {
+    "title": "8·13 대책 금융분야",
+    "org": "정책브리핑",
+    "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148970085",
+    "date": "2026-08-14"
+   }
+  ],
+  "verified": "primary",
+  "note": "정부 공식 기사 확인. 일부 항목의 적용일 표기가 모호해 은행 시행세칙 확인 필요. 종전 보증비율은 원문 미확인."
+ },
+ {
+  "id": "dsr_income_averaging",
+  "name_ko": "DSR 소득산정: 급증 소득은 평균 적용",
+  "area": "대출",
+  "law": "8·13 대책(DSR 산정기준)",
+  "status": "announced",
+  "effective": "2027-01-01",
+  "before": "최근 소득 기준",
+  "after": "소득이 20% 넘게 늘면 2년 평균, 30% 넘게 늘면 3년 평균",
+  "burden_or_benefit": "burden",
+  "who": "최근 소득이 크게 오른 대출 신청자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "대출한도 영향(연 지출 변화 아님)",
+  "inputs_needed": [
+   "최근 3년 소득"
+  ],
+  "sources": [
+   {
+    "title": "8·13 대책 금융분야",
+    "org": "정책브리핑",
+    "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148970085",
+    "date": "2026-08-14"
+   }
+  ],
+  "verified": "primary",
+  "note": "한도만 바뀌고 연간 지출은 직접 늘지 않음."
+ },
+ {
+  "id": "policy_loan_newlywed",
+  "name_ko": "보금자리론 결혼 페널티 해소",
+  "area": "대출",
+  "law": "8·13 대책(주택금융공사 상품요건)",
+  "status": "announced",
+  "effective": "2026-10-01",
+  "before": "부부합산 소득 요건",
+  "after": "합산 8,500만원 이하 또는 1인 7,000만원 이하면 가능",
+  "burden_or_benefit": "benefit",
+  "who": "신혼부부",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "이자 절감 = 대출액×(은행 금리-보금자리론 금리)",
+  "inputs_needed": [
+   "부부 각 소득",
+   "대출액"
+  ],
+  "sources": [
+   {
+    "title": "8·13 대책 금융분야",
+    "org": "정책브리핑",
+    "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148970085",
+    "date": "2026-08-14"
+   }
+  ],
+  "verified": "primary",
+  "note": "10월 실제 시행 여부는 별도 확인 못 함."
+ },
+ {
+  "id": "mortgage_caps_stress",
+  "name_ko": "주담대 한도 6억·4억·2억, 스트레스금리 3% (2025 도입, 유지)",
+  "area": "대출",
+  "law": "6·27 및 10·15 대책",
+  "status": "in_force",
+  "effective": "2025-10-16",
+  "before": "수도권 6억원, 스트레스금리 1.5%",
+  "after": "15억 이하 6억, 15~25억 4억, 25억 초과 2억, 수도권·규제지역 스트레스금리 3%, 1주택자 전세대출 이자 DSR 반영(10-29)",
+  "burden_or_benefit": "burden",
+  "who": "수도권·규제지역 주택 구입자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "한도 감소이며 연간 지출 변화 아님",
+  "inputs_needed": [
+   "주택가격",
+   "소득"
+  ],
+  "sources": [
+   {
+    "title": "10·15 대책",
+    "org": "정책브리핑",
+    "url": "https://m.korea.kr/news/policyNewsView.do?newsId=148950959",
+    "date": "2025-10-15"
+   },
+   {
+    "title": "8·13 대책(유지 확인)",
+    "org": "정책브리핑",
+    "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148970085",
+    "date": "2026-08-14"
+   }
+  ],
+  "verified": "press",
+  "note": "조사기간 전 시행. 2026·2027 신규 변화 아님."
+ },
+ {
+  "id": "mortgage_risk_weight",
+  "name_ko": "고위험 주담대 위험가중치 상향·지방 2단계 스트레스 DSR 유지",
+  "area": "대출",
+  "law": "금융위 자본규제(2026-12-10)",
+  "status": "announced",
+  "effective": "2027-01-01",
+  "before": "위험가중치 일률 적용",
+  "after": "4억 초과+DSR 35% 초과 3배 등 차등, 지방 2단계 스트레스 DSR 2027 상반기까지 유지",
+  "burden_or_benefit": "burden",
+  "who": "고액·고DSR 주담대 신규 차주",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": null,
+  "inputs_needed": [
+   "대출액",
+   "DSR",
+   "주택가격",
+   "LTV"
+  ],
+  "sources": [
+   {
+    "title": "고위험 주담대 자본규제",
+    "org": "아시아경제",
+    "url": "https://view.asiae.co.kr/article/2026121011581607379",
+    "date": "2026-12-10"
+   }
+  ],
+  "verified": "press",
+  "note": "은행 규제라 개인 금액 영향은 금리 전가에 달려 있어 산정 불가."
+ },
+ {
+  "id": "basic_pension_2026",
+  "name_ko": "기초연금 2026 선정기준·지급액",
+  "area": "복지",
+  "law": "기초연금법 제3·5조 고시",
+  "status": "in_force",
+  "effective": "2026-01-01",
+  "before": "2025 기준",
+  "after": "단독 247만/부부 395.2만원 이하, 단독 최대 월 349,700원",
+  "burden_or_benefit": "benefit",
+  "who": "65세 이상 소득하위 70%",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "수급 시 연 최대 4,196,400원(단독)",
+  "inputs_needed": [
+   "소득인정액",
+   "가구형태",
+   "나이"
+  ],
+  "sources": [
+   {
+    "title": "2026 기초연금 선정기준액",
+    "org": "언론(복지부 발표)",
+    "url": "https://www.mt.co.kr/policy/2026/01/02/2026010118311774918",
+    "date": "2026-01-02"
+   }
+  ],
+  "verified": "press",
+  "note": "물가 2.1% 반영."
+ },
+ {
+  "id": "basic_pension_2027",
+  "name_ko": "기초연금 2027 차등 인상·부부감액 축소",
+  "area": "복지",
+  "law": "기초연금법 개정 필요",
+  "status": "announced",
+  "effective": "2027-04-01",
+  "before": "하위 70% 단일 기준연금액, 부부감액 20%",
+  "after": "하위 30% 월 38만, 30~45% 35.9만, 45~70% 35만원, 저소득 부부감액 10%",
+  "burden_or_benefit": "benefit",
+  "who": "65세 이상 수급자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "연 증가(9개월분 첫해) = (새 금액-349,700)×개월. 하위30% 단독 약 (380000-349700)×12=363,600원",
+  "inputs_needed": [
+   "소득 분위",
+   "가구형태"
+  ],
+  "sources": [
+   {
+    "title": "기초연금 개편안",
+    "org": "SBS Biz",
+    "url": "https://biz.sbs.co.kr/amp/article/20000331971",
+    "date": "2026-09"
+   }
+  ],
+  "verified": "press",
+  "note": "국회 통과 전. 금액은 보도 간 차이 가능."
+ },
+ {
+  "id": "lease_report_fine",
+  "name_ko": "주택 임대차(전월세) 신고 과태료",
+  "area": "주거",
+  "law": "부동산 거래신고 등에 관한 법률 제6조의2·과태료",
+  "status": "in_force",
+  "effective": "2025-06-01",
+  "before": "계도기간(과태료 없음)",
+  "after": "지연신고 최대 30만원, 거짓신고 최대 100만원 (보증금 6천만 초과 또는 월세 30만 초과)",
+  "burden_or_benefit": "burden",
+  "who": "전월세 계약 당사자",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "기한 내 신고하면 0원",
+  "inputs_needed": [
+   "보증금",
+   "월세"
+  ],
+  "sources": [
+   {
+    "title": "전월세 신고제 계도 종료",
+    "org": "뉴시스",
+    "url": "https://www.newsis.com/view/NISX20250428_0003155781",
+    "date": "2025-04-28"
+   }
+  ],
+  "verified": "press",
+  "note": "조사기간 전 시행, 위반 시에만 발생. 계약갱신요구권·상한 5%의 확정된 변경은 발견 못 함."
+ },
+ {
+  "id": "yellow_envelope",
+  "name_ko": "노란봉투법(노조법 2·3조)",
+  "area": "노동",
+  "law": "노동조합 및 노동관계조정법 제2·3조",
+  "status": "in_force",
+  "effective": "2026-03-10",
+  "before": "종전 노조법",
+  "after": "원청 교섭·손해배상 책임 제한",
+  "burden_or_benefit": "mixed",
+  "who": "노동조합·원하청 관계",
+  "affected_people": null,
+  "national_amount_won_per_year": null,
+  "per_person_formula": "개인의 연간 지출·손실 변화 없음",
+  "inputs_needed": [],
+  "sources": [
+   {
+    "title": "노란봉투법 매뉴얼 보도",
+    "org": "세계일보",
+    "url": "https://www.segye.com/newsView/20260223515372",
+    "date": "2026-02-23"
+   }
+  ],
+  "verified": "unverified",
+  "note": "점수에서 제외 권장. 시행일 원문 미확인."
+ }
+]

@@ -1,0 +1,1639 @@
+{
+ "generated": "2026-12-23",
+ "items": [
+  {
+   "id": "nps_rate_2026",
+   "verdict": "confirmed",
+   "source_level": "law_text",
+   "stage": "in_force",
+   "effective": "2026-01-01",
+   "before": "9.0% (직장 본인 4.5%, 지역 9.0%)",
+   "after": "9.5% (직장 본인 4.75% + 사용자 4.75%, 지역·임의·임의계속 9.5% 전액 본인)",
+   "exact_formula": {
+    "employee": "min(max(기준소득월액,하한),상한) × 0.0475",
+    "self_employed": "min(max(기준소득월액,하한),상한) × 0.095",
+    "base_limits": {
+     "floor": 410000,
+     "ceiling": 6590000,
+     "period": "2026-07~2027-06",
+     "note": "2027-07 이후 값은 미정(매년 3월 말까지 고시)"
+    },
+    "rounding": "기준소득월액 천원 미만 버림",
+    "who": "18세 이상 60세 미만 가입자. 60세 이후는 임의계속가입자만"
+   },
+   "worked_example": {
+    "inputs": {
+     "기준소득월액": 3000000
+    },
+    "result_won": {
+     "employee_monthly_2025": 135000,
+     "employee_monthly_2026": 142500,
+     "employee_extra_per_year": 90000,
+     "self_employed_extra_per_year": 180000
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "국민연금법",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/국민연금법",
+     "article": "제88조, 부칙(제20903호, 2025-04-02) 제4조",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "2026년은 1만분의 475",
+   "open_question": null
+  },
+  {
+   "id": "nps_rate_2027",
+   "verdict": "confirmed",
+   "source_level": "law_text",
+   "stage": "promulgated (법률 제20903호, 2025-04-02)",
+   "effective": "2027-01-01",
+   "before": "9.5% (직장 본인 4.75%, 지역 9.5%)",
+   "after": "10.0% (직장 본인 5.0%, 지역 10.0%)",
+   "exact_formula": {
+    "employee": "min(max(기준소득월액,하한),상한) × 0.05",
+    "self_employed": "min(max(기준소득월액,하한),상한) × 0.10",
+    "extra_vs_2026": {
+     "employee": "기준소득월액 × 0.0025 × 12",
+     "self_employed": "기준소득월액 × 0.005 × 12"
+    },
+    "base_limits": {
+     "floor": 410000,
+     "ceiling": 6590000,
+     "period": "2026-07~2027-06",
+     "note": "2027-07 이후 값은 미정(매년 3월 말까지 고시)"
+    },
+    "later": "이후 매년 직장 본인 +0.25%p, 지역 +0.5%p, 2033년 13%"
+   },
+   "worked_example": [
+    {
+     "inputs": {
+      "기준소득월액": 3000000
+     },
+     "result_won": {
+      "employee_extra_monthly": 7500,
+      "employee_extra_per_year": 90000,
+      "self_employed_extra_monthly": 15000,
+      "self_employed_extra_per_year": 180000
+     },
+     "note": null
+    },
+    {
+     "inputs": {
+      "기준소득월액": "상한 6,590,000 이상"
+     },
+     "result_won": {
+      "employee_monthly_2026H2": 313025,
+      "employee_monthly_2027H1": 329500,
+      "employee_extra_monthly": 16475,
+      "self_employed_extra_monthly": 32950
+     },
+     "note": "2027-07 상한이 오르면 더 늘어남(미정)"
+    }
+   ],
+   "source": [
+    {
+     "title": "국민연금법",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/국민연금법",
+     "article": "제88조, 부칙(제20903호, 2025-04-02) 제4조",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "2027년은 1만분의 500",
+   "open_question": null
+  },
+  {
+   "id": "nps_base_2026",
+   "verdict": "confirmed",
+   "source_level": "official_notice_text",
+   "stage": "in_force",
+   "effective": "2026-07-01",
+   "before": "상한 6,370,000원, 하한 400,000원 (2025-07~2026-06)",
+   "after": "상한 6,590,000원, 하한 410,000원 (2026-07~2027-06)",
+   "exact_formula": {
+    "employee": "(min(소득,6590000)-6370000)×0.0475, 소득이 637만원을 넘을 때만",
+    "self_employed": "(min(소득,6590000)-6370000)×0.095",
+    "floor_side": "소득 41만원 미만: 하한 인상분 10,000원×요율"
+   },
+   "worked_example": {
+    "inputs": {
+     "월소득": 7000000
+    },
+    "result_won": {
+     "employee_extra_monthly": 10450,
+     "self_employed_extra_monthly": 20900
+    },
+    "note": "2026년 요율. 2027년 요율로는 11,000원 / 22,000원"
+   },
+   "source": [
+    {
+     "title": "국민연금 기준소득월액 하한액과 상한액",
+     "org": "국가법령정보센터(행정규칙)",
+     "url": "https://www.law.go.kr/admRulInfoP.do?admRulSeq=2100000274228",
+     "article": "보건복지부고시 제2026-31호",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "국민연금 기준소득월액 하한액과 상한액(종전)",
+     "org": "국가법령정보센터(행정규칙)",
+     "url": "https://www.law.go.kr/admRulInfoP.do?admRulSeq=2100000254486",
+     "article": "보건복지부고시 제2025-24호",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "국민연금법 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/국민연금법시행령",
+     "article": "제5조",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "상한액 : 6,590천원",
+   "open_question": "2027-07부터 적용할 상·하한은 아직 고시되지 않음. 계산기는 2027년 하반기에 현재 값을 가정한다고 표시할 것."
+  },
+  {
+   "id": "nps_old_age_reduction",
+   "verdict": "partly",
+   "source_level": "law_text",
+   "stage": "in_force",
+   "effective": "2026-06-17 시행, 2025-01-01 이후 발생 소득부터 적용",
+   "before": "초과소득월액 100만원 미만 5%, 100~200만원 5만원+100만원 초과분 10% 감액",
+   "after": "초과소득월액 200만원 미만은 감액 없음. 200만원 이상 구간은 종전 산식 그대로",
+   "exact_formula": {
+    "excess": "초과소득월액 = 월평균 근로·사업소득 - A값 (2026년 A값 3,193,511원)",
+    "reduction": [
+     {
+      "excess": "<2,000,000",
+      "monthly": "0"
+     },
+     {
+      "excess": "2,000,000~3,000,000",
+      "monthly": "150,000 + (초과-2,000,000)×0.15"
+     },
+     {
+      "excess": "3,000,000~4,000,000",
+      "monthly": "300,000 + (초과-3,000,000)×0.20"
+     },
+     {
+      "excess": ">=4,000,000",
+      "monthly": "500,000 + (초과-4,000,000)×0.25"
+     }
+    ],
+    "cap": "노령연금액의 1/2",
+    "who": "노령연금 수급자, 지급개시연령부터 5년간",
+    "benefit": "초과 200만원 미만인 사람만 이득. 월 최대 15만원 미만",
+    "cliff": "초과가 200만원에 닿는 순간 15만원 감액이 전부 적용됨(공제가 아님)"
+   },
+   "worked_example": {
+    "inputs": {
+     "초과소득월액": 1500000
+    },
+    "result_won": {
+     "old_reduction_monthly": 100000,
+     "new_reduction_monthly": 0,
+     "gain_per_year": 1200000
+    },
+    "note": "연금액의 1/2 한도에 걸리지 않는 경우"
+   },
+   "source": [
+    {
+     "title": "국민연금법",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/국민연금법",
+     "article": "제63조의2 (개정 2025-12-16, 법률 제21203호)",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "소득활동에 따른 노령연금",
+     "org": "국민연금공단",
+     "url": "https://nps.or.kr/pnsinfo/ntpsklg/getOHAF0100M0.do",
+     "article": null,
+     "note": "2026년 A값과 구간표 확인",
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "2026년도 'A값'은 3,193,511원입니다",
+   "open_question": "종전 자료의 519만3,511원은 2026년 소득 기준으로 맞음. 509만원 표기는 2025년 소득 기준(2025년 A값 3,089,062원 + 200만원)으로 보이나 2025년 A값은 공단 원문으로 확인하지 못함. 519만원 이상인 사람에게는 이득이 없다는 점을 반드시 반영."
+  },
+  {
+   "id": "nps_regional_support",
+   "verdict": "confirmed",
+   "source_level": "official_notice_text",
+   "stage": "in_force",
+   "effective": "2026-01-01",
+   "before": "납부재개자만 지원",
+   "after": "저소득 지역가입자는 납부재개 요건 없이 연금보험료 50% 지원, 생애 최대 12개월",
+   "exact_formula": {
+    "formula": "본인부담 = 기준소득월액 × 요율 × 0.5 (지원액 10원 미만 버림)",
+    "conditions": [
+     "지역가입자",
+     "기준소득월액 80만원 미만",
+     "재산세 과세표준 합계 6억원 미만",
+     "종합소득(사업·근로 제외) 연 1,680만원 미만",
+     "신청 필요"
+    ],
+    "max_months": 12,
+    "other_support": {
+     "농어업인": "기준소득금액 1,060,000원 고시(제2025-236호), 보험료 1/2 범위, 법률상 2031-12-31까지",
+     "두루누리": "사업장 저소득 근로자(월 270만원 미만, 재산 6억원 미만, 종합소득 4,300만원 미만): 신규 가입자 80%, 월 최대 87,400원, 36개월, 2027-12-31까지"
+    }
+   },
+   "worked_example": {
+    "inputs": {
+     "기준소득월액": 700000,
+     "요율": 0.1
+    },
+    "result_won": {
+     "full_premium_monthly": 70000,
+     "support_monthly": 35000,
+     "own_monthly": 35000
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "국민연금법",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/국민연금법",
+     "article": "제100조의4",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "저소득 지역가입자 연금보험료 지원 등에 관한 고시",
+     "org": "국가법령정보센터(행정규칙)",
+     "url": "https://www.law.go.kr/admRulInfoP.do?admRulSeq=2100000270760",
+     "article": "보건복지부고시 제2025-235호 제2조·제3조",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "소규모사업장 저소득근로자에 대한 연금보험료 지원 등에 관한 고시",
+     "org": "국가법령정보센터(행정규칙)",
+     "url": "https://www.law.go.kr/admRulInfoP.do?admRulSeq=2100000273674",
+     "article": "보건복지부고시 제2026-15호",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "농어업인 연금보험료 지원관련 기준소득금액",
+     "org": "국가법령정보센터(행정규칙)",
+     "url": "https://www.law.go.kr/admRulInfoP.do?admRulSeq=2100000270764",
+     "article": "보건복지부고시 제2025-236호",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "내년 저소득층 국민연금 보험료 25만명 추가 지원",
+     "org": "SBS Biz",
+     "url": "https://biz.sbs.co.kr/amp/article/20000349494",
+     "article": null,
+     "note": "2027년 확대안, 검색 요약으로만 확인",
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "연금보험료의 100분의 50에 해당하는 금액",
+   "open_question": "2027년 소득 기준을 100만원 미만으로 넓히는 안은 정부안 보도이며 고시 개정은 확인되지 않음. 80만원을 사용할 것."
+  },
+  {
+   "id": "nps_coverage_exclusions",
+   "verdict": "confirmed",
+   "source_level": "law_text",
+   "stage": "in_force",
+   "effective": null,
+   "before": null,
+   "after": "제외: 18세 미만·60세 이상, 공무원·군인·사학·별정우체국 연금 대상자. 지역가입자 제외: 소득 없는 배우자, 퇴직연금등 수급권자, 18~26세 학생·군복무 등 소득 없고 납부이력 없는 사람, 생계·의료급여 수급자, 1년 이상 행방불명자",
+   "exact_formula": {
+    "calculator_rule": "위에 해당하면 국민연금 항목 0원. 60세 이상은 임의계속가입을 선택한 때만 전액 본인부담 요율 적용",
+    "no_income": "소득이 없는 지역가입자는 납부예외 신청 시 0원"
+   },
+   "worked_example": {
+    "inputs": {
+     "age": 62,
+     "임의계속가입": false
+    },
+    "result_won": {
+     "extra_per_year": 0
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "국민연금법",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/국민연금법",
+     "article": "제6조, 제8조, 제9조",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "18세 이상 60세 미만인 자는 국민연금 가입 대상이 된다",
+   "open_question": "납부예외(제91조)는 이번에 조문을 직접 읽지 않음. 임의계속가입자 중 사업장 근무자의 부담 방식은 별도 확인 필요."
+  },
+  {
+   "id": "nhi_rate_2026",
+   "verdict": "confirmed",
+   "source_level": "law_text",
+   "stage": "in_force",
+   "effective": "2026-01-01",
+   "before": "7.09%, 재산점수당 208.4원",
+   "after": "7.19%, 재산점수당 211.5원",
+   "exact_formula": {
+    "employee": "보수월액 × 0.0719 ÷ 2",
+    "regional": "월 소득 × 0.0719 + 재산점수 × 211.5원 (전액 본인)",
+    "employee_other_income": "(보수 외 소득 연 2,000만원 초과분 ÷ 12) × 소득종류별 반영률 × 0.0719 (전액 본인)",
+    "extra_vs_2025_employee": "보수월액 × 0.0005 × 12"
+   },
+   "worked_example": {
+    "inputs": {
+     "보수월액": 3000000
+    },
+    "result_won": {
+     "employee_monthly_2025": 106350,
+     "employee_monthly_2026": 107850,
+     "employee_extra_per_year": 18000
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "국민건강보험법 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/국민건강보험법시행령",
+     "article": "제44조 (현행), 2025-04-23 시행본 제44조로 종전 값 확인",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "각각 1만분의 719로 한다",
+   "open_question": null
+  },
+  {
+   "id": "nhi_rate_2027",
+   "verdict": "confirmed",
+   "source_level": "law_text_and_official",
+   "stage": "in_force (동결, 개정 불필요)",
+   "effective": "2027-01-01",
+   "before": "7.19%, 211.5원",
+   "after": "7.19%, 211.5원",
+   "exact_formula": {
+    "extra_vs_2026": "요율 변화분 0원",
+    "note": "보수가 오르면 보험료는 늘지만 법 변경 효과가 아님"
+   },
+   "worked_example": {
+    "inputs": {
+     "보수월액": 3000000
+    },
+    "result_won": {
+     "extra_per_year": 0
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "국민건강보험법 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/국민건강보험법시행령",
+     "article": "제44조, 2027-01-01 시행본에서도 동일",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "2027년 건강보험료율 결정 브리핑",
+     "org": "대한민국 정책브리핑(보건복지부)",
+     "url": "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156780681",
+     "article": null,
+     "note": "2026-09-08 건강보험정책심의위원회",
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "각각 1만분의 719로 한다",
+   "open_question": null
+  },
+  {
+   "id": "nhi_premium_limits",
+   "verdict": "confirmed",
+   "source_level": "official_notice_text",
+   "stage": "in_force",
+   "effective": "2026-01-01",
+   "before": null,
+   "after": "직장 보수월액보험료 상한 9,183,480원(노사 합계, 본인 4,591,740원), 하한 20,160원(본인 10,080원). 소득월액보험료·지역보험료 상한 4,591,740원, 지역 하한 20,160원",
+   "exact_formula": {
+    "employee": "min(max(보수월액×0.0719, 20160), 9183480) ÷ 2",
+    "implied_ceiling_income": 127725730,
+    "note": "127,725,730원은 9,183,480÷0.0719로 계산한 값이며 고시 문구가 아님"
+   },
+   "worked_example": {
+    "inputs": {
+     "보수월액": 150000000
+    },
+    "result_won": {
+     "employee_monthly": 4591740
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "월별 건강보험료액의 상한과 하한에 관한 고시",
+     "org": "국가법령정보센터(행정규칙)",
+     "url": "https://www.law.go.kr/admRulInfoP.do?admRulSeq=2100000270472",
+     "article": "보건복지부고시 제2025-222호",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "직장가입자의 보수월액보험료 : 9,183,480원",
+   "open_question": "2027년 상·하한 고시는 2026-12-23 현재 확인되지 않음. 2027년 값이 바뀔 수 있음."
+  },
+  {
+   "id": "nhi_nonwage_income_reform",
+   "verdict": "not_confirmed",
+   "source_level": "press",
+   "stage": "announced",
+   "effective": null,
+   "before": "보수 외 소득 연 2,000만원 공제, 본인 월 상한 4,591,740원",
+   "after": "보도된 안: 공제 1,000만원, 월 상한 약 612만원, 최저 본인보험료 월 22,260원",
+   "exact_formula": {
+    "current_law": "보수 외 소득 공제는 연 2,000만원",
+    "use": "계산에 넣지 말 것"
+   },
+   "worked_example": null,
+   "source": [
+    {
+     "title": "국민건강보험법 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/국민건강보험법시행령",
+     "article": "제41조제4항",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "건보료 개편 보도",
+     "org": "세계일보",
+     "url": "https://www.segye.com/newsView/20260727514499",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "건보료 개편 보도",
+     "org": "뉴시스",
+     "url": "https://www.newsis.com/view/NISX20260727_0003724834",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": null,
+   "open_question": "2026년 7월 안건 연기 뒤 의결이나 입법예고를 찾지 못함. 금액 전부 미확정.",
+   "quote_note": "복지부 설명은 보도 요약으로만 확인해 직접 인용하지 않음"
+  },
+  {
+   "id": "ltc_rate_2026",
+   "verdict": "confirmed",
+   "source_level": "law_text",
+   "stage": "in_force",
+   "effective": "2026-01-01",
+   "before": "0.9182%",
+   "after": "0.9448%",
+   "exact_formula": {
+    "employee": "보수월액 × 0.009448 ÷ 2",
+    "regional": "월 소득 × 0.009448 + 재산보험료분 × (0.9448/7.19)",
+    "extra_vs_2025_employee": "보수월액 × 0.000133 × 12"
+   },
+   "worked_example": {
+    "inputs": {
+     "보수월액": 3000000
+    },
+    "result_won": {
+     "employee_extra_monthly": 399,
+     "employee_extra_per_year": 4788
+    },
+    "note": "10원 미만 절사 전"
+   },
+   "source": [
+    {
+     "title": "노인장기요양보험법 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/노인장기요양보험법시행령",
+     "article": "제4조 (현행), 2025-02-07 시행본으로 종전 값 확인",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "100만분의 9,448로 한다",
+   "open_question": null
+  },
+  {
+   "id": "ltc_rate_2027",
+   "verdict": "corrected",
+   "source_level": "official",
+   "stage": "decided_not_promulgated (국무회의 의결 2026-12-22)",
+   "effective": "2027-01-01",
+   "before": "0.9448% (건보료의 13.14%)",
+   "after": "0.9994% (건보료의 13.90%)",
+   "exact_formula": {
+    "employee": "보수월액 × 0.009994 ÷ 2",
+    "regional": "건강보험료 × (0.9994/7.19)",
+    "extra_vs_2026_employee": "보수월액 × 0.000273 × 12",
+    "extra_vs_2026_regional_income_part": "월 소득 × 0.000546 × 12",
+    "ceiling": "건강보험료 상한에 연동"
+   },
+   "worked_example": {
+    "inputs": {
+     "보수월액": 3000000
+    },
+    "result_won": {
+     "employee_monthly_2026": 14172,
+     "employee_monthly_2027": 14991,
+     "employee_extra_monthly": 819,
+     "employee_extra_per_year": 9828
+    },
+    "note": "10원 미만 절사 전"
+   },
+   "source": [
+    {
+     "title": "내년도 장기요양보험료율 0.9994% 확정",
+     "org": "보건복지부",
+     "url": "https://www.mohw.go.kr/board.es?mid=a10503000000&bid=0027&act=view&list_no=1493144",
+     "article": null,
+     "note": "2026-12-22 보도자료",
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "노인장기요양보험법 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/노인장기요양보험법시행령",
+     "article": "제4조 (법령정보센터에는 아직 9,448)",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "소득 대비 100만분의 9,994(0.9994%)로 확정",
+   "open_question": "요율은 종전 자료와 같고 단계만 정정(위원회 의결 → 국무회의 의결). 공포번호는 관보 게재 후 확인."
+  },
+  {
+   "id": "ei_rate_2027",
+   "verdict": "not_confirmed",
+   "source_level": "law_text_and_official",
+   "stage": "announced (정부안, 입법예고 제2026-450호)",
+   "effective": null,
+   "before": "실업급여 1.8% (근로자 0.9%, 사업주 0.9%)",
+   "after": "정부안: 2.0% (근로자 1.0%)",
+   "exact_formula": {
+    "in_force_now": "근로자 = 보수 × 0.009",
+    "if_enacted_extra": "보수 × 0.001 × 12",
+    "employer_only": "고용안정·직업능력개발 0.25~0.85%는 사업주만 부담",
+    "ceiling": null,
+    "use": "확정값에 넣지 말고 별도 가정으로만 표시"
+   },
+   "worked_example": {
+    "inputs": {
+     "월보수": 3000000
+    },
+    "result_won": {
+     "extra_per_year_now": 0,
+     "extra_per_year_if_enacted": 36000
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "고용보험 및 산업재해보상보험의 보험료징수 등에 관한 법률 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/고용보험및산업재해보상보험의보험료징수등에관한법률시행령",
+     "article": "제12조제1항제2호 (현행 2025-12-23, 시행예정본 없음)",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "고용산재보험료징수법 시행령 일부개정령안 입법예고",
+     "org": "고용노동부",
+     "url": "https://moel.go.kr/info/lawinfo/lawmaking/view.do?bbs_seq=20260900688",
+     "article": null,
+     "note": "2026-09-22 공고. 본문에 요율이 없고 첨부파일은 열지 않음",
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "실업급여 개편 및 고용보험료 1.8→2.0%",
+     "org": "전자신문",
+     "url": "https://www.etnews.com/20260901000131",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "실업급여의 보험료율: 1천분의 18",
+   "open_question": "2026-12-23 현재 국무회의 의결이나 공포를 찾지 못함. 시행일도 공식 문서로 확인되지 않음. 연말에 공포될 수 있으므로 12월 말 재확인 필요."
+  },
+  {
+   "id": "ei_coverage_exclusions",
+   "verdict": "confirmed",
+   "source_level": "law_text",
+   "stage": "in_force",
+   "effective": null,
+   "before": null,
+   "after": "65세 이후 새로 고용된 사람(계속 고용 제외)과 65세 이후 자영업 개시자는 실업급여 보험료 없음. 공무원·사학연금 적용자 제외. 자영업자는 임의가입",
+   "exact_formula": {
+    "age65": "65세 이후 신규 고용이면 실업급여 보험료 0원",
+    "self_employed": "가입하지 않으면 0원. 가입 시 별도 요율과 고시 보수액"
+   },
+   "worked_example": {
+    "inputs": {
+     "age_at_hire": 67,
+     "월보수": 2000000
+    },
+    "result_won": {
+     "employee_premium": 0
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "고용보험법",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/고용보험법",
+     "article": "제10조, 제49조의2",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "고용보험 및 산업재해보상보험의 보험료징수 등에 관한 법률",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/고용보험및산업재해보상보험의보험료징수등에관한법률",
+     "article": "제13조제2항·제3항",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "65세 이후에 고용",
+   "open_question": "자영업자 요율(2.25%로 알려짐)과 2027년 적용 기준 변경(월 보수 80만원) 세부는 조문으로 확인하지 않음."
+  },
+  {
+   "id": "nhi_regional_relief_end",
+   "verdict": "confirmed",
+   "source_level": "law_text",
+   "stage": "expired",
+   "effective": "2026-09월분부터 감면 없음",
+   "before": "2022년 개편 증가분 감액: 2022-09~2024-10 100%, 2024-11~2026-08 50%",
+   "after": "감액 종료, 전액 부과",
+   "exact_formula": {
+    "extra_monthly": "개편 증가분 × 0.5",
+    "who": "2022-08 보험료가 개정 하한 미만이던 지역가입자 중 연소득 336만원 이하이고 재산·자동차 점수가 없는 사람",
+    "amount": null
+   },
+   "worked_example": null,
+   "source": [
+    {
+     "title": "국민건강보험법 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/국민건강보험법시행령",
+     "article": "부칙(제32894호, 2022-08-31) 제7조",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "2024년 11월분부터 2026년 8월분까지는 100분의 50을 감액한다",
+   "open_question": "1인당 금액과 대상 인원을 확인하지 못해 원 단위 계산 불가. 연장 부칙은 찾지 못함."
+  },
+  {
+   "id": "basic_pension_2026",
+   "verdict": "confirmed",
+   "source_level": "official_notice_text",
+   "stage": "in_force",
+   "effective": "2026-01-01",
+   "before": null,
+   "after": "선정기준액 단독 2,470,000원, 부부 3,952,000원. 기준연금액 월 349,700원, 부부 각각 20% 감액",
+   "exact_formula": {
+    "single_max": "349,700",
+    "couple_each_max": "349,700 × 0.8 = 279,760",
+    "who": "65세 이상, 소득인정액이 선정기준액 이하",
+    "other_reductions": "국민연금 연계감액, 소득역전방지 감액 별도"
+   },
+   "worked_example": {
+    "inputs": {
+     "부부모두수급": true
+    },
+    "result_won": {
+     "couple_monthly": 559520,
+     "single_monthly": 349700
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "기초연금 기준연금액·선정기준액 고시",
+     "org": "국가법령정보센터(행정규칙)",
+     "url": "https://www.law.go.kr/admRulInfoP.do?admRulSeq=2100000283276",
+     "article": "보건복지부고시 제2026-156호",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "기초연금법",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/기초연금법",
+     "article": "제5조, 제8조",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "2026년 기준연금액은 34만9천7백원으로 한다",
+   "open_question": "2025년 기준연금액은 원문으로 확인하지 않아 before를 비움."
+  },
+  {
+   "id": "basic_pension_2027",
+   "verdict": "corrected",
+   "source_level": "press",
+   "stage": "bill (법사위 의결 2026-12-21, 본회의 전)",
+   "effective": "2027-04 (법안)",
+   "before": "월 349,700원, 부부감액 20%",
+   "after": "법안: 하위 30% 최대 380,000원, 30~45% 약 359,000원, 45~70% 349,700원 유지. 하위 45% 부부감액 10%. 하위 45%에 1~3월 월 9,090원 소급",
+   "exact_formula": {
+    "if_enacted": {
+     "bottom30_single": "(380,000-349,700)×9개월 + 27,270",
+     "bottom30_couple_total": "380,000×0.9×2 = 684,000",
+     "p30_45_single": "(359,000-349,700)×9개월 + 27,270",
+     "p45_70": "0"
+    },
+    "use": "미공포. 확정값에 넣지 말 것"
+   },
+   "worked_example": [
+    {
+     "inputs": {
+      "구간": "하위 30% 단독"
+     },
+     "result_won": {
+      "extra_2027_if_enacted": 299970
+     },
+     "note": null
+    },
+    {
+     "inputs": {
+      "구간": "45~70% 단독"
+     },
+     "result_won": {
+      "extra_2027_if_enacted": 0
+     },
+     "note": null
+    },
+    {
+     "inputs": {
+      "구간": "하위 30% 부부, 4월 이후"
+     },
+     "result_won": {
+      "couple_extra_monthly_if_enacted": 124480
+     },
+     "note": "소급분의 부부 적용 방식은 미정"
+    }
+   ],
+   "source": [
+    {
+     "title": "법사위, 소득 구간별 차등 지급 기초연금법 개정안 의결",
+     "org": "이투데이",
+     "url": "https://www.etoday.co.kr/news/view/2663624",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "하위 45~70%는 4월 이후에도 월 34만9700원",
+     "org": "세계일보",
+     "url": "https://www.segye.com/newsView/20261204506885",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "기초연금법",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/기초연금법",
+     "article": "공포된 제22097호(2026-10-20)에는 차등 지급 내용 없음",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "1인당 월 9090원, 석 달치로는 2만7270원",
+   "open_question": "45~70% 구간의 35만원은 반올림 표기로 보이며 349,700원이 맞음. 본회의 통과·공포 미확인. 359,000원과 소급액은 물가 확정치에 따라 바뀔 수 있음."
+  },
+  {
+   "id": "lease_report_fine",
+   "verdict": "confirmed",
+   "source_level": "law_text",
+   "stage": "in_force",
+   "effective": "2025-06-01 (계도기간 종료)",
+   "before": "신고 의무는 있으나 과태료 계도기간",
+   "after": "지연·미신고 2만~30만원, 거짓신고 100만원",
+   "exact_formula": {
+    "who": "보증금 6,000만원 초과 또는 월세 30만원 초과 주택 임대차. 금액 변동 없는 갱신은 제외. 군은 광역시·경기도만. 체결일부터 30일 이내, 임대인·임차인 공동 신고",
+    "contract_value": "보증금 + 월세×200",
+    "table_manwon": {
+     "columns": [
+      "1억 미만",
+      "1억~3억",
+      "3억~5억",
+      "5억 이상"
+     ],
+     "3개월 이하": [
+      2,
+      3,
+      4,
+      5
+     ],
+     "3~6개월": [
+      4,
+      8,
+      12,
+      15
+     ],
+     "6개월~1년": [
+      6,
+      10,
+      16,
+      20
+     ],
+     "1~2년": [
+      8,
+      13,
+      20,
+      25
+     ],
+     "2년 초과 또는 공동신고 거부": [
+      10,
+      15,
+      25,
+      30
+     ]
+    },
+    "false_report": 1000000,
+    "adjust": "1/2 범위에서 감경·가중"
+   },
+   "worked_example": {
+    "inputs": {
+     "보증금": 200000000,
+     "월세": 0,
+     "지연": "4개월"
+    },
+    "result_won": {
+     "fine": 80000
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "부동산 거래신고 등에 관한 법률",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/부동산거래신고등에관한법률",
+     "article": "제6조의2, 제28조제5항",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "부동산 거래신고 등에 관한 법률 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/부동산거래신고등에관한법률시행령",
+     "article": "제4조의3, 별표 3 (개정 2025-04-29)",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "보증금이 6천만원을 초과하거나 월 차임이 30만원을 초과",
+   "open_question": "계도기간 종료일은 시행령이 아니라 정부 발표 기준. 기한 내 신고하면 0원이므로 평균 부담에 더하지 말 것."
+  },
+  {
+   "id": "repeat_surcharge",
+   "verdict": "confirmed",
+   "source_level": "law_text",
+   "stage": "promulgated (법률 제21728호, 2026-06-02)",
+   "effective": "2027-06-03",
+   "before": "과태료 20만원 이하, 횟수 가중 없음",
+   "after": "최초 과태료 처분일부터 1년 이내 신호·중앙선·속도·보행자보호 위반 합산 3회 이상이면 100만원 이하로 가중 가능",
+   "exact_formula": {
+    "provisions": "제5조, 제13조제3항, 제17조제3항, 제27조제1항 합산 3회 이상",
+    "amount": null,
+    "max": 1000000,
+    "discretionary": "부과할 수 있다"
+   },
+   "worked_example": null,
+   "source": [
+    {
+     "title": "도로교통법",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/도로교통법",
+     "article": "제160조제3항 후단 (2027-06-03 시행본)",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "도로교통법 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/도로교통법시행령",
+     "article": "별표 6 (개정 2025-03-18, 가중 금액 없음)",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "합산하여 3회 이상 위반한 사실이 입증된 경우",
+   "open_question": "시행령 가중 금액이 아직 없어 원 단위 계산 불가. 상한 100만원을 예상 금액처럼 쓰지 말 것."
+  },
+  {
+   "id": "highway_stop_camera",
+   "verdict": "partly",
+   "source_level": "law_text",
+   "stage": "promulgated (법률 제22067호, 2026-10-13)",
+   "effective": "2027-04-14",
+   "before": "영상 과태료 대상 조문에 제64조(고속도로 주정차) 없음",
+   "after": "제64조 위반도 영상으로 입증되면 고용주등에게 20만원 이하 과태료",
+   "exact_formula": {
+    "amount": null,
+    "max": 200000
+   },
+   "worked_example": null,
+   "source": [
+    {
+     "title": "도로교통법",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/도로교통법",
+     "article": "제160조제3항: 현행(2026-12-03)에는 제64조 없음, 2027-04-14 시행본에 있음",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "도로교통법 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/도로교통법시행령",
+     "article": "별표 6에 제64조 금액 없음",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "20만원 이하의 과태료를 부과한다",
+   "open_question": "실제 금액은 시행령 개정 전까지 없음. 일반 주정차 4만원을 대신 쓰지 말 것."
+  },
+  {
+   "id": "ev_toll_cut",
+   "verdict": "confirmed",
+   "source_level": "law_text",
+   "stage": "in_force",
+   "effective": "2027-01-01",
+   "before": "30% 할인 (2026년)",
+   "after": "20% 할인 (2027년), 2027-12-31 종료",
+   "exact_formula": {
+    "extra": "고속국도 정가 통행료 × 0.10",
+    "who": "전기차·수소차, 하이패스 등 전용 지급수단 사용, 고속국도",
+    "overlap": "다른 감면과 겹치면 가장 높은 것 하나만",
+    "history": "2025년 40%"
+   },
+   "worked_example": {
+    "inputs": {
+     "연간정가통행료": 1000000
+    },
+    "result_won": {
+     "paid_2026": 700000,
+     "paid_2027": 800000,
+     "extra_per_year": 100000
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "유료도로법 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/유료도로법시행령",
+     "article": "제8조제1항제9호, 제3항",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "2027년 1월 1일부터 12월 31일까지 고속국도를 이용하는 차량",
+   "open_question": "2028년 이후 연장 여부 미정."
+  },
+  {
+   "id": "toll_multichild",
+   "verdict": "corrected",
+   "source_level": "law_text_and_official",
+   "stage": "in_force",
+   "effective": "3자녀 이상 2026-07-28, 2자녀 2026-08-22",
+   "before": "할인 없음",
+   "after": "토·일·공휴일에만 2자녀 10%, 3자녀 이상 20%, 2029-08-21까지",
+   "exact_formula": {
+    "saving": "주말·공휴일 한국도로공사 통행료 × 0.10 또는 0.20",
+    "who": "19세 미만 자녀 2명 이상, 부 또는 모 차량 1대, 하이패스 등록·신청 필요",
+    "excluded": "평일, 민자고속도로(연계 이용 포함)"
+   },
+   "worked_example": {
+    "inputs": {
+     "자녀수": 3,
+     "주말공휴일_도로공사_월통행료": 50000
+    },
+    "result_won": {
+     "extra_per_year": -120000
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "유료도로법 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/유료도로법시행령",
+     "article": "제8조 (제36542호, 2026-07-28)",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "다자녀 고속도로 통행료 할인",
+     "org": "대한민국 정책브리핑",
+     "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148973357",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "미성년 자녀가 2명이면 10%, 3명 이상이면 20%",
+   "open_question": "종전 자료는 주말·공휴일 제한과 2자녀 시작일(8월 22일)을 빠뜨림. 전체 통행료에 곱하면 과대 계산."
+  },
+  {
+   "id": "dui_interlock",
+   "verdict": "partly",
+   "source_level": "law_text_and_press",
+   "stage": "in_force",
+   "effective": "2026-10-24 또는 25 최초 적용",
+   "before": "결격기간 후 일반면허 취득",
+   "after": "5년 이내 음주운전 재위반으로 면허가 취소된 사람은 결격기간과 같은 기간 방지장치 부착 조건부 면허",
+   "exact_formula": {
+    "cost_purchase": "2,000,000~3,000,000 (보도)",
+    "cost_rental": "월 약 100,000 (보도), 2년 약 2,400,000",
+    "who": "일반 이용자는 0원"
+   },
+   "worked_example": {
+    "inputs": {
+     "대여": "월 10만원",
+     "기간": "12개월"
+    },
+    "result_won": {
+     "cost_12_months": 1200000
+    },
+    "note": "보도된 근사 금액"
+   },
+   "source": [
+    {
+     "title": "도로교통법",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/도로교통법",
+     "article": "제80조의2",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "음주운전 방지장치 보도",
+     "org": "매일신문",
+     "url": "https://www.imaeil.com/page/view/2026101310064146440",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "기기 구입비와 설치 공임은 200만~300만원 선",
+   "open_question": "비용은 공식 고시가 아닌 보도. 최초 적용일은 경찰청 자료 24일, 언론 25일로 엇갈림. 300만원 단일 값은 쓰지 말 것."
+  },
+  {
+   "id": "license_renewal_window",
+   "verdict": "confirmed",
+   "source_level": "law_text",
+   "stage": "in_force",
+   "effective": "2026-01-01",
+   "before": "갱신 연도 1월 1일~12월 31일",
+   "after": "갱신 연도 생일 전후 각 6개월",
+   "exact_formula": {
+    "extra_cost": 0,
+    "late_fine": {
+     "갱신_미이행": 20000,
+     "적성검사_미이행": 30000
+    },
+    "interval": "10년, 65~74세 5년, 75세 이상 3년"
+   },
+   "worked_example": {
+    "inputs": {
+     "기간내갱신": true
+    },
+    "result_won": {
+     "extra_per_year": 0
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "도로교통법",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/도로교통법",
+     "article": "제87조 (개정 2025-08-14)",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "도로교통법 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/도로교통법시행령",
+     "article": "별표 6",
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "속하는 해의 생일 전후 각각 6개월 이내",
+   "open_question": null
+  },
+  {
+   "id": "seoul_sewer",
+   "verdict": "corrected",
+   "source_level": "law_text",
+   "stage": "in_force (2027년 요율도 같은 조례에 포함)",
+   "effective": "2027-01-01",
+   "before": "2025년 400원/㎥(30㎥ 이하), 2026년 480원/㎥",
+   "after": "2027년 560원/㎥, 2028년 630원, 2029년 700원, 2030년~ 770원",
+   "exact_formula": {
+    "household": "사용량㎥ × 단가. 2026년부터 누진 단계 없음(단일요금)",
+    "by_step": "단계 폐지로 전 구간 동일",
+    "extra_2027_vs_2026": "월 사용량 × 80원",
+    "discounts": "18세 이하 자녀 2명 이상 30% 감면(2026년 3월 납기분부터, 신청). 기초수급·중증장애인·한부모 월 10㎥ 면제"
+   },
+   "worked_example": [
+    {
+     "inputs": {
+      "월사용량_m3": 24
+     },
+     "result_won": {
+      "monthly_2026": 11520,
+      "monthly_2027": 13440,
+      "extra_monthly": 1920,
+      "extra_per_year": 23040
+     },
+     "note": null
+    },
+    {
+     "inputs": {
+      "월사용량_m3": 6
+     },
+     "result_won": {
+      "extra_monthly": 480,
+      "extra_per_year": 5760
+     },
+     "note": null
+    },
+    {
+     "inputs": {
+      "월사용량_m3": 24,
+      "자녀": 2
+     },
+     "result_won": {
+      "extra_monthly": 1344,
+      "extra_per_year": 16128
+     },
+     "note": "30% 감면 적용"
+    }
+   ],
+   "source": [
+    {
+     "title": "서울특별시 하수도 사용 조례 별표 2, 제34조",
+     "org": "국가법령정보센터(자치법규)",
+     "url": "https://www.law.go.kr/자치법규/서울특별시하수도사용조례",
+     "article": null,
+     "note": "제10086호, 2026-03-30",
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "하수도사용료 안내",
+     "org": "서울특별시",
+     "url": "https://news.seoul.go.kr/env/archives/520948",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "하수도사용료 개편 보도자료",
+     "org": "서울특별시",
+     "url": "https://www.seoul.go.kr/news/news_report.do?nttNo=443846",
+     "article": null,
+     "note": "2025년 단가 400원은 예시 2,400원÷6㎥로 계산",
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": null,
+   "open_question": "종전 자료의 2자녀 감면 시작 2027년 3월은 틀림(보도자료의 내년 3월은 2026년 3월). 2025년 30㎥ 초과 단계 요율은 확인하지 않음. 가구 요금이므로 1인 금액은 가구원수로 나눌 것.",
+   "quote_note": "표의 값: 가정용 ㎥당 2026년 480, 2027년 560"
+  },
+  {
+   "id": "diesel5_season",
+   "verdict": "corrected",
+   "source_level": "law_text_and_official",
+   "stage": "in_force",
+   "effective": "제8차 2026-12-01~2027-03-31",
+   "before": "이전부터 있던 제도",
+   "after": "저공해 미조치 5등급차가 평일 06~21시 운행하면 1일 1회 10만원",
+   "exact_formula": {
+    "fine_season": "적발일수 × 100,000 (시·도 중복 적발도 하루 한 번)",
+    "other_zones": {
+     "비상저감조치": 100000,
+     "서울_녹색교통지역": "매일 06~21시, 1일 1회 10만원, 3회 이상 상습 20만원(서울시 안내). 시행령 기준금액 20만원",
+     "수도권_상시_LEZ": "저공해 명령 미이행 5등급 경유차, 1차 경고 후 월 1회 20만원(서울시 안내)"
+    },
+    "who": "저감장치 부착 등 조치 차량과 긴급·장애인 차량 등 제외",
+    "new_burden": "신규 부담 아님"
+   },
+   "worked_example": {
+    "inputs": {
+     "적발일수": 2
+    },
+    "result_won": {
+     "fine": 200000
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "미세먼지 저감 및 관리에 관한 특별법 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/미세먼지저감및관리에관한특별법시행령",
+     "article": "별표 과태료의 부과기준",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "서울특별시 미세먼지 저감 및 관리에 관한 조례 제5조의2·제8조·제10조",
+     "org": "국가법령정보센터(자치법규)",
+     "url": "https://www.law.go.kr/자치법규/서울특별시미세먼지저감및관리에관한조례",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "지속가능 교통물류 발전법 시행령",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/지속가능교통물류발전법시행령",
+     "article": "별표 (개정 2020-02-11)",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "5등급 차량 운행제한 제도",
+     "org": "서울특별시",
+     "url": "https://news.seoul.go.kr/env/archives/505710",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "제8차 미세먼지 계절관리제",
+     "org": "서울특별시",
+     "url": "https://news.seoul.go.kr/env/archives/571556",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "10만원 이하의 과태료를 부과한다",
+   "open_question": "종전 자료는 이미 끝난 제7차를 기준으로 함. 서울시 안내 페이지 표 일부는 작성 시점이 오래돼 LEZ 금액은 재확인 권장. 12개월 신규 증감으로 더하지 말 것."
+  },
+  {
+   "id": "ev_convert_2026",
+   "verdict": "confirmed",
+   "source_level": "official",
+   "stage": "in_force",
+   "effective": "2026-01-01",
+   "before": "전환지원금 없음 (중형 승용 국고 최대 580만원)",
+   "after": "내연차 폐차·판매 후 전기차 신차 구매 시 최대 100만원 추가 (중형 최대 680만원)",
+   "exact_formula": {
+    "formula": "1,000,000 × (해당 차 국고보조금 ÷ 기준 최대액), 보조금 500만원 기준 250만원이면 50만원",
+    "who": "출고 3년 지난 내연차 처분. 하이브리드, 직계존비속 간 거래, 중고 전기차 제외",
+    "type": "구매한 해 1회성"
+   },
+   "worked_example": {
+    "inputs": {
+     "보조금비율": 0.5
+    },
+    "result_won": {
+     "one_time_benefit": -500000
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "2026년도 전기차 구매보조금 개편 브리핑",
+     "org": "대한민국 정책브리핑(기후에너지환경부)",
+     "url": "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156737993",
+     "article": null,
+     "note": "2026-01-03",
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": null,
+   "open_question": "업무처리지침 원문은 읽지 않음. 2027년 지속 여부와 금액은 2027년 지침 확정 후 확인.",
+   "quote_note": "브리핑 요약으로 확인해 직접 인용하지 않음"
+  },
+  {
+   "id": "ev_2027",
+   "verdict": "partly",
+   "source_level": "official",
+   "stage": "announced",
+   "effective": "2027 (예고)",
+   "before": "전액 지원 5,300만원 미만, 50% 지원 8,500만원 미만",
+   "after": "예고: 전액 5,000만원, 50% 8,000만원. 정부안 2조1,403억원, 43만대",
+   "exact_formula": {
+    "amount": null,
+    "effect": "차값이 5,000만~5,300만원이면 보조금 절반, 8,000만~8,500만원이면 0원이 될 수 있음",
+    "use": "예고로만 표시"
+   },
+   "worked_example": null,
+   "source": [
+    {
+     "title": "2026년도 전기차 구매보조금 개편 브리핑",
+     "org": "대한민국 정책브리핑(기후에너지환경부)",
+     "url": "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156737993",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "전기차 보조금, 43만 대로 늘리겠습니다",
+     "org": "대한민국 정책브리핑(기후에너지환경부)",
+     "url": "https://m.korea.kr/multi/visualNewsView.do?newsId=148976168",
+     "article": null,
+     "note": "2026-11-20, 정부안",
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "전기차 보조금, 43만 대로 늘리겠습니다",
+   "open_question": "2027년 지침과 차종별 보조금 미확정. 국회 확정 예산의 전기차 항목도 확인하지 못함."
+  },
+  {
+   "id": "elec_2027q1",
+   "verdict": "confirmed",
+   "source_level": "press (한국전력 발표 인용)",
+   "stage": "decided",
+   "effective": "2027-01-01~2027-03-31",
+   "before": "연료비조정단가 +5원/kWh",
+   "after": "+5원/kWh 유지, 다른 요금 항목 조정 없음",
+   "exact_formula": {
+    "extra": "0원 (1분기)",
+    "possible_later": "조정 폭 ±10원 확대는 논의 단계이며 계산에 넣지 말 것"
+   },
+   "worked_example": {
+    "inputs": {
+     "월사용량_kWh": 300
+    },
+    "result_won": {
+     "extra_q1": 0
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "내년 1분기 필요 조정단가 12.9원",
+     "org": "뉴시스",
+     "url": "https://mobile.newsis.com/view/NISX20261221_0003917577",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "내년 1분기 연료비 조정단가를 ㎾h당 '+5원'으로 확정",
+   "open_question": "2분기 이후는 미정. 한국전력 원문 공지는 읽지 않음."
+  },
+  {
+   "id": "gas_daegu_2026",
+   "verdict": "confirmed",
+   "source_level": "press",
+   "stage": "in_force",
+   "effective": "2026-08-01",
+   "before": "최종 소비자요금 23.2235원/MJ (소매사용요금 2.4695원)",
+   "after": "최종 23.3459원/MJ, +0.53% (소매사용요금 2.5919원)",
+   "exact_formula": {
+    "extra": "사용량 MJ × 0.1224원(평균)",
+    "household": {
+     "취사난방": "월평균 +301원, 연 +3,616원",
+     "취사전용": "월평균 +27원, 연 +321원"
+    },
+    "area": "대구와 대성에너지 공급권역",
+    "basic_charge": "동결"
+   },
+   "worked_example": {
+    "inputs": {
+     "유형": "취사난방 평균 가구"
+    },
+    "result_won": {
+     "extra_per_year": 3616
+    },
+    "note": null
+   },
+   "source": [
+    {
+     "title": "대구 도시가스 요금 조정",
+     "org": "세계일보",
+     "url": "https://www.segye.com/newsView/20260730517199",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": null,
+   "open_question": "MJ 단가와 0.53%의 불일치 해소: 2.4695→2.5919는 소매 공급분(약 5%)이고 0.53%는 전체 요금 기준. 대구시 고시 원문은 읽지 않음. 다른 지역에 적용 금지.",
+   "quote_note": "보도 수치를 표로만 옮겨 직접 인용하지 않음"
+  },
+  {
+   "id": "landfill_ban",
+   "verdict": "confirmed",
+   "source_level": "law_text",
+   "stage": "in_force",
+   "effective": "수도권 2026-01-01, 그 외 2030-01-01",
+   "before": "생활폐기물 직매립 가능",
+   "after": "서울·인천·경기 생활폐기물 직매립 금지",
+   "exact_formula": {
+    "personal_amount": null,
+    "use": "종량제봉투 값이 실제로 오른 지자체의 조례가 있을 때만 (새 값-옛 값)×장수"
+   },
+   "worked_example": null,
+   "source": [
+    {
+     "title": "폐기물관리법 시행규칙",
+     "org": "국가법령정보센터",
+     "url": "https://www.law.go.kr/법령/폐기물관리법시행규칙",
+     "article": "부칙(환경부령 제929호, 2021-07-06) 제1조",
+     "note": null,
+     "date_read": "2026-12-23"
+    },
+    {
+     "title": "수도권 생활폐기물 직매립금지 시행 설명",
+     "org": "대한민국 정책브리핑(기후에너지환경부)",
+     "url": "https://m.korea.kr/briefing/actuallyView.do?newsId=148957632",
+     "article": null,
+     "note": null,
+     "date_read": "2026-12-23"
+    }
+   ],
+   "quote_ko": "서울특별시, 인천광역시 및 경기도 지역: 2026년 1월 1일",
+   "open_question": "가계 금액 효과를 정한 법령 없음. 봉투값 인상 확정 사례를 찾지 못했으므로 금액 0이 아니라 미확인으로 표시."
+  }
+ ],
+ "base": [
+  {
+   "id": "traffic_fines_total_2025",
+   "value": 1313600000000,
+   "year": 2025,
+   "unit": "원",
+   "source": {
+    "title": "교통 과태료 역대 최대",
+    "org": "한국경제",
+    "url": "https://www.hankyung.com/article/2026082522331",
+    "article": null,
+    "note": null,
+    "date_read": "2026-12-23"
+   },
+   "note": "1조3,136억원, 과태료+범칙금 합계. 한국경제가 경찰청 자료를 인용한 수치이며 경찰청 원자료는 찾지 못함. 부과액이며 징수액이 아님. 경찰 부과분으로 보여 지자체 주정차 과태료는 빠졌을 수 있음."
+  },
+  {
+   "id": "traffic_fines_split_2025",
+   "value": null,
+   "year": 2025,
+   "unit": "원",
+   "source": null,
+   "note": "2025년 과태료·범칙금 분리 수치 없음. 2026년 1~7월 비율을 2025년에 적용하면 추정이라고 밝혀야 함."
+  },
+  {
+   "id": "traffic_fines_gwataeryo_2026_1_7",
+   "value": 812100000000,
+   "year": "2026-01~07",
+   "unit": "원",
+   "source": {
+    "title": "교통 과태료 역대 최대",
+    "org": "한국경제",
+    "url": "https://www.hankyung.com/article/2026082522331",
+    "article": null,
+    "note": null,
+    "date_read": "2026-12-23"
+   },
+   "note": "과태료 8,121억원(합계의 94.7%)."
+  },
+  {
+   "id": "traffic_fines_beomchikgeum_2026_1_7",
+   "value": 45100000000,
+   "year": "2026-01~07",
+   "unit": "원",
+   "source": {
+    "title": "교통 과태료 역대 최대",
+    "org": "한국경제",
+    "url": "https://www.hankyung.com/article/2026082522331",
+    "article": null,
+    "note": null,
+    "date_read": "2026-12-23"
+   },
+   "note": "범칙금 451억원(5.3%). 합계 8,572억원, 전년 같은 기간 8,106억원."
+  },
+  {
+   "id": "traffic_fines_individual_vs_corporate",
+   "value": null,
+   "year": null,
+   "unit": null,
+   "source": null,
+   "note": "개인·법인 구분 통계를 찾지 못함. 총액을 인구로 나눈 1인당 금액에는 법인·영업용 차량분이 섞임."
+  },
+  {
+   "id": "private_passenger_cars",
+   "value": 20632170,
+   "year": 2025,
+   "unit": "대",
+   "source": {
+    "title": "자동차등록대수현황_연도별 (DT_MLTM_1244)",
+    "org": "국토교통부 / KOSIS",
+    "url": "https://kosis.kr/statHtml/statHtml.do?orgId=116&tblId=DT_MLTM_1244",
+    "article": null,
+    "note": null,
+    "date_read": "2026-12-23"
+   },
+   "note": "승용차 22,038,603대 중 자가용. 자가용은 비영업용이라는 뜻이라 법인 소유 차도 포함."
+  },
+  {
+   "id": "seoul_household_sewer_m3_month",
+   "value": null,
+   "year": null,
+   "unit": "㎥/월",
+   "source": {
+    "title": "하수도사용료 개편 보도자료",
+    "org": "서울특별시",
+    "url": "https://www.seoul.go.kr/news/news_report.do?nttNo=443846",
+    "article": null,
+    "note": null,
+    "date_read": "2026-12-23"
+   },
+   "note": "가구 평균 통계는 찾지 못함. 서울시가 쓴 예시는 1인 가구 6㎥, 4인 가구 24㎥(1인당 6㎥). 평균이 아니라 예시로 표시할 것."
+  },
+  {
+   "id": "nps_subscribers_total",
+   "value": 21567000,
+   "year": "2026-08",
+   "unit": "명",
+   "source": {
+    "title": "가입자 현황",
+    "org": "국민연금공단",
+    "url": "https://nps.or.kr/pnsinfo/statistics/getOHAF0111M0.do",
+    "article": null,
+    "note": null,
+    "date_read": "2026-12-23"
+   },
+   "note": "네 유형 합계와 일치."
+  },
+  {
+   "id": "nps_workplace_subscribers",
+   "value": 14734237,
+   "year": "2026-08",
+   "unit": "명",
+   "source": {
+    "title": "가입자 현황",
+    "org": "국민연금공단",
+    "url": "https://nps.or.kr/pnsinfo/statistics/getOHAF0111M0.do",
+    "article": null,
+    "note": null,
+    "date_read": "2026-12-23"
+   },
+   "note": "사업장가입자."
+  },
+  {
+   "id": "nps_regional_subscribers",
+   "value": 6001353,
+   "year": "2026-08",
+   "unit": "명",
+   "source": {
+    "title": "가입자 현황",
+    "org": "국민연금공단",
+    "url": "https://nps.or.kr/pnsinfo/statistics/getOHAF0111M0.do",
+    "article": null,
+    "note": null,
+    "date_read": "2026-12-23"
+   },
+   "note": "지역가입자. 이 페이지에는 납부예외자 구분이 없어 실제 납부자 수로 쓰면 안 됨. 임의 379,658명, 임의계속 451,752명 별도."
+  },
+  {
+   "id": "nps_a_value_2026",
+   "value": 3193511,
+   "year": 2026,
+   "unit": "원/월",
+   "source": {
+    "title": "소득활동에 따른 노령연금",
+    "org": "국민연금공단",
+    "url": "https://nps.or.kr/pnsinfo/ntpsklg/getOHAF0100M0.do",
+    "article": null,
+    "note": null,
+    "date_read": "2026-12-23"
+   },
+   "note": "전체 가입자 평균소득월액(A값)."
+  }
+ ]
+}
