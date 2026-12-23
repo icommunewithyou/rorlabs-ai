@@ -32,7 +32,22 @@ test('두 채·세 채', () => {
 test('세액공제와 150% 상한: 조사 파일의 예시(2027년 재산세 비율 60%)', () => {
   const T60 = clone(T); T60.series.jbt.find(x => x.from === '2027-01').v.propRatio.one = 0.6;
   near(X.jbtChange(T60, 2027, H({ live: 20e8, age: 62, hold: 10, stay: 10 })).after, 639360);
-  near(X.jbtChange(T60, 2027, H({ parts: [60e8], live: 60e8, age: 70, hold: 15, stay: 15 })).after, 11507760);
+  near(X.jbtChange(T60, 2027, H({ parts: [60e8], live: 60e8, age: 71, hold: 16, stay: 16 })).after, 11507760);
+});
+test('the 150% limit takes last year\'s tax at last year\'s age and years (종합부동산세법 시행령 제5조②2호)', () => {
+  const after = (won, age, years) => X.jbtChange(T, 2027, H({ parts: [won], live: won, age, hold: years, stay: years }));
+  /* 60억, 62세·15년: 작년은 61세·14년이라 공제 60% → 10,806,400. (+ 재산세 10,170,000) × 1.5 − 10,170,000 = 21,294,600 */
+  near(after(60e8, 62, 15).after, 25553520);
+  near(after(60e8, 65, 10).after, 35279280);                                                 /* 작년 64세·9년: 40% */
+  near(after(40e8, 70, 15).after, 10862640);                                                 /* 작년 69세·14년: 70% */
+  near(after(60e8, 62, 15).before, 27016000 * .3 * 1.2);                                     /* before keeps the person as now: 20% + 50% */
+  near(after(60e8, 0, 0).after, after(60e8, 1, 1).after);                                    /* nothing goes below zero */
+});
+test('the overlap is one formula for every household (시행령 제4조의3①), the top rate from the table', () => {
+  /* 이사로 두 채 12억+8억, 45%: 집마다 1,530,000 + 810,000, 합계로 2,970,000 → 과세 4.2억의 겹치는 몫은 756,000 × 2,340/2,970 */
+  near(X.jbt(T, 2027, H({ parts: [12e8, 8e8], live: 12e8 })).tax, 2340000 - 756000 * 2340 / 2970);
+  const t = clone(T), rows = t.tables.propertyTax.standard; rows[rows.length - 1].rate = .005;
+  near(X.jbt(t, 2027, H({ live: 20e8 })).tax, 2340000 - 4.2e8 * .45 * .005);
 });
 
 /* the share of the tax the one-home credit takes away. 20억, lived in: 2,760,000 − 864,000 in 2026, 2,340,000 − 756,000 in 2027 */
@@ -65,7 +80,7 @@ test('with creditShare only that share of the tax gets the credit', () => {
   assert.equal(credit(2027, { age: 70, creditShare: 1 }), .4);
   assert.equal(credit(2027, { age: 70, creditShare: 0 }), 0);
   /* 이사로 두 채: 12억(거주)+8억, 10년 보유한 8억 집을 판다 */
-  near(X.jbtChange(T, 2027, H({ parts: [12e8, 8e8], live: 12e8, hold: 10, creditShare: .4 })).won, -162432);
+  near(X.jbtChange(T, 2027, H({ parts: [12e8, 8e8], live: 12e8, hold: 10, creditShare: .4 })).won, -170129);
 });
 test('a couple takes the cheaper way each year, the one-home rule when its credit wins', () => {
   /* 집 28억, 내 몫 14억. 특례 2027: (28−14)×.7 = 9.8억 → 8,540,000 − 1,764,000 = 6,776,000, 80% 공제 뒤 1,355,200의 절반 */
@@ -207,6 +222,12 @@ test('the taxed price and its tax add up to the price paid', () => {
 
 /* ---- all ---- */
 test('a pending value is never read, even after its date', () => { assert.equal(X.at(T.series.ltcRate, '2027-05'), 0.009448); });
+test('a pending entry placed first is not read for the ordinary deduction or the full car rate', () => {
+  const t = clone(T);
+  t.series.basicLong.unshift({ from: '2024-01', v: 9e6, status: 'pending' }); t.series.carRate.unshift({ from: '2024-01', v: { rate: .2 }, status: 'pending' });
+  assert.equal(X.cgt(t, '2027-04', S()), X.cgt(T, '2027-04', S()));
+  assert.equal(X.carTax(t, '2026-01', 'gas', 30e6), X.carTax(T, '2026-01', 'gas', 30e6));
+});
 test('at: the last value in force that month, null before the first', () => {
   assert.equal(X.at(T.series.npsRate, '2026-12'), .095); assert.equal(X.at(T.series.npsRate, '2027-01'), .1); assert.equal(X.at(T.series.npsRate, '2024-12'), null);
 });
