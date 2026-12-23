@@ -35,6 +35,23 @@ const CALLS_FOR = { npsCeil: () => ['high'], npsFloor: () => ['low'], nhiRate: (
 
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const isRate = v => isNum(v) && v >= 0 && v <= 1;
+/* 'YYYY-MM-DD' that is on the calendar */
+function isDay(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const t = Date.parse(s);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s;
+}
+/* soon[].when: a day, "2027년", "2027년 4월" or "2027년 4월 14일", each alone or with 예정 / 까지 인하, or 미정.
+   {day, whole}: a month or a year alone means its first day and is not whole. {day: null}: not set. null: unreadable */
+const WHEN = /^(?:(\d{4}-\d{2}-\d{2})|(\d{4})년(?: (\d{1,2})월(?: (\d{1,2})일)?)?)(?: 예정|까지 인하)?$/;
+function soonDay(when) {
+  if (/^(시행일 )?미정$/.test(when)) return { day: null, whole: false };
+  const m = WHEN.exec(when);
+  if (!m) return null;
+  const two = n => String(n || 1).padStart(2, '0');
+  const day = m[1] || m[2] + '-' + two(m[3]) + '-' + two(m[4]);
+  return isDay(day) ? { day: day, whole: !!(m[1] || m[4]) } : null;
+}
 function need(obj, keys, ok, at, out) {
   keys.forEach(k => { if (!ok((obj || {})[k])) out.push(at + '.' + k + ': missing or out of range'); });
 }
@@ -143,7 +160,7 @@ function items(list, s, out) {
     if (!it.steps || !it.steps.length) out.push('items.' + it.id + ': no steps');
     (it.steps || []).forEach(p => {
       const at = 'items.' + it.id + ' step ' + p.from;
-      if (!MONTH.test(p.from) || String(p.day).slice(0, 7) !== p.from) out.push(at + ': bad step');
+      if (!MONTH.test(p.from) || !isDay(p.day) || p.day.slice(0, 7) !== p.from) out.push(at + ': bad step');
       texts(it.id, p, s, at, out);
       if (p.status !== undefined && STATUS.indexOf(p.status) < 0) out.push(at + ': unknown status ' + p.status);
       const waits = (ITEM_SERIES[it.id] || []).some(k => [].concat(s[k] || []).some(x => x && x.from === p.from && x.status === 'pending'));
@@ -153,7 +170,7 @@ function items(list, s, out) {
 }
 function check(table) {
   const out = [], t = table || {}, s = t.series || {}, assume = t.assume || {};
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(t.read)) out.push('read: not a date');
+  if (!isDay(t.read)) out.push('read: not a date');
   SERIES.forEach(k => series(s[k], k, out));
   Object.keys(s).forEach(k => { if (SERIES.indexOf(k) < 0) out.push('series.' + k + ': unknown series'); });
   /* estimates are not rules: they carry what they rest on instead of a status */
@@ -164,6 +181,7 @@ function check(table) {
   tables(t.tables || {}, out);
   ['items', 'soon', 'maybe'].forEach(k => { if (!Array.isArray(t[k]) || !t[k].length) out.push(k + ': empty'); });
   items([].concat(t.items || []), s, out);
+  [].concat(t.soon || []).forEach((x, i) => { if (!soonDay((x || {}).when)) out.push('soon[' + i + '].when: cannot be read as a date'); });
   [['soon', ['name', 'state', 'when']], ['maybe', ['name', 'who']]].forEach(([k, keys]) =>
     [].concat(t[k] || []).forEach((x, i) => need(x, keys, isText, k + '[' + i + ']', out)));
   return out;
@@ -175,7 +193,7 @@ function render(table) {
     + '(typeof self!=="undefined"?self:this,' + JSON.stringify(table) + ');\n';
 }
 
-module.exports = { check, render, ITEM_SERIES };
+module.exports = { check, render, ITEM_SERIES, isDay, soonDay };
 
 if (require.main === module) {
   const table = JSON.parse(fs.readFileSync(SRC, 'utf8')), problems = check(table);
