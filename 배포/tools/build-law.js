@@ -140,7 +140,7 @@ function render(table) {
     + '(typeof self!=="undefined"?self:this,' + JSON.stringify(table) + ');\n';
 }
 
-module.exports = { check, render };
+module.exports = { check, render, ITEM_SERIES };
 
 if (require.main === module) {
   const table = JSON.parse(fs.readFileSync(SRC, 'utf8')), problems = check(table);

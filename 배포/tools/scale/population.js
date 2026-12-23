@@ -2,6 +2,7 @@
    실제 사용자 데이터가 아니다. 공개 통계의 대략적인 분포(아래 W_*)로 성인 10만 명을 뽑아 엔진 1단계를 돌리고,
    지수의 분위수 표(0~100%, 1% 간격)를 만든다. 순위 = 나보다 지수가 낮은(더 안전한) 사람 수 + 1, 1만 명 기준.
    같은 시드면 같은 표가 나온다.  실행: node tools/scale/population.js [--json]
+   한국 사람은 RANK_MONTH 달의 법령 변화를 넣고 계산한다(2단계 답은 없음). 미국 표는 사이트에 있는 값을 그대로 둔다.
    분포 출처(반올림한 근사치):
    - 시·도 인구: 행정안전부 주민등록인구 2024년 말
    - 연령: 같은 자료의 20~79세 10세 구간 비중
@@ -10,6 +11,8 @@
    - 점유 형태: 국토부 주거실태조사 2023 (자가 57·전세 15·보증부 월세 등 28)
    - 미국판: Census ACS 2023 근사 (자가 65%, 개인 소득 중위 약 월 $4,000) */
 const E = require('../../api/engine.js');
+
+const RANK_MONTH = '2027-01';   /* 순위 표의 기준월. tools/law-check.js 도 이 값을 읽는다 */
 
 function rng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 const R = rng(20261203);
@@ -66,7 +69,7 @@ function person(country){
   else housing = R()<.02 ? 2 : 3;
   const s = { age, sex: R()<.5?'m':'f', occ, hours, house: pickW(W_HOUSE), income: Math.round(income),
     health: pickW(W_HEALTH[band<2?0:band<4?1:2]), housing, country, assets: {dep, stock, deriv, coin} };
-  if (KR){ const sd = SIDO[pickW(W_SIDO)]; s.sido = sd.sido; s.sgg = pick(sd.sgg); s.fx = 10000;
+  if (KR){ s.asOf = RANK_MONTH; const sd = SIDO[pickW(W_SIDO)]; s.sido = sd.sido; s.sgg = pick(sd.sgg); s.fx = 10000;
     if (housing===1||housing===2) s.deposit = pickW([30,55,15]); }
   else { s.fx = 1; s.regionCat = pickW([15,50,15,10,10]); }
   return s;
@@ -82,13 +85,14 @@ function table(country, n){
 }
 
 const N = 100000;
-const out = { KR: table('KR', N), US: table('US', N) };
-if (require.main !== module) { /* required as a module: no output */ }
-else if (process.argv.includes('--json')) { console.log(JSON.stringify(out)); }
-else {
+module.exports = { RANK_MONTH };
+/* required as a module: only the month, the population is not drawn */
+if (require.main === module) {
+  const out = { KR: table('KR', N), US: table('US', N) };
+  if (process.argv.includes('--json')) console.log(JSON.stringify(out));
+  else
   for (const c of ['KR','US']) {
     const q = out[c];
     console.log(c, ' p1', q[1], ' p10', q[10], ' p25', q[25], ' p50', q[50], ' p75', q[75], ' p90', q[90], ' p99', q[99]);
   }
 }
-module.exports = out;
