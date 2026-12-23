@@ -631,10 +631,11 @@
       body.appendChild(el('h3','ob-q',T.curr(r.el)+' <span style="font-size:14px;font-weight:500;color:var(--muted)">· '+T.resIdx+' '+Math.round(r.idx)+' ('+Math.round(r.idxLo)+'~'+Math.round(r.idxHi)+') · '+T.grades[r.grade]+'</span>'));
       body.appendChild(el('p','ob-h',r.stage?T.whyMine:T.whyEx));
       var tb=el('table','ob-tbl');tb.innerHTML='<tr><th>'+T.whyHead[0]+'</th><th></th><th style="text-align:right">'+T.whyHead[1]+'</th><th style="text-align:right">'+T.whyHead[2]+'</th><th style="text-align:right">'+T.whyHead[3]+'</th></tr>';
+      var W=E.weights?E.weights((state.s1||exampleAnswers()).country):E.W;   /* the U.S. keeps its own weights */
       var mi=r.mi||{},mx=0,k0;for(k0 in mi)if(mi[k0]>mx)mx=mi[k0];
       Object.keys(mi).sort(function(a,c){return mi[c]-mi[a];}).forEach(function(k){
         var share=(r.shares||{})[k]*100;
-        tb.appendChild(el('tr','','<td>'+T.mods[k]+'</td><td><div class="ob-bar"><i class="'+(mi[k]>=15?'low':'')+'" style="width:'+(mx?mi[k]/mx*100:0)+'%"></i></div></td><td class="r">'+mi[k].toFixed(1)+'</td><td class="r" style="font-weight:500;color:var(--muted)">'+(E.W[k]*100).toFixed(0)+'%</td><td class="r">'+share.toFixed(0)+'%</td>'));
+        tb.appendChild(el('tr','','<td>'+T.mods[k]+'</td><td><div class="ob-bar"><i class="'+(mi[k]>=15?'low':'')+'" style="width:'+(mx?mi[k]/mx*100:0)+'%"></i></div></td><td class="r">'+mi[k].toFixed(1)+'</td><td class="r" style="font-weight:500;color:var(--muted)">'+(W[k]*100).toFixed(0)+'%</td><td class="r">'+share.toFixed(0)+'%</td>'));
       });
       body.appendChild(tb);body.appendChild(el('div','ob-note',T.whyRule+' · '+T.resEl+' '+T.curr(r.el)));
       var ft=el('div','ob-ft');ft.style.justifyContent='center';

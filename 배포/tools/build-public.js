@@ -1,5 +1,5 @@
 /* Public build: what the site serves is built from sources that stay private.
-     web-src/ror-core.js + api/engine.js (inlined at @ENGINE@)  →  site/assets/ror-core.js  (obfuscated)
+     web-src/ror-core.js + api/law-tax.js, law-calc.js, engine.js (inlined at @ENGINE@)  →  site/assets/ror-core.js  (obfuscated)
    The engine's calibration tables are not published at all — the server hands them out (api/model.js) and the core
    keeps them in a closure. The obfuscation (string encryption, control-flow flattening, self-defending code, debugger
    traps, domain lock) raises the cost of reading the core; it cannot make code that runs on a device unreadable.
@@ -9,14 +9,17 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const JO = require('javascript-obfuscator');
 
 const ROOT = path.join(__dirname, '..');
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
-const core = read('web-src/ror-core.js');
-const engine = read('api/engine.js');
-if (!core.includes('/*@ENGINE@*/')) throw new Error('ror-core.js has no @ENGINE@ mark');
-const src = core.replace('/*@ENGINE@*/', () => engine);
+/* the law modules come first: the engine asks for them by name */
+const INLINED = ['api/law-tax.js', 'api/law-calc.js', 'api/engine.js'];
+/* the source of the core before obfuscation */
+function assemble() {
+  const core = read('web-src/ror-core.js');
+  if (!core.includes('/*@ENGINE@*/')) throw new Error('ror-core.js has no @ENGINE@ mark');
+  return core.replace('/*@ENGINE@*/', () => INLINED.map(read).join('\n'));
+}
 
 const OPTIONS = {
   target: 'browser', compact: true, simplify: true,
@@ -37,6 +40,12 @@ const OPTIONS = {
   ...(process.env.SEED ? { seed: Number(process.env.SEED) } : {}),
 };
 
-const out = process.env.TEST ? src : JO.obfuscate(src, OPTIONS).getObfuscatedCode();
-fs.writeFileSync(path.join(ROOT, 'site/assets/ror-core.js'), out + '\n');
-console.log('web-src/ror-core.js + api/engine.js →', 'site/assets/ror-core.js', src.length, '→', out.length, 'bytes', process.env.TEST ? '(TEST: not obfuscated)' : '(obfuscated)');
+function build() {
+  const src = assemble();
+  const out = process.env.TEST ? src : require('javascript-obfuscator').obfuscate(src, OPTIONS).getObfuscatedCode();
+  fs.writeFileSync(path.join(ROOT, 'site/assets/ror-core.js'), out + '\n');
+  console.log(['web-src/ror-core.js', ...INLINED].join(' + '), '→', 'site/assets/ror-core.js', src.length, '→', out.length, 'bytes', process.env.TEST ? '(TEST: not obfuscated)' : '(obfuscated)');
+}
+
+module.exports = { assemble };
+if (require.main === module) build();

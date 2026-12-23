@@ -1,5 +1,6 @@
 /* ROR Labs — device core (source). The site serves an obfuscated build of this file (tools/build-public.js),
-   with api/engine.js inlined at the @ENGINE@ mark.
+   with api/law-tax.js, api/law-calc.js
+   and api/engine.js inlined at the @ENGINE@ mark.
    One closure holds everything that touches the calibration:
      · the model loader: GET /api/model (nothing personal is sent) → AES-GCM decrypt in memory;
      · the engine, built from the model through a private get() — no tables on window;
@@ -14,9 +15,10 @@
   var me=document.currentScript,list=((me&&me.getAttribute('data-load'))||'').split('|').filter(Boolean);
   var API=(window.ROR_API_BASE||'')+'/api/model',SALT='ror·model·v1',KEY='ror-m',DAY=864e5;
 
-  var factory=(function(){var self={__rorCore:1};
+  /* the two law modules leave their makers on this self, the engine its own: nothing reaches window */
+  var parts=(function(){var self={__rorCore:1};
 /*@ENGINE@*/
-  ;return self.__rorFactory;})();
+  ;return {engine:self.__rorFactory,law:self.__rorParts};})();
 
   /* ---------------- model */
   function bytes(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
@@ -45,8 +47,9 @@
     assets2:['months'],invest2:['loss'],credit:['score'],dsr:['dsr'],debt:['ratio'],jobType:['jt'],jobYears:['years'],visits:['n'],chronic:['c'],
     pension:['monthly'],driving:['score'],accidents:['n'],steps:['n'],screen:['h'],
     krChronic:['n','band','org','year'],krCredit:['score','org','year','assumed'],krJobYears:['years','org','year','approx','assumed'],krCarYears:['i','org','year','approx','assumed'],
+    law:[],law2:[],noFines:[],   /* the errors and unrounded points are the engine's own; the amounts are in r.law */
     snsUse:['change','own','over'],snsNight:['change','own','over'],snsHarsh:['change','own'],snsBurden:['change','own'],snsCare:['change','own'],snsWidth:['change','own']};   /* own: from the person's own record, not a public statistic. over: above the reference level too */
-  var KEEP=['stage','m','mi','idx','idxLo','idxHi','grade','band','el','elLo','elHi','elMonths','A','T','top','best','shares','version','months','risky','region','stage1Idx','m1','dsr','skipped2','s2Filled','s2Fields','shared'];   /* shared = the result without SNS steps: what leaves the device (api/engine.js serverPayload) */
+  var KEEP=['stage','m','mi','idx','idxLo','idxHi','grade','band','el','elLo','elHi','elMonths','A','T','top','best','shares','version','months','risky','region','stage1Idx','m1','dsr','skipped2','s2Filled','s2Fields','shared','law'];   /* shared = the result without SNS steps: what leaves the device (api/engine.js serverPayload) */
   function step(s){
     var a=SHOW[s.f],x=s.x,o;
     if(a===1)o=x;
@@ -58,8 +61,21 @@
     if(!r)return r;var o={};KEEP.forEach(function(k){if(k in r)o[k]=r[k];});
     o.trace=trace(r.trace);if(r.trace2)o.trace2=trace(r.trace2);return o;
   }
+  /* the month the rule changes are counted from, by the Korean calendar wherever the device is */
+  function month(){return new Date(Date.now()+9*36e5).toISOString().slice(0,7);}
+  /* a copy with the month: the answers the page saves never carry one. The engine reads it for Korean answers only */
+  function dated(s){if(!s||s.asOf)return s;var o={},k;for(k in s)o[k]=s[k];o.asOf=month();return o;}
+  function pick(list,keys){return (list||[]).map(function(x){var o={};keys.forEach(function(k){o[k]=x[k];});return o;});}
   function facade(M){
-    var get=function(g){return (M&&M[g])||null;},F=factory(get);
+    var law={},get=function(g){return law[g]||(M&&M[g])||null;};
+    law.RORLawTax=parts.law.RORLawTax();law.RORLawCalc=parts.law.RORLawCalc(get);
+    var F=parts.engine(get);
+    /* the names and notes of the rules for the screen, never a rate or an amount of the table. null: a saved model without it */
+    function lawInfo(){
+      var L=get('RORLaw');if(!L)return null;var items={};
+      L.items.forEach(function(i){items[i.id]={name:i.name,law:i.law,note:i.note};});
+      return {read:L.read,items:items,soon:pick(L.soon,['name','state','when']),maybe:pick(L.maybe,['name','who'])};
+    }
     function sources(k,t1,t2){
       var out=[],cal=get('RORCalib'),R=get('RORRegion'),Fd=get('RORFraud'),Rd=get('RORRoad'),H=get('RORHealth'),Wk=get('RORWork'),Fi=get('RORFire'),Ai=get('RORAir');
       var used=function(f){return (t1||[]).some(function(s){return s.f===f;});},used2=function(f){return used(f)||(t2||[]).some(function(s){return s.f===f;});};
@@ -87,10 +103,10 @@
       return null;
     }
     return Object.freeze({
-      VERSION:F.VERSION,BASE:F.BASE,W:F.W,KR_REGIONS:F.KR_REGIONS,KR_ALIAS:F.KR_ALIAS,districtKey:F.districtKey,retiredDistricts:F.retiredDistricts,dataSido:F.dataSido,currentSido:F.currentSido,sameSido:F.sameSido,formerSidos:F.formerSidos,regionList:F.regionList,regionCat:F.regionCat,
+      VERSION:F.VERSION,BASE:F.BASE,W:F.W,weights:F.weights,month:month,lawInfo:lawInfo,KR_REGIONS:F.KR_REGIONS,KR_ALIAS:F.KR_ALIAS,districtKey:F.districtKey,retiredDistricts:F.retiredDistricts,dataSido:F.dataSido,currentSido:F.currentSido,sameSido:F.sameSido,formerSidos:F.formerSidos,regionList:F.regionList,regionCat:F.regionCat,
       burden:F.burden,shares:F.shares,serverPayload:F.serverPayload,ageBand:F.ageBand,bucket:F.bucket,T:F.T,gradeOf:F.gradeOf,
-      stage1:function(s){return clean(F.stage1(s));},
-      stage2:function(a,b){return clean(F.stage2(a,b));},
+      stage1:function(s){return clean(F.stage1(dated(s)));},
+      stage2:function(a,b){return clean(F.stage2(dated(a),b));},   /* a = the first answers: stage 1 is worked out again with the same month */
       districtLevel:function(sido,sgg){var d=F.districtEffect(sido,sgg);return d?d.level:'type';},
       worksAt:function(occ){var w=F.workEffect(occ);return !!(w&&w.work);},
       regionYears:function(){var R=get('RORRegion');return R&&R.meta?R.meta.years:null;},
