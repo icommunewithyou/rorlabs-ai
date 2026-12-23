@@ -10,6 +10,8 @@
   function sig3(n){n=+n||0;if(!n)return 0;var e=Math.floor(Math.log10(Math.abs(n)))-2,p=Math.pow(10,Math.max(0,e));return Math.round(n/p)*p;}
   var E=window.ROREngine; if(!E){console.warn('ROREngine missing');return;}
   var KO = /^ko/i.test(document.documentElement.lang||'') || /[가-힣]/.test((document.querySelector('.hero h1')||{}).textContent||'');
+  /* the optional questions about homes, cars and year-end tax (ror-law.js, Korean page only); without them the form is the eight fields */
+  var LAW=KO&&E.month?window.RORLawUI||null:null;
   var API = (window.ROR_API_BASE||'')+'/api'; /* the native app sets ROR_API_BASE to https://rorlabs.ai */
   /* safety rank: where the index falls among 10,000 simulated adults built from public statistics
      (tools/scale/population.js, seed 20261203). Not real users. The table is the index at every 1% of that
@@ -493,12 +495,12 @@
     if(!state.s1){open(function(m){var b=el('div','ob-body');b.appendChild(el('div','ob-eb',T.s2Title));b.appendChild(el('p','ob-h',T.s2Need1));var ft=el('div','ob-ft');var g=el('button','ob-b pri',T.s2Start1);g.type='button';g.onclick=openOnboard;ft.appendChild(g);b.appendChild(ft);m.appendChild(b);});return;}
     open(renderConnect);
   }
-  function s2has(k){if(!state.s2)return false;var keys={ins:['ins','pension']}[k]||[k];var gs=T.s2Groups.filter(function(x){return keys.indexOf(x.k)>-1;});return gs.some(function(g){return g.f.some(function(f){var v=state.s2[f[0]];return v!=null&&v!==''&&v!==false;});});}
+  function s2has(k){if(!state.s2)return false;if(k==='law')return LAW.filled(state.s2,state.s1,E.month())>0;var keys={ins:['ins','pension']}[k]||[k];var gs=T.s2Groups.filter(function(x){return keys.indexOf(x.k)>-1;});return gs.some(function(g){return g.f.some(function(f){var v=state.s2[f[0]];return v!=null&&v!==''&&v!==false;});});}
   function renderConnect(m){
     m._onBack=null;var body=m.querySelector('.ob-body')||el('div','ob-body');body.innerHTML='';body.className='ob-body';
     body.appendChild(el('div','ob-eb',T.s2Title));body.appendChild(el('p','ob-h',T.s2Lead));
     var src=el('div','ob-src');
-    T.s2Sources.forEach(function(s,i){var has=s2has(s[0]);src.appendChild(el('div','','<i>'+(i+1)+'</i><div><b>'+s[1]+'</b><small>'+s[2]+'</small></div><span class="st'+(has?' on':'')+'">'+(has?(KO?'입력됨':'entered'):(KO?'입력 전':'not yet'))+'</span>'));});
+    T.s2Sources.concat(LAW?LAW.SOURCES:[]).forEach(function(s,i){var has=s2has(s[0]);src.appendChild(el('div','','<i>'+(i+1)+'</i><div><b>'+s[1]+'</b><small>'+s[2]+'</small></div><span class="st'+(has?' on':'')+'">'+(has?(KO?'입력됨':'entered'):(KO?'입력 전':'not yet'))+'</span>'));});
     body.appendChild(src);
     var note=el('div','ob-note ok',T.s2DeviceNote);note.style.marginTop='12px';body.appendChild(note);
     var ft=el('div','ob-ft');
@@ -521,16 +523,18 @@
         row.appendChild(fd);});
       grp.appendChild(row);body.appendChild(grp);
     });
+    if(LAW)LAW.form(body,{el:el,mkNum:mkNum,mkSel:mkSel,get:function(){return s2draft;},set:function(k,v){s2draft[k]=v;},s1:state.s1,month:E.month()});
     var keep=el('label','ob-sw');var kc=document.createElement('input');kc.type='checkbox';kc.checked=true;keep.appendChild(kc);keep.appendChild(document.createTextNode(' '+T.s2Keep));body.appendChild(keep);
     var ft=el('div','ob-ft');
     var bk=el('button','ob-b gh',T.back);bk.type='button';bk.onclick=function(){renderConnect(m);};m._onBack=function(){renderConnect(m);return true;};
     var go=el('button','ob-b pri',T.s2Compute);go.type='button';go.onclick=function(){state.s2=s2Clean(s2draft);if(kc.checked){persistSensitive(function(){computeStage2(m,go);});}else{if(state.key)vaultWrite();else{ls('ror-s2',null);}computeStage2(m,go);}};
     ft.appendChild(bk);ft.appendChild(go);body.appendChild(ft);
   }
-  /* what is kept from the form: in Korean only the fields the form shows (older saved names are dropped) */
+  /* what is kept from the form: in Korean only the fields the form shows (older saved names are dropped), and the answers of ror-law.js */
   function s2Clean(d){
     var shown={},out={},k;T.s2Groups.forEach(function(g){g.f.forEach(function(f){shown[f[0]]=1;});});
     for(k in d)if(d[k]!==''&&d[k]!=null&&(!KO||shown[k]))out[k]=d[k];
+    if(LAW){var law=LAW.clean(d,E.month());for(k in law)out[k]=law[k];}
     if(!KO){out.healthIns=out.healthIns===1||out.healthIns===true;out.carIns=out.carIns===1||out.carIns===true;}
     return out;
   }

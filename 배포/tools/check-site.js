@@ -60,6 +60,9 @@ for (const [lang, f] of Object.entries(PAGES)) {
   if (!load.includes(mind)) fail('WIRING', name + ' data-load lacks the mind scripts after ror-files.js');
   /* SYNC (2026-12-21): the SNS numbers kept in step across devices load right after safekeeping, whose client they share */
   if (!load.includes(['ror-keep.js', 'ror-mind-sync.js'].map(f => '/assets/' + f + '?v=' + VERSION).join('|'))) fail('WIRING', name + ' data-load lacks ror-mind-sync.js after ror-keep.js');
+  /* LAW (2026-12-24): the questions about homes, cars and year-end tax load just before the form that shows them, on the Korean page only */
+  const law = ['ror-law.js', 'ror-onboard.js'].map(f => '/assets/' + f + '?v=' + VERSION).join('|');
+  if (lang === 'ko' ? !load.includes(law) : load.includes('ror-law.js')) fail('WIRING', name + (lang === 'ko' ? ' data-load lacks ror-law.js before ror-onboard.js' : ' data-load has ror-law.js'));
   'today feed share future app pricing privacy shareCard amtToggle yrs leverToggle feedApp feedList themeBtn'.split(' ')
     .forEach(id => { if (!html.includes('id="' + id + '"')) fail('WIRING', name + ' missing #' + id); });
   /* FEED (2026-12-05): the live feed replaced the sample poll and vote */
