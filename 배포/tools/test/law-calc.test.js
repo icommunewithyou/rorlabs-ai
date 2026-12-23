@@ -56,7 +56,7 @@ test('지역가입자는 건강보험료를 혼자 낸다: 2026-12에 3,630원, 
 });
 
 /* ---- 집 ---- */
-const SALE = { homesHouse: 2, homesMine: 2, gongMine: 200000, gongLive: 120000, holdYears: 10, liveYears: 0, sellYm: 202704, sellPrice: 120000, sellGain: 30000, sellShare: 100, sellGong: 80000, sellAdj: 0, sellKind: 0 };
+const SALE = { homesHouse: 2, homesMine: 2, joint: 0, gongMine: 200000, gongLive: 120000, holdYears: 10, liveYears: 0, sellYm: 202704, sellPrice: 120000, sellGain: 30000, sellShare: 100, sellGong: 80000, sellAdj: 0, sellKind: 0 };
 const m = (a, asOf, o) => run({ ...SALE, ...a }, asOf, o);
 test('4월과 6월 매도가 같은 값이고 실제 세금도 나온다', () => {
   for (const ym of [202704, 202706]) { const x = item(m({ sellYm: ym }), 'cgt'); assert.equal(x.won, 45905000); assert.equal(x.total, 123246000); }
@@ -165,6 +165,60 @@ test('숨은 칸에 남은 답은 계산에도 다시 묻기에도 쓰지 않는
   assert.equal(won(m({ homesMine: 0, sellYm: 202612 }), 'jbt'), 0); assert.deepEqual(m({ homesMine: 0, sellYm: 202612 }).past, []);
   assert.equal(won(m({ sellYm: 0, sellKind: 1, sellGong: 5 }), 'jbt'), 3504777);               /* 팔 계획이 없으면 이사도, 팔 집 몫도 없다 */
   assert.equal(won(run({ ...ONE, sellYm: 0, sellKind: 1, sellGong: 5 }), 'jbt'), -374400);
+});
+
+/* ---- 빠지거나 어긋난 집 답은 짐작하지 않고 다시 묻는다 ---- */
+const asks = (r, id) => { assert.ok(r.missing.includes(id), id + ' is asked'); assert.equal(item(r, id), undefined); };
+test('팔 집의 몫이 어긋나면 6월 뒤에 팔아도 종부세를 묻는다', () => {
+  const three = { homesHouse: 3, homesMine: 3, gongMine: 300000, gongLive: 120000 };
+  for (const sellYm of [202704, 202706, 202712]) {
+    for (const sellGong of [250000, 70000, 0, -1, '80000']) asks(m({ sellYm, sellGong }), 'jbt');
+    for (const sellGong of [250000, 190000, 0]) asks(m({ ...three, sellYm, sellGong }), 'jbt');
+  }
+  assert.equal(won(m({ sellYm: 202706, sellGong: undefined }), 'jbt'), 3504777);               /* blank is not at odds: the other home is the one to sell */
+});
+test('이사 1주택 규칙은 두 집이 모두 내 이름일 때만 (종합부동산세법 시행령 제2조의3①)', () => {
+  const mine = (gong, a) => m({ homesMine: 1, sellKind: 1, sellYm: 202706, gongMine: gong, sellGong: gong, gongLive: 0, ...a });
+  /* 20억, 살지 않음: 2026년 (20−9)×.6 = 6.6억 → 4,200,000 − 1,584,000 = 2,616,000. 재산세 4,170,000
+     2027년 상한 (2,616,000 + 4,170,000) × 1.5 − 4,170,000 = 6,009,000. 차이 × 1.2 */
+  assert.equal(won(mine(200000), 'jbt'), Math.round((6009000 - 2616000) * 1.2)); assert.equal(won(mine(200000), 'jbt'), 4071600);
+  /* 11억: 1.2억 → 600,000 − 288,000 = 312,000. 재산세 2,010,000, 상한 1,473,000 */
+  assert.equal(won(mine(110000), 'jbt'), Math.round((1473000 - 312000) * 1.2)); assert.equal(won(mine(110000), 'jbt'), 1393200);
+  for (const sellKind of [0, 3, undefined]) assert.equal(won(mine(200000, { sellKind }), 'jbt'), 4071600);     /* the kind changes nothing here */
+  assert.equal(won(mine(200000, { sellPrice: 200000, sellGain: 100000, liveYears: 5 }), 'cgt'), 0);            /* 양도세 still counts one home */
+});
+test('한 채를 팔 때 공동명의를 모르면 양도세를 묻는다', () => {
+  const o = { ...ONE, holdYears: 10, liveYears: 10, sellYm: 202707, sellPrice: 200000, sellGain: 100000 };
+  for (const joint of [undefined, 2, '1']) for (const sellShare of [undefined, 50]) asks(run({ ...o, joint, sellShare }), 'cgt');
+  assert.equal(won(m({ joint: undefined }), 'cgt'), 45905000);                                 /* two homes: not asked for this tax */
+});
+test('몫이 같은 두 집 가운데 하나를 5월까지 팔면 어느 집이 남는지 알 수 없다', () => {
+  const same = { gongMine: 400000, gongLive: 200000, sellGong: 200000 };
+  asks(m(same), 'jbt'); assert.ok(item(m({ ...same, sellYm: 202706 }), 'jbt'));
+  asks(m({ homesHouse: 3, homesMine: 3, gongMine: 210000, gongLive: 70000, sellGong: 70000 }), 'jbt');         /* the other two count as 7억 each */
+  assert.equal(won(m({ gongMine: 350000, gongLive: 150000, sellGong: 150000 }), 'jbt'), 499200);               /* the shares differ: the lived-in home goes */
+});
+test('5월까지 팔고 남는 한 채의 공동명의: 부부면 부부 규칙, 모르면 묻는다', () => {
+  const left = (a) => m({ gongMine: 180000, gongLive: 100000, sellGong: 80000, ...a });        /* 남는 집의 내 몫 10억 */
+  assert.equal(won(left({ joint: 1 }), 'jbt'), 38400); assert.equal(won(left({ joint: 1, gongMine: 180000, gongLive: 80000 }), 'jbt'), 844800);
+  assert.equal(won(left({ joint: 0 }), 'jbt'), 0); asks(left({ joint: undefined }), 'jbt'); asks(left({ joint: undefined, sellKind: 1 }), 'jbt');
+  assert.equal(won(left({ joint: undefined, sellYm: 202706 }), 'jbt'), won(left({ sellYm: 202706 }), 'jbt'));  /* not asked when both homes are still there */
+  const other = { homesMine: 1, gongMine: 80000, gongLive: 0, sellGong: 80000 };               /* the home that stays is not mine */
+  for (const joint of [0, undefined]) { const r = m({ ...other, joint }); assert.equal(won(r, 'jbt'), 0); assert.ok(!r.missing.includes('jbt')); }
+  asks(m({ ...other, joint: 1 }), 'jbt');                                                      /* then two homes would carry my name */
+});
+test('팔 계획이 없거나 지난 달이면 집 답이 없어도 양도세를 묻지 않는다', () => {
+  for (const sellYm of [0, 202612]) for (const a of [{}, { homesHouse: 1 }, { homesMine: 1 }, { homesHouse: 1, homesMine: 3 }]) assert.ok(!run({ ...a, sellYm }).missing.includes('cgt'));
+  assert.ok(run({ homesHouse: 1, homesMine: 1 }).missing.includes('cgt'));
+});
+test('내 이름의 집이 있으면 세대 집 수를 안 적어도 월세 공제는 없다', () => {
+  const r = run({ homesMine: 1, rentMonth: 150 }, '2027-01', { monthly: 5e6 }); assert.equal(won(r, 'rent'), 0); assert.ok(!run({ homesMine: 1 }).missing.includes('rent'));
+  assert.equal(won(run({ homesMine: 0, rentMonth: 150 }, '2027-01', { monthly: 5e6 }), 'rent'), -660000);
+});
+test('내 집이 여러 채인데 적지 않은 집의 몫이 0으로 남으면 어긋난 답', () => {
+  asks(m({ sellYm: 0, gongLive: 200000 }), 'jbt'); asks(m({ sellYm: 0, gongMine: 0, gongLive: 0 }), 'jbt');
+  asks(m({ homesHouse: 3, homesMine: 3, sellYm: 202706 }), 'jbt');                             /* 12 + 8 = 20억, nothing for the third */
+  assert.equal(won(run({ ...ONE, gongMine: 0, gongLive: 0 }), 'jbt'), 0); assert.ok(!run({ ...ONE, gongMine: 0, gongLive: 0 }).missing.includes('jbt'));
 });
 
 /* ---- 차 ---- */

@@ -75,7 +75,7 @@
     if (s.gain > s.price) s.gain = null;
     if (s.adj === ADJ_UNKNOWN) s.adj = null;
     if (s.kind === KIND_UNKNOWN) s.kind = null;
-    if (isMonth(s.ym) && won(a.sellGong)) s.gong = won(a.sellGong);
+    if (isMonth(s.ym) && !blank(a.sellGong)) s.gong = won(a.sellGong) || 0;   /* 0: answered, but not a part of my homes */
     return s;
   }
   function read(who, asOf) {
@@ -118,13 +118,14 @@
   function ltc(T, r, asOf) { return health(T, r, asOf, function (p, ym) { return p * X.at(T.series.ltcRate, ym) / X.at(T.series.nhiRate, ym); }); }
 
   /* ---- 종합부동산세: once, on the 6월 1일 inside the window ---- */
-  /* my part of each home: the one lived in, the one to sell if known, the rest in equal parts. null: the parts do not add up */
+  /* my part of each home: the one lived in, the one to sell if known, the rest in equal parts. null: they do not add
+     up, or one of several homes would be worth nothing */
   function parts(h, sold) {
     var list = [];
     if (h.live > 0) list.push(h.live);
     if (sold && sold !== h.live) list.push(sold);
     var rest = h.gong - list.reduce(function (a, b) { return a + b; }, 0), left = h.mine - list.length;
-    if (rest < 0 || left < 0 || (!left && rest > 0)) return null;
+    if (sold === 0 || rest < 0 || left < 0 || (!left && rest > 0) || (left && !rest && h.mine > 1)) return null;
     for (var i = 0; i < left; i++) list.push(rest / left);
     return list;
   }
@@ -132,14 +133,16 @@
     return { homes: o.homes, mine: o.mine, joint: !!o.joint, parts: o.parts, live: o.live, age: r.age, hold: o.hold || 0, stay: o.stay || 0, creditShare: o.creditShare };
   }
   /* after a sale before June: one home less in both years. The years answered are those of the home sold, so the home
-     that stays gets the age credit only */
+     that stays gets the age credit only. joint is then about the home that stays */
   function homesLeft(r) {
     var h = r.homes, sold = r.sale.gong, list = sold ? parts(h, sold) : null;
-    if (!list) return null;
+    if (!list || (h.house === 2 && (h.mine === 2 ? h.joint === null : h.joint === 1))) return null;
+    if (sold === h.live && (h.gong - sold) / (h.mine - 1) === sold) return null;   /* homes of the same share: which one goes? */
     list.splice(list.indexOf(sold), 1);
-    return person(r, { homes: h.house - 1, mine: h.mine - 1, parts: list, live: sold === h.live ? 0 : h.live });
+    return person(r, { homes: h.house - 1, mine: h.mine - 1, joint: h.house === 2 && h.joint === 1, parts: list, live: sold === h.live ? 0 : h.live });
   }
-  /* two homes for a while while moving count as one (종합부동산세법 제8조④2호); the credit is for the old home's part (제9조⑦⑨) */
+  /* two homes for a while while moving count as one (종합부동산세법 제8조④2호), if both are mine: with an owner beside me
+     in the household nobody is a one-home owner (시행령 제2조의3①). The credit is for the old home's part (제9조⑦⑨) */
   function homesMoving(r) {
     var h = r.homes, sold = r.sale.gong, list = sold ? parts(h, sold) : null;
     if (!list || h.hold === null || h.stay === null) return null;
@@ -147,11 +150,11 @@
   }
   function homesNow(r) {
     var h = r.homes, selling = isMonth(r.sale.ym), list;
-    if (h.house === 2 && selling) {
+    if (h.house === 2 && h.mine === 2 && selling) {
       if (r.sale.kind === null) return null;          /* one-home or two-home rules: it changes even the sign */
       if (r.sale.kind === MOVING) return homesMoving(r);
     }
-    list = parts(h, h.house > 1 ? r.sale.gong : null) || parts(h, null);
+    list = parts(h, h.house > 1 ? r.sale.gong : null);
     if (!list || (h.house === 1 && (h.joint === null || h.hold === null || h.stay === null))) return null;
     return person(r, { homes: h.house, mine: h.mine, joint: h.house === 1 && h.joint === 1, parts: list, live: h.live, hold: h.hold, stay: h.stay });
   }
@@ -184,9 +187,10 @@
   }
   function cgt(T, r, asOf) {
     var h = r.homes, s = r.sale;
-    if (h.none || (h.house !== null && h.mine !== null && (s.ym === 0 || s.ym === 'past'))) return null;
+    if (h.none || s.ym === 0 || s.ym === 'past') return null;
     if (h.house === null || h.mine === null || s.ym === null) return MISSING;
     if (s.price === null || s.gain === null || s.share === null || h.hold === null || h.stay === null) return MISSING;
+    if (h.house === 1 && h.joint === null) return MISSING;   /* a couple does not divide the deduction, others do */
     var many = h.house > 1, moving = many && s.kind === MOVING;
     if (many && (s.adj === null || s.kind === null)) return MISSING;
     if (moving && h.house > 2) return MISSING;        /* three homes are not two for a while */
@@ -223,7 +227,7 @@
   /* never more than the tax that is left after the card deduction, so the two together are right */
   function rent(T, r, asOf) {
     var e = employee(r), rate = r.wage <= RENT.lowPay ? RENT.low : RENT.high;
-    if (r.homes.house > 0) return null;
+    if (r.homes.house > 0 || r.homes.mine > 0) return null;
     if (e !== r) return e;
     if (r.wage > RENT.topPay) return null;
     if (r.rent === null) return MISSING;
