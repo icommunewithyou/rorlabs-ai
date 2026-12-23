@@ -44,8 +44,8 @@ test('the 150% limit takes last year\'s tax at last year\'s age and years (종�
   near(after(60e8, 0, 0).after, after(60e8, 1, 1).after);                                    /* nothing goes below zero */
 });
 test('the overlap is one formula for every household (시행령 제4조의3①), the top rate from the table', () => {
-  /* 이사로 두 채 12억+8억, 45%: 집마다 1,530,000 + 810,000, 합계로 2,970,000 → 과세 4.2억의 겹치는 몫은 756,000 × 2,340/2,970 */
-  near(X.jbt(T, 2027, H({ parts: [12e8, 8e8], live: 12e8 })).tax, 2340000 - 756000 * 2340 / 2970);
+  /* 이사로 두 채 12억+8억, 60%: 집마다 2,250,000 + 1,290,000, 합계로 4,170,000 → 과세 4.2억의 겹치는 몫은 1,008,000 × 3,540/4,170 */
+  near(X.jbt(T, 2027, H({ parts: [12e8, 8e8], live: 12e8 })).tax, 2340000 - 1008000 * 3540 / 4170);
   const t = clone(T), rows = t.tables.propertyTax.standard; rows[rows.length - 1].rate = .005;
   near(X.jbt(t, 2027, H({ live: 20e8 })).tax, 2340000 - 4.2e8 * .45 * .005);
 });
@@ -79,8 +79,12 @@ test('with creditShare only that share of the tax gets the credit', () => {
   assert.equal(credit(2027, { age: 70, creditShare: .4 }), .16);
   assert.equal(credit(2027, { age: 70, creditShare: 1 }), .4);
   assert.equal(credit(2027, { age: 70, creditShare: 0 }), 0);
-  /* 이사로 두 채: 12억(거주)+8억, 10년 보유한 8억 집을 판다 */
-  near(X.jbtChange(T, 2027, H({ parts: [12e8, 8e8], live: 12e8, hold: 10, creditShare: .4 })).won, -170129);
+  /* 이사로 두 채: 12억(거주)+8억, 10년 보유한 8억 집을 판다. (1,484,287.8 × .92 − 1,782,043.2 × .84) × 1.2 */
+  near(X.jbtChange(T, 2027, H({ parts: [12e8, 8e8], live: 12e8, hold: 10, creditShare: .4 })).won, -157646);
+});
+test('a temporary second home keeps the ordinary property tax ratio of 60% (지방세법 시행령 제109조①2호)', () => {
+  near(X.jbt(T, 2027, H({ parts: [12e8, 8e8], live: 12e8 })).prop, 2250000 + 1290000);          /* the 150% limit counts with it too */
+  near(X.jbt(T, 2027, H({ parts: [20e8], live: 20e8 })).prop, 2970000);                        /* one home: 45% as before */
 });
 test('a couple takes the cheaper way each year, the one-home rule when its credit wins', () => {
   /* 집 28억, 내 몫 14억. 특례 2027: (28−14)×.7 = 9.8억 → 8,540,000 − 1,764,000 = 6,776,000, 80% 공제 뒤 1,355,200의 절반 */

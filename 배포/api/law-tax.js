@@ -72,12 +72,15 @@
   function homeTax(T, homes, ratio) {
     return sum(homes.map(function (p) { return bracket(p * ratio, T.tables.propertyTax.standard); }));
   }
+  /* the lower ratio is for a household with one home. A second home for a while while moving is not on that list
+     (지방세법 시행령 제109조①2호, 제110조의2), though 종합부동산세 counts its owner as a one-home owner */
+  function oneRatio(v, homes) { return homes.length > 1 ? v.propRatio.other : v.propRatio.one; }
   /* one-home household with the deduction in d. full: the whole price of each home, mine: the part of it taxed here */
   function jbtOne(T, v, full, mine, d, h) {
     var total = sum(full) * mine;
     if (total <= d.min) return 0;
     var base = Math.max(0, total - (h.live > 0 ? d.live : d.away)) * v.ratio;
-    return Math.max(0, bracket(base, v.rates2) - overlap(T, full, v.propRatio.one, base));
+    return Math.max(0, bracket(base, v.rates2) - overlap(T, full, oneRatio(v, full), base));
   }
   function jbtMany(T, v, h) {
     var total = sum(h.parts);
@@ -95,7 +98,7 @@
     var mine = h.joint ? .5 : 1, full = h.parts.map(function (p) { return p / mine; });
     var tax = jbtOne(T, v, full, 1, v.one, h);
     tax = (tax - jbtCredit(v.credit, tax, h)) * mine;
-    return { tax: h.joint ? Math.min(tax, jbtOne(T, v, full, mine, v.joint, h)) : tax, prop: homeTax(T, full, v.propRatio.one) * mine };
+    return { tax: h.joint ? Math.min(tax, jbtOne(T, v, full, mine, v.joint, h)) : tax, prop: homeTax(T, full, oneRatio(v, full)) * mine };
   }
   /* the same person a year earlier */
   function yearAgo(h) {
