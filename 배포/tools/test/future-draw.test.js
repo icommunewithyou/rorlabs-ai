@@ -130,7 +130,7 @@ const REAL = require('../../api/engine.js'), F = require('../../site/assets/ror-
 const LAWFUL = { stage1: (s) => REAL.stage1({ ...s, asOf: '2027-01' }), stage2: (a, b) => REAL.stage2({ ...a, asOf: '2027-01' }, b) };
 const ME = { country: 'KR', age: 40, sex: 'm', occ: 0, house: 1, income: 363, health: 1, housing: 1, deposit: 0, hours: 2, sido: '부산광역시', sgg: '해운대구', assets: { dep: 1000, stock: 0, deriv: 0, coin: 0 } };
 const HOMES = { homesHouse: 2, homesMine: 2, joint: 0, gongMine: 60000, gongLive: 40000, holdYears: 10, liveYears: 0, sellPrice: 120000, sellGain: 30000, sellShare: 100, sellGong: 20000, sellAdj: 0, sellKind: 0 };
-const CAR = { carKind: 2, carPrice: 3000 }, ONCE = '집을 팔거나 차를 살 때 내는 세금은 올해에만 넣었어요.';
+const CAR = { carKind: 2, carPrice: 3000 }, ONCE = '집을 팔거나 차를 살 때 내는 세금은 앞으로 1년에만 넣었어요.';
 const real = (s2) => page({ engine: LAWFUL, s1: ME, s2 }), at = (p, y) => JSON.parse(JSON.stringify(p.win.RORFuture.at(y)));
 /* how the page has always worked it out, for answers without such a tax */
 function always(s2, years) {

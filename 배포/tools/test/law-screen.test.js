@@ -171,6 +171,31 @@ test('a day to come that has passed is not shown as one', () => {
   const gone = (month) => coming(page({ table: T, month })).map((x, i) => { assert.notEqual(x.includes(GONE), x.includes(when[i]), x); return x.includes(GONE) ? i : -1; }).filter((i) => i >= 0);
   assert.deepEqual(gone('2027-01'), []); assert.deepEqual(gone('2027-02'), [2, 3]); assert.deepEqual(gone('2027-04'), [2, 3]); assert.deepEqual(gone('2027-05'), [1, 2, 3, 4]);
 });
+test('a year with no month has passed once a later year has begun', () => {
+  const T = plain(LAW); T.soon = [{ name: '변화', state: '확정 전이에요', when: '2027년' }];
+  const text = (month) => coming(page({ table: T, month }))[0];
+  assert.ok(text('2027-12').includes('2027년') && !text('2027-12').includes('예정일이 지났어요'), text('2027-12'));
+  assert.ok(text('2028-01').includes('예정일이 지났어요. 확정되면 넣어요.') && !text('2028-01').includes('2027년'), text('2028-01'));
+});
+test('a passed day does not say twice that it waits for confirmation', () => {
+  const T = plain(LAW); T.soon = [{ name: '변화', state: '대신 줄 지원금이 확정되면 함께 넣어요', when: '2027-01-01' }];
+  const text = coming(page({ table: T, month: '2027-02' }))[0];
+  assert.ok(text.endsWith('대신 줄 지원금이 확정되면 함께 넣어요 · 예정일이 지났어요.'), text);
+});
+test('the two folded lists share one line', () => {
+  const p = page();
+  assert.match(read('assets/ror-law.js'), /\.lw-more\+\.lw-more\{margin-top:0;border-top:0\}/);
+  const list = p.sec.children, i = list.indexOf(fold(p, '나머지 ' + (LAW.soon.length - 3) + '개 보기'));
+  assert.ok(list[i + 1] === fold(p, '해당되면 달라지는 변화'), 'they are neighbours, so the rule applies');
+});
+test('one-time taxes are said to be in the next 12 months only', () => {
+  const future = read('assets/ror-future.js'), ask = read('assets/ror-ask.js');
+  for (const src of [future, ask]) {
+    assert.ok(src.includes('집을 팔거나 차를 살 때 내는 세금은 앞으로 1년에만 넣었어요.'));
+    assert.ok(src.includes('The tax on selling a home or buying a car is counted in the next 12 months only.'));
+    assert.doesNotMatch(src, /올해에만|this year only/);
+  }
+});
 test('the list of what a second-stage result used names the rules when they moved it', async () => {
   const used = async (s2) => { const p = page({ s2 }), m = p.body.appendChild(p.I.el('div', '')); m.appendChild(p.I.el('div', 'ob-body')); p.I.computeStage2(m); await new Promise((r) => setTimeout(r, 20)); return m.textContent; };
   const NONE = '입력한 값 가운데 통계로 반영된 항목이 아직 없어요.', RULES = '제도 변화 · 2단계 답을 넣어 세금·보험료 규칙으로 다시 계산했어요', FROM = '국가법령정보센터 ' + LAW.read.slice(0, 4);

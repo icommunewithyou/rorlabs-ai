@@ -188,7 +188,7 @@
       '.lw-sec{word-break:keep-all;overflow-wrap:anywhere;line-height:1.5}.lw-sec h4.rk-h{line-height:1.4}.lw-sum{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.2;margin:0 0 6px;font-variant-numeric:tabular-nums}.lw-p{font-size:14px;color:var(--muted,#5C5C66);margin:8px 0 0}' +
       '.lw-sec ul{list-style:none;margin:8px 0 0;padding:0}.lw-sec li{padding:9px 0;border-top:1px solid var(--line,#E4E4EA)}.lw-sec li b{font-size:14px;font-weight:700}.lw-sec small{display:block;font-size:12px;color:var(--muted,#5C5C66)}' +
       '.lw-list li{display:grid;grid-template-columns:1fr auto;gap:2px 12px}.lw-list .v{font-size:15px;font-weight:800;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.lw-list .c{grid-column:1/-1;font-size:14px}.lw-list small{grid-column:1/-1}' +
-      '.lw-more{margin-top:14px;border-top:1px solid var(--line,#E4E4EA);border-bottom:1px solid var(--line,#E4E4EA)}.lw-more summary{font-size:15px;font-weight:800;padding:11px 0;min-height:44px;cursor:pointer}.lw-more ul{margin:0}.lw-ask+.ob-b{margin-top:10px}.lw-d{white-space:nowrap}.lw-soon+.lw-more{margin-top:0}';
+      '.lw-more{margin-top:14px;border-top:1px solid var(--line,#E4E4EA);border-bottom:1px solid var(--line,#E4E4EA)}.lw-more summary{font-size:15px;font-weight:800;padding:11px 0;min-height:44px;cursor:pointer}.lw-more ul{margin:0}.lw-ask+.ob-b{margin-top:10px}.lw-d{white-space:nowrap}.lw-soon+.lw-more{margin-top:0}.lw-more+.lw-more{margin-top:0;border-top:0}';
     doc.head.appendChild(st);
     styles = function () {};
   }
@@ -290,7 +290,7 @@
     below: '줄어드는 돈이 더 커서 지수에는 0으로 넣었어요.', over: '금액이 커서 지수에는 일부만 반영했어요.',
     from: function (day) { return day + '부터'; }, total: function (id, won) { return (id === 'car' ? '개별소비세와 거기에 붙는 세금은 약 ' : '내야 할 세금 전체는 약 ') + won; },
     same: function (name) { return name + ': 제도 때문에 달라지는 돈은 없어요'; }, sale: '양도소득세',
-    rest: function (n) { return '나머지 ' + n + '개 보기'; }, gone: '예정일이 지났어요. 확정되면 넣어요.',
+    rest: function (n) { return '나머지 ' + n + '개 보기'; }, gone: '예정일이 지났어요. 확정되면 넣어요.', passed: '예정일이 지났어요.',
     always: '늘 있는 부담: 민사소송 · 교통 과태료(전국 평균)', alwaysNoCar: '늘 있는 부담: 민사소송',
     soon: '다가오는 변화 (아직 지수에 없어요)', maybe: '해당되면 달라지는 변화', ask: '답하면 계산되는 변화', go: '2단계에서 답하기',
     past: '고른 달이 지났어요. 다시 골라 주세요.', left: '남은 질문: ', unsure: '모름으로 답한 질문: ',
@@ -366,15 +366,19 @@
   }
   function folded(box, words, put) { var d = put(box, 'details', 'lw-more'); put(d, 'summary', '', words); return put(d, 'ul', 'lw-soon'); }
   function coming(box, soon, asOf, put) {
-    function list(ul, part) { named(ul, part, put, function (s) { return s.state + ' · ' + (over(s.when, asOf) ? SAY.gone : ''); }, function (s) { return over(s.when, asOf) ? '' : s.when; }); }
+    function list(ul, part) { named(ul, part, put, function (s) { return s.state + ' · ' + (over(s.when, asOf) ? gone(s.state) : ''); }, function (s) { return over(s.when, asOf) ? '' : s.when; }); }
     put(box, 'h4', 'rk-h', SAY.soon);
     list(put(box, 'ul', 'lw-soon'), soon.slice(0, SOON_SEEN));
     if (soon.length > SOON_SEEN) list(folded(box, SAY.rest(soon.length - SOON_SEEN), put), soon.slice(SOON_SEEN));
   }
-  /* '2027-01-01 예정', '2027년 4월 예정': is that month over? Without a month nobody can tell */
+  /* a state that already waits for confirmation is not told so twice */
+  function gone(state) { return /확정되면/.test(state) ? SAY.passed : SAY.gone; }
+  /* '2027-01-01 예정', '2027년 4월 예정': is that month over? A year alone is over once a later one has begun */
   function over(when, asOf) {
     var m = /(\d{4})(?:-|년 )(\d{1,2})(?!\d)/.exec(when || '');
-    return !!m && +m[1] * 100 + +m[2] < +asOf.replace('-', '');
+    if (m) return +m[1] * 100 + +m[2] < +asOf.replace('-', '');
+    m = /(\d{4})년/.exec(when || '');
+    return !!m && +m[1] < +asOf.slice(0, 4);
   }
   /* a plan that is ahead and answered in full, but costs the same under the old rules: said, or it would look forgotten */
   function unchanged(box, law, put, rule, h) {
