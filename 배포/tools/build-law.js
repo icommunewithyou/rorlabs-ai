@@ -114,18 +114,24 @@ function tables(tb, out) {
   steps(wc.limits, 'tables.wageCredit.limits', out, ['base', 'min']);
   rows(wc.limits, 'tables.wageCredit.limits', out, (r, at) => need(r, ['cut'], isRate, at, out));
 }
-/* one text for everybody, or one for each situation */
+/* words for the page: something to read, and no markup */
+const isText = v => typeof v === 'string' && v.trim() !== '' && !/[<>]/.test(v);
+/* one text for everybody, or one for each situation the new values tell apart */
 function texts(id, p, s, at, out) {
   const c = p.change;
-  if (typeof c === 'string' && c) return;
-  if (!c || typeof c !== 'object' || Array.isArray(c) || !Object.keys(c).length) { out.push(at + ': no text'); return; }
-  const wanted = new Set(Object.keys(c));
-  wanted.forEach(k => { if ((SITUATIONS[id] || []).indexOf(k) < 0) out.push(at + ': unknown situation ' + k); });
+  const wanted = new Set();
   (ITEM_SERIES[id] || []).concat(id === 'ltc' ? 'nhiCap' : []).forEach(name => {
     const list = [].concat(s[name] || []), i = list.findIndex(x => x && x.from === p.from);
     if (i > 0 && CALLS_FOR[name]) { try { CALLS_FOR[name](list[i].v, list[i - 1].v).forEach(k => wanted.add(k)); } catch (e) { out.push(at + ': its value in ' + name + ' cannot be read'); } }
   });
-  wanted.forEach(k => { if (typeof c[k] !== 'string' || !c[k]) out.push(at + ': ' + k + ': no text'); });
+  if (typeof c === 'string') {
+    if (!isText(c)) out.push(at + ': no text, or markup in it');
+    if (wanted.size > 1) out.push(at + ': one text for ' + [...wanted].join(', '));
+    return;
+  }
+  if (!c || typeof c !== 'object' || Array.isArray(c) || !Object.keys(c).length) { out.push(at + ': no text'); return; }
+  Object.keys(c).forEach(k => { wanted.add(k); if ((SITUATIONS[id] || []).indexOf(k) < 0) out.push(at + ': unknown situation ' + k); });
+  wanted.forEach(k => { if (!isText(c[k])) out.push(at + ': ' + k + ': no text, or markup in it'); });
 }
 function items(list, s, out) {
   const ids = {};
@@ -133,7 +139,7 @@ function items(list, s, out) {
     const it = entry || {};
     if (!it.id || ids[it.id]) out.push('items: missing or repeated id ' + it.id);
     ids[it.id] = true;
-    if (!it.name || !it.law || typeof it.note !== 'string') out.push('items.' + it.id + ': name, law or note');
+    if (!isText(it.name) || !isText(it.law) || !(it.note === '' || isText(it.note))) out.push('items.' + it.id + ': name, law or note');
     if (!it.steps || !it.steps.length) out.push('items.' + it.id + ': no steps');
     (it.steps || []).forEach(p => {
       const at = 'items.' + it.id + ' step ' + p.from;
@@ -158,6 +164,8 @@ function check(table) {
   tables(t.tables || {}, out);
   ['items', 'soon', 'maybe'].forEach(k => { if (!Array.isArray(t[k]) || !t[k].length) out.push(k + ': empty'); });
   items([].concat(t.items || []), s, out);
+  [['soon', ['name', 'state', 'when']], ['maybe', ['name', 'who']]].forEach(([k, keys]) =>
+    [].concat(t[k] || []).forEach((x, i) => need(x, keys, isText, k + '[' + i + ']', out)));
   return out;
 }
 function render(table) {

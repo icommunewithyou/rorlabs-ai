@@ -27,6 +27,7 @@
   var RENT = { lowPay: 55e6, topPay: 80e6, low: .17, high: .15 }, LOCAL = 1.1;
   var SEOUL = '서울특별시', SEWER_M3 = 6;
   var MISSING = 'missing';
+  var NEVER = 1e15;                                   /* won: a deduction of minus this makes a way of filing never the cheaper one */
   var SAME = .01;                                     /* won: closer than this is no change */
 
   /* ---- months ---- */
@@ -209,14 +210,25 @@
     var year = firstJune(from), now = X.jbt(T, year, p), v = X.at(T.series.jbt, year + '-06'), old = X.at(T.series.jbt, (year - 1) + '-06');
     var before = X.jbt(T, year - 1, p).way, way = now.way === 'any' ? before : now.way, turned = p.joint && before !== 'any' && before !== way;
     var rule = p.homes !== 1 ? 'other' : p.joint && way === 'each' ? 'joint' : 'one';
-    function part(key, v2) { return { key: key, won: now.tax - X.jbt(withRule(T, 'jbt', v2), year, p).tax }; }
     /* a couple that turns to the other way does so for what happened to the way it leaves, or for the larger deduction of the new one */
     if (turned) rule = way === 'one' && !p.live ? 'joint' : 'one';
-    var list = [part(rule === 'other' ? 'many' : (rule === 'joint' ? 'each' : p.joint && p.live > 0 ? 'couple' : 'one') + (p.live > 0 ? 'Live' : 'Away'), mixed(v, old, [rule])),
-      part('ratio', mixed(v, old, ['ratio'])), part('rates', mixed(v, old, ['rates2', 'rates3']))];
-    if ((way === 'each') === turned) {                /* filing each alone has no credit: it counts for who stays with the one-home way, or leaves it */
-      list.push(part('credit', mixed(v, { credit: mixed(v.credit, old.credit, ['stay', 'hold']) }, ['credit'])));
-      list.push(part('cap', mixed(v, { credit: mixed(v.credit, old.credit, ['cap']) }, ['credit'])));
+    var kinds = [{ key: rule === 'other' ? 'many' : (rule === 'joint' ? 'each' : p.joint && p.live > 0 ? 'couple' : 'one') + (p.live > 0 ? 'Live' : 'Away'), of: [rule] },
+      { key: 'ratio', of: ['ratio'] }, { key: 'rates', of: ['rates2', 'rates3'] }];
+    /* filing each alone has no credit: it counts for who stays with the one-home way, or leaves it */
+    if ((way === 'each') === turned) kinds.push({ key: 'credit', credit: ['stay', 'hold'] }, { key: 'cap', credit: ['cap'] });
+    function tax(rules) { return X.jbt(withRule(T, 'jbt', rules), year, p).tax; }
+    /* `rules` with one kind of them taken from `other` */
+    function take(rules, other, k) { return k.credit ? mixed(rules, { credit: mixed(rules.credit, other.credit, k.credit) }, ['credit']) : mixed(rules, other, k.of); }
+    function measure(f) { return kinds.map(function (k) { return { key: k.key, won: f(k) }; }); }
+    function silent(l) { return turned && !l.some(function (x) { return differs(x.won, 0) && x.won > 0 === won > 0; }); }
+    var list = measure(function (k) { return now.tax - tax(take(v, old, k)); });
+    /* two causes hide each other: without either one the other way is still the cheaper. Then each alone in last year's
+       rules, and if none is enough to turn the couple, what each does to the way it leaves, with the other way shut */
+    if (silent(list)) list = measure(function (k) { return tax(take(old, v, k)) - tax(old); });
+    if (silent(list)) {
+      var other = way === 'one' ? 'one' : 'joint', shut = {}, left = function (rules) { return tax(mixed(rules, shut, [other])); };
+      shut[other] = { live: -NEVER, away: -NEVER, min: -1 };
+      list = measure(function (k) { return left(take(old, v, k)) - left(old); });
     }
     if (turned) list.push({ key: way === 'one' ? 'toOne' : 'toEach', won: won, first: true });
     return list;
@@ -316,12 +328,15 @@
     return s || { day: '', change: '' };
   }
   /* its text: one for everybody, or the ones for what the rule did to this person. Two at most: the larger one that goes
-     the same way as the amount, and the larger of the others, in the order of the rule */
+     the same way as the amount, and the larger of the others, in the order of the rule. A text that is always shown
+     (first) does not say why, so the one beside it goes the same way as the amount if any does */
   function textOf(change, d, from) {
     if (typeof change === 'string') return change;
     var list = (d.parts ? d.parts(from) : []).filter(function (p) { return Math.abs(p.won) > SAME && change[p.key]; });
     function largest(l) { return l.reduce(function (a, b) { return !a || (!a.first && (b.first || Math.abs(b.won) > Math.abs(a.won))) ? b : a; }, null); }
-    var one = largest(list.filter(function (p) { return p.first || p.won > 0 === d.won > 0; })) || largest(list), two = largest(list.filter(function (p) { return p !== one; }));
+    var same = list.filter(function (p) { return p.first || p.won > 0 === d.won > 0; }), one = largest(same) || largest(list);
+    function others(l) { return largest(l.filter(function (p) { return p !== one; })); }
+    var two = (one && one.first && others(same)) || others(list);
     return list.filter(function (p) { return p === one || p === two; }).map(function (p) { return change[p.key]; }).join(' · ');
   }
   function pastPlans(r) {

@@ -325,10 +325,10 @@ test('양도세 글: 한 채', () => {
   assert.equal(says(run({ ...rich, sellYm: 202901 }, '2028-05'), 'cgt'), '오래 가진 집 공제는 집 한 채에 최대 10억 원');
   const long = { ...one, liveYears: 10, sellYm: 202704 };
   assert.equal(says(run(long), 'cgt'), '10년 이상 산 1주택(30억 원 이하) 기본공제 250만 → 2,500만 원'); assert.equal(says(run({ ...long, joint: 1 }), 'cgt'), says(run(long), 'cgt'));
-  assert.equal(says(run({ ...long, sellShare: 50 }), 'cgt'), '10년 이상 산 1주택(30억 원 이하) 기본공제 250만 → 2,500만 원을 지분만큼');
+  assert.equal(says(run({ ...long, sellShare: 50 }), 'cgt'), '10년 이상 산 1주택(30억 원 이하) 기본공제 250만 → 2,500만 원(지분만큼 나눠요)');
 });
 test('종부세 글: 사는 한 채, 안 사는 한 채, 부부, 여러 채', () => {
-  const RATIO = '반영 비율 60 → 70%';
+  const RATIO = '공시가격 반영 비율 60 → 70%';
   assert.equal(says(run(ONE), 'jbt'), '1주택 공제 12억 → 14억 원(사는 집) · ' + RATIO);
   assert.equal(says(run({ ...ONE, gongLive: 0 }), 'jbt'), RATIO);                                       /* 12억 before and after */
   assert.equal(says(run({ ...ONE, gongMine: 140000, gongLive: 0 }), 'jbt'), '1주택은 공시가격 14억 원까지 안 내요');
@@ -350,10 +350,26 @@ test('종부세 글: 부부에게 유리한 방식이 바뀌면 그렇게 말하
   const way = (year, gong, live, hold, stay, age) => X.jbt(T, year, { homes: 1, mine: 1, joint: true, parts: [gong * 1e4], live: live ? gong * 1e4 : 0, age, hold, stay }).way;
   /* 안 사는 집, 내 몫 10억, 65세(공제 30%). 2026년 각자 192,000 < 663,600 · 2027년 각자 896,000 > 1,156,000 × .7 = 809,200 */
   assert.deepEqual([2026, 2027].map((y) => way(y, 100000, false, 3, 0, 65)), ['each', 'one']);
-  assert.equal(pair(100000, false, 3, 0, '2027-01', 65), '부부가 각자 받는 공제 9억 → 6억 원(안 사는 집) · 부부가 각자 내기보다 1주택 방식이 유리해졌어요');
+  assert.equal(pair(100000, false, 3, 0, '2027-01', 65), '부부가 각자 받는 공제 9억 → 6억 원(안 사는 집) · 각자 내는 방식의 세금이 더 올라 부부 1주택 방식으로 계산했어요');
   /* 사는 집, 내 몫 40억, 70세·15년: 1주택 방식의 세액공제에 한도가 생겨 각자 내기로 */
   assert.deepEqual([2026, 2027].map((y) => way(y, 400000, true, 15, 15, 70)), ['one', 'each']);
-  assert.equal(pair(400000, true, 15, 15, '2027-01', 70), '1주택 세액공제 한도 800만 원 생김 · 부부 1주택 방식보다 각자 내기가 유리해졌어요');
+  assert.equal(pair(400000, true, 15, 15, '2027-01', 70), '1주택 세액공제 한도 800만 원 생김 · 부부 1주택 방식의 세금이 더 올라 각자 내는 쪽으로 계산했어요');
+});
+test('종부세 글: 원인이 겹쳐 하나만 되돌려서는 안 보여도 오른 까닭을 말한다', () => {
+  const half = (gong, hold, stay, age, asOf, live) => item(run({ ...ONE, joint: 1, gongMine: gong, gongLive: live ? gong : 0, holdYears: hold, liveYears: stay }, asOf, { age }), 'jbt');
+  const TURN = '부부 1주택 방식의 세금이 더 올라 각자 내는 쪽으로 계산했어요';
+  const a = half(217500, 17, 17, 62, '2027-07'), b = half(205000, 12, 0, 62, '2027-07');
+  assert.equal(a.won, 3522240); assert.match(a.change, /^(세율 한 번 더 인상|1주택 세액공제[^·]*) · /); assert.ok(a.change.endsWith(' · ' + TURN));
+  /* 세액공제가 보유 기간만으로는 없어진다: 20% + 20% → 20% */
+  assert.equal(b.won, 1720920); assert.match(b.change, /^(세율 한 번 더 인상|1주택 세액공제[^·]*) · /); assert.ok(b.change.endsWith(' · ' + TURN));
+  let turns = 0;
+  for (const asOf of ['2027-01', '2027-07']) for (const age of [50, 60, 62, 65, 70]) for (const [hold, stay] of [[3, 0], [5, 0], [5, 5], [10, 0], [10, 5], [12, 0], [12, 12], [15, 0], [15, 5], [15, 10], [17, 17]]) for (const live of [0, 1])
+    for (let gong = 60000; gong <= 600000; gong += 2500) {
+      const x = half(gong, hold, stay, age, asOf, live); if (!x || !/계산했어요/.test(x.change)) continue;
+      turns++; const where = [asOf, age, hold, stay, live, gong, x.won, x.change].join(' '), rest = x.change.replace(/[^·]*계산했어요/, '');
+      if (x.won > 0) assert.match(rest, /반영 비율|세율|세액공제|각자 받는 공제/, where); else assert.ok(rest, where);
+    }
+  assert.ok(turns > 1000, turns + ' couples changed the way');
 });
 test('차 글은 고른 차의 것만', () => {
   const car = (carKind, carYm, asOf) => says(run({ carKind, carYm, carPrice: 9000 }, asOf), 'car');

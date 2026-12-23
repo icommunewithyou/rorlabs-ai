@@ -93,6 +93,21 @@ test('a step says one thing to everybody, or one thing for each situation the ru
     for (const k of lost[id][from]) assert.match(says(t => { delete at(t, id, from).change[k]; }), new RegExp(id + ' step ' + from + '.*' + k + ': no text'));
   }
 });
+test('no text carries markup or is blank', () => {
+  const item = (t) => t.items.find(i => i.id === 'cgt');
+  const at = { 'item name': [t => item(t), 'name'], 'item law': [t => item(t), 'law'], 'item note': [t => item(t), 'note'], 'one text': [t => t.items.find(i => i.id === 'toll').steps[0], 'change'],
+    'a situation': [t => item(t).steps[0].change, 'two'], 'soon name': [t => t.soon[0], 'name'], 'soon state': [t => t.soon[0], 'state'], 'soon when': [t => t.soon[0], 'when'], 'maybe name': [t => t.maybe[0], 'name'], 'maybe who': [t => t.maybe[0], 'who'] };
+  for (const [name, [of, k]] of Object.entries(at)) {
+    for (const v of ['<b>x</b>', 'a < b', 'a > b', ' ', '\u00a0\n', undefined, 5]) assert.ok(bad(t => { of(t)[k] = v; }), name + ' ' + JSON.stringify(v));
+    assert.equal(bad(t => { of(t)[k] = ''; }), name !== 'item note', name);                    /* an item may have no note */
+  }
+});
+test('one text for everybody is refused where the values tell people apart', () => {
+  const plain = (id, from) => { const t = copy(); t.items.find(i => i.id === id).steps.find(s => s.from === from).change = '모두에게 하는 말'; return B.check(t).join(); };
+  for (const [id, from] of [['cgt', '2026-05'], ['cgt', '2027-01'], ['cgt', '2028-01'], ['cgt', '2029-01'], ['jbt', '2027-01'], ['jbt', '2028-01'], ['car', '2027-01'], ['nps', '2026-07'], ['nhi', '2026-01'], ['ltc', '2026-01']])
+    assert.match(plain(id, from), new RegExp(id + ' step ' + from + '.*one text for'), id + ' ' + from);
+  for (const [id, from] of [['nps', '2027-01'], ['car', '2026-07'], ['card', '2027-01'], ['rent', '2027-01'], ['toll', '2028-01'], ['sewer', '2028-01']]) assert.equal(plain(id, from), '');
+});
 test('the long-term care rate for 2027 waits until a person confirms it', () => {
   assert.equal(SRC.series.ltcRate.find(x => x.from === '2027-01').status, 'pending');
 });
