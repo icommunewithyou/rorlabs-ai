@@ -20,6 +20,7 @@
       moved:'가장 많이 움직인 영역은 {area}',
       reasonAnswers:'답을 바꿨어요',
       reasonVersion:'계산 기준이 새로워졌어요',
+      reasonLaw:'제도가 바뀌는 달이 새로 들어왔어요',
       dateFmt:'{m}월 {d}일',
       riskyTitle:'이번 주 위험한 곳 근처를 {n}번 지났어요',
       riskyTitleOne:'이번 주 위험한 곳 근처를 {n}번 지났어요',
@@ -61,6 +62,7 @@
       moved:'Biggest move: {area}',
       reasonAnswers:'You changed your answers',
       reasonVersion:'The calculation was updated',
+      reasonLaw:'A month with other rules came in',
       dateFmt:'{m} {d}',
       riskyTitle:'Near a crash hotspot {n} times this week',
       riskyTitleOne:'Near a crash hotspot {n} time this week',
@@ -115,7 +117,9 @@
     return ('00000000'+(h>>>0).toString(16)).slice(-8);
   }
   function dayEntry(r,fp,day){
-    return {d:day,v:Math.round(Number(r.idx)*10)/10,m:r.mi,st:r.stage||1,ver:String(r.version||''),fp:fp};
+    var e={d:day,v:Math.round(Number(r.idx)*10)/10,m:r.mi,st:r.stage||1,ver:String(r.version||''),fp:fp};
+    if(r.law&&r.law.asOf)e.lm=r.law.asOf;   /* the month the rule changes were counted from; their amounts are not kept */
+    return e;
   }
   function addDay(hist,entry){
     var out=(hist||[]).filter(function(x){return x.d!==entry.d;}).concat([entry]);
@@ -150,6 +154,7 @@
     if(area)parts.push(fill(w.moved,{area:w.area[area]}));
     if(base.fp!==last.fp)parts.push(w.reasonAnswers);
     else if(base.ver!==last.ver)parts.push(w.reasonVersion);
+    else if(area==='M9'&&base.lm&&last.lm&&base.lm!==last.lm)parts.push(w.reasonLaw);
     return {k:w.k.index,v:one(last.v),t:fill(diff>0?w.up:w.down,{n:one(Math.abs(diff))}),d:parts.join(' · ')};
   }
 

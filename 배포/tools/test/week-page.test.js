@@ -456,3 +456,25 @@ test('English page alert cards show the stored English title, never the stored K
   const ko = W.buildCards(Object.assign({}, SCORED, { alerts })).find((c) => c.k === W.WORDS.ko.k.local);
   assert.ok(ko.d.includes('호우주의보 · 강남구'));
 });
+
+/* ---- a month with other rules (the legal area, engine 3.4) */
+test('dayEntry keeps the month of the rules, never an amount or an item', () => {
+  const law = { asOf: '2027-01', sum: 45905000, items: [{ id: 'cgt', won: 45905000 }], missing: ['jbt'], past: ['sell'] };
+  const e = W.dayEntry({ idx: 100, mi: { M9: 5 }, stage: 2, version: '3.4.0', law }, 'ff', '2027-01-08');
+  assert.deepStrictEqual(e, { d: '2027-01-08', v: 100, m: { M9: 5 }, st: 2, ver: '3.4.0', fp: 'ff', lm: '2027-01' });
+  assert.ok(!('lm' in W.dayEntry({ idx: 100, mi: {}, stage: 1, version: '3.3.0' }, 'ff', '2027-01-08')));
+});
+test('indexCard: the reason is the new month only when nothing else changed and the legal area moved most', () => {
+  const NEW = '제도가 바뀌는 달이 새로 들어왔어요';
+  const was = (o) => E('2026-12-28', 100, Object.assign({ m: M({ M9: 5 }), lm: '2026-12' }, o));
+  const now = (o) => E('2027-01-08', 103, Object.assign({ m: M({ M9: 8 }), lm: '2027-01' }, o));
+  const d = (a, b, ko) => W.indexCard([a, b], ko !== false).d;
+  assert.ok(d(was(), now()).endsWith(' · ' + NEW));
+  assert.ok(d(was(), now({ fp: 'bbbbbbbb' })).includes('답을 바꿨어요')); assert.ok(!d(was(), now({ fp: 'bbbbbbbb' })).includes(NEW));
+  assert.ok(d(was(), now({ ver: 'b' })).includes('계산 기준이 새로워졌어요')); assert.ok(!d(was(), now({ ver: 'b' })).includes(NEW));
+  assert.ok(!d(was(), now({ lm: '2026-12' })).includes(NEW));
+  assert.ok(!d(was(), now({ m: M({ M9: 8, M4: 120 }) })).includes(NEW), 'another area moved more');
+  const old = was(); delete old.lm;
+  assert.ok(!d(old, now()).includes(NEW)); assert.ok(d(old, now({ ver: 'b' })).includes('계산 기준이 새로워졌어요'));
+  assert.ok(d(was(), now(), false).endsWith(' · A month with other rules came in'));
+});

@@ -15,6 +15,11 @@
   function pts(v){return sgn(v)+(KO?'점':'');}
   /* a step worth +v module points multiplies this area's expected loss by 2^(-v/100) */
   function lossPct(v){return Math.round((Math.pow(2,-v/100)-1)*100);}
+  /* the rule changes (law, law2) alone can take an area past 0 points, where the index stops. `at` = the points before the
+     step: what is shown is what it did to the index. 0: it did nothing, and is no line */
+  function isLaw(s){return s.f==='law'||s.f==='law2';}
+  function onScale(p){return Math.max(0,Math.min(1000,p));}
+  function moved(s,at){return isLaw(s)?onScale(at+s.v)-onScale(at):s.v;}
   /* this area's starting index, recovered from the result: mi = start x 2^((500-m)/100) */
   function startIdx(r,k){var mi=r.mi&&r.mi[k];return mi==null||!r.m||r.m[k]==null?null:mi*Math.pow(2,(r.m[k]-500)/100);}
   function idxAt(r,k,p){var st=startIdx(r,k);return st==null?null:st*Math.pow(2,(500-p)/100);}
@@ -47,6 +52,7 @@
     steps:function(x){return '하루 '+x.n.toLocaleString('ko-KR')+'걸음';},screen:function(x){return '스마트폰 하루 '+x.h+'시간';},owned:function(){return '사는 집 소유(등기)';},
     snsUse:function(x){return '하루 SNS 이용'+snsChg(x)+(x&&x.over===true?' · 하루 3시간을 넘어요':'');},snsNight:function(x){return '밤 사용'+snsChg(x);},snsHarsh:function(x){return '거친 말'+snsChg(x);},
     snsBurden:function(x){return '마음 부담 신호'+snsChg(x);},snsCare:function(x){return '상대에게 관심'+snsChg(x);},snsWidth:function(x){return '관계 폭'+snsChg(x);},
+    law:function(){return '제도 변화로 달라지는 돈';},law2:function(){return '제도 변화로 달라지는 돈';},noFines:function(){return '운전하지 않아 교통 과태료를 뺐어요';},
     snsOwn:'공공 통계가 아니라 내 기록의 변화로 계산했어요',snsOver:'내 기록의 변화와, 연구에서 쓴 하루 3시간 기준으로 계산했어요. 공공 통계는 아니에요',
     
     age:function(x){return '나이 '+x+'세';},sex:function(x){return '성별 · '+(x==='f'?'여성':'남성');},
@@ -91,6 +97,7 @@
       age:'나이에 따라 다치거나 아플 가능성이 달라져요.',medAge:'같은 나이대 사람들이 병원비를 얼마나 쓰는지 반영해요.',sex:'성별에 따른 통계 차이를 반영해요.',
       suicide:'같은 나이·성별의 마음건강 통계를 반영해요.',district:'사는 지역의 안전 통계(교통·화재·범죄 등)를 반영해요.',regionType:'시·군·구 통계가 없어 지역 유형으로 대신했어요.',
       hazard:'사는 지역의 초미세먼지, 가까운 공장·발전소·소각장, 화재와 자연재난 피해 통계를 반영해요.',disaster:'사는 지역의 자연재난 피해 통계를 반영해요.',court:'관할 법원의 소송 통계를 반영해요.',
+      law:'확정된 제도 변화로 앞으로 1년에 늘어나는 돈을 반영해요.',law2:'2단계 답까지 넣어 다시 계산했어요. 1단계에서 넣은 금액과 달라진 만큼이에요.',
       fraud:'나이대와 지역의 보이스피싱 피해 통계를 반영해요.',roadAge:'나이대별 교통사고 피해 통계를 반영해요.',medCost:'사는 지역의 의료비 수준을 반영해요.',
       occInj:'하는 일의 업종별 산업재해 통계를 반영해요.',occInj0:'지금은 일터에서 다칠 일이 없어서 일하다 다치는 위험이 빠져요.',occ:'하는 일에 따라 이 위험이 달라져요.',
       hours:'근무시간대별 일 스트레스 통계를 반영해요.',house:'함께 사는 사람에 따라 이 위험이 달라져요.',income:'소득이 많을수록 돈 위험을 버틸 힘이 커요.',
@@ -138,6 +145,7 @@
     healthIns:function(){return 'Health insurance';},carIns:function(){return 'Car insurance';},pension:function(x){return 'Pension '+x.monthly+' a month';},
     empIns:function(){return 'Employment insurance';},driving:function(x){return 'Driving score '+x.score;},accidents:function(x){return x.n+' accidents in 3 years';},
     steps:function(x){return x.n+' steps a day';},screen:function(x){return x.h+' h screen time a day';},owned:function(){return 'Own your home';},
+    law:function(){return 'Rule changes over the next year';},law2:function(){return 'Rule changes over the next year';},noFines:function(){return 'No traffic fines: you do not drive';},
     
     age:function(x){return 'Age '+x;},sex:function(x){return 'Sex · '+(x==='f'?'female':'male');},
     occ:function(x){return 'Work · '+opt(2,x);},house:function(x){return 'Household · '+opt(3,x);},
@@ -202,7 +210,7 @@
   };
   /* which stage-1 answers can move each area */
   var MOVES={M1:['age','sex','region','health'],M2:['age','sex','region','occ'],M3:['age','region','occ'],M4:['occ','house','income','assets','housing'],
-             M5:['housing'],M6:['sex','region','age'],M7:['region'],M8:['age','sex','region','occ','hours','house'],M9:['region']};
+             M5:['housing'],M6:['sex','region','age'],M7:['region'],M8:['age','sex','region','occ','hours','house'],M9:KO?['region','age','occ','income']:['region']};   /* the English page is not told of the rule changes */
 
   var css=document.createElement('style');
   css.textContent='.rk-top{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}.rk-top div{flex:1 1 120px;background:var(--surface-2,#F6F6F6);border-radius:14px;padding:10px 12px}'+
@@ -340,6 +348,20 @@
     if(k==='M1'&&KO){add(L.insT,L.insP(!!(st&&st.s2&&st.s2.healthIns)));body.appendChild(el('p','rk-p','<a href="/insurance.html">보험금 점검 보기 →</a>'));}   /* Korean site only: insurer disclosures, no ranking */
     if(k==='M3'&&KO){add(L.insT,L.insP(!!(st&&st.s2&&st.s2.carIns)));body.appendChild(el('p','rk-p','<a href="/insurance.html#auto">자동차보험 보험금 점검 보기 →</a>'));}
   }
+  /* each rule change with its amount, day and law (ror-law.js, Korean page only). Without that file, or with an older saved
+     model that has no rules, the screen goes on as it was */
+  function lawSection(body,r,st){
+    var U=KO&&window.RORLawUI,SEEN='ror-law-seen',info=U&&U.section&&E.lawInfo?E.lawInfo():null;if(!info)return;
+    var first=U.widened(_.sealed?_.sealed.get('hist'):null,_.ls(SEEN));
+    var drawn=U.section(body,r,info,{el:el,won:function(v){return Math.round(v).toLocaleString('ko-KR')+'원';},openForm:lawForm,s1:st.s1,s2:st.s2,first:first});
+    if(drawn&&first)_.ls(SEEN,true);
+  }
+  /* the second-stage form, with the group of this question in view */
+  function lawForm(field){
+    _.open(function(m){m.appendChild(el('div','ob-body'));_.renderForm(m);});
+    var x=document.getElementById('lw-'+field),g=x&&x.closest('.ob-grp');if(!g)return;
+    g.scrollIntoView({block:'start'});x.focus({preventScroll:true});
+  }
   function build(k,m){
     var r=_.cur(),st=_.state||{},name=(T.mods&&T.mods[k])||k;
     var share=(r.shares&&r.shares[k])||0,pct=Math.round(share*100);
@@ -352,6 +374,7 @@
       '<div><div class="k">'+esc(L.peak)+'</div><div class="v">'+pct+'%</div></div>'+
       '<div><div class="k">'+esc(L.loss)+'</div><div class="v">'+esc(T.curr?T.curr(r.el*share):Math.round(r.el*share))+'</div></div>';
     body.appendChild(top);
+    if(k==='M9'&&r.stage)lawSection(body,r,st);
 
     body.appendChild(el('div','rk-h',esc(L.howT)));
     body.appendChild(el('p','rk-p',esc(L.how(name,score,pct,Math.round(r.idx||0)))));
@@ -368,23 +391,25 @@
       var s1=r.stage===2&&r.m1?fx1(idxAt(r,k,r.m1[k])):score;
       body.appendChild(el('div','rk-h',esc(L.stepsT(name,s1))));
       if(r.stage===2&&r.m1)body.appendChild(el('p','rk-p',esc(L.stepsS2(name,fx1(idxAt(r,k,r.m1[k])),score))));
-      var ol=el('ol','rk-steps');
+      var ol=el('ol','rk-steps'),at=0,lines=0;
       (trace||[{f:'base',v:E.BASE[k]}]).forEach(function(s){
+        var mv=moved(s,at);at+=s.v;if(isLaw(s)&&!mv)return;lines++;
         var label=s.f==='base'?L.base:(L[s.f]?L[s.f](s.x):s.f);
         /* the base line is this area's starting index; every other line is what that step did to the loss */
-        var v=s.f==='base'?fx1(startIdx(r,k)):L.mag(s.v),cls=s.f==='base'||Math.abs(s.v)<2?'':(s.v<0?' dn':' up');
+        var v=s.f==='base'?fx1(startIdx(r,k)):L.mag(mv),cls=s.f==='base'||Math.abs(mv)<2?'':(mv<0?' dn':' up');
         var d=detail(k,s);
         var li=el('li','','<b>'+esc(label)+'</b><span class="v'+cls+'">'+esc(v)+'</span>'+(d?'<small>'+esc(d)+'</small>':''));
         var an=aliasNote(s.x);if(an){var sm=el('small','rk-alias','');sm.textContent=an;li.appendChild(sm);}   /* names go in as text, never as markup */
         ol.appendChild(li);
       });
       var t2=r.stage===2&&r.trace2&&r.trace2[k];
+      if(t2)t2=t2.map(function(s){var mv=moved(s,at);at+=s.v;return {f:s.f,x:s.x,v:mv};}).filter(function(s){return !isLaw(s)||s.v;});
       if(t2&&t2.length){ol.appendChild(el('li','sum','<b>'+esc(L.s2T)+'</b><span class="v"></span>'));
         t2.forEach(function(s){var lb=L[s.f]?L[s.f](s.x||{}):s.f,d2=detail(k,s);ol.appendChild(el('li','','<b>'+esc(lb)+'</b><span class="v'+(Math.abs(s.v)<2?'':s.v<0?' dn':' up')+'">'+esc(L.mag(s.v))+'</span>'+(d2?'<small>'+esc(d2)+'</small>':'')));});}
       else if(r.stage===2&&r.m1){var dv=r.m[k]-r.m1[k];if(dv)ol.appendChild(el('li','','<b>'+esc(L.s2adj)+'</b><span class="v'+(Math.abs(dv)<2?'':dv<0?' dn':' up')+'">'+esc(L.mag(dv))+'</span>'));}
       ol.appendChild(el('li','sum','<b>'+esc(L.total)+'</b><span class="v">'+score+'</span>'));
       body.appendChild(ol);
-      if(!trace||trace.length<2)body.appendChild(el('p','rk-p',esc(L.none)));
+      if((!trace||lines<2)&&!(k==='M9'&&r.law))body.appendChild(el('p','rk-p',esc(L.none)));
     }
 
     if(k==='M1'&&window.RORNpay)npaySection(body,st);

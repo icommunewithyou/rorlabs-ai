@@ -1,5 +1,6 @@
-/* ROR Labs — the optional second-stage questions about homes, a plan to sell, cars, year-end tax and pension. Korean page
-   only, loaded just before ror-onboard.js, which draws them under its own eight questions.
+/* ROR Labs — the optional second-stage questions about homes, a plan to sell, cars, year-end tax and pension, and the part of
+   the legal area screen that lists each rule change (section(), called by ror-risk.js). Korean page only, loaded just before
+   ror-onboard.js, which draws the questions under its own eight.
    Which question a person sees follows what the calculation (api/law-calc.js) reads: a hidden answer is not read there, so
    it is kept as it was. Answers that cannot both be right are not counted there either, so the form says so at the field.
    Everything here stays on the page: nothing is stored, sent or logged by this file. Amounts are in 만 원. */
@@ -181,7 +182,11 @@
   function styles() {
     var doc = root.document, st = doc.createElement('style');
     st.textContent = '.ob-grp[hidden],.ob-field[hidden]{display:none}.lw-lead{margin:18px 0 0}.lw-q{display:block}.lw-u{font-size:12px;color:var(--muted,#5C5C66);margin-top:4px}.lw-u b{color:var(--ink,#141414)}' +
-      '.lw-n{font-size:12px;line-height:1.5;color:var(--muted,#5C5C66);margin:6px 0 0;word-break:keep-all}.lw-w{font-size:13px;line-height:1.5;font-weight:600;color:var(--bad,#C63B3B);margin:6px 0 0;word-break:keep-all}.lw-w:empty,.lw-n:empty{margin:0}';
+      '.lw-n{font-size:12px;line-height:1.5;color:var(--muted,#5C5C66);margin:6px 0 0;word-break:keep-all}.lw-w{font-size:13px;line-height:1.5;font-weight:600;color:var(--bad,#C63B3B);margin:6px 0 0;word-break:keep-all}.lw-w:empty,.lw-n:empty{margin:0}' +
+      '.lw-sec{word-break:keep-all;overflow-wrap:anywhere;line-height:1.5}.lw-sec h4.rk-h{line-height:1.4}.lw-sum{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.2;margin:0 0 6px;font-variant-numeric:tabular-nums}.lw-p{font-size:14px;color:var(--muted,#5C5C66);margin:8px 0 0}' +
+      '.lw-sec ul{list-style:none;margin:8px 0 0;padding:0}.lw-sec li{padding:9px 0;border-top:1px solid var(--line,#E4E4EA)}.lw-sec li b{font-size:14px;font-weight:700}.lw-sec small{display:block;font-size:12px;color:var(--muted,#5C5C66)}' +
+      '.lw-list li{display:grid;grid-template-columns:1fr auto;gap:2px 12px}.lw-list .v{font-size:15px;font-weight:800;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.lw-list .c{grid-column:1/-1;font-size:14px}.lw-list small{grid-column:1/-1}' +
+      '.lw-more{margin-top:14px;border-top:1px solid var(--line,#E4E4EA);border-bottom:1px solid var(--line,#E4E4EA)}.lw-more summary{font-size:15px;font-weight:800;padding:11px 0;min-height:44px;cursor:pointer}.lw-more ul{margin:0}.lw-ask+.ob-b{margin-top:10px}.lw-d{white-space:nowrap}';
     doc.head.appendChild(st);
     styles = function () {};
   }
@@ -265,5 +270,123 @@
     draw(); warn(true);
   }
 
-  return { FIELDS: FIELDS, SOURCES: W.source, groups: groups, months: months, shows: shows, warnings: warnings, readBack: readBack, clean: clean, filled: filled, form: form };
+  /* ---- the legal area screen: what the confirmed rule changes cost this person in the next 12 months ---- */
+  var SAY = {
+    first: '위험이 커진 게 아니라 세금·보험료·과태료까지 계산하게 됐어요.',
+    head: '제도 변화로 앞으로 1년에 달라지는 돈', none: '앞으로 1년, 지금 답으로는 달라지는 돈이 없어요.',
+    below: '줄어드는 돈이 더 커서 지수에는 0으로 넣었어요.', over: '금액이 커서 지수에는 일부만 반영했어요.',
+    from: function (day) { return day + '부터'; }, total: function (won) { return '내야 할 세금 전체는 약 ' + won; },
+    always: '늘 있는 부담: 민사소송 · 교통 과태료(전국 평균)', alwaysNoCar: '늘 있는 부담: 민사소송',
+    soon: '다가오는 변화 (아직 지수에 없어요)', maybe: '해당되면 달라지는 변화', ask: '답하면 계산되는 변화', go: '2단계에서 답하기',
+    past: '고른 달이 지났어요. 다시 골라 주세요.', left: '남은 질문: ', unsure: '모름으로 답한 질문: ',
+    end: '세금 신고용 계산이 아니라 어림이에요. 자료를 확인한 날: ',
+    item: '제도 변화'
+  };
+  /* what to answer, for an item with none of its questions answered yet */
+  var ANSWER = { nps: '가입한 연금', nhi: '하는 일과 월 소득', ltc: '하는 일과 월 소득', jbt: '가진 집과 공시가격', cgt: '가진 집과 팔 계획', card: '연 카드 사용액과 대중교통비',
+    rent: '월세', car: '1년 안에 살 차', toll: '연 고속도로 통행료 (전기·수소차를 안 타면 0)' };
+  var UNSURE = { sellAdj: 2, sellKind: 3 };                  /* 모름 is a missing answer in the calculation */
+  var OLDER_THAN = [3, 4];                                   /* the engine that brought the rule changes in */
+  var PAST = { sell: ['cgt', 'sellYm'], car: ['car', 'carYm'] };
+
+  /* the questions an item waits for, in the order to answer them. As jbt and cgt in api/law-calc.js */
+  function asks(id, v, month) {
+    if (id === 'cgt') return ['homesHouse', 'homesMine', 'sellYm', 'sellPrice', 'sellGain', 'holdYears', 'liveYears', 'joint', 'sellAdj', 'sellKind'];
+    if (id === 'jbt') {
+      var list = ['homesHouse', 'homesMine', 'gongMine', 'gongLive'];
+      if (v.sellYm > 0 && beforeJune(v.sellYm, month)) return list.concat(['joint', 'sellGong']);
+      if (v.homesHouse === 1) return list.concat(['joint', 'holdYears', 'liveYears']);
+      if (v.sellYm > 0 && v.homesHouse === 2 && v.homesMine === 2) return list.concat(['sellKind'], v.sellKind === KIND.moving ? ['sellGong', 'holdYears', 'liveYears'] : []);
+      return list;
+    }
+    return { nps: ['pensionKind'], card: ['cardYear', 'transitYear'], rent: ['rentMonth'], car: ['carKind', 'carYm', 'carPrice'], toll: ['tollYear'] }[id] || [];
+  }
+  /* what an item that is missing still needs: {field, words}, {same: a sentence} when no answer can complete it, or null */
+  function need(id, draft, s1, month) {
+    var x = view(draft, s1, month), said = warnings(draft, s1, month), list = asks(id, x.v, x.month), begun = false, blank = null, wrong = null;
+    if (id === 'jbt' && said.sellGong === W.same) return { same: W.same };
+    list.concat('sellShare', 'sellGong').forEach(function (f, i) {
+      if (!x.on[f]) return;
+      var own = i < list.length, none = x.v[f] === null || x.v[f] === UNSURE[f];
+      if (own && x.v[f] !== null) begun = true;
+      if (own && none && !blank) blank = f;
+      if (said[f] && !wrong && (own || id === 'cgt' || id === 'jbt')) wrong = f;
+    });
+    if (wrong && !blank) return { field: wrong, words: label(wrong, x.month) + ' · ' + said[wrong] };
+    if (!blank) return null;
+    return { field: blank, words: !begun ? ANSWER[id] : (x.v[blank] === null ? SAY.left : SAY.unsure) + label(blank, x.month) };
+  }
+  function label(field, month) {
+    var words = '';
+    groups(month).forEach(function (g) { g.f.forEach(function (f) { if (f[0] === field) words = f[1]; }); });
+    return words;
+  }
+
+  /* r: the result on the page, info: the names of the rules (lawInfo() of the core). h: {el, won(amount) → words,
+     openForm(field), s1, s2, first: say once that more is counted now}. false, and nothing drawn, without either: an older
+     saved model has no rules. Everything is written as text */
+  function section(body, r, info, h) {
+    var law = r && r.law;
+    if (!law || !info || !info.items) return false;
+    styles();
+    var box = h.el('div', 'lw-sec');
+    function put(to, tag, cls, words) { var n = h.el(tag, cls); if (words) n.textContent = words; to.appendChild(n); return n; }
+    function signed(won) { return (won > 0 ? '+' : won < 0 ? '−' : '') + h.won(Math.abs(won)); }
+    function rule(id) { return info.items[id] || { name: SAY.item }; }
+    if (h.first) put(box, 'p', 'ob-note', SAY.first);
+    counted(box, law, put, signed, rule, h);
+    put(box, 'p', 'lw-p', noFines(r) ? SAY.alwaysNoCar : SAY.always);
+    if (info.soon && info.soon.length) { put(box, 'h4', 'rk-h', SAY.soon); named(put(box, 'ul', 'lw-soon'), info.soon, put, function (s) { return s.state + ' · '; }, function (s) { return s.when; }); }
+    if (info.maybe && info.maybe.length) { var d = put(box, 'details', 'lw-more'); put(d, 'summary', '', SAY.maybe); named(put(d, 'ul', 'lw-soon'), info.maybe, put, function (s) { return s.who; }); }
+    waiting(box, law, put, rule, h);
+    put(put(box, 'p', 'lw-p', SAY.end), 'span', 'lw-d', info.read);
+    body.appendChild(box);
+    return true;
+  }
+  function noFines(r) { return ((r.trace2 && r.trace2.M9) || []).some(function (s) { return s.f === 'noFines'; }); }
+  function named(ul, list, put, more, day) {
+    list.forEach(function (s) { var li = put(ul, 'li', ''), small; put(li, 'b', '', s.name); small = put(li, 'small', '', more(s)); if (day) put(small, 'span', 'lw-d', day(s)); });
+  }
+  function counted(box, law, put, signed, rule, h) {
+    var items = law.items.filter(function (i) { return i.won; });
+    put(box, 'h4', 'rk-h', SAY.head);
+    if (!items.length) { put(box, 'p', 'lw-p', SAY.none); return; }
+    put(box, 'p', 'lw-sum', signed(law.sum));
+    if (law.sum < 0) put(box, 'p', 'lw-p', SAY.below);
+    if (law.over) put(box, 'p', 'lw-p', SAY.over);
+    var ul = put(box, 'ul', 'lw-list');
+    items.forEach(function (i) {
+      var li = put(ul, 'li', ''), it = rule(i.id), when = [i.day && SAY.from(i.day), it.law].filter(Boolean).join(' · ');
+      put(li, 'b', '', it.name); put(li, 'span', 'v', signed(i.won));
+      if (i.change) put(li, 'span', 'c', i.change);
+      if (i.total !== undefined) put(li, 'span', 'c', SAY.total(h.won(i.total)));
+      if (when) put(li, 'small', '', when);
+      if (it.note) put(li, 'small', '', it.note);
+    });
+  }
+  /* what is not counted for want of an answer, and the way to the first question of it */
+  function waiting(box, law, put, rule, h) {
+    var rows = [], fields = [];
+    law.missing.forEach(function (id) {
+      var n = need(id, h.s2, h.s1, law.asOf);
+      if (n && n.same) { put(box, 'p', 'lw-p', rule(id).name + ': ' + n.same); return; }
+      if (n) fields.push(n.field);
+      rows.push({ name: rule(id).name, words: n ? n.words : ANSWER[id] || '' });
+    });
+    law.past.forEach(function (k) { var p = PAST[k]; if (p) { fields.push(p[1]); rows.push({ name: rule(p[0]).name, words: SAY.past }); } });
+    if (!rows.length) return;
+    put(box, 'h4', 'rk-h', SAY.ask);
+    named(put(box, 'ul', 'lw-ask'), rows, put, function (s) { return s.words; });
+    var go = put(box, 'button', 'ob-b pri', SAY.go); go.type = 'button';
+    go.onclick = function () { h.openForm(FIELDS.filter(function (f) { return fields.indexOf(f) >= 0; })[0] || FIELDS[0]); };
+  }
+  /* did this device keep a result from before the rule changes were counted, and has it not been told yet? */
+  function widened(hist, seen) {
+    return !seen && (hist || []).some(function (d) {
+      var v = /^(\d+)\.(\d+)/.exec((d && d.ver) || '');
+      return !!v && (+v[1] < OLDER_THAN[0] || (+v[1] === OLDER_THAN[0] && +v[2] < OLDER_THAN[1]));
+    });
+  }
+
+  return { FIELDS: FIELDS, SOURCES: W.source, groups: groups, months: months, shows: shows, warnings: warnings, readBack: readBack, clean: clean, filled: filled, form: form, need: need, section: section, widened: widened };
 });
