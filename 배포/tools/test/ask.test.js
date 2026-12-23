@@ -178,6 +178,8 @@ test('future: the projection ten years on, from the same calculation as the Futu
   assert.match(lines[0], /85~141/);
   assert.match(lines[0], /₩4,456,000/);
   assert.deepStrictEqual(A.answer('future', ctx({ future: () => null })), [ctx().W.noFuture]);
+  const ONCE = '집을 팔거나 차를 살 때 내는 세금은 올해에만 넣었어요.';
+  assert.ok(!lines.includes(ONCE)); assert.ok(A.answer('future', ctx({ future: y => ({ idx: 90, lo: 80, hi: 100, el: 4e6, years: y, once: true }) })).includes(ONCE));
 });
 
 test('accuracy: the range, and what the number rests on at this stage', () => {

@@ -63,8 +63,9 @@
     s2Step:{krChronic:function(x){return '만성질환 '+['없음','1개','2개','3개 이상'][x.n]+' · '+(x.band==='old'?'65세 이상':'19~64세')+'의 만성질환 수별 의료비를 같은 나이대 평균과 견줬어요';},
       krCredit:function(x){return '신용점수 '+x.score+' · 이 점수대의 불량률(장기 연체 비율)을 전체 평균과 견줬어요';},
       krJobYears:function(x){return '재직 '+x.years+'년 · 이 근속 구간에서 1년 뒤 일자리 명부에 없는 비율을 전체 평균과 견줬어요';},
-      krCarYears:function(x){return '보험 가입경력 '+['1년 미만','1~2년','2~3년','3년 이상'][x.i]+' · 이 가입기간의 사고 발생률을 전체 평균과 견줬어요';}},
-    s2Approx:'근사치', s2Assumed:'얼마나 반영할지는 우리가 정한 가정',
+      krCarYears:function(x){return '보험 가입경력 '+['1년 미만','1~2년','2~3년','3년 이상'][x.i]+' · 이 가입기간의 사고 발생률을 전체 평균과 견줬어요';},
+      law2:function(){return '제도 변화 · 2단계 답을 넣어 세금·보험료 규칙으로 다시 계산했어요';}},
+    s2LawOrg:'국가법령정보센터', s2Approx:'근사치', s2Assumed:'얼마나 반영할지는 우리가 정한 가정',
     s2Why:{under19:'만성질환 · 19세 미만은 통계가 없어 반영하지 않았어요.',notWorking:'재직 기간 · 1단계에서 지금 일하지 않는다고 답해 반영하지 않았어요.',noDrive:'운전 · 운전하지 않는다고 답해 반영하지 않았어요.'},
     s2Edit:'값 수정', backup:'백업 파일 내려받기', restore:'백업 파일 불러오기', restored:'백업을 불러왔어요',
     chTitle:'내 위험 지수', chLead:'두 가지 방식으로 볼 수 있어요.', ch1:'1단계 · 내가 입력한 정보로', ch2:'2단계 · 나의 모든 정보로 찐위험', chNone:'아직 없음', chGo1:'질문 8개 시작', chGo2:'정보 연결·입력', chView:'자세히', chBand:'오차',
@@ -547,6 +548,8 @@
     box.appendChild(el('b','',T.s2UsedT));
     Object.keys(r.trace2||{}).forEach(function(mod){(r.trace2[mod]||[]).forEach(function(s){
       var say=T.s2Step[s.f],x=s.x||{};if(!say)return;
+      /* the core gives this step no source: its rules come from the law table. 0: these answers moved nothing */
+      if(s.f==='law2'){if(!s.v)return;var law=E.lawInfo?E.lawInfo():null;x={org:T.s2LawOrg,year:law?String(law.read).slice(0,4):''};}
       var tags=[esc_(x.org||'')+' '+esc_(x.year||'')];if(x.approx)tags.push(T.s2Approx);if(x.assumed)tags.push(T.s2Assumed);
       ul.appendChild(el('li','',esc_(say(x))+'<br><small>'+tags.join(' · ')+'</small>'));n++;});});
     (r.skipped2||[]).forEach(function(k){var why=T.s2Why[k.why];if(why){ul.appendChild(el('li','',esc_(why)));n++;}});

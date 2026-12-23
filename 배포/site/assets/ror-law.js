@@ -30,7 +30,7 @@
     share: function (n) { return '비워 두면 ' + n; },
     past: '지난 달이에요. 다시 골라 주세요.', number: '숫자로 적어 주세요.',
     newJoint: '공동명의', newHold: '보유 기간', newLive: '실제로 산 기간',
-    news: function (names) { return names.length ? '위에 ' + names.join('와 ') + ' 질문이 생겼어요.' : ''; },
+    news: function (names) { return names.length ? '위에 ' + names.join(', ') + ' 질문이 생겼어요.' : ''; },
     negative: '0 이상으로 적어 주세요.', bigMoney: '숫자가 너무 커요. 만 원 단위인지 확인해 주세요.', bigYears: '숫자가 너무 커요. 확인해 주세요.',
     mine: '우리 세대가 가진 집보다 많아요. 확인해 주세요.',
     total: '집이 여러 채면 0보다 커야 해요. 확인해 주세요.',
@@ -188,7 +188,7 @@
       '.lw-sec{word-break:keep-all;overflow-wrap:anywhere;line-height:1.5}.lw-sec h4.rk-h{line-height:1.4}.lw-sum{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.2;margin:0 0 6px;font-variant-numeric:tabular-nums}.lw-p{font-size:14px;color:var(--muted,#5C5C66);margin:8px 0 0}' +
       '.lw-sec ul{list-style:none;margin:8px 0 0;padding:0}.lw-sec li{padding:9px 0;border-top:1px solid var(--line,#E4E4EA)}.lw-sec li b{font-size:14px;font-weight:700}.lw-sec small{display:block;font-size:12px;color:var(--muted,#5C5C66)}' +
       '.lw-list li{display:grid;grid-template-columns:1fr auto;gap:2px 12px}.lw-list .v{font-size:15px;font-weight:800;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.lw-list .c{grid-column:1/-1;font-size:14px}.lw-list small{grid-column:1/-1}' +
-      '.lw-more{margin-top:14px;border-top:1px solid var(--line,#E4E4EA);border-bottom:1px solid var(--line,#E4E4EA)}.lw-more summary{font-size:15px;font-weight:800;padding:11px 0;min-height:44px;cursor:pointer}.lw-more ul{margin:0}.lw-ask+.ob-b{margin-top:10px}.lw-d{white-space:nowrap}';
+      '.lw-more{margin-top:14px;border-top:1px solid var(--line,#E4E4EA);border-bottom:1px solid var(--line,#E4E4EA)}.lw-more summary{font-size:15px;font-weight:800;padding:11px 0;min-height:44px;cursor:pointer}.lw-more ul{margin:0}.lw-ask+.ob-b{margin-top:10px}.lw-d{white-space:nowrap}.lw-soon+.lw-more{margin-top:0}';
     doc.head.appendChild(st);
     styles = function () {};
   }
@@ -224,24 +224,24 @@
     var told = [];
     function tell(fields) {
       function has(f) { return fields.indexOf(f) >= 0; }
-      var words = W.news([has('joint') && W.newJoint, has('holdYears') ? W.newHold : has('liveYears') && W.newLive].filter(Boolean)), line = parts.sellYm.tell;
+      var words = W.news([has('joint') && W.newJoint, has('holdYears') && W.newHold, has('liveYears') && W.newLive].filter(Boolean)), line = parts.sellYm.tell;
       told = fields;
       if (line.textContent !== words) line.textContent = words;   /* read out only when it changes */
     }
-    function stillOpen() { var v = see().v; return told.filter(function (f) { return v[f] === null; }); }
+    function blank(fields) { var v = see().v; return fields.filter(function (f) { return v[f] === null; }); }
     function typed(f, v, input) {
       var n = num(v), bad = !!(input.validity && input.validity.badInput), old = (h.stored() || {})[f];
       parts[f].bad = bad;                             /* the browser gives '' for what it cannot read: that is not a blank */
       h.set(f, bad ? (old === undefined ? '' : old) : n === null ? '' : n);
-      if (told.indexOf(f) >= 0) told = stillOpen();
+      told = blank(told);
       draw(); warn(false);
       clearTimeout(timer); timer = setTimeout(function () { warn(true); }, WARN_AFTER);
     }
     function picked(f, v) {
       var was = see().on, on, top = topOf(f), room;
       h.set(f, v === '' ? '' : +v); on = see().on;
-      if (f === 'sellYm') told = ABOVE.filter(function (q) { return on[q] && !was[q]; }).concat(stillOpen());
-      else if (told.indexOf(f) >= 0) told = stillOpen();
+      if (f === 'sellYm') told = ABOVE.filter(function (q) { return on[q] && (!was[q] || told.indexOf(q) >= 0); });
+      told = blank(told);
       draw(); warn(true);
       /* the questions above came or went: the field stays under the finger. Read first, as a browser may have moved it itself */
       room = topOf(f) - top;
@@ -288,7 +288,9 @@
     first: '위험이 커진 게 아니라 세금·보험료·과태료까지 계산하게 됐어요.',
     head: '제도 변화로 앞으로 1년에 달라지는 돈', none: '앞으로 1년, 지금 답으로는 달라지는 돈이 없어요.',
     below: '줄어드는 돈이 더 커서 지수에는 0으로 넣었어요.', over: '금액이 커서 지수에는 일부만 반영했어요.',
-    from: function (day) { return day + '부터'; }, total: function (won) { return '내야 할 세금 전체는 약 ' + won; },
+    from: function (day) { return day + '부터'; }, total: function (id, won) { return (id === 'car' ? '개별소비세와 거기에 붙는 세금은 약 ' : '내야 할 세금 전체는 약 ') + won; },
+    same: function (name) { return name + ': 제도 때문에 달라지는 돈은 없어요'; }, sale: '양도소득세',
+    rest: function (n) { return '나머지 ' + n + '개 보기'; }, gone: '예정일이 지났어요. 확정되면 넣어요.',
     always: '늘 있는 부담: 민사소송 · 교통 과태료(전국 평균)', alwaysNoCar: '늘 있는 부담: 민사소송',
     soon: '다가오는 변화 (아직 지수에 없어요)', maybe: '해당되면 달라지는 변화', ask: '답하면 계산되는 변화', go: '2단계에서 답하기',
     past: '고른 달이 지났어요. 다시 골라 주세요.', left: '남은 질문: ', unsure: '모름으로 답한 질문: ',
@@ -300,6 +302,7 @@
     rent: '월세', car: '1년 안에 살 차', toll: '연 고속도로 통행료 (전기·수소차를 안 타면 0)' };
   var UNSURE = { sellAdj: 2, sellKind: 3 };                  /* 모름 is a missing answer in the calculation */
   var OLDER_THAN = [3, 4];                                   /* the engine that brought the rule changes in */
+  var SOON_SEEN = 3;                                         /* the changes to come that are not folded */
   var PAST = { sell: ['cgt', 'sellYm'], car: ['car', 'carYm'] };
 
   /* the questions an item waits for, in the order to answer them. As jbt and cgt in api/law-calc.js */
@@ -348,9 +351,10 @@
     function rule(id) { return info.items[id] || { name: SAY.item }; }
     if (h.first) put(box, 'p', 'ob-note', SAY.first);
     counted(box, law, put, signed, rule, h);
+    unchanged(box, law, put, rule, h);
     put(box, 'p', 'lw-p', noFines(r) ? SAY.alwaysNoCar : SAY.always);
-    if (info.soon && info.soon.length) { put(box, 'h4', 'rk-h', SAY.soon); named(put(box, 'ul', 'lw-soon'), info.soon, put, function (s) { return s.state + ' · '; }, function (s) { return s.when; }); }
-    if (info.maybe && info.maybe.length) { var d = put(box, 'details', 'lw-more'); put(d, 'summary', '', SAY.maybe); named(put(d, 'ul', 'lw-soon'), info.maybe, put, function (s) { return s.who; }); }
+    if (info.soon && info.soon.length) coming(box, info.soon, law.asOf, put);
+    if (info.maybe && info.maybe.length) named(folded(box, SAY.maybe, put), info.maybe, put, function (s) { return s.who; });
     waiting(box, law, put, rule, h);
     put(put(box, 'p', 'lw-p', SAY.end), 'span', 'lw-d', info.read);
     body.appendChild(box);
@@ -359,6 +363,26 @@
   function noFines(r) { return ((r.trace2 && r.trace2.M9) || []).some(function (s) { return s.f === 'noFines'; }); }
   function named(ul, list, put, more, day) {
     list.forEach(function (s) { var li = put(ul, 'li', ''), small; put(li, 'b', '', s.name); small = put(li, 'small', '', more(s)); if (day) put(small, 'span', 'lw-d', day(s)); });
+  }
+  function folded(box, words, put) { var d = put(box, 'details', 'lw-more'); put(d, 'summary', '', words); return put(d, 'ul', 'lw-soon'); }
+  function coming(box, soon, asOf, put) {
+    function list(ul, part) { named(ul, part, put, function (s) { return s.state + ' · ' + (over(s.when, asOf) ? SAY.gone : ''); }, function (s) { return over(s.when, asOf) ? '' : s.when; }); }
+    put(box, 'h4', 'rk-h', SAY.soon);
+    list(put(box, 'ul', 'lw-soon'), soon.slice(0, SOON_SEEN));
+    if (soon.length > SOON_SEEN) list(folded(box, SAY.rest(soon.length - SOON_SEEN), put), soon.slice(SOON_SEEN));
+  }
+  /* '2027-01-01 예정', '2027년 4월 예정': is that month over? Without a month nobody can tell */
+  function over(when, asOf) {
+    var m = /(\d{4})(?:-|년 )(\d{1,2})(?!\d)/.exec(when || '');
+    return !!m && +m[1] * 100 + +m[2] < +asOf.replace('-', '');
+  }
+  /* a plan that is ahead and answered in full, but costs the same under the old rules: said, or it would look forgotten */
+  function unchanged(box, law, put, rule, h) {
+    var v = view(h.s2, h.s1, law.asOf).v;
+    [['cgt', v.sellYm, SAY.sale], ['car', v.carYm, rule('car').name]].forEach(function (p) {
+      var known = law.missing.indexOf(p[0]) >= 0 || law.items.some(function (i) { return i.id === p[0] && i.won; });
+      if (p[1] > 0 && !known) put(box, 'p', 'lw-p', SAY.same(p[2]));
+    });
   }
   function counted(box, law, put, signed, rule, h) {
     var items = law.items.filter(function (i) { return i.won; });
@@ -372,7 +396,7 @@
       var li = put(ul, 'li', ''), it = rule(i.id), when = [i.day && SAY.from(i.day), it.law].filter(Boolean).join(' · ');
       put(li, 'b', '', it.name); put(li, 'span', 'v', signed(i.won));
       if (i.change) put(li, 'span', 'c', i.change);
-      if (i.total !== undefined) put(li, 'span', 'c', SAY.total(h.won(i.total)));
+      if (i.total !== undefined) put(li, 'span', 'c', SAY.total(i.id, h.won(i.total)));
       if (when) put(li, 'small', '', when);
       if (it.note) put(li, 'small', '', it.note);
     });

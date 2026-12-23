@@ -478,3 +478,15 @@ test('indexCard: the reason is the new month only when nothing else changed and 
   assert.ok(!d(old, now()).includes(NEW)); assert.ok(d(old, now({ ver: 'b' })).includes('계산 기준이 새로워졌어요'));
   assert.ok(d(was(), now(), false).endsWith(' · A month with other rules came in'));
 });
+test('indexCard: a picked month that passed since then is the reason, not the new month', () => {
+  const OUT = '고른 달이 지나 계산에서 빠졌어요', NEW = '제도가 바뀌는 달이 새로 들어왔어요';
+  const a = E('2027-04-26', 148, { m: M({ M9: 64 }), lm: '2027-04' }), b = (o) => E('2027-05-04', 88, Object.assign({ m: M({ M9: 5 }), lm: '2027-05' }, o));
+  const d = (x, past, from) => W.indexCard([from || a, x], true, past).d;
+  assert.ok(d(b(), [202704]).endsWith(' · ' + OUT)); assert.ok(!d(b(), [202704]).includes(NEW));
+  for (const none of [undefined, null, []]) assert.ok(d(b(), none).endsWith(' · ' + NEW));
+  assert.ok(d(b(), [202702]).endsWith(' · ' + NEW), 'it was out of the older result too');
+  assert.ok(d(b(), [202702, 202704]).endsWith(' · ' + OUT));
+  assert.ok(!d(b({ fp: 'bbbbbbbb' }), [202704]).includes(OUT)); assert.ok(!d(b({ ver: 'b' }), [202704]).includes(OUT));
+  const cards = W.buildCards({ ko: true, hasScore: true, hist: [a, b()], past: [202704], visitsOn: true, now: Date.UTC(2027, 4, 4) });
+  assert.ok(cards[0].d.endsWith(' · ' + OUT));
+});

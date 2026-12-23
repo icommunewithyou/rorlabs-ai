@@ -104,3 +104,17 @@ test('other location errors (timeout, no signal) leave the visit log on', async 
   assert.deepStrictEqual(h.calls.toasts, []);
   assert.deepStrictEqual(h.calls.events, []);
 });
+
+test('the summary says that a picked month has passed, from the result on the page and not from the history', async () => {
+  const day = (back) => { const t = new Date(Date.now() - back * 864e5), p = (n) => String(n).padStart(2, '0'); return t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()); };
+  const entry = (back, v, m9, lm) => ({ d: day(back), v, m: { M9: m9 }, st: 2, ver: '3.4.0', fp: 'a', lm });
+  const told = async (past) => {
+    const law = { asOf: '2027-05', items: [], missing: [], past }, h = loadPage({ state: { s1: { a: 1 }, s2: { sellYm: 202704, carYm: 202702 }, r2: { ...RESULT, law }, plain: true } });
+    let slides = null; h.win.RORLabs._.sealed.get = (k) => (k === 'hist' ? [entry(8, 148, 64, '2027-04'), entry(0, 88, 5, '2027-05')] : []); h.win.RORLabs.openStories = (i, vs) => { slides = vs; };
+    h.win.location.hash = '#week'; h.listeners.win.hashchange(); await tick();
+    return slides[0].d;
+  };
+  assert.ok((await told(['sell'])).endsWith('고른 달이 지나 계산에서 빠졌어요'));
+  assert.ok((await told(['car'])).endsWith('제도가 바뀌는 달이 새로 들어왔어요'), 'that one was out before');
+  assert.ok((await told([])).endsWith('제도가 바뀌는 달이 새로 들어왔어요'));
+});

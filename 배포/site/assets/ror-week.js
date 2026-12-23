@@ -21,6 +21,7 @@
       reasonAnswers:'답을 바꿨어요',
       reasonVersion:'계산 기준이 새로워졌어요',
       reasonLaw:'제도가 바뀌는 달이 새로 들어왔어요',
+      reasonPast:'고른 달이 지나 계산에서 빠졌어요',
       dateFmt:'{m}월 {d}일',
       riskyTitle:'이번 주 위험한 곳 근처를 {n}번 지났어요',
       riskyTitleOne:'이번 주 위험한 곳 근처를 {n}번 지났어요',
@@ -63,6 +64,7 @@
       reasonAnswers:'You changed your answers',
       reasonVersion:'The calculation was updated',
       reasonLaw:'A month with other rules came in',
+      reasonPast:'The month you picked has passed and is no longer counted',
       dateFmt:'{m} {d}',
       riskyTitle:'Near a crash hotspot {n} times this week',
       riskyTitleOne:'Near a crash hotspot {n} time this week',
@@ -144,7 +146,9 @@
     });
     return best;
   }
-  function indexCard(hist,ko){
+  /* past: the months (202704) picked for a sale or a car that have passed by now. One that was still ahead in the older result
+     has left the calculation since then, and that is why the index moved */
+  function indexCard(hist,ko,past){
     var w=W(ko),last=hist&&hist.length?hist[hist.length-1]:null,base=baseline(hist);
     if(!last||!base)return {k:w.k.index,v:last?one(last.v):'',t:w.start,d:''};
     var diff=Math.round((last.v-base.v)*10)/10,parts=[];
@@ -154,7 +158,7 @@
     if(area)parts.push(fill(w.moved,{area:w.area[area]}));
     if(base.fp!==last.fp)parts.push(w.reasonAnswers);
     else if(base.ver!==last.ver)parts.push(w.reasonVersion);
-    else if(area==='M9'&&base.lm&&last.lm&&base.lm!==last.lm)parts.push(w.reasonLaw);
+    else if(area==='M9'&&base.lm&&last.lm&&base.lm!==last.lm)parts.push((past||[]).some(function(ym){return ym>=+base.lm.replace('-','');})?w.reasonPast:w.reasonLaw);
     return {k:w.k.index,v:one(last.v),t:fill(diff>0?w.up:w.down,{n:one(Math.abs(diff))}),d:parts.join(' · ')};
   }
 
@@ -236,7 +240,7 @@
     var ko=o.ko!==false,w=W(ko);
     if(!o.hasScore)return examples(ko);
     var now=o.now,cards=[];
-    if(o.hist&&o.hist.length)cards.push(indexCard(o.hist,ko));
+    if(o.hist&&o.hist.length)cards.push(indexCard(o.hist,ko,o.past));
     if(!o.visitsOn)cards.push({k:w.k.risky,t:w.offerTitle,d:w.offerBody,offer:'visits'});
     else cards.push(riskyCard(o.visits,o.points,now,ko,w,o.year));
     cards.push(alertCard(o.alerts,false,now,ko,w));
@@ -293,13 +297,15 @@
     }
 
     function hasScore(){return !!result();}
+    /* read when shown, never kept in the history */
+    function passed(){var r=result(),s=state.s2||{};return ((r&&r.law&&r.law.past)||[]).map(function(k){return Number(k==='car'?s.carYm:s.sellYm);});}
     function visitsIsOn(){return !!(win.RORWeek&&typeof win.RORWeek.isVisitsOn==='function'&&win.RORWeek.isVisitsOn());}
     function top(){var r=result();return (r&&r.top)||[];}
     /* the goal is picked only for a visitor with a score; without one the summary shows examples only */
     function streakGoal(){var St=win.RORStreak;return hasScore()&&St&&typeof St.goal==='function'?St.goal(top()):null;}
     function cards(alerts){
       var pts=win.RORHotspotPoints;
-      var cs=buildCards({hist:sealed.get('hist'),visits:sealed.get('visits'),visitsOn:visitsIsOn(),points:(pts&&pts.p)||null,year:pts&&pts.meta&&pts.meta.year,alerts:alerts||[],list:state.list||[],
+      var cs=buildCards({hist:sealed.get('hist'),past:passed(),visits:sealed.get('visits'),visitsOn:visitsIsOn(),points:(pts&&pts.p)||null,year:pts&&pts.meta&&pts.meta.year,alerts:alerts||[],list:state.list||[],
         goal:streakGoal(),now:Date.now(),ko:KO,hasScore:hasScore()});
       return cs.some(function(c){return c.ex;})?cs:filterOffer(cs,{pointsOk:!!POINTS_URL,closed:ls(OFFER_KEY)===true});
     }

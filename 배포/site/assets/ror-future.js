@@ -115,6 +115,7 @@
       peers: function (n, pct) { return '같은 연령대 ' + n + '명 이상의 자료를 ' + pct + '% 반영했어요.'; },
       fewPeers: '같은 연령대 자료가 아직 50명이 안 돼서 국가 통계만 썼어요.',
       assumed: '멀리 볼수록 범위가 넓어지는 정도는 통계가 아니라 가정이에요.',
+      once: '집을 팔거나 차를 살 때 내는 세금은 올해에만 넣었어요.',
       lever: '운전을 20% 줄이면 교통 위험이 그만큼 줄어요.',
       sample: '예시 인물의 숫자예요. 질문 8개에 답하면 내 숫자로 바뀌어요.',
       locked: '예시 인물의 숫자예요. 잠금을 풀면 내 숫자로 바뀌어요.',
@@ -130,6 +131,7 @@
       peers: function (n, pct) { return 'Figures from ' + n + ' or more people in the same age groups count for ' + pct + '%.'; },
       fewPeers: 'Fewer than 50 people in your age groups have shared figures so far, so only national statistics are used.',
       assumed: 'How fast the range widens is an assumption, not a statistic.',
+      once: 'The tax on selling a home or buying a car is counted this year only.',
       lever: 'Drive 20% less and transport risk falls by that much.',
       sample: 'These are a sample person\'s numbers. Answer 8 questions to see your own.',
       locked: 'These are a sample person\'s numbers. Unlock to see your own.',
@@ -164,9 +166,19 @@
   /* whose answers: this visitor's when the page holds a result for them, the sample person's otherwise. The test is
      the same one cur() makes, so the answers always belong to the result they are compared with. */
   function answers() {
-    if (state.s1 && (state.r2 || state.r1)) return { s1: state.s1, s2: state.r2 ? state.s2 : null, mine: true };
+    if (state.s1 && (state.r2 || state.r1)) return { s1: state.s1, s2: state.r2 ? later(state.s2) : null, mine: true, plan: !!state.r2 && planned(state.s2) };
     return { s1: I.exampleAnswers(), s2: null, mine: false };
   }
+  /* the tax on a sale or a car is paid once, in the year ahead. It is in today's point; every later point is worked out
+     from the answers without the month of the plan */
+  function planned(s2) { return !!s2 && (s2.sellYm > 0 || s2.carYm > 0); }
+  function later(s2) {
+    if (!planned(s2)) return s2;
+    var out = {}, k;
+    for (k in s2) if (Object.prototype.hasOwnProperty.call(s2, k) && k !== 'sellYm' && k !== 'carYm') out[k] = s2[k];
+    return out;
+  }
+  function paidOnce(r) { return ((r && r.law && r.law.items) || []).some(function (i) { return i.id === 'cgt' || i.id === 'car'; }); }
   /* the engine's result for the same answers at another age; kept until the answers change */
   function run(who, age) {
     if (age in runs) return runs[age];
@@ -181,7 +193,9 @@
     var then0 = smoothed(runAt, age), thenN = smoothed(runAt, age + years);
     if (!now || !then0 || !thenN) return null;
     var from = peerAt(bands, age), to = peerAt(bands, age + years);
-    return project(now, then0, thenN, from && to ? { from: from, to: to } : null, years);
+    var p = project(who.plan && years ? run(who, age) || now : now, then0, thenN, from && to ? { from: from, to: to } : null, years);
+    if (who.plan && years && paidOnce(now)) p.once = true;
+    return p;
   }
   function line(parent, words, cls) { var e = doc.createElement('div'); if (cls) e.className = cls; e.textContent = words; parent.appendChild(e); }
   function explain(who, now, p, years) {
@@ -191,6 +205,7 @@
       var list = movers(now, p);
       if (!list.length) line(why, T.flat);
       list.forEach(function (m) { line(why, T.moved(T.areas[m.k], Math.round(Math.abs(m.ratio - 1) * 100), m.ratio > 1)); });
+      if (p.once) line(why, T.once, 'fut-note');
       line(why, T.basis(years), 'fut-note');
       line(why, p.w ? T.peers(p.n, Math.round(p.w * 100)) : T.fewPeers, 'fut-note');
       line(why, T.assumed, 'fut-note');

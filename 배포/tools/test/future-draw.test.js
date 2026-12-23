@@ -33,9 +33,10 @@ function page(opts) {
   opts = opts || {};
   const ids = {}, docHandlers = {}, calls = { n: 0 }, asks = [];
   ['future', 'yrs', 'leverToggle', 'fWhy', 'fSample', 'futTile', 'fYear', 'fScore', 'fBand', 'fLoss'].forEach(id => { ids[id] = element(); });
-  const E = engine(calls), sample = { age: 40, country: 'KR' };
+  const E = opts.engine || engine(calls), sample = { age: 40, country: 'KR' };
   const state = { s1: opts.s1 || null, s2: null, r1: null, r2: null, locked: false };
   if (opts.s1 && opts.result !== false) state.r1 = E.stage1(opts.s1);
+  if (opts.s2) { state.s2 = opts.s2; state.r2 = E.stage2(opts.s1, opts.s2); }
   const clock = { now: Date.UTC(2026, 11, 4) };
   class FakeDate extends Date { constructor(...a) { super(...(a.length ? a : [clock.now])); } static now() { return clock.now; } }
   const win = {
@@ -49,7 +50,7 @@ function page(opts) {
   win.window = win;
   vm.runInNewContext(SOURCE, win);
   calls.n = 0;
-  return { ids, state, asks, calls, clock, E, score: () => docHandlers['ror:score'](), set(years) { ids.yrs.value = String(years); ids.yrs.fire('input'); } };
+  return { win, ids, state, asks, calls, clock, E, score: () => docHandlers['ror:score'](), set(years) { ids.yrs.value = String(years); ids.yrs.fire('input'); } };
 }
 
 test('with no answers the sample person is drawn, and marked as a sample', () => {
@@ -122,4 +123,36 @@ test('new answers throw away the old runs', () => {
   assert.ok(p.calls.n > before);
   p.set(0);
   assert.strictEqual(p.ids.fScore.textContent, Math.round(p.state.r1.idx));
+});
+
+/* ---- a tax paid once (the legal area): the real engine */
+const REAL = require('../../api/engine.js'), F = require('../../site/assets/ror-future.js');
+const LAWFUL = { stage1: (s) => REAL.stage1({ ...s, asOf: '2027-01' }), stage2: (a, b) => REAL.stage2({ ...a, asOf: '2027-01' }, b) };
+const ME = { country: 'KR', age: 40, sex: 'm', occ: 0, house: 1, income: 363, health: 1, housing: 1, deposit: 0, hours: 2, sido: '부산광역시', sgg: '해운대구', assets: { dep: 1000, stock: 0, deriv: 0, coin: 0 } };
+const HOMES = { homesHouse: 2, homesMine: 2, joint: 0, gongMine: 60000, gongLive: 40000, holdYears: 10, liveYears: 0, sellPrice: 120000, sellGain: 30000, sellShare: 100, sellGong: 20000, sellAdj: 0, sellKind: 0 };
+const CAR = { carKind: 2, carPrice: 3000 }, ONCE = '집을 팔거나 차를 살 때 내는 세금은 올해에만 넣었어요.';
+const real = (s2) => page({ engine: LAWFUL, s1: ME, s2 }), at = (p, y) => JSON.parse(JSON.stringify(p.win.RORFuture.at(y)));
+/* how the page has always worked it out, for answers without such a tax */
+function always(s2, years) {
+  const run = (age) => LAWFUL.stage2({ ...ME, age }, s2);
+  return JSON.parse(JSON.stringify(F.project(run(ME.age), F.smoothed(run, ME.age), F.smoothed(run, ME.age + years), null, years)));
+}
+test('without a sale or a car every number is what it was', () => {
+  for (const s2 of [HOMES, { ...HOMES, sellYm: 0, ...CAR, carKind: 0 }, { ...HOMES, tollYear: 60 }, { chronic: 1 }]) {
+    const p = real(s2);
+    for (const y of [0, 5, 10, 15, 20]) { assert.deepStrictEqual(at(p, y), always(s2, y)); p.set(y); assert.ok(!p.ids.fWhy.lines().includes(ONCE)); }
+  }
+});
+test('the tax on a sale or a car is in the present point only', () => {
+  for (const [plan, without] of [[{ ...HOMES, sellYm: 202704 }, HOMES], [{ ...CAR, carYm: 202703 }, CAR], [{ ...HOMES, sellYm: 202704, ...CAR, carYm: 202703 }, { ...HOMES, ...CAR }]]) {
+    const p = real(plan), now = p.state.r2; assert.ok(now.idx > LAWFUL.stage2(ME, without).idx + 5);
+    assert.strictEqual(at(p, 0).idx, now.idx); p.set(0); assert.strictEqual(p.ids.fScore.textContent, Math.round(now.idx)); assert.ok(!p.ids.fWhy.lines().includes(ONCE));
+    for (const y of [5, 10, 15, 20]) {
+      const { once, ...rest } = at(p, y); assert.strictEqual(once, true); assert.deepStrictEqual(rest, always(without, y));
+      p.set(y); assert.strictEqual(p.ids.fWhy.lines().filter((l) => l === ONCE).length, 1);
+    }
+  }
+});
+test('a plan that costs no such tax is not said to have one', () => {
+  for (const s2 of [{ ...HOMES, sellYm: 202612 }, { ...HOMES, sellYm: 202704, sellPrice: undefined }, { carKind: 3, carPrice: 3000, carYm: 202703 }]) { const p = real(s2); p.set(10); assert.ok(!p.ids.fWhy.lines().includes(ONCE)); }
 });

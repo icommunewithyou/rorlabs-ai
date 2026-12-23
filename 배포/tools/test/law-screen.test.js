@@ -78,6 +78,8 @@ const rows = (p) => p.m.querySelector('.lw-list').children.map((li) => li.textCo
 const steps = (p) => p.m.querySelector('.rk-steps').children.map((li) => li.textContent);
 const asked = (p) => (p.m.querySelector('.lw-ask') ? p.m.querySelector('.lw-ask').children.map((li) => li.textContent) : []);
 const STEP = '제도 변화로 달라지는 돈';
+const fold = (p, words) => p.m.querySelectorAll('details').find((d) => d.querySelector('summary').textContent === words);
+const coming = (p) => p.m.querySelectorAll('.lw-soon').slice(0, 2).flatMap((u) => u.children.map((li) => li.textContent));
 
 /* ---- the changes that are counted ---- */
 test('an employee sees the pension rate with its amount, day, law and note', () => {
@@ -114,7 +116,7 @@ test('changes still to come are named with their state and are in neither the li
   for (const s of LAW.soon) { for (const k of ['name', 'state', 'when']) assert.ok(p.text.includes(s[k]), s[k]); assert.ok(!rows(p).some((x) => x.includes(s.name))); }
 });
 test('changes for some people only are folded away in a details element', () => {
-  const d = page().m.querySelector('details');
+  const d = fold(page(), '해당되면 달라지는 변화');
   assert.equal(d.querySelector('summary').textContent, '해당되면 달라지는 변화'); assert.ok(!d.open && !('open' in d.attrs));
   for (const s of LAW.maybe) assert.ok(d.textContent.includes(s.name) && d.textContent.includes(s.who), s.name);
 });
@@ -136,6 +138,45 @@ test('what the table holds goes in as text, never as markup', () => {
 test('headings come in order under the title', () => {
   const p = page({ s2: SALE });
   assert.equal(p.m.querySelectorAll('h3').length, 1); assert.ok(p.sec.querySelectorAll('h4').length >= 3); assert.equal(p.sec.querySelectorAll('h1,h2,h3,h5,h6').length, 0);
+});
+
+test('a car says which tax its amount is, a home its whole tax', () => {
+  const car = { carKind: 2, carYm: 202703, carPrice: 3000 }, p = page({ s2: car }), row = rows(p).find((x) => x.startsWith('자동차 개별소비세'));
+  assert.ok(row.includes('개별소비세와 거기에 붙는 세금은 약 1,482,890원'), row); assert.ok(!p.text.includes('내야 할 세금 전체'));
+  const both = rows(page({ s2: { ...SALE, ...car } }));
+  assert.ok(both.find((x) => x.startsWith('집 팔 때')).includes('내야 할 세금 전체는 약 123,246,000원')); assert.ok(both.find((x) => x.startsWith('자동차')).includes('거기에 붙는 세금은 약'));
+});
+test('a plan answered in full that no rule changes is said to change nothing, one not asked about is not', () => {
+  const HOUSE = '양도소득세: 제도 때문에 달라지는 돈은 없어요', CAR = '자동차 개별소비세: 제도 때문에 달라지는 돈은 없어요';
+  const one = { homesHouse: 1, homesMine: 1, joint: 0, gongMine: 60000, gongLive: 60000, holdYears: 5, liveYears: 5, sellYm: 202704, sellPrice: 90000, sellGain: 20000 }, car = { carKind: 3, carYm: 202703, carPrice: 3000 };
+  const says = (o) => { const p = page(o); return [p.text.includes(HOUSE), p.text.includes(CAR)]; };
+  assert.deepEqual(says({ s2: { ...one, ...car } }), [true, true]);
+  assert.deepEqual(says({ s2: one }), [true, false]); assert.deepEqual(says({ s2: car }), [false, true]);
+  assert.deepEqual(says({}), [false, false], 'not asked');
+  assert.deepEqual(says({ s2: { ...one, sellYm: 0, carKind: 0 } }), [false, false], 'no plan');
+  assert.deepEqual(says({ s2: { ...one, sellGain: undefined, ...car, carPrice: undefined } }), [false, false], 'an answer is missing');
+  assert.deepEqual(says({ month: '2027-06', s2: { ...one, ...car } }), [false, false], 'passed');
+  assert.deepEqual(says({ s2: { ...SALE, carKind: 2, carYm: 202703, carPrice: 3000 } }), [false, false], 'counted with an amount');
+  assert.ok(page({ s1: RETIRED, s2: one }).text.includes('앞으로 1년, 지금 답으로는 달라지는 돈이 없어요.'));
+});
+test('three changes to come are seen, the rest is folded in the order of the table', () => {
+  const p = page(), d = fold(p, '나머지 ' + (LAW.soon.length - 3) + '개 보기');
+  assert.ok(d && !d.open && !('open' in d.attrs)); assert.equal(p.m.querySelector('.lw-soon').children.length, 3); assert.equal(d.querySelector('ul').children.length, LAW.soon.length - 3);
+  coming(p).forEach((x, i) => assert.ok(x.startsWith(LAW.soon[i].name), x));
+  const T = plain(LAW); T.soon = T.soon.slice(0, 3); assert.ok(!page({ table: T }).text.includes('나머지'));
+});
+test('a day to come that has passed is not shown as one', () => {
+  const GONE = '예정일이 지났어요. 확정되면 넣어요.', T = plain(LAW), when = ['시행일 미정', '2027-04-14', '2027-01-31까지 인하', '2027-01-01 예정', '2027년 4월 예정', '2027년', '2027년 12월 예정'];
+  T.soon = when.map((w, i) => ({ name: '변화' + i, state: '확정 전이에요', when: w }));
+  const gone = (month) => coming(page({ table: T, month })).map((x, i) => { assert.notEqual(x.includes(GONE), x.includes(when[i]), x); return x.includes(GONE) ? i : -1; }).filter((i) => i >= 0);
+  assert.deepEqual(gone('2027-01'), []); assert.deepEqual(gone('2027-02'), [2, 3]); assert.deepEqual(gone('2027-04'), [2, 3]); assert.deepEqual(gone('2027-05'), [1, 2, 3, 4]);
+});
+test('the list of what a second-stage result used names the rules when they moved it', async () => {
+  const used = async (s2) => { const p = page({ s2 }), m = p.body.appendChild(p.I.el('div', '')); m.appendChild(p.I.el('div', 'ob-body')); p.I.computeStage2(m); await new Promise((r) => setTimeout(r, 20)); return m.textContent; };
+  const NONE = '입력한 값 가운데 통계로 반영된 항목이 아직 없어요.', RULES = '제도 변화 · 2단계 답을 넣어 세금·보험료 규칙으로 다시 계산했어요', FROM = '국가법령정보센터 ' + LAW.read.slice(0, 4);
+  const sale = await used(SALE), none = await used({ tollYear: 0 });
+  assert.ok(sale.includes(RULES), sale); assert.ok(sale.includes(FROM)); assert.ok(!sale.includes(NONE));
+  assert.ok(none.includes(NONE), none); assert.ok(!none.includes(RULES));
 });
 
 /* ---- what an answer would add ---- */
