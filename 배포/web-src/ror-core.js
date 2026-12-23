@@ -57,30 +57,43 @@
     return o===undefined?{f:s.f,v:s.v}:{f:s.f,v:s.v,x:o};
   }
   function trace(t){if(!t)return t;var o={};for(var k in t)o[k]=t[k].map(step);return o;}
+  /* the law result, by name too: a field added to it in the engine stays there until it is named here */
+  var LAW_OUT=['asOf','sum','used','over','items','missing','past'],LAW_ITEM=['id','won','day','change','total'];
+  function only(x,keys){var o={};keys.forEach(function(k){if(x[k]!==undefined)o[k]=x[k];});return o;}
+  function lawOut(l){
+    var o=only(l,LAW_OUT);
+    o.items=(l.items||[]).map(function(i){return only(i,LAW_ITEM);});o.missing=(l.missing||[]).slice();o.past=(l.past||[]).slice();
+    return o;
+  }
   function clean(r){
     if(!r)return r;var o={};KEEP.forEach(function(k){if(k in r)o[k]=r[k];});
+    if(o.law)o.law=lawOut(o.law);
     o.trace=trace(r.trace);if(r.trace2)o.trace2=trace(r.trace2);return o;
   }
-  /* the month the rule changes are counted from, by the Korean calendar wherever the device is */
-  function month(){return new Date(Date.now()+9*36e5).toISOString().slice(0,7);}
-  /* a copy with the month: the answers the page saves never carry one. The engine reads it for Korean answers only */
-  function dated(s){if(!s||s.asOf)return s;var o={},k;for(k in s)o[k]=s[k];o.asOf=month();return o;}
   function pick(list,keys){return (list||[]).map(function(x){var o={};keys.forEach(function(k){o[k]=x[k];});return o;});}
   function facade(M){
     var law={},get=function(g){return law[g]||(M&&M[g])||null;};
     law.RORLawTax=parts.law.RORLawTax();law.RORLawCalc=parts.law.RORLawCalc(get);
     var F=parts.engine(get);
+    /* the month the rule changes are counted from, by the Korean calendar wherever the device is. The calculation says which
+       month it takes (asked with no rules and no answers), so the form and r.law.asOf always agree */
+    function month(){return law.RORLawCalc.compute({items:[]},null,new Date(Date.now()+9*36e5).toISOString().slice(0,7)).asOf;}
+    /* a copy with the month: the answers the page saves never carry one. The engine reads it for Korean answers only */
+    function dated(s){if(!s||s.asOf)return s;var o={},k;for(k in s)o[k]=s[k];o.asOf=month();return o;}
     /* the names and notes of the rules for the screen, never a rate or an amount of the table. null: a saved model without it */
     function lawInfo(){
       var L=get('RORLaw');if(!L)return null;var items={};
       L.items.forEach(function(i){items[i.id]={name:i.name,law:i.law,note:i.note};});
       return {read:L.read,items:items,soon:pick(L.soon,['name','state','when']),maybe:pick(L.maybe,['name','who'])};
     }
-    function sources(k,t1,t2){
+    /* the legal area's starting value names the police for its traffic fines, which only Korean people have. Any other
+       country, or none given, is not told of them */
+    function baseSource(t,k,country){return k==='M9'&&country!=='KR'?String(t||'').split(' · ').filter(function(a){return a!=='경찰청';}).join(' · '):t;}
+    function sources(k,t1,t2,country){
       var out=[],cal=get('RORCalib'),R=get('RORRegion'),Fd=get('RORFraud'),Rd=get('RORRoad'),H=get('RORHealth'),Wk=get('RORWork'),Fi=get('RORFire'),Ai=get('RORAir');
       var used=function(f){return (t1||[]).some(function(s){return s.f===f;});},used2=function(f){return used(f)||(t2||[]).some(function(s){return s.f===f;});};
       var push=function(t){if(t)out.push(String(t));};
-      if(cal&&cal.L&&cal.L[k])push(cal.L[k].source);
+      if(cal&&cal.L&&cal.L[k])push(baseSource(cal.L[k].source,k,country));
       if(R&&used('district')){var rs=R.meta.sources||[];push(rs[0]);if(k==='M3')push(rs[1]);if(k==='M7')push(rs[2]);}
       if(Fd&&(used('fraud')||k==='M6'))(Fd.meta.sources||[]).forEach(push);
       if(Rd&&k==='M3')push(Rd.meta.source);

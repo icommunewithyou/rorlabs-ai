@@ -258,12 +258,12 @@
     ['고용노동부','Ministry of Employment and Labor'],['한국산업안전보건공단','Korea Occupational Safety and Health Agency'],['국토교통부','Ministry of Land, Infrastructure and Transport'],
     ['건강보험심사평가원','Health Insurance Review and Assessment Service'],['기상청','Korea Meteorological Administration'],['보험개발원','Korea Insurance Development Institute'],['중앙재난안전대책본부','Central Disaster and Safety Countermeasures Headquarters'],['기후에너지환경부','Ministry of Climate, Energy and Environment'],['WHO','World Health Organization'],['한국국토정보공사','Korea Land and Geospatial Informatix Corporation'],['KDI국제정책대학원','KDI School of Public Policy and Management'],
     ['통계개발원','Statistics Research Institute']];
-  function sourcesFor(k,trace,trace2){
+  function sourcesFor(k,trace,trace2,country){
     var seen={},out=[];
     function add(t){t=String(t||'');AGENCY.map(function(a){return[t.indexOf(a[0]),a];}).filter(function(x){return x[0]>-1;}).sort(function(a,b){return a[0]-b[0];})
       .forEach(function(x){var ko=x[1][2]||x[1][0],n=KO?ko:(AGENCY.filter(function(a){return a[0]===ko;})[0]||x[1])[1];if(!seen[n]){seen[n]=1;out.push(n);}});}
     var used=function(f){return (trace||[]).some(function(s){return s.f===f;});};
-    (E.sources?E.sources(k,trace,trace2):[]).forEach(add);
+    (E.sources?E.sources(k,trace,trace2,country):[]).forEach(add);
     if(KO)(trace2||[]).forEach(function(s){var o=s.x&&s.x.org,n=out.length;if(!o)return;add(o);if(out.length===n&&!AGENCY.some(function(a){return o.indexOf(a[0])>-1;})&&!seen[o]){seen[o]=1;out.push(o);}});   /* second-stage statistics carry their publisher */
     if(used('hours'))add('KDI국제정책대학원');
     if(k==='M8'&&(trace||[]).some(function(s){return s.f==='occ'&&s.x===13;}))add('통계개발원');
@@ -393,7 +393,7 @@
 
     var ab=window.RORActions?window.RORActions.areaBlock(k):null;if(ab)body.appendChild(ab);
     body.appendChild(el('div','rk-h',esc(L.srcT)));
-    var src=el('ul','rk-src');sourcesFor(k,trace,r.trace2&&r.trace2[k]).forEach(function(t){src.appendChild(el('li','',esc(t)));});body.appendChild(src);
+    var src=el('ul','rk-src');sourcesFor(k,trace,r.trace2&&r.trace2[k],KO&&!(st.s1&&st.s1.country==='US')?'KR':'US').forEach(function(t){src.appendChild(el('li','',esc(t)));});body.appendChild(src);
 
     body.appendChild(el('div','rk-h',esc(L.other)));
     var chips=el('div','rk-chips');

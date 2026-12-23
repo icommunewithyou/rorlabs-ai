@@ -157,10 +157,69 @@ test('with no model at all the page still starts', async () => {
   assert.equal(B.lawInfo(), null);
 });
 
-test('the police are named among the sources of the legal area', async () => {
+/* what the legal area named before the fines (commit c8ac4de: the civil suits only, and the court step) */
+const BEFORE_FINES = ['법원행정처'];
+test('the police are named among the sources for Korean people only', async () => {
   const { E: B } = await load({ at: '2027-01-15T03:00:00Z' });
-  const r = B.stage1(P), names = plain(B.sources('M9', r.trace.M9, [])).join(' · ').split(' · ');
-  assert.ok(names.includes('경찰청') && names.includes('법원행정처'), names.join());
+  const names = (r, country) => [...new Set(plain(B.sources('M9', r.trace.M9, [], country)).join(' · ').split(' · '))];
+  const one = B.stage1(P), us = B.stage1(US);
+  assert.deepEqual(names(one, 'KR'), ['법원행정처', '경찰청']);
+  /* not Korean, or not said: the English page never names them */
+  for (const country of ['US', undefined, '', 'kr', 'JP']) assert.deepEqual(names(us, country), BEFORE_FINES, String(country));
+  assert.deepEqual(names(one, undefined), BEFORE_FINES);
+  /* the other areas do not depend on the country */
+  for (const k of ['M1', 'M3', 'M4', 'M7']) assert.deepEqual(plain(B.sources(k, one.trace[k], [], 'KR')), plain(B.sources(k, one.trace[k])), k);
+});
+
+/* the source list of the risk detail (site/assets/ror-risk.js), cut out and run with the core's sources */
+const RISK = fs.readFileSync(path.join(ROOT, 'site/assets/ror-risk.js'), 'utf8');
+test('the risk detail asks for the sources of the person’s country, and the English page never of Korea', async () => {
+  const { E: B } = await load({ at: '2027-01-15T03:00:00Z' });
+  const listed = (ko, country) => {
+    const box = { E: B, KO: ko, L: { model: () => 'model' }, window: {}, trace: B.stage1(P).trace.M9, country };
+    vm.runInNewContext(RISK.slice(RISK.indexOf('var AGENCY='), RISK.indexOf('/* health only:')) + '\nthis.out = sourcesFor("M9", trace, [], country);', box);
+    return plain(box.out);
+  };
+  assert.deepEqual(listed(true, 'KR'), ['법원행정처', '경찰청', 'model']);
+  assert.deepEqual(listed(false, 'US'), ['National Court Administration', 'model']);
+  const call = /sourcesFor\(k,trace,r\.trace2&&r\.trace2\[k\],(.+?)\)\.forEach/.exec(RISK);
+  assert.ok(call, 'the panel passes a country');
+  const passed = (KO, st) => new Function('KO', 'st', 'return ' + call[1])(KO, st);
+  assert.equal(passed(true, { s1: { country: 'KR' } }), 'KR');
+  assert.equal(passed(true, { s1: null }), 'KR');                    /* the sample and locked answers on the Korean page */
+  assert.equal(passed(true, { s1: { country: 'US' } }), 'US');
+  for (const s1 of [null, { country: 'KR' }, { country: 'US' }]) assert.equal(passed(false, { s1 }), 'US');   /* both pages share the saved answers */
+});
+
+/* ---- what of the law result reaches the page ---- */
+const LAW_KEYS = ['asOf', 'sum', 'used', 'over', 'items', 'missing', 'past'];
+test('the law result carries the named fields only, so a field added in the engine stays there', () => {
+  const core = fs.readFileSync(path.join(ROOT, 'web-src/ror-core.js'), 'utf8'), box = {};
+  vm.runInNewContext(core.slice(core.indexOf('var SHOW={'), core.indexOf('function facade(')) + '\nthis.clean = clean;', box);
+  const item = { id: 'nps', won: 1, day: '2027-01-01', change: 'c', total: 2 };
+  const law = { asOf: '2027-01', sum: 1, used: 1, over: false, items: [{ ...item, raw: 3 }, { id: 'nhi', won: 2, day: '', change: '' }], missing: ['jbt'], past: ['car'], raw: 4, err: 5 };
+  const out = plain(box.clean({ idx: 1, trace: {}, law: deepFreeze(law) })).law;
+  assert.deepEqual(Object.keys(out), LAW_KEYS);
+  assert.deepEqual(out.items, [item, { id: 'nhi', won: 2, day: '', change: '' }]);
+  assert.deepEqual([out.missing, out.past], [['jbt'], ['car']]);
+  assert.equal('law' in box.clean({ idx: 1, trace: {} }), false);
+});
+test('the page’s law result has exactly those fields in both stages', async () => {
+  const { E: B } = await load({ at: '2027-01-15T03:00:00Z' });
+  for (const r of [B.stage1(P), B.stage2(P, SALE)]) {
+    assert.deepEqual(Object.keys(r.law), LAW_KEYS);
+    for (const i of r.law.items) assert.ok(Object.keys(i).every((k) => ['id', 'won', 'day', 'change', 'total'].includes(k)), Object.keys(i).join());
+  }
+});
+
+/* ---- one month for the form and the calculation ---- */
+test('a month the calculation does not take is replaced for the form too', async () => {
+  for (const [at, ym] of [['2025-06-15T03:00:00Z', '2027-01'], ['2025-12-31T14:00:00Z', '2027-01'], ['2025-12-31T15:00:00Z', '2026-01'], ['2101-03-01T00:00:00Z', '2027-01']]) {
+    const { E: B } = await load({ at });
+    assert.equal(B.month(), ym, at);
+    assert.equal(B.stage1(P).law.asOf, ym, at);
+    assert.equal(B.stage2(P, SALE).law.asOf, ym, at);
+  }
 });
 
 test('the table of reasons shows the weights of the person’s own country', () => {
