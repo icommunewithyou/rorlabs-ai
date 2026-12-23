@@ -12,48 +12,125 @@ const OUT = path.join(__dirname, '../api/law-data.js');
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const STATUS = ['final', 'pending'];
 const SERIES = ['npsRate', 'npsCeil', 'npsFloor', 'nhiRate', 'nhiCap', 'ltcRate', 'jbt', 'heavy', 'basicLong', 'ltRule', 'card',
-  'rentCap', 'carRate', 'carRelief', 'evToll', 'sewer', 'carMargin'];
+  'rentCap', 'carRate', 'carRelief', 'evToll', 'sewer'];
+const RATES = ['npsRate', 'nhiRate', 'ltcRate', 'evToll'];
+const PARTS = { card: ['transit', 'extraLow', 'extraHigh'], carRate: ['rate'], carRelief: ['hy', 'ev', 'h2'],
+  heavy: ['two', 'three', 'localTwo', 'localThree'] };
+/* the series behind each visitor item, to keep the two pending marks the same */
+const ITEM_SERIES = { nps: ['npsRate', 'npsCeil', 'npsFloor'], nhi: ['nhiRate', 'nhiCap'], ltc: ['ltcRate'], jbt: ['jbt'],
+  cgt: ['heavy', 'basicLong', 'ltRule'], card: ['card'], rent: ['rentCap'], car: ['carRate', 'carRelief'], toll: ['evToll'], sewer: ['sewer'] };
 
-/* a bracket table says the same thing twice (base_tax + rate and rate - progressive_deduction), so one typo shows */
-function brackets(rows, name, out) {
-  if (!Array.isArray(rows) || !rows.length) { out.push(name + ': no rows'); return; }
-  rows.forEach((r, i) => {
-    const at = name + '[' + i + ']', prev = rows[i - 1];
+const isNum = v => typeof v === 'number' && Number.isFinite(v);
+const isRate = v => isNum(v) && v >= 0 && v <= 1;
+function need(obj, keys, ok, at, out) {
+  keys.forEach(k => { if (!ok((obj || {})[k])) out.push(at + '.' + k + ': missing or out of range'); });
+}
+function values(obj, ok, at, out) {
+  const keys = Object.keys(obj || {});
+  if (!keys.length) out.push(at + ': empty');
+  need(obj, keys, ok, at, out);
+}
+function rows(list, name, out, each) {
+  if (!Array.isArray(list) || !list.length) { out.push(name + ': no rows'); return; }
+  list.forEach((r, i) => each(r || {}, name + '[' + i + ']', list[i - 1], i));
+}
+/* over / up_to / rate, shared by every bracket table; only the last row is open */
+function steps(list, name, out, extra) {
+  rows(list, name, out, (r, at, prev, i) => {
+    need(r, ['over'].concat(extra), isNum, at, out);
+    if (i === 0 ? r.over !== 0 : r.over !== (prev || {}).up_to) out.push(at + ': does not start where the row above ends');
+    if (i === list.length - 1 ? r.up_to !== null : !isNum(r.up_to)) out.push(at + ': up_to (only the last row is open)');
+  });
+}
+/* a tax bracket says the same thing twice (base_tax + rate and rate - progressive_deduction), so one typo shows */
+function brackets(list, name, out) {
+  steps(list, name, out, ['base_tax', 'progressive_deduction']);
+  rows(list, name, out, (r, at, prev) => {
+    need(r, ['rate'], isRate, at, out);
     if (Math.abs(r.over * r.rate - r.base_tax - r.progressive_deduction) > 0.5) out.push(at + ': base_tax and progressive_deduction disagree');
-    if (i === 0 ? r.over !== 0 || r.base_tax !== 0 : r.over !== prev.up_to) out.push(at + ': does not start where the row above ends');
     if (prev && Math.abs(prev.base_tax + (prev.up_to - prev.over) * prev.rate - r.base_tax) > 0.5) out.push(at + ': base_tax does not follow the row above');
   });
-  if (rows[rows.length - 1].up_to !== null) out.push(name + ': the last row must be open');
+}
+function jbt(v, at, out) {
+  const o = v || {}, c = o.credit || {};
+  need(o, ['ratio'], isRate, at, out);
+  ['one', 'joint'].forEach(k => need(o[k], ['live', 'away', 'min'], isNum, at + '.' + k, out));
+  need(o.other, ['flat', 'perLive', 'min'], isNum, at + '.other', out);
+  brackets(o.rates2, at + '.rates2', out);
+  brackets(o.rates3, at + '.rates3', out);
+  ['stay', 'hold'].forEach(k => { if (c[k] !== null) values(c[k], isRate, at + '.credit.' + k, out); });
+  if (c.cap !== null && !isNum(c.cap)) out.push(at + '.credit.cap: missing or not a number');
+  need(o.propRatio, ['one', 'other'], isRate, at + '.propRatio', out);
+}
+/* null only where a rule is switched off: the heavy rates, the card's transit rate, the jbt credits */
+function value(name, v, at, out) {
+  if (name === 'jbt') { jbt(v, at, out); return; }
+  if (name === 'ltRule') { if (['hold', 'mid', 'stay'].indexOf(v) < 0) out.push(at + ': unknown rule ' + v); return; }
+  if (name === 'heavy' && v === null) return;
+  if (PARTS[name]) {
+    const rate = k => name === 'heavy' || k === 'transit' || k === 'rate';
+    PARTS[name].forEach(k => { if (!(name === 'card' && k === 'transit' && (v || {})[k] === null)) need(v, [k], rate(k) ? isRate : isNum, at, out); });
+    return;
+  }
+  if (!(RATES.indexOf(name) < 0 ? isNum(v) : isRate(v))) out.push(at + ': missing or out of range');
 }
 function series(list, name, out) {
   if (!Array.isArray(list) || !list.length) { out.push('series.' + name + ': missing'); return; }
-  list.forEach((x, i) => {
-    const at = 'series.' + name + '[' + i + ']';
+  list.forEach((entry, i) => {
+    const x = entry || {}, at = 'series.' + name + '[' + i + ']';
     if (!MONTH.test(x.from)) out.push(at + ': bad month ' + x.from);
-    if (i && !(list[i - 1].from < x.from)) out.push(at + ': out of order');
+    if (i && !((list[i - 1] || {}).from < x.from)) out.push(at + ': out of order');
     if (STATUS.indexOf(x.status) < 0) out.push(at + ': unknown status ' + x.status);
-    if (x.v === undefined) out.push(at + ': no value');
+    value(name, x.v, at, out);
     if (!x.ref) out.push(at + ': no source');
   });
 }
-function check(table) {
-  const out = [], t = table || {}, s = t.series || {}, tb = t.tables || {};
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(t.read)) out.push('read: not a date');
-  SERIES.concat(Object.keys(s).filter(k => SERIES.indexOf(k) < 0)).forEach(k => series(s[k], k, out));
-  const pt = tb.propertyTax || {};
+function tables(tb, out) {
+  const pt = tb.propertyTax || {}, lt = tb.ltOneHome || {}, wd = tb.wageDeduction || {}, wc = tb.wageCredit || {};
   brackets(tb.incomeTax, 'tables.incomeTax', out);
   brackets(pt.standard, 'tables.propertyTax.standard', out);
   brackets(pt.one_home_special, 'tables.propertyTax.one_home_special', out);
-  (Array.isArray(s.jbt) ? s.jbt : []).forEach(x => ['rates2', 'rates3'].forEach(k => brackets((x.v || {})[k], 'series.jbt ' + x.from + ' ' + k, out)));
-  ['ltTable1', 'ltOneHome', 'wageDeduction', 'wageCredit'].forEach(k => { if (!tb[k]) out.push('tables.' + k + ': missing'); });
+  values(tb.ltTable1, isRate, 'tables.ltTable1', out);
+  values(lt.holding, isRate, 'tables.ltOneHome.holding', out);
+  values(lt.residence, isRate, 'tables.ltOneHome.residence', out);
+  need(wd, ['max'], isNum, 'tables.wageDeduction', out);
+  [[wd.rows, 'tables.wageDeduction.rows'], [wc.rows, 'tables.wageCredit.rows']].forEach(([list, name]) => {
+    steps(list, name, out, ['base_tax']);
+    rows(list, name, out, (r, at) => need(r, ['rate'], isRate, at, out));
+  });
+  steps(wc.limits, 'tables.wageCredit.limits', out, ['base', 'min']);
+  rows(wc.limits, 'tables.wageCredit.limits', out, (r, at) => need(r, ['cut'], isRate, at, out));
+}
+function items(list, s, out) {
   const ids = {};
-  (t.items || []).forEach(it => {
+  list.forEach(entry => {
+    const it = entry || {};
     if (!it.id || ids[it.id]) out.push('items: missing or repeated id ' + it.id);
     ids[it.id] = true;
     if (!it.name || !it.law || typeof it.note !== 'string') out.push('items.' + it.id + ': name, law or note');
-    (it.steps || []).forEach(p => { if (!MONTH.test(p.from) || String(p.day).slice(0, 7) !== p.from || !p.change) out.push('items.' + it.id + ': bad step ' + p.from); });
     if (!it.steps || !it.steps.length) out.push('items.' + it.id + ': no steps');
+    (it.steps || []).forEach(p => {
+      const at = 'items.' + it.id + ' step ' + p.from;
+      if (!MONTH.test(p.from) || String(p.day).slice(0, 7) !== p.from || !p.change) out.push(at + ': bad step');
+      if (p.status !== undefined && STATUS.indexOf(p.status) < 0) out.push(at + ': unknown status ' + p.status);
+      const waits = (ITEM_SERIES[it.id] || []).some(k => [].concat(s[k] || []).some(x => x && x.from === p.from && x.status === 'pending'));
+      if (waits !== (p.status === 'pending')) out.push(at + ': pending in one of the step and the series, not both');
+    });
   });
+}
+function check(table) {
+  const out = [], t = table || {}, s = t.series || {}, assume = t.assume || {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t.read)) out.push('read: not a date');
+  SERIES.forEach(k => series(s[k], k, out));
+  Object.keys(s).forEach(k => { if (SERIES.indexOf(k) < 0) out.push('series.' + k + ': unknown series'); });
+  /* estimates are not rules: they carry what they rest on instead of a status */
+  need(assume.carMargin, ['v'], isRate, 'assume.carMargin', out);
+  Object.keys(assume).forEach(k => {
+    if (!isNum((assume[k] || {}).v) || !assume[k].basis) out.push('assume.' + k + ': needs a number and a basis');
+  });
+  tables(t.tables || {}, out);
+  ['items', 'soon', 'maybe'].forEach(k => { if (!Array.isArray(t[k]) || !t[k].length) out.push(k + ': empty'); });
+  items([].concat(t.items || []), s, out);
   return out;
 }
 function render(table) {

@@ -26,6 +26,56 @@ test('a mistyped tax bracket, a lost value or a lost series is refused', () => {
   assert.ok(bad(t => { delete t.series.npsRate[0].v; }));
   assert.ok(bad(t => { delete t.series.sewer; }));
 });
+test('a missing, non-finite or impossible number is refused', () => {
+  const jbt = (t) => t.series.jbt[1].v;
+  const cases = {
+    'bracket without rate': t => { delete t.tables.incomeTax[0].rate; },
+    'bracket without base_tax': t => { delete t.tables.incomeTax[0].base_tax; },
+    'npsRate 10': t => { t.series.npsRate[2].v = 10; },
+    'npsRate null': t => { t.series.npsRate[2].v = null; },
+    'cap as text': t => { t.series.nhiCap[0].v = '4504170'; },
+    'card without a limit': t => { delete t.series.card[0].v.extraLow; },
+    'heavy without a local rate': t => { delete t.series.heavy[1].v.localTwo; },
+    'jbt without ratio': t => { delete jbt(t).ratio; },
+    'jbt without a deduction': t => { delete jbt(t).one.away; },
+    'jbt without rates3': t => { delete jbt(t).rates3; },
+    'jbt without credit cap': t => { delete jbt(t).credit.cap; },
+    'jbt without propRatio': t => { delete jbt(t).propRatio; },
+    'empty wageDeduction': t => { t.tables.wageDeduction = {}; },
+    'empty wageCredit limits': t => { t.tables.wageCredit.limits = []; },
+    'empty ltTable1': t => { t.tables.ltTable1 = {}; },
+    'no items': t => { t.items = []; },
+    'no soon': t => { delete t.soon; },
+    'no maybe': t => { t.maybe = []; },
+  };
+  for (const [name, f] of Object.entries(cases)) assert.ok(bad(f), name);
+});
+test('an items step and its series entry must agree about pending', () => {
+  const step = (t) => t.items.find(i => i.id === 'ltc').steps[1];
+  assert.ok(bad(t => { delete step(t).status; }));
+  assert.ok(bad(t => { t.series.ltcRate[2].status = 'final'; }));
+  assert.ok(bad(t => { t.items[0].steps[0].status = 'pending'; }));
+  assert.ok(bad(t => { t.items[0].steps[0].status = 'maybe'; }));
+  const both = copy(); delete step(both).status; both.series.ltcRate[2].status = 'final';
+  assert.deepEqual(B.check(both), []);
+});
+test('the car margin is an estimate with its basis, not a rule, and the basis stays on the server', () => {
+  assert.equal(SRC.series.carMargin, undefined);
+  assert.equal(SRC.assume.carMargin.v, 0.2);
+  assert.match(SRC.assume.carMargin.basis, /2025-29.*18%.*원문 미확인/);
+  assert.ok(bad(t => { delete t.assume.carMargin.basis; }));
+  assert.ok(bad(t => { t.assume.carMargin.v = null; }));
+  assert.ok(bad(t => { delete t.assume; }));
+  assert.ok(bad(t => { t.series.carMargin = [{ from: '2026-07', v: 0.2, status: 'final', ref: 'x' }]; }));
+  assert.deepEqual(require('../../api/model.js')._bundle().RORLaw.assume, { carMargin: { v: 0.2 } });
+});
+test('the visitor texts say what the law says', () => {
+  const item = (id) => SRC.items.find(i => i.id === id), change = (id, from) => item(id).steps.find(s => s.from === from).change;
+  assert.equal(change('cgt', '2027-01'), '10년 이상 산 1주택(30억 원 이하) 기본공제 250만 → 2,500만 원');
+  assert.equal(change('jbt', '2027-01'), '1주택 공제 12억 → 사는 집 14억·안 사는 집 12억 원, 그 밖에는 9억 → 4억 원 + 사는 집 비중만큼 최대 5억 원, 반영 비율 60 → 70%, 세율 개편, 세액공제 한도 800만 원');
+  assert.equal(item('cgt').note, '2년 이상 가진 집으로 계산했어요. 필요경비와 다른 양도는 넣지 않았어요.');
+  assert.equal(SRC.maybe.find(m => m.name === '조합 예탁금에 세금 매기기').who, '소득이 많고 조합 예금에 새로 드는 사람');
+});
 test('the long-term care rate for 2027 waits until a person confirms it', () => {
   assert.equal(SRC.series.ltcRate.find(x => x.from === '2027-01').status, 'pending');
 });

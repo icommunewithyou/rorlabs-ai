@@ -24,7 +24,7 @@ const DROP = {
   RORWork: ['meta.built', 'hours.dep', 'hours.anx', 'hours.depWork', 'hours.anxWork', 'hours.depAll', 'hours.anxAll'],
   RORFire: ['meta.built'],
   RORAir: ['meta.built', 'meta.quality', 'meta.year', 'meta.rr10', 'meta.cf', 'meta.ugInd', 'meta.ugWaste', 'meta.capUg', 'meta.dpmNat', 'd.*.ind', 'd.*.pmLevel'],
-  RORLaw: ['series.*.*.ref', 'base'],
+  RORLaw: ['series.*.*.ref', 'assume.*.basis', 'base'],
 };
 /* citations leave the server as agency names only (no table ids, figures, assumptions or reports) */
 const AGENCIES = ['국가데이터처', '통계청', '근로복지공단', '질병관리청', '도로교통공단', '주택도시보증공사', '소방청', '검찰청', '행정안전부', '국민건강보험공단',
