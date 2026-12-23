@@ -230,6 +230,25 @@ test('이름과 시행일: 창 안에서 마지막으로 시작한 확정 변화
   const one = { ...ONE, holdYears: 10, liveYears: 5, sellPrice: 200000, sellGain: 100000 };
   assert.equal(item(run({ ...one, sellYm: 202801 }, '2027-05'), 'cgt').day, '2028-01-01');
 });
+test('집과 차는 그 사람의 세금을 바꾼 변화를 보여 준다', () => {
+  for (const sellYm of [202704, 202712]) assert.equal(item(m({ sellYm }), 'cgt').day, '2026-05-10');      /* 두 채: 유예가 끝난 것 */
+  const one = { ...ONE, holdYears: 10, liveYears: 10, sellYm: 202704, sellPrice: 200000, sellGain: 100000 };
+  assert.equal(item(run(one), 'cgt').day, '2027-01-01');
+  assert.equal(item(m({ sellYm: 202801 }, '2027-04'), 'cgt').day, '2028-01-01');                          /* both touch it: the later one */
+  const car = (carKind, carYm, asOf) => item(run({ carKind, carYm, carPrice: 4000 }, asOf), 'car').day;
+  assert.equal(car(1, 202704), '2026-07-01'); assert.equal(car(2, 202704), '2027-01-01');
+  assert.equal(car(1, 202801, '2027-05'), '2026-07-01');                                                  /* the 2028 step is for electric cars */
+});
+test('국민연금 소득 상한은 상한을 넘게 버는 사람에게만 보여 준다', () => {
+  assert.equal(item(run({}, '2026-01'), 'nps').day, '2026-01-01'); assert.equal(item(run({}, '2026-01', { monthly: 7e6 }), 'nps').day, '2026-07-01');
+});
+test('세 채의 2028년 종부세는 150% 상한에 막혔던 2027년 변화가 이어진 것이다', () => {
+  /* 2028년 세율은 3주택에 2027년과 같다 */
+  const a = { homesHouse: 3, homesMine: 3, gongMine: 210000, gongLive: 70000 }, x = item(run(a, '2027-07'), 'jbt');
+  const h = { homes: 3, mine: 3, joint: false, parts: [7e8, 7e8, 7e8], live: 7e8, age: 58, hold: 0, stay: 0 };
+  assert.equal(X.jbt(T, 2028, h).tax, X.jbt(T, 2027, h).tax); assert.equal(x.won, Math.round(X.jbtChange(T, 2028, h).won));
+  assert.equal(x.day, '2027-01-01');
+});
 test('금액이 있는 항목에는 언제나 보여 줄 변화가 있다', () => {
   const people = [W({ sido: '서울특별시', monthly: 7e6, a: { ...SALE, tollYear: 100, carKind: 3, carPrice: 9000, cardYear: 5000, transitYear: 200 } }),
     W({ occ: 8, age: 70, a: { ...ONE, gongMine: 900000, gongLive: 900000, holdYears: 15, liveYears: 15, sellPrice: 250000, sellGain: 100000 } }),

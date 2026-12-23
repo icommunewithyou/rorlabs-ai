@@ -27,6 +27,7 @@
   var RENT = { lowPay: 55e6, topPay: 80e6, low: .17, high: .15 }, LOCAL = 1.1;
   var SEOUL = '서울특별시', SEWER_M3 = 6;
   var MISSING = 'missing';
+  var SAME = .01;                                     /* won: closer than this is no change */
 
   /* ---- months ---- */
   function addMonths(ym, n) {
@@ -84,9 +85,15 @@
       toll: won(a.tollYear), rent: won(a.rentMonth), card: won(a.cardYear), transit: won(a.transitYear), pension: code(a.pensionKind, 3) };
   }
 
-  /* ---- the items. Each gives MISSING, null for nothing to count, or {won, until, since, total}: the rule shown is the
-     last one that started after `since` and not after `until` ---- */
-  function yearly(asOf, f) { return { won: overYear(asOf, f), until: lastMonth(asOf), since: addMonths(asOf, -MONTHS) }; }
+  /* ---- the items. Each gives MISSING, null for nothing to count, or {won, until, since, touches, total}: the rule shown
+     is the last one that started after `since`, not after `until`, and touches(month) says it changed this person's money ---- */
+  function differs(a, b) { return Math.abs(a - b) > SAME; }
+  function yearly(asOf, f) {
+    return { won: overYear(asOf, f), until: lastMonth(asOf), since: addMonths(asOf, -MONTHS), touches: function (from) {
+      for (var i = 0; i < MONTHS; i++) { var now = addMonths(asOf, i); if (differs(f(from, now), f(addMonths(from, -1), now))) return true; }
+      return false;
+    } };
+  }
 
   function pensionShare(r) {
     if (r.pension !== null) return PENSION_SHARE[r.pension];
@@ -159,14 +166,21 @@
     var p = sold ? homesLeft(r) : homesNow(r);
     if (!p || (p.homes === 1 && p.age === null)) return MISSING;
     var d = X.jbtChange(T, +june.slice(0, 4), p);
-    return d && { won: d.won, until: june, since: addMonths(june, -MONTHS) };
+    /* a year further back than the comparison: what last year's 150% limit held back of a change is paid this year */
+    return d && { won: d.won, until: june, since: addMonths(june, -2 * MONTHS), touches: function (from) { return jbtTouched(T, from, p); } };
+  }
+  /* the first 6월 1일 under a rule against the one before it, without the 150% limit */
+  function jbtTouched(T, from, p) {
+    var year = +addMonths(from, 6).slice(0, 4), now = X.jbt(T, year, p), last = X.jbt(T, year - 1, p);
+    return !!now && !!last && (differs(now.tax, last.tax) || differs(now.prop, last.prop));
   }
 
   /* ---- once, in the month picked. The other side is always the rules of 12 months before asOf: with a year before each
      month picked, waiting would look like saving ---- */
   function once(asOf, ym, tax) {
     var since = addMonths(asOf, -MONTHS), after = tax(ym), before = tax(since);
-    return after === null || before === null ? null : { won: after - before, until: ym, since: since, total: Math.round(after) };
+    return after === null || before === null ? null : { won: after - before, until: ym, since: since, total: Math.round(after),
+      touches: function (from) { return differs(tax(from), tax(addMonths(from, -1))); } };
   }
   function cgt(T, r, asOf) {
     var h = r.homes, s = r.sale;
@@ -227,10 +241,10 @@
   }
   var ITEMS = { nps: nps, nhi: nhi, ltc: ltc, jbt: jbt, cgt: cgt, card: card, rent: rent, car: car, toll: toll, sewer: sewer };
 
-  /* the change to show: a step that is not confirmed is passed over */
+  /* the change to show. Passed over: a step that is not confirmed, and one that left this person's money as it was */
   function stepOf(steps, d) {
     var s = null;
-    steps.forEach(function (x) { if (x.status !== 'pending' && x.from > d.since && x.from <= d.until && (!s || x.from > s.from)) s = x; });
+    steps.forEach(function (x) { if (x.status !== 'pending' && x.from > d.since && x.from <= d.until && (!s || x.from > s.from) && d.touches(x.from)) s = x; });
     return s || { day: '', change: '' };
   }
   function pastPlans(r) {
