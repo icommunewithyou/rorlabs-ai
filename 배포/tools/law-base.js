@@ -1,6 +1,7 @@
 /* M9 base = civil suits (tools/build-calibration.js) + traffic fines (tools/data/law/changes.json base.fines).
    The other eight areas keep their loss per adult: each old F×W stays and only M9's is replaced, then F and W are
    taken again from the nine (rounding W to 3 decimals as the full build does would move the others by up to 1.6%).
+   The fines are Korean: what F, W and M9 were before them is kept for other countries (meta.us, L.M9.us).
    node tools/law-base.js --write : apply it to api/calib-data.js without rebuilding the rest of the calibration */
 'use strict';
 
@@ -21,6 +22,7 @@ function withFines(cal, fines) {
   out.L.M9 = Object.assign({}, old, { won: won, perAdult: perAdult, f: f, rel: r3(Math.hypot(c * CIVIL_REL, (1 - c) * fines.rel)),
     parts: old.parts.filter(p => p.k !== PART).concat({ k: PART, won: fines.won, year: fines.year }),
     source: old.source.split(CITE)[0] + CITE + fines.year });
+  if (!was) { out.meta.us = { F: cal.meta.F, W: Object.assign({}, cal.W) }; out.L.M9.us = { f: old.f, rel: old.rel }; }   /* with fines in, these are gone */
   out.court.c = c;
   if (Math.abs(out.meta.F * out.W.M9 - f) > f * SAME) shareOut(out, f);   /* else rounding again would move the last digit */
   return out;

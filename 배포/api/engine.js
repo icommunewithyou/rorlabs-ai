@@ -20,6 +20,14 @@
     : { M1: 690, M2: 760, M3: 610, M4: 640, M5: 820, M6: 790, M7: 850, M8: 720, M9: 800 };
   var W = CAL ? CAL.W : { M1: .16, M2: .14, M3: .10, M4: .16, M5: .10, M6: .10, M7: .08, M8: .08, M9: .08 };
   var C = CAL ? CAL.meta.F : 0.05;
+  /* C and W by country: the traffic fines in the M9 base are Korean, so the U.S. keeps the values from before them
+     (tools/law-base.js). An older saved model has one set for both. */
+  var KR_BASE = { C: C, W: W }, US_BASE = CAL && CAL.meta.us ? { C: CAL.meta.us.F, W: CAL.meta.us.W } : KR_BASE;
+  function baseOf(country) { return country === 'US' ? US_BASE : KR_BASE; }
+  function weights(country) { return baseOf(country).W; }
+  function relOf(k, country) { var L = CAL.L[k]; return (country === 'US' && L.us ? L.us : L).rel; }
+  /* expected yearly loss of an area with m points, as a share of income */
+  function lossRate(k, m, country) { var b = baseOf(country); return b.C * b.W[k] * Math.pow(2, (500 - m) / 100); }
   /* T = the reference line: one month of income lost per year. Fixed and published; never recomputed from a
      population. (For reference only: the national average adult sits at C = 8.57% = 1.03 months.) */
   var T = 1 / 12;
@@ -242,17 +250,17 @@
   /* burden = expected yearly loss as a share of income. Module points m are the internal substrate; the index the
      user sees is burden / T. Every area at 500 happens to land near the national average (C), but nothing in the
      score is anchored to it any more. */
-  function burden(m) { var b = 0, k; for (k in m) b += C * W[k] * Math.pow(2, (500 - m[k]) / 100); return b; }
-  function shares(m) { var b = burden(m), o = {}, k; for (k in m) o[k] = C * W[k] * Math.pow(2, (500 - m[k]) / 100) / b; return o; }
+  function burden(m, country) { var b = 0, k; for (k in m) b += lossRate(k, m[k], country); return b; }
+  function shares(m, country) { var b = burden(m, country), o = {}, k; for (k in m) o[k] = lossRate(k, m[k], country) / b; return o; }
 
   /* ---- uncertainty: every step carries a relative error (data-driven steps less, hand-set tables more), every area
      carries the error of its national calibration; the band is 1.96 × the share-weighted combination. */
   var REL = { hazard: .35, district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3 };
   var REL2 = { krChronic: .3, krCarYears: .35, krCredit: .45, krJobYears: .45 };   /* other second-stage steps: .2 */
-  function bandOf(tr, sh, tr2, replaced) {
+  function bandOf(tr, sh, tr2, replaced, country) {
     var se2 = 0, k;
     for (k in sh) {
-      var base = CAL ? pts(1 / (1 + CAL.L[k].rel)) : 15, v2 = base * base;
+      var base = CAL ? pts(1 / (1 + relOf(k, country))) : 15, v2 = base * base;
       var gone = (replaced && replaced[k]) || {};
       (tr[k] || []).forEach(function (s) { if (s.f === 'base' || gone[s.f]) return; var e = (REL[s.f] || .5) * Math.abs(s.v); v2 += e * e; });
       ((tr2 && tr2[k]) || []).forEach(function (s) { var size = s.x && typeof s.x.raw === 'number' ? s.x.raw : s.v, e = (REL2[s.f] || .2) * Math.abs(size); v2 += e * e; });
@@ -263,15 +271,15 @@
   /* the area indices, the areas ordered by index, and each area's share of the loss, for module points m (clipped here,
      m itself is not changed). top = where the money actually goes (biggest index), not the lowest module points: a
      small-weight area with low points can cost less than a big-weight area with average points. */
-  function spread(m) {
-    var c = {}, mi = {}, k; for (k in m) { c[k] = clip(m[k]); mi[k] = r1(C * W[k] * Math.pow(2, (500 - c[k]) / 100) / T * 100); }
-    return { mi: mi, sorted: Object.keys(mi).sort(function (a, b) { return mi[b] - mi[a]; }), shares: shares(c) };
+  function spread(m, country) {
+    var c = {}, mi = {}, k; for (k in m) { c[k] = clip(m[k]); mi[k] = r1(lossRate(k, c[k], country) / T * 100); }
+    return { mi: mi, sorted: Object.keys(mi).sort(function (a, b) { return mi[b] - mi[a]; }), shares: shares(c, country) };
   }
-  function finish(m, A, meta, tr, tr2, replaced) {
+  function finish(m, A, meta, country, tr, tr2, replaced) {
     var k; for (k in m) m[k] = clip(m[k]);
-    var b = burden(m), idx = b / T * 100;
-    var sp = spread(m), mi = sp.mi, sorted = sp.sorted;
-    var sh = sp.shares, bp = bandOf(tr, sh, tr2, replaced);
+    var b = burden(m, country), idx = b / T * 100;
+    var sp = spread(m, country), mi = sp.mi, sorted = sp.sorted;
+    var sh = sp.shares, bp = bandOf(tr, sh, tr2, replaced, country);
     /* the uncertainty band is computed in points; ±p points is ×2^(∓p/100) on the index */
     var lo = idx * Math.pow(2, -bp / 100), hi = idx * Math.pow(2, bp / 100);
     var out = { m: m, mi: mi, idx: r1(idx), idxLo: r1(lo), idxHi: r1(hi), band: bp, grade: gradeOf(idx),
@@ -381,7 +389,7 @@
     var A = Math.max(income * 12 * fx, KR ? 18000000 : 18000);
     var iv = investEffect(s.assets, fx, A, m.M4); if (iv) add('M4', iv.v, 'invest', iv);
     return finish(m, A, { stage: 1, months: Math.round(months * 10) / 10, risky: Math.round(risky * 100), assetDelta: ae.delta, investV: iv ? iv.v : 0,
-      region: de ? de.level : 'type', trace: tr }, tr);
+      region: de ? de.level : 'type', trace: tr }, s.country, tr);
   }
 
   /* stage 2 input: {credit(0-1000), annualIncome(만원), jobType(0 정규직·1 계약직·2 자영업·3 프리랜서·4 무직), tenure(years),
@@ -510,7 +518,7 @@
       if (S.sns && s2.sns) { noSns = {}; for (k in m) noSns[k] = m[k]; if (!krSns(S.sns, s2.sns, add)) noSns = null; }   /* last: noSns = every step but SNS */
     }
     var filled = 0; for (k = 0; k < S2_FIELDS.length; k++) if (usable(S2_FIELDS[k], s2[S2_FIELDS[k]])) filled++;
-    var r = finish(m, A, { stage: 2 }, r1s.trace, tr2, replaced);
+    var r = finish(m, A, { stage: 2 }, s1.country, r1s.trace, tr2, replaced);
     r.stage1Idx = r1s.idx; r.trace = r1s.trace; r.trace2 = tr2; r.m1 = r1s.m;
     r.skipped2 = skipped; r.s2Filled = filled; r.s2Fields = S2_FIELDS.length;
     if (noSns) r.shared = withoutSns(noSns, r1s.trace, tr2, replaced);   /* only when an SNS step applied */
@@ -549,7 +557,7 @@
     if (+s2.steps > 0) add('M1', Math.max(-10, Math.min(15, ((+s2.steps) - 6000) / 400)), 'steps', { n: +s2.steps });
     if (+s2.screenHours > 0) add('M8', -Math.max(0, Math.min(20, ((+s2.screenHours) - 4) * 4)), 'screen', { h: +s2.screenHours });
     if (s2.propertyOwned) add('M5', 6, 'owned', true);
-    var r = finish(m, A, { stage: 2, dsr: Math.round(dsr * 100) }, r1s.trace, tr2);
+    var r = finish(m, A, { stage: 2, dsr: Math.round(dsr * 100) }, s1.country, r1s.trace, tr2);
     r.stage1Idx = r1s.idx; r.trace = r1s.trace; r.trace2 = tr2; r.m1 = r1s.m;   /* stage-1 steps, stage-2 changes, and the stage-1 module scores */
     return r;
   }
@@ -572,5 +580,5 @@
   }
 
   var TABLES = { AGE: AGE, SEX: SEX, REGION: REGION, OCC: OCC, HOUSE: HOUSE, HEALTH: HEALTH, HOUSING: HOUSING };
-  return { VERSION: VERSION, BASE: BASE, W: W, T: T, gradeOf: gradeOf, TABLES: TABLES, KR_REGIONS: KR_REGIONS, KR_ALIAS: KR_ALIAS, KR_MERGED: KR_MERGED, districtKey: districtKey, retiredDistricts: retiredDistricts, dataSido: dataSido, currentSido: currentSido, sameSido: sameSido, formerSidos: formerSidos, dataSidos: dataSidos, dataRegionList: dataRegionList, sidoValue: sidoValue, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, bandOf: bandOf, burden: burden, shares: shares, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, snsSteps: snsSteps, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
+  return { VERSION: VERSION, BASE: BASE, W: W, weights: weights, T: T, gradeOf: gradeOf, TABLES: TABLES, KR_REGIONS: KR_REGIONS, KR_ALIAS: KR_ALIAS, KR_MERGED: KR_MERGED, districtKey: districtKey, retiredDistricts: retiredDistricts, dataSido: dataSido, currentSido: currentSido, sameSido: sameSido, formerSidos: formerSidos, dataSidos: dataSidos, dataRegionList: dataRegionList, sidoValue: sidoValue, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, bandOf: bandOf, burden: burden, shares: shares, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, snsSteps: snsSteps, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
 });

@@ -26,6 +26,16 @@ test('the other eight areas keep their loss rates', () => {
   assert.ok(Math.abs(Object.values(CAL.W).reduce((a, b) => a + b, 0) - 1) < 1e-9);
   near(CAL.meta.F * CAL.W.M9, CAL.L.M9.f, 1e-12);
 });
+test('the values from before the fines are kept for other countries', () => {
+  assert.deepEqual(CAL.meta.us, { F: 0.088377, W: { M1: .35, M2: .095, M3: .145, M4: .205, M5: .01, M6: .109, M7: .043, M8: .032, M9: .011 } });
+  assert.deepEqual(Object.keys(CAL.L.M9.us), ['f', 'rel']); assert.equal(CAL.L.M9.us.rel, 0.8);
+  assert.equal(CAL.L.M9.us.f, Math.round(2024595000000 / CAL.meta.adults) / CAL.meta.Yref);
+  /* a calibration that already has fines is not a source for them: a new figure keeps the first ones */
+  const next = B.withFines(CAL, Object.assign({}, FINES, { won: 2000000000000 }));
+  assert.deepEqual(next.meta.us, CAL.meta.us); assert.deepEqual(next.L.M9.us, CAL.L.M9.us);
+  const bare = JSON.parse(JSON.stringify(CAL)); delete bare.meta.us; delete bare.L.M9.us;
+  assert.equal(B.withFines(bare, FINES).meta.us, undefined); assert.equal(B.withFines(bare, FINES).L.M9.us, undefined);
+});
 test('applying it twice changes nothing', () => { assert.deepEqual(B.withFines(CAL, FINES), CAL); });
 test('a new fines figure replaces the old one and the given calibration is left alone', () => {
   const before = JSON.stringify(CAL);
