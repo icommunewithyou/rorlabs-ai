@@ -90,7 +90,7 @@
     courtP:function(c){var y=c.civil.firstInstance,cl=c.civil.claim2025;return '2025년 1심 민사소송이 '+Math.round(y['2025']/1e4)+'만 건 접수됐어요. 인구 100명당 '+(c.civil.perPerson['2025']*100).toFixed(1)+'건이에요. 그중 '+Math.round(cl.upTo10m/cl.total*100)+'%는 다투는 금액이 1,000만 원 이하예요. 10년 전('+Math.round(y['2016']/1e4)+'만 건)보다는 줄었어요.';},
     insolT:'빚 때문에 법원을 찾는 사람',
     insolP:function(c){var r=c.insolvency.personalRehab,b=c.insolvency.personalBankruptcy;return '2025년 개인회생 신청이 '+(r['2025']/1e4).toFixed(1)+'만 건으로 2021년('+(r['2021']/1e4).toFixed(1)+'만 건)의 '+(r['2025']/r['2021']).toFixed(1)+'배가 됐어요. 개인파산은 '+(b['2025']/1e4).toFixed(1)+'만 건이에요. 1단계 질문으로는 개인별 차이를 아직 계산하지 않고, 참고로 보여드려요.';},
-    downT:'하락장 점검',
+    downT:'증시 하락장 점검',
     downP:function(hasInvest){return hasInvest?'투자하고 계시면, 급락장에서 증권사 쪽 사정으로 더 잃는 길과 증권사별 공시 숫자를 먼저 보세요.':'급락장에서 계좌가 잃는 세 가지 길과 증권사별 공시 숫자예요.';},
     insT:'보험금 점검',
     insP:function(has){return has?'보험금을 청구할 때 회사 쪽 사정으로 덜 받거나 늦게 받는 길과 보험사별 공시 숫자를 먼저 보세요.':'보험금을 받을 때 생기는 세 가지 문제와 보험사별 공시 숫자예요.';},
@@ -221,6 +221,7 @@
   var css=document.createElement('style');
   css.textContent='.rk-top{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}.rk-top div{flex:1 1 120px;background:var(--surface-2,#F6F6F6);border-radius:14px;padding:10px 12px}'+
     '.rk-top .k{font-size:12px;color:var(--muted,#5C5C66)}.rk-top .v{font-size:22px;font-weight:800;letter-spacing:-.03em}'+
+    '.rk-go{display:inline-flex;margin-top:4px;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--navy,#3F39FC);border-radius:99px;background:var(--navy-soft,#DAE0FE);color:var(--navy,#3F39FC);font-size:15px;font-weight:800;text-decoration:none}.rk-go:hover{text-decoration:underline}.rk-go:focus-visible{outline:2px solid var(--navy,#3F39FC);outline-offset:3px}'+
     '.rk-h{font-size:15px;font-weight:800;margin:18px 0 6px}.rk-p{font-size:14px;color:var(--muted,#5C5C66);line-height:1.55}'+
     '.rk-steps{list-style:none;margin:6px 0 0;padding:0;border-top:1px solid var(--line,#E4E4EA)}'+
     '.rk-steps li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line,#E4E4EA)}'+
@@ -349,9 +350,9 @@
     if(k==='M9'&&KO&&window.RORFacts&&RORFacts.fines)add(L.fineT,L.fineP(RORFacts.fines));
     if(k==='M9'&&window.RORFacts)add(L.courtT,L.courtP(RORFacts.court));
     if(k==='M4'&&window.RORFacts)add(L.insolT,L.insolP(RORFacts.court));
-    if(k==='M4'&&KO){var inv=+((st&&st.s2&&st.s2.invest)||0)>0||+((st&&st.s1&&st.s1.assets&&st.s1.assets.stock)||0)>0;add(L.downT,L.downP(inv));body.appendChild(el('p','rk-p','<a href="/downturn.html">하락장 점검 보기 →</a>'));}   /* Korean site only: KOFIA numbers, no ranking */
-    if(k==='M1'&&KO){add(L.insT,L.insP(!!(st&&st.s2&&st.s2.healthIns)));body.appendChild(el('p','rk-p','<a href="/insurance.html">보험금 점검 보기 →</a>'));}   /* Korean site only: insurer disclosures, no ranking */
-    if(k==='M3'&&KO){add(L.insT,L.insP(!!(st&&st.s2&&st.s2.carIns)));body.appendChild(el('p','rk-p','<a href="/insurance.html#auto">자동차보험 보험금 점검 보기 →</a>'));}
+    if(k==='M4'&&KO){var inv=+((st&&st.s2&&st.s2.invest)||0)>0||+((st&&st.s1&&st.s1.assets&&st.s1.assets.stock)||0)>0;add(L.downT,L.downP(inv));body.appendChild(el('p','rk-p','<a class="rk-go" href="/downturn.html">증시 하락장 점검 보기 →</a>'));}   /* Korean site only: KOFIA numbers, no ranking */
+    if(k==='M1'&&KO){add(L.insT,L.insP(!!(st&&st.s2&&st.s2.healthIns)));body.appendChild(el('p','rk-p','<a class="rk-go" href="/insurance.html">보험금 점검 보기 →</a>'));}   /* Korean site only: insurer disclosures, no ranking */
+    if(k==='M3'&&KO){add(L.insT,L.insP(!!(st&&st.s2&&st.s2.carIns)));body.appendChild(el('p','rk-p','<a class="rk-go" href="/insurance.html#auto">자동차보험 보험금 점검 보기 →</a>'));}
   }
   /* each rule change with its amount, day and law (ror-law.js, Korean page only). Without that file, or with an older saved
      model that has no rules, the screen goes on as it was. Before any answer, or while locked, r is the sample person's:
@@ -441,9 +442,11 @@
     function btn(txt,cls,fn){var b=el('button','ob-b '+cls,esc(txt));b.type='button';b.onclick=fn;ft.appendChild(b);}
     if(!r.stage){if(st.locked&&st.vault)btn(L.unlock,'pri',R.openUnlock);else btn(L.start,'pri',R.openOnboard);}
     else if(r.stage===1&&R.openStage2)btn(L.s2,'pri',R.openStage2);
-    if(R.openTotal||R.openWhy)btn(L.all,'gh',R.openTotal||R.openWhy);   /* the overall screen (ror-total.js, Korean page) */
+    if(R.openTotal||R.openWhy)btn(L.all,'gh',function(){(R.openTotal||R.openWhy)();});   /* the overall screen (ror-total.js, Korean page, loaded after this file) */
     btn(L.close,'gh',function(){_.close();});
     body.appendChild(ft);m.appendChild(body);
+    /* a page opened from here (.rk-go) leads back to this sheet: the history entry remembers which one it was */
+    [].forEach.call(body.querySelectorAll('.rk-go'),function(a){a.onclick=function(){try{history.replaceState({ror:1,risk:k},'');}catch(e){}};});
   }
 
   /* the name of one step of the engine's record, as this page writes it; ror-ask.js uses it for its reasons */
@@ -454,4 +457,6 @@
     if(KEYS.indexOf(k)<0)k='M1';
     _.open(function(m){m._x=m.querySelector('.ob-x');build(k,m);});
   };
+  var left=window.history&&history.state&&history.state.risk;
+  if(KEYS.indexOf(left)>=0)setTimeout(function(){R.openRisk(left);},0);
 })();

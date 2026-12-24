@@ -47,10 +47,10 @@ test('no offers script, and a noscript fallback with both associations', () => {
   assert.ok(ns.includes('https://kpub.knia.or.kr/'));
 });
 
-test('the four scripts load in order, deferred and versioned', () => {
+test('the scripts load in order, deferred and versioned', () => {
   const srcs = [...page().matchAll(/<script src="([^"]+)"([^>]*)><\/script>/g)];
   assert.deepStrictEqual(srcs.map(m => m[1].replace(/\?v=.*/, '')),
-    ['/assets/insurers-data.js', '/assets/ror-brokers.js', '/assets/ror-insurers.js', '/assets/ror-insurance.js']);
+    ['/assets/insurers-data.js', '/assets/ror-brokers.js', '/assets/ror-insurers.js', '/assets/ror-insurance.js', '/assets/ror-back.js']);
   srcs.forEach(m => { assert.match(m[1], /\?v=\d{8}[a-z]$/); assert.match(m[2], /\bdefer\b/); });
 });
 

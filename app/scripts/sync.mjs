@@ -40,6 +40,12 @@ function patch(file, lang) {
 }
 patch(join(OUT, 'index.html'), 'en');
 patch(join(OUT, 'ko', 'index.html'), 'ko');
+/* the pages opened from the first screen: their bar (.side-nav) pads for the status bar, which needs viewport-fit=cover */
+for (const name of ['downturn.html', 'insurance.html']) {
+  const f = join(OUT, name), h = readFileSync(f, 'utf8'), plain = '<meta name="viewport" content="width=device-width, initial-scale=1">';
+  if (!h.includes(plain)) throw new Error(name + ': viewport not found');
+  writeFileSync(f, h.replace(plain, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'));
+}
 
 /* the business enquiry page has no bridge script: it posts to the site directly (the operator pages are left out of the app) */
 {

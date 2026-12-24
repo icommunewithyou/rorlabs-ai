@@ -742,3 +742,10 @@ footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 @media (max-width:351px){.hero-foot .mine:empty{min-height:606px}}
 .hero-foot .signup:empty,.hero-foot .mine:empty{visibility:hidden}
 .tunnel:not(.placed) .score{visibility:hidden}
+/* pages opened from the first screen (downturn.html, insurance.html): the way back stays in sight */
+.side-nav{position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top,var(--safe-area-inset-top,0px));background:var(--ground);border-bottom:1px solid var(--line)}
+.side-back{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:var(--radius-pill);background:var(--ink);color:var(--surface);font-size:15px;font-weight:800;text-decoration:none;white-space:nowrap}
+.side-back:focus-visible{outline:2px solid var(--navy);outline-offset:3px}
+.side-nav a{white-space:nowrap}
+@media (max-width:420px){.side-nav a[href="/privacy.html"]{display:none}}   /* no room; it is in the footer */
+.side-end{margin:28px 0 0;text-align:center}

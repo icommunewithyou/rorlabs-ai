@@ -47,10 +47,10 @@ test('no offers script, and a noscript fallback with the association links', () 
   assert.ok(ns.includes('https://dis.kofia.or.kr/'));
 });
 
-test('the three scripts load in order, deferred and versioned', () => {
+test('the scripts load in order, deferred and versioned', () => {
   const srcs = [...page().matchAll(/<script src="([^"]+)"([^>]*)><\/script>/g)];
   assert.deepStrictEqual(srcs.map(m => m[1].replace(/\?v=.*/, '')),
-    ['/assets/brokers-data.js', '/assets/ror-brokers.js', '/assets/ror-downturn.js']);
+    ['/assets/brokers-data.js', '/assets/ror-brokers.js', '/assets/ror-downturn.js', '/assets/ror-back.js']);
   srcs.forEach(m => { assert.match(m[1], /\?v=\d{8}[a-z]$/); assert.match(m[2], /\bdefer\b/); });
 });
 

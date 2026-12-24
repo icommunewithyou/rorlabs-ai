@@ -26,7 +26,7 @@ function stringObjects(src) {
 
 test('Korean strings carry the downturn title and both sentences; English ones do not', () => {
   const { ko, en } = stringObjects(risk());
-  assert.ok(ko.includes("downT:'하락장 점검'"));
+  assert.ok(ko.includes("downT:'증시 하락장 점검'"));
   assert.ok(ko.includes('투자하고 계시면, 급락장에서 증권사 쪽 사정으로 더 잃는 길과 증권사별 공시 숫자를 먼저 보세요.'));
   assert.ok(ko.includes('급락장에서 계좌가 잃는 세 가지 길과 증권사별 공시 숫자예요.'));
   assert.ok(!en.includes('downT') && !en.includes('downP'));
@@ -38,7 +38,7 @@ test('the M4 sheet links to the page only on the Korean site', () => {
   const line = body.split('\n').find(l => l.includes('/downturn.html'));
   assert.ok(line, 'link in factSections');
   assert.match(line, /k==='M4'&&KO/);
-  assert.ok(line.includes('하락장 점검 보기 →'));
+  assert.ok(line.includes('증시 하락장 점검 보기 →'));
 });
 
 test('the sitemap lists the page', () => {
@@ -48,11 +48,11 @@ test('the sitemap lists the page', () => {
 test('terms section 7 says what the page is', () => {
   const t = read('site/terms.html');
   const s7 = t.slice(t.indexOf('<h2>7.'), t.indexOf('<h2>8.'));
-  assert.ok(s7.includes('하락장 점검 화면은 금융투자협회 공시 숫자를 같은 기준으로 옮긴 정보예요. 어느 회사나 상품을 추천하거나 가입을 권하지 않고, 증권사의 광고 여부와 상관없어요.'));
+  assert.ok(s7.includes('증시 하락장 점검 화면은 금융투자협회 공시 숫자를 같은 기준으로 옮긴 정보예요. 어느 회사나 상품을 추천하거나 가입을 권하지 않고, 증권사의 광고 여부와 상관없어요.'));
 });
 
 test('the business page keeps ads out of the table', () => {
-  assert.ok(read('site/business.html').includes('증권사의 광고 여부는 하락장 점검 표에 아무 영향을 주지 않으며, 그 화면에는 광고를 싣지 않아요'));
+  assert.ok(read('site/business.html').includes('증권사의 광고 여부는 증시 하락장 점검 표에 아무 영향을 주지 않으며, 그 화면에는 광고를 싣지 않아요'));
 });
 
 test('the inquiry draft describes the page and asks about it', () => {
@@ -75,6 +75,6 @@ test('the English site (staywith.tech) is built without the page and its data', 
 
 test('the inquiry names both ways the reader can sort', () => {
   const q = read('docs/질의서-금융광고.md');
-  const item8 = q.slice(q.indexOf('8. **"하락장 점검"'), q.indexOf('### 3-3'));
+  const item8 = q.slice(q.indexOf('8. **"증시 하락장 점검"'), q.indexOf('### 3-3'));
   assert.ok(item8.includes('열 이름을 누르거나 정렬 메뉴에서 골라야만'));
 });

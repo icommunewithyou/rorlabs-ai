@@ -115,8 +115,8 @@ function seal(bundle) {
 
 /* The page of the visitor. page: 'ko/index.html' | 'index.html'; at: the clock; store: what localStorage holds (values, not
    text); payload: the model's answer, null = none (then a saved one in store['ror-m'] is used, as on a real device).
-   edit(html) may change the page first. Returns {doc, win, store, text(selector)} */
-async function open({ page, at, store = {}, payload = MODEL.payload(), edit = (h) => h, scripts = ['ror-law.js', 'ror-onboard.js', 'ror-hero.js', 'ror-mine.js'] }) {
+   state: what the history entry holds. edit(html) may change the page first. Returns {doc, win, store, text(selector)} */
+async function open({ page, at, store = {}, payload = MODEL.payload(), state = null, edit = (h) => h, scripts = ['ror-law.js', 'ror-onboard.js', 'ror-hero.js', 'ror-mine.js'] }) {
   const doc = documentOf(edit(fs.readFileSync(path.join(SITE, page), 'utf8')));
   const saved = {}; Object.keys(store).forEach((k) => { saved[k] = JSON.stringify(store[k]); });
   const wanted = [], none = () => {};
@@ -129,7 +129,7 @@ async function open({ page, at, store = {}, payload = MODEL.payload(), edit = (h
     localStorage: { getItem: (k) => (k in saved ? saved[k] : null), setItem: (k, v) => { saved[k] = String(v); }, removeItem: (k) => { delete saved[k]; } },
     fetch: (url) => (/\/model$/.test(url) && payload ? Promise.resolve({ ok: true, json: () => Promise.resolve(payload) }) : Promise.reject(new Error('offline'))),
     CustomEvent: class { constructor(type, o) { this.type = type; this.detail = (o || {}).detail; } },
-    NodeFilter: { SHOW_TEXT: 4 }, location: { hash: '', search: '', pathname: '/' }, history: { pushState: none, back: none }, navigator: {},
+    NodeFilter: { SHOW_TEXT: 4 }, location: { hash: '', search: '', pathname: '/' }, history: { state, pushState: none, replaceState: none, back: none }, navigator: {},
     addEventListener: none, removeEventListener: none, requestAnimationFrame: () => 0, matchMedia: () => ({ matches: true }), innerWidth: 1280, innerHeight: 800, clock: Date.parse(at),
   };
   box.window = box.self = box;
