@@ -28,9 +28,9 @@
   var L=KO?{
     eb:'위험 자세히',peak:'차지하는 몫',score:'1단계 지수',sampleScore:'샘플 지수',scoreS2:'지수',loss:'이 위험의 1년 예상 손해',
     howT:'이 %는 이렇게 나왔어요',
-    how:function(n,s,p,t){return '9개 영역마다 내 연 소득에 맞춘 1년 예상 손해를 계산하고, 전체에서 차지하는 비율을 카드에 %로 적었어요. '+n+' 지수는 '+s+numYe(s)+'. 종합 지수 '+t+' 중 '+p+'%를 차지해요. 영역 지수를 그대로 다 더하면 종합 지수가 돼요.';},
-    stepsT:function(n,s){return n+' 지수 '+s+'는 이렇게 나왔어요';},
-    stepsS2:function(n,a,b){return '1단계 지수 '+a+'에 2단계 연결 자료를 더해 '+b+'가 됐어요. 아래는 1단계 계산이에요.';},
+    how:function(n,s,p,t){return '9개 영역마다 내 연 소득에 맞춘 1년 예상 손해를 계산하고, 전체에서 차지하는 비율을 카드에 %로 적었어요. '+n+' 지수는 '+_.afterNum(s,'이에요','예요')+'. 종합 지수 '+t+' 중 '+p+'%를 차지해요. 영역 지수를 그대로 다 더하면 종합 지수가 돼요.';},
+    stepsT:function(n,s){return n+' 지수 '+_.afterNum(s,'은','는')+' 이렇게 나왔어요';},
+    stepsS2:function(n,a,b){return '1단계 지수 '+a+'에 2단계 연결 자료를 더해 '+_.afterNum(b,'이','가')+' 됐어요. 아래는 1단계 계산이에요.';},
     base:'출발점 · 전국 평균',
             medAge:function(x){return '나이 · 의료비 '+(x.from>=80?'80세 이상':x.from===10?'10대':x.from+'대');},
         suicide:function(x){return '나이·성별 · '+(x.from>=90?'90세 이상':x.from+'~'+(x.from+4)+'세')+' '+(x.sex==='f'?'여성':'남성');},
@@ -234,7 +234,6 @@
   function man(v){return KO?Math.round(v/1e4).toLocaleString('ko-KR')+'만 원':(v/1e6).toFixed(1)+'M KRW';}
   /* 은/는 by the last syllable's final consonant */
   /* 예요 after a number read with a final vowel (2 이, 4 사, 5 오, 9 구), 이에요 otherwise (0 영, 1 일, 3 삼, 6 육, 7 칠, 8 팔) */
-  function numYe(v){var d=String(v).slice(-1);return '2459'.indexOf(d)>-1?'예요':'이에요';}
   function eun(w){var c=String(w).charCodeAt(String(w).length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'은':'는');}
   function pct(v){return Math.round(v*1000)/10+'%';}
   function snsChg(x){var c=x&&x.change;if(typeof c!=='number'||!isFinite(c))return '';var p=Math.round(Math.abs(c)*100);return p<5?' · 평소와 비슷해요':' · 평소보다 '+p+'% '+(c>0?'늘었어요':'줄었어요');}   /* SNS steps (마음·관계): how far my own record moved */

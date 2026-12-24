@@ -32,7 +32,7 @@ function shows(p, page, w) {
     assert.equal(p.text('.t-score .band'), `연소득의 ${w.pct} 손실위험 · 위험 지수 ${w.idx} ${w.grade} · 안전 순위 ${w.rank}위 / 1만 명 · 오차 범위 ${w.range}`);
     assert.equal(p.text('.t-score .foot'), `숫자를 누르면 지수 ${w.subj} 나온 이유를 보여 드려요`);
     has('#shareCard', `${w.idx} ${w.grade} · 100 = 연소득의 8.3% · 낮을수록 안전 1년에 예상되는 손해 ${w.el} 가장 안전${w.best}손보는 중${w.top}안전 순위${w.rank}위`);
-    has('.hero .lead', `지수 ${w.idx}이면 연소득의 ${w.pct}를`);
+    has('.hero .lead', `지수 ${w.idx}${/[2459]$/.test(w.idx) ? '면' : '이면'} 연소득의 ${w.pct}를`);   /* 96이면, 104면 */
   } else {
     assert.equal(p.text('.score .num'), w.idx); has('.score .inc', `${w.pct} of yearly income at risk`); has('.score .rank', `Safety rank ${w.rank} of 10,000`);
     assert.equal(p.text('.t-score .big'), w.el);

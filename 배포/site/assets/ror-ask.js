@@ -138,7 +138,8 @@
   }
 
   /* ---------------- wording */
-  function batchim(word) { var c = String(word).charCodeAt(String(word).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; }
+  /* a word, or a number read out: 0 1 3 6 7 8 end in a consonant */
+  function batchim(word) { var s = String(word), c = s.charCodeAt(s.length - 1); if (/\d$/.test(s)) return /[013678]$/.test(s); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; }
   function josa(word, withFinal, without) { return word + (batchim(word) ? withFinal : without); }
   var WORDS = {
     ko: {
@@ -172,11 +173,11 @@
       notPromise: '답 하나를 바꿔서 다시 계산한 값이에요. 실제로 그만큼 줄어든다는 약속은 아니에요.',
       noChange: '지금 답에서는 하나를 바꿨을 때 숫자가 줄어드는 항목이 없어요. 투자나 보험처럼 바꿀 수 있는 답을 하나씩 바꿔서 계산해 봐요.',
       best: function (a, m) { return '가장 작은 분야는 ' + josa(a, '이에요', '예요') + '. 1년에 약 ' + m + ' 나가는 것으로 계산돼요.'; },
-      future: function (year, idx, lo, hi, m, now) { return '지금처럼 지내면 ' + year + '년 지수는 약 ' + idx + ' (범위 ' + lo + '~' + hi + '), 1년 예상 손해는 약 ' + m + '이에요. 지금 지수는 ' + now + '이에요.'; },
+      future: function (year, idx, lo, hi, m, now) { return '지금처럼 지내면 ' + year + '년 지수는 약 ' + idx + ' (범위 ' + lo + '~' + hi + '), 1년 예상 손해는 약 ' + m + '이에요. 지금 지수는 ' + josa(now, '이에요', '예요') + '.'; },
       futureOnce: '집을 팔거나 차를 살 때 내는 세금은 앞으로 1년에만 넣었어요.',
       futureMore: '"미래의 나"에서 5년, 20년 뒤도 볼 수 있어요.',
       noFuture: '지금은 미래 계산을 할 수 없어요.',
-      accuracy: function (idx, lo, hi) { return '지수 ' + idx + '의 오차 범위는 ' + lo + '~' + hi + '이에요. 통계와 계산표가 가진 오차를 합친 범위예요.'; },
+      accuracy: function (idx, lo, hi) { return '지수 ' + idx + '의 오차 범위는 ' + lo + '~' + josa(hi, '이에요', '예요') + '. 통계와 계산표가 가진 오차를 합친 범위예요.'; },
       stage1: '질문 8개만으로 낸 값이라 통계 평균에 많이 기대요. 2단계 자료를 넣으면 내 사정이 더 반영돼요.',
       stage2: '2단계 자료까지 넣어서 낸 값이에요.',
       sample: '예시 인물의 숫자예요. 질문 8개에 답하면 내 숫자로 답해요.',

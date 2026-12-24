@@ -270,7 +270,7 @@ section.block{padding:64px 0}
 .future input[type=range]{width:100%;accent-color:var(--navy);margin-top:18px}
 .future .yrs{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-family:Sora,var(--kr)}
 .fut-out{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.fut-out div{background:var(--surface-2);border-radius:var(--radius-card);padding:14px 16px}
+.fut-out>div{background:var(--surface-2);border-radius:var(--radius-card);padding:14px 16px}
 .fut-out .k{font-size:12px;color:var(--muted)}
 .fut-out .v{font-size:26px;font-weight:800;font-family:Sora,sans-serif;letter-spacing:-.03em;margin-top:2px}
 .fut-out .v small{font-size:12px;color:var(--muted);font-weight:500;font-family:var(--kr);margin-left:6px}

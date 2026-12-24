@@ -50,6 +50,7 @@ class El {
   removeEventListener() {}
   getBoundingClientRect() { return { width: 0, height: 0 }; }
   focus() {}
+  scrollIntoView() {}
   matches(sel) { return sel.split(',').some((s) => fits(this, s.trim().split(/\s+/))); }
   closest(sel) { for (let e = this; e && e.nodeType === 1; e = e.parentNode) if (e.matches(sel)) return e; return null; }
   all() { return this.children.reduce((a, c) => a.concat(c, c.all()), []); }

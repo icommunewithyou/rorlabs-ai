@@ -361,13 +361,16 @@
     }
 
     /* home tile: with a score, the first card's title and "see this week's summary" */
+    var example=null;   /* the tile's words before a score took their place: back again once the score is locked away */
     function paintTile(){
       var tile=doc.querySelector('.t-story');
-      if(!tile||!hasScore())return;
-      var first=cards([])[0],h=tile.querySelector('h3'),foot=tile.querySelector('.foot');
-      if(first&&h)h.textContent=first.t;
-      var body=tile.querySelector('p');if(body)body.textContent=P.tileBody;
-      if(foot)foot.textContent=P.tile;
+      if(!tile)return;
+      var h=tile.querySelector('h3'),body=tile.querySelector('p'),foot=tile.querySelector('.foot');
+      function put(title,text,link){if(h&&title!=null)h.textContent=title;if(body)body.textContent=text;if(foot)foot.textContent=link;}
+      if(!hasScore()){if(example)put(example.h,example.body,example.foot);return;}
+      if(!example)example={h:h&&h.textContent,body:body&&body.textContent,foot:foot&&foot.textContent};
+      var first=cards([])[0];
+      put(first?first.t:null,P.tileBody,P.tile);
     }
 
     /* ---- danger-place visits: only while the switch is on, the page is visible and the vault is open.

@@ -45,7 +45,7 @@
     resIdx:'위험 지수', incLine:function(p){return '연소득의 '+p+'% 손실위험';}, rankLine:function(n){return '안전 순위 '+n.toLocaleString('ko-KR')+'위 / 1만 명';},
     resIdxNote:'지수를 12로 나누면 연소득의 몇 %를 잃을 위험인지가 돼요. 지수 100이면 연소득의 8.3%예요. 낮을수록 좋아요. 안전 순위는 통계로 만든 가상의 성인 1만 명과 비교한 참고값이에요.',
     resNote:'이 계산은 지금 이 브라우저 안에서만 이루어졌어요. 질문 8개로 낸 값이라 오차 범위가 넓어요. 2단계에서 내 정보를 더하면 내 사정이 숫자에 더 반영돼요.',
-    apply:'내 화면에 반영', share:'공유 카드 만들기', retry:'다시 답하기', goStage2:'2단계 · 찐위험 보기',
+    apply:'첫 화면에서 보기', share:'공유 카드 만들기', retry:'다시 답하기', goStage2:'2단계 · 찐위험 보기',
     s2Title:'2단계 · 나의 모든 정보로 찐위험', s2Lead:'금융·투자·세금·건강 정보를 더하면 내 사정이 숫자에 더 반영돼요. 오차 범위가 꼭 좁아지는 것은 아니에요. 기관 앱에서 내려받은 파일을 넣거나, 확인한 값을 직접 적으면 돼요.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> 불러온 정보는 내 기기에만 저장돼요. 파일과 값은 기기 밖으로 나가지 않고, 점수 계산도 기기 안에서 해요. 「잠근 사본 맡겨 두기」를 켠 경우에만, 내 비밀구절로 잠근 사본이 서버에 보관돼요(우리는 열 수 없어요).', s2FormLead:'각 기관 앱에서 확인한 값을 넣어 주세요. 입력한 값은 내 기기에만 저장돼요.',
     s2Sources:[['credit','신용점수','KCB 올크레딧'],['tax','소득·재직 기간','국세청 홈택스 · 건강보험 자격득실확인서'],['bank','예금·금융투자','은행·증권 (어카운트인포)'],['nhis','만성질환','건강보험공단 · 나의건강기록'],['mobility','자동차보험 가입경력','내 자동차보험 증권 · 보험사 앱']],
     s2Files:'기관에서 내려받기 · 내 파일 보관함', s2Device:'계산: 내 기기에서 (파일과 값은 기기 밖으로 나가지 않아요)',
@@ -126,7 +126,7 @@
     resIdx:'Risk index', incLine:function(p){return p+'% of yearly income at risk';}, rankLine:function(n){return 'Safety rank '+n.toLocaleString('en-US')+' of 10,000';},
     resIdxNote:'Divide the index by 12 and you get the share of your yearly income you could lose in a year. An index of 100 is 8.3%. Lower is better. The safety rank compares you with 10,000 simulated adults built from public statistics — a reference, not a ranking of real users.',
     resNote:'Computed inside this browser. Eight answers give a wide range; stage 2 brings more of your own situation into the number.',
-    apply:'Use it on this page', share:'Make a share card', retry:'Answer again', goStage2:'Stage 2 · real risk',
+    apply:'See it on the page', share:'Make a share card', retry:'Answer again', goStage2:'Stage 2 · real risk',
     s2Title:'Stage 2 · your real risk, from all your data', s2Lead:'Adding credit, tax, banking and health records brings more of your own situation into the number. The range does not always get narrower. Drop in files you downloaded from each provider, or type the values you see there.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> Everything you bring in is stored only on this device. Files and values never leave it, and the score is computed here too. Only if you turn on “Keep a locked copy”, a copy locked with your passphrase is kept on our server (we can’t open it).', s2FormLead:'Enter the values you see in each provider’s app. They are stored only on this device.',
     s2Sources:[['credit','Credit, loans & guarantees','bureau'],['tax','Income & employer','tax office'],['bank','Deposits, loans, investments & cards','banks · brokers · cards'],['nhis','Visits, check-ups & prescriptions','health insurance'],['ins','Insurance & pension','aggregators'],['mobility','Driving, vehicle & accidents','navigation · vehicle history'],['life','Life records','steps · screen time · telecom']],
     s2Files:'Download from the provider · my file vault', s2Device:'Computed on your device (files and values never leave it)',
@@ -214,7 +214,7 @@
   }
   function vaultCreate(pass){var salt=crypto.getRandomValues(new Uint8Array(16));return deriveKey(pass,salt).then(function(k){state.key=k;state.vault={salt:b64(salt)};state.locked=false;return vaultWrite();});}
   function vaultOpen(pass){var v=state.vault;return deriveKey(pass,unb64(v.salt)).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},k,unb64(v.ct)).then(function(pt){var o=JSON.parse(dec.decode(pt));state.key=k;state.s1=o.s1||null;state.s2=o.s2||null;state.places=o.pl||null;state.locked=false;hydrate();if(window.RORKeep)window.RORKeep.opened();return sealed?sealed.loadAll().then(function(){if(window.RORWeek){window.RORWeek.record();if(window.RORWeek.watchStart)window.RORWeek.watchStart();}}):undefined;});});}
-  function vaultLock(){state.key=null;if(window.RORWeek&&window.RORWeek.watchStop)window.RORWeek.watchStop();if(sealed)sealed.clear();state.s1=null;state.s2=null;state.places=null;state.locked=!!state.vault;hydrate();updateLockBadge();if(window.RORFiles&&window.RORFiles.reset)window.RORFiles.reset();try{document.dispatchEvent(new CustomEvent('ror:lock'));}catch(e){}}
+  function vaultLock(){state.key=null;if(window.RORWeek&&window.RORWeek.watchStop)window.RORWeek.watchStop();if(sealed)sealed.clear();state.s1=null;state.s2=null;state.places=null;state.locked=!!state.vault;hydrate();updateLockBadge();if(window.RORFiles&&window.RORFiles.reset)window.RORFiles.reset();try{document.dispatchEvent(new CustomEvent('ror:lock'));}catch(e){}applyToPage(cur());}
   function persistSensitive(cb){ /* save s1/s2 on device; sets up the vault on first use */
     if(!CRYPTO||state.plain&&!state.vault&&state.skipVault){ls('ror-s1',state.s1);ls('ror-s2',state.s2);state.plain=true;cb&&cb();return;}
     if(state.key){vaultWrite().then(function(){updateLockBadge();cb&&cb();});return;}
@@ -466,6 +466,7 @@
     if(!KO){s1.regionCat=s1.q1!=null?s1.q1:2;}
     state.s1=s1;state.r1=E.stage1(s1);
     if(state.s2){state.r2=E.stage2(s1,state.s2);}
+    applyToPage(cur());   /* now, not on a button: the window can be closed at any point after this */
     sync(state.r1);
     persistSensitive(function(){if(m.isConnected)renderRes1(m);else reopenWith(renderRes1);});
   }
@@ -480,8 +481,8 @@
     body.appendChild(el('div','ob-note',T.resNote));
     var ft=el('div','ob-ft');
     var s2=el('button','ob-b nv',T.goStage2);s2.type='button';s2.onclick=openStage2;
-    var ap=el('button','ob-b pri',T.apply);ap.type='button';ap.onclick=function(){applyToPage(r);close();var t=document.getElementById('today');if(t)t.scrollIntoView({behavior:'smooth'});};
-    var sh=el('button','ob-b gh',T.share);sh.type='button';sh.onclick=function(){applyToPage(r);openShare();};
+    var ap=el('button','ob-b pri',T.apply);ap.type='button';ap.onclick=function(){close();var t=document.getElementById('today');if(t)t.scrollIntoView({behavior:'smooth'});};
+    var sh=el('button','ob-b gh',T.share);sh.type='button';sh.onclick=openShare;
     var rt=el('button','ob-b gh',T.retry);rt.type='button';rt.onclick=function(){state.i=0;renderQ(m);};
     ft.appendChild(s2);ft.appendChild(ap);ft.appendChild(sh);ft.appendChild(rt);body.appendChild(ft);
   }
@@ -531,7 +532,7 @@
     var keep=el('label','ob-sw');var kc=document.createElement('input');kc.type='checkbox';kc.checked=true;keep.appendChild(kc);keep.appendChild(document.createTextNode(' '+T.s2Keep));body.appendChild(keep);
     var ft=el('div','ob-ft');
     var bk=el('button','ob-b gh',T.back);bk.type='button';bk.onclick=function(){renderConnect(m);};m._onBack=function(){renderConnect(m);return true;};
-    var go=el('button','ob-b pri',T.s2Compute);go.type='button';go.onclick=function(){state.s2=s2Clean(s2draft);if(kc.checked){persistSensitive(function(){computeStage2(m,go);});}else{if(state.key)vaultWrite();else{ls('ror-s2',null);}computeStage2(m,go);}};
+    var go=el('button','ob-b pri',T.s2Compute);go.type='button';go.onclick=function(){state.s2=withSns(s2Clean(s2draft),state.s2);if(kc.checked){persistSensitive(function(){computeStage2(m,go);});}else{if(state.key)vaultWrite();else{ls('ror-s2',null);}computeStage2(m,go);}};
     ft.appendChild(bk);ft.appendChild(go);body.appendChild(ft);
   }
   /* what is kept from the form: in Korean only the fields the form shows (older saved names are dropped), and the answers of ror-law.js */
@@ -542,6 +543,8 @@
     if(!KO){out.healthIns=out.healthIns===1||out.healthIns===true;out.carIns=out.carIns===1||out.carIns===true;}
     return out;
   }
+  /* the SNS numbers are not in the form (ror-mind-ui.js puts them in): they stay as they are at this moment */
+  function withSns(out,now){var next={},k;for(k in out)if(k!=='sns')next[k]=out[k];if(now&&now.sns)next.sns=now.sns;return next;}
   /* the statistics behind this result: one line per step, with who published it, the year, and what is approximate or assumed */
   function s2UsedBlock(r){
     if(!T.s2Step)return null;
@@ -560,7 +563,7 @@
   function computeStage2(m,btn){
     if(btn){btn.disabled=true;btn.textContent=T.s2Computing;}
     /* stage 2 is computed only on this device: its inputs never leave it (privacy policy §3). Only the score is synced. */
-    state.r2=E.stage2(state.s1,state.s2);state.where='device';
+    state.r2=E.stage2(state.s1,state.s2);state.where='device';applyToPage(cur());
     sync(state.r2).then(function(ok){state.r2.synced=ok;if(m&&m.isConnected)renderRes2(m);else reopenWith(renderRes2);});
   }
   /* stage 2 again with what state.s2 holds now, no window opened (ror-mind-ui.js: the SNS numbers changed). Same flow as computeStage2. */
@@ -580,8 +583,8 @@
     body.appendChild(el('div','ob-note '+(r.synced?'ok':'warn'),r.synced?T.s2Synced:T.s2NotSynced));
     body.appendChild(el('div','ob-note',T.s2Stored));
     var ft=el('div','ob-ft');
-    var ap=el('button','ob-b pri',T.apply);ap.type='button';ap.onclick=function(){applyToPage(r);close();var t=document.getElementById('today');if(t)t.scrollIntoView({behavior:'smooth'});};
-    var sh=el('button','ob-b gh',T.share);sh.type='button';sh.onclick=function(){applyToPage(r);openShare();};
+    var ap=el('button','ob-b pri',T.apply);ap.type='button';ap.onclick=function(){close();var t=document.getElementById('today');if(t)t.scrollIntoView({behavior:'smooth'});};
+    var sh=el('button','ob-b gh',T.share);sh.type='button';sh.onclick=openShare;
     var ed=el('button','ob-b gh',T.s2Edit);ed.type='button';ed.onclick=function(){renderForm(m);};
     var bu=el('button','ob-b gh',T.backup);bu.type='button';bu.onclick=downloadBackup;
     ft.appendChild(ap);ft.appendChild(sh);ft.appendChild(ed);ft.appendChild(bu);body.appendChild(ft);
@@ -606,28 +609,36 @@
   /* the record list in a backup is an encrypted blob written as base64: anything else is left out */
   function okFiles(v){return typeof v==='string'&&v.length>0&&v.length<=4194304&&/^[A-Za-z0-9+\/=]+$/.test(v);}
   /* a backup with locked answers takes this device's place: still locked, to be opened with its passphrase */
-  function adoptBackup(d){if(sealed)sealed.wipe();state.vault=d.vault;ls('ror-vault',d.vault);ls('ror-files',okFiles(d.files)?d.files:null);if(window.RORFiles&&window.RORFiles.reset)window.RORFiles.reset();ls('ror-s1',null);ls('ror-s2',null);state.key=null;state.locked=true;state.s1=null;state.s2=null;hydrate();if(d.token){state.token=d.token;ls('ror-token',d.token);}if(d.list){state.list=d.list;if(window.RORActions)window.RORActions.adopt();else ls('ror-list',d.list);}if(window.RORStreak)window.RORStreak.adopt(d.streak);updateLockBadge();}
+  function adoptBackup(d){if(sealed)sealed.wipe();state.vault=d.vault;ls('ror-vault',d.vault);ls('ror-files',okFiles(d.files)?d.files:null);if(window.RORFiles&&window.RORFiles.reset)window.RORFiles.reset();ls('ror-s1',null);ls('ror-s2',null);state.key=null;state.locked=true;state.s1=null;state.s2=null;hydrate();if(d.token){state.token=d.token;ls('ror-token',d.token);}if(d.list){state.list=d.list;if(window.RORActions)window.RORActions.adopt();else ls('ror-list',d.list);}if(window.RORStreak)window.RORStreak.adopt(d.streak);updateLockBadge();applyToPage(cur());}
   function restoreBackup(){var inp=document.createElement('input');inp.type='file';inp.accept='application/json';inp.onchange=function(){var f=inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var d=JSON.parse(rd.result);if(d.vault&&d.vault.ct){adoptBackup(d);toast(T.restored);openUnlock();return;}if(d.s1){state.s1=d.s1;ls('ror-s1',d.s1);draft=JSON.parse(JSON.stringify(d.s1));state.r1=E.stage1(d.s1);}if(d.s2){state.s2=d.s2;ls('ror-s2',d.s2);s2draft=JSON.parse(JSON.stringify(d.s2));if(state.s1)state.r2=E.stage2(state.s1,d.s2);}if(d.token){state.token=d.token;ls('ror-token',d.token);}if(d.list){state.list=d.list;if(window.RORActions)window.RORActions.adopt();else ls('ror-list',d.list);}if(window.RORStreak)window.RORStreak.adopt(d.streak);if(okFiles(d.files)){ls('ror-files',d.files);if(window.RORFiles&&window.RORFiles.reset)window.RORFiles.reset();}applyToPage(cur());toast(T.restored);close();if(d.s1||d.s2)persistSensitive();}catch(e){toast('!');}};rd.readAsText(f);};inp.click();}
 
   /* ------------------------------------------------------------------ apply numbers to page */
+  /* a number and its particle: 0 1 3 6 7 8 are read with a final consonant (영 일 삼 육 칠 팔), 2 4 5 9 without */
+  function afterNum(n,closed,open){return n+(/[013678]$/.test(String(n))?closed:open);}
   /* every place that shows one of these numbers names it itself, data-my="idx" and so on, and is written directly. Nothing is
      looked for by its old text: that text is another one in another month, with another engine or a saved older model. */
   function numbersOf(r){
     var idx=String(Math.round(r.idx)),rank=rankOf(r.idx);
-    return {idx:idx,idxSubj:idx+(/[2459]$/.test(idx)?'가':'이'),   /* 지수 96이, 109가 */
+    return {idx:idx,idxSubj:afterNum(idx,'이','가'),idxIf:afterNum(idx,'이면','면'),   /* 지수 96이, 109가 · 96이면, 104면 */
       pct:incPct(r)+'%',el:T.curr(r.el),range:Math.round(r.idxLo)+'~'+Math.round(r.idxHi),grade:T.grades[r.grade],
       rank:KO?rank.toLocaleString('ko-KR')+'위':rank.toLocaleString('en-US'),best:T.mods[r.best],top:T.mods[r.top[0]]};
   }
   function showNumbers(r,root){
     var v=numbersOf(r);root=root||document;
     [].forEach.call(root.querySelectorAll('[data-my]'),function(e){var t=v[e.getAttribute('data-my')];if(t!=null)e.textContent=t;});
-    if(!r.stage)return;
-    /* the example graph keeps its line, not its numbers: next to a result of one's own they would read as one's own */
-    [].forEach.call(root.querySelectorAll('[data-own]'),function(e){e.textContent=e.getAttribute('data-own');});
-    [].forEach.call(root.querySelectorAll('[data-own-label]'),function(e){e.setAttribute('aria-label',e.getAttribute('data-own-label'));});
+    /* the example graph keeps its line, not its numbers: next to a result of one's own they would read as one's own.
+       What was there is kept, and put back when the page shows the sample again (locked). */
+    [].forEach.call(root.querySelectorAll('[data-own]'),function(e){swap(e,'data-own','data-sample',e.textContent,function(t){e.textContent=t;});});
+    [].forEach.call(root.querySelectorAll('[data-own-label]'),function(e){swap(e,'data-own-label','data-sample-label',e.getAttribute('aria-label'),function(t){e.setAttribute('aria-label',t);});});
+    function swap(e,own,kept,now,put){
+      if(r.stage){if(!e.hasAttribute(kept))e.setAttribute(kept,now);put(e.getAttribute(own));}
+      else if(e.hasAttribute(kept))put(e.getAttribute(kept));
+    }
   }
+  /* the result this device holds, or the sample (stage 0) when it holds none any more: everything on the page that listens
+     to ror:score follows */
   function applyToPage(r){
-    if(!r||!r.stage)return;
+    if(!r||!(r.idx>0))return;
     showNumbers(r);
     /* the ring is a burden meter: a full circle is index 200 (16.7% of yearly income), half is index 100 */
     var fill=Math.max(0,Math.min(100,r.idx/2));
@@ -825,5 +836,5 @@
   updateLockBadge();
   if(state.needsMigration&&!/(^|[#&])week($|&)/.test(location.hash||'')){setTimeout(function(){openSetup(null,true);},800);}
   if(state.s1&&!state.synced){sync(cur());}
-  window.RORLabs={_:{sealed:sealed,receipt:openReceipt,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,recompute:recompute,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
+  window.RORLabs={_:{sealed:sealed,receipt:openReceipt,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,recompute:recompute,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,afterNum:afterNum,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
 })();
