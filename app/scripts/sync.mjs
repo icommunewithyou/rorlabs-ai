@@ -2,9 +2,11 @@
    - loads /native/native.js + native.css before anything else
    - '/' and '/ko/' become explicit file paths (the in-app web server has no directory index)
    - viewport-fit=cover so the page can pad for the notch / status bar
+   - the picture reader's language files go in unpacked (Android's build would unpack them and drop the .gz ending)
    Nothing in 배포/site is modified; run again whenever the web changes. */
 import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, statSync, chmodSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -44,6 +46,19 @@ patch(join(OUT, 'ko', 'index.html'), 'ko');
   const f = join(OUT, 'business.html'); const h = readFileSync(f, 'utf8'); const local = "fetch('/api/inquiry'";
   if (!h.includes(local)) throw new Error('business.html: enquiry call not found');
   writeFileSync(f, h.replace(local, "fetch('https://rorlabs.ai/api/inquiry'"));
+}
+
+/* the picture reader asks for <language>.traineddata.gz; Android's build unpacks *.gz and drops the ending, so the app
+   carries the plain files and its copy of ror-ocr.js asks for those */
+{
+  const dir = join(OUT, 'assets', 'ocr', 'lang');
+  for (const name of readdirSync(dir).filter((n) => n.endsWith('.gz'))) {
+    writeFileSync(join(dir, name.slice(0, -3)), gunzipSync(readFileSync(join(dir, name))));
+    rmSync(join(dir, name));
+  }
+  const f = join(OUT, 'assets', 'ror-ocr.js'); const js = readFileSync(f, 'utf8'); const options = 'langPath:O.PATHS.lang,';
+  if (js.split(options).length !== 2) throw new Error('ror-ocr.js: reader options not found');
+  writeFileSync(f, js.replace(options, options + 'gzip:false,'));
 }
 
 /* app version stamp for the bridge */

@@ -1,7 +1,7 @@
 /* ROR Labs — native bridge for the Android / iOS app shell (Capacitor 8).
    Loaded before every page script inside the app. In a normal browser it does nothing.
    Inside the app it:
-     · points the web code at https://rorlabs.ai/api (window.ROR_API_BASE)
+     · points the web code at https://rorlabs.ai/api (window.ROR_API_BASE), and sends a page's plain '/api/…' fetch there too
      · mirrors every localStorage key that starts with "ror-" into native storage and restores it if the WebView store is ever wiped
      · replaces browser-only APIs the pages rely on: geolocation + permission query, Notification (local), navigator.share,
        window.open (in-app browser tab), <a download> (share sheet), Web Push (native push via window.RORNative.push)
@@ -17,6 +17,11 @@
   root.classList.add('ror-native', 'ror-' + platform);
   window.ROR_API_BASE = 'https://rorlabs.ai';
   var API = window.ROR_API_BASE + '/api';
+  /* a page script that asks for '/api/…' without the base would look inside the app, where there is no server */
+  var _fetch = window.fetch;
+  window.fetch = function (input, init) {
+    return _fetch.call(window, typeof input === 'string' && input.indexOf('/api/') === 0 ? window.ROR_API_BASE + input : input, init);
+  };
   var KO = /\/ko\//.test(location.pathname);
   function noop() {}
   function log() { try { console.log.apply(console, ['[ror-native]'].concat([].slice.call(arguments))); } catch (e) {} }
