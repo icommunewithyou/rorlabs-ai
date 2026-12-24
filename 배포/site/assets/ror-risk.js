@@ -441,7 +441,7 @@
     function btn(txt,cls,fn){var b=el('button','ob-b '+cls,esc(txt));b.type='button';b.onclick=fn;ft.appendChild(b);}
     if(!r.stage){if(st.locked&&st.vault)btn(L.unlock,'pri',R.openUnlock);else btn(L.start,'pri',R.openOnboard);}
     else if(r.stage===1&&R.openStage2)btn(L.s2,'pri',R.openStage2);
-    if(R.openWhy)btn(L.all,'gh',R.openWhy);
+    if(R.openTotal||R.openWhy)btn(L.all,'gh',R.openTotal||R.openWhy);   /* the overall screen (ror-total.js, Korean page) */
     btn(L.close,'gh',function(){_.close();});
     body.appendChild(ft);m.appendChild(body);
   }

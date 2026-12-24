@@ -221,9 +221,11 @@
     drag=null;box.classList.remove('drag');
   }
   addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+  /* a drag is not a click; detail 0 is the keyboard, which never drags */
+  function isDragEnd(e){var was=moved&&e.detail!==0;moved=false;if(was)e.preventDefault();return was;}
   cards.forEach(function(c,i){
     c.el.addEventListener('click',function(e){
-      if(moved){e.preventDefault();moved=false;return;}   /* a drag is not a click */
+      if(isDragEnd(e))return;
       if(root.RORLabs&&root.RORLabs.openRisk)root.RORLabs.openRisk(c.k);
     });
     /* keyboard only: swing the focused card onto the near left wall (+62°), where it is large; the centre sits behind the orb.
@@ -233,6 +235,13 @@
       kbd=kb;if(!kb)return;
       spin=62-(i-(cards.length-1)/2)*STEP;draw();
     });
+  });
+  /* the circle holds the overall index: it opens the screen of the overall index, not the card passing behind it */
+  var orbGo=box.querySelector('.orb-go');
+  if(orbGo)orbGo.addEventListener('click',function(e){
+    if(isDragEnd(e))return;
+    var R=root.RORLabs;if(!R)return;
+    if(R.openTotal)R.openTotal();else if(R.openWhy)R.openWhy();
   });
   box.addEventListener('focusout',function(){kbd=false;});
   fit();run();
