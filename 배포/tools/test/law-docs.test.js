@@ -77,14 +77,16 @@ const sample = () => {
 };
 test('the sample numbers in the page are what the engine gives for the month of the rank table', () => {
   const { r, rankOf } = sample(), idx = n(r.idx), pct = (Math.round(r.idx / 12 * 10) / 10).toFixed(1) + '%', rank = n(rankOf(r.idx)) + '위';
-  const won = '₩' + Number(r.el.toPrecision(3)).toLocaleString('ko-KR'), range = n(r.idxLo) + '~' + n(r.idxHi), t = text(home);
+  const won = '₩' + Number(r.el.toPrecision(3)).toLocaleString('ko-KR'), range = n(r.idxLo) + '~' + n(r.idxHi);
+  /* a number has an element of its own, so the text falls apart around it: compared without the gaps */
+  const flat = (x) => x.replace(/\s+/g, ''), t = flat(text(home));
   assert.equal(r.grade, 'ok');
-  for (const w of [`위험 지수 샘플 ${idx} 연소득의 ${pct} 손실위험 안전 순위 ${rank} / 1만 명`, `지수 ${idx}`, `연소득의 ${pct} 를`.replace(' 를', '를'),
+  for (const w of [`위험 지수 샘플 ${idx} 연소득의 ${pct} 손실위험 안전 순위 ${rank} / 1만 명`, `지수 ${idx}`, `연소득의 ${pct}를`,
     `1년에 예상되는 손해 ${won} 연소득의 ${pct} 손실위험 · 위험 지수 ${idx} 양호 · 안전 순위 ${rank} / 1만 명 · 오차 범위 ${range}`,
-    `지금 · ${idx}`, `지수 ${idx}이 나온 이유`, `${idx} 양호 · 100`, `1년에 예상되는 손해 ${won}`, `안전 순위 ${rank}`]) assert.ok(t.includes(w), w);
+    `지금 · ${idx}`, `지수 ${idx}이 나온 이유`, `${idx} 양호 · 100`, `1년에 예상되는 손해 ${won}`, `안전 순위 ${rank}`]) assert.ok(t.includes(flat(w)), w);
   assert.ok(home.includes(`104에서 ${idx}으로 내려감`));
   const names = { M4: '돈', M5: '집' };
-  assert.ok(home.includes(`<div>가장 안전<b>${names[r.best]}</b></div><div>손보는 중<b>${names[r.top[0]]}</b></div><div>안전 순위<b>${rank}</b></div>`));
+  assert.ok(home.includes(`<div>가장 안전<b data-my="best">${names[r.best]}</b></div><div>손보는 중<b data-my="top">${names[r.top[0]]}</b></div><div>안전 순위<b data-my="rank">${rank}</b></div>`));
   for (const old of ['1,860', '3,350,000', '7.7%', '74~115', '지수 92']) assert.ok(!home.includes(old), old);
 });
 test('the manual tells the same sample, with its later years', () => {

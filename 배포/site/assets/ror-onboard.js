@@ -214,7 +214,7 @@
   }
   function vaultCreate(pass){var salt=crypto.getRandomValues(new Uint8Array(16));return deriveKey(pass,salt).then(function(k){state.key=k;state.vault={salt:b64(salt)};state.locked=false;return vaultWrite();});}
   function vaultOpen(pass){var v=state.vault;return deriveKey(pass,unb64(v.salt)).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},k,unb64(v.ct)).then(function(pt){var o=JSON.parse(dec.decode(pt));state.key=k;state.s1=o.s1||null;state.s2=o.s2||null;state.places=o.pl||null;state.locked=false;hydrate();if(window.RORKeep)window.RORKeep.opened();return sealed?sealed.loadAll().then(function(){if(window.RORWeek){window.RORWeek.record();if(window.RORWeek.watchStart)window.RORWeek.watchStart();}}):undefined;});});}
-  function vaultLock(){state.key=null;if(window.RORWeek&&window.RORWeek.watchStop)window.RORWeek.watchStop();if(sealed)sealed.clear();state.s1=null;state.s2=null;state.places=null;state.locked=!!state.vault;hydrate();applied=null;updateLockBadge();if(window.RORFiles&&window.RORFiles.reset)window.RORFiles.reset();try{document.dispatchEvent(new CustomEvent('ror:lock'));}catch(e){}}
+  function vaultLock(){state.key=null;if(window.RORWeek&&window.RORWeek.watchStop)window.RORWeek.watchStop();if(sealed)sealed.clear();state.s1=null;state.s2=null;state.places=null;state.locked=!!state.vault;hydrate();updateLockBadge();if(window.RORFiles&&window.RORFiles.reset)window.RORFiles.reset();try{document.dispatchEvent(new CustomEvent('ror:lock'));}catch(e){}}
   function persistSensitive(cb){ /* save s1/s2 on device; sets up the vault on first use */
     if(!CRYPTO||state.plain&&!state.vault&&state.skipVault){ls('ror-s1',state.s1);ls('ror-s2',state.s2);state.plain=true;cb&&cb();return;}
     if(state.key){vaultWrite().then(function(){updateLockBadge();cb&&cb();});return;}
@@ -226,10 +226,11 @@
   function gate(fn){return function(){if(state.locked)openUnlock(fn);else fn();};}
 
   /* the sample shown before anyone answers: a real engine run on an average-wage 40-year-old, so it can never
-     drift away from what the engine actually produces. */
+     drift away from what the engine actually produces. The Korean one is counted for the month of the rank table above
+     (RANK_MONTH in tools/scale/population.js), so its rank, and the numbers written in the page, hold in every month. */
   var EXAMPLE=null;
   function exampleAnswers(){
-    return KO?{sido:'서울특별시',sgg:'서초구',age:40,sex:'m',occ:0,hours:2,house:1,income:363,health:1,housing:1,deposit:0,country:'KR',assets:{dep:1000,stock:500,deriv:0,coin:0}}
+    return KO?{sido:'서울특별시',sgg:'서초구',age:40,sex:'m',occ:0,hours:2,house:1,income:363,health:1,housing:1,deposit:0,country:'KR',asOf:'2027-01',assets:{dep:1000,stock:500,deriv:0,coin:0}}
             :{age:40,sex:'m',occ:0,house:1,income:4500,health:1,housing:1,country:'US',fx:1,assets:{dep:12000,stock:6000,deriv:0,coin:0}};
   }
   function example(){
@@ -609,27 +610,32 @@
   function restoreBackup(){var inp=document.createElement('input');inp.type='file';inp.accept='application/json';inp.onchange=function(){var f=inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var d=JSON.parse(rd.result);if(d.vault&&d.vault.ct){adoptBackup(d);toast(T.restored);openUnlock();return;}if(d.s1){state.s1=d.s1;ls('ror-s1',d.s1);draft=JSON.parse(JSON.stringify(d.s1));state.r1=E.stage1(d.s1);}if(d.s2){state.s2=d.s2;ls('ror-s2',d.s2);s2draft=JSON.parse(JSON.stringify(d.s2));if(state.s1)state.r2=E.stage2(state.s1,d.s2);}if(d.token){state.token=d.token;ls('ror-token',d.token);}if(d.list){state.list=d.list;if(window.RORActions)window.RORActions.adopt();else ls('ror-list',d.list);}if(window.RORStreak)window.RORStreak.adopt(d.streak);if(okFiles(d.files)){ls('ror-files',d.files);if(window.RORFiles&&window.RORFiles.reset)window.RORFiles.reset();}applyToPage(cur());toast(T.restored);close();if(d.s1||d.s2)persistSensitive();}catch(e){toast('!');}};rd.readAsText(f);};inp.click();}
 
   /* ------------------------------------------------------------------ apply numbers to page */
-  var applied=null;
-  function swapText(root,map){if(!root)return;var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){var t=n.nodeValue,o=t;for(var k in map)t=t.split(k).join(map[k]);if(t!==o)n.nodeValue=t;}}
+  /* every place that shows one of these numbers names it itself, data-my="idx" and so on, and is written directly. Nothing is
+     looked for by its old text: that text is another one in another month, with another engine or a saved older model. */
+  function numbersOf(r){
+    var idx=String(Math.round(r.idx)),rank=rankOf(r.idx);
+    return {idx:idx,idxSubj:idx+(/[2459]$/.test(idx)?'가':'이'),   /* 지수 96이, 109가 */
+      pct:incPct(r)+'%',el:T.curr(r.el),range:Math.round(r.idxLo)+'~'+Math.round(r.idxHi),grade:T.grades[r.grade],
+      rank:KO?rank.toLocaleString('ko-KR')+'위':rank.toLocaleString('en-US'),best:T.mods[r.best],top:T.mods[r.top[0]]};
+  }
+  function showNumbers(r,root){
+    var v=numbersOf(r);root=root||document;
+    [].forEach.call(root.querySelectorAll('[data-my]'),function(e){var t=v[e.getAttribute('data-my')];if(t!=null)e.textContent=t;});
+    if(!r.stage)return;
+    /* the example graph keeps its line, not its numbers: next to a result of one's own they would read as one's own */
+    [].forEach.call(root.querySelectorAll('[data-own]'),function(e){e.textContent=e.getAttribute('data-own');});
+    [].forEach.call(root.querySelectorAll('[data-own-label]'),function(e){e.setAttribute('aria-label',e.getAttribute('data-own-label'));});
+  }
   function applyToPage(r){
     if(!r||!r.stage)return;
-    var from=applied||example();var map={};
-    map[String(Math.round(from.idx))]=String(Math.round(r.idx));
-    map[String(Math.round(from.idxLo))+'~'+String(Math.round(from.idxHi))]=String(Math.round(r.idxLo))+'~'+String(Math.round(r.idxHi));
-    map[T.curr(from.el)]=T.curr(r.el);
-    map[incPct(from)+'%']=incPct(r)+'%';
-    function rk(x){var n=rankOf(x.idx);return KO?n.toLocaleString('ko-KR')+'위':'rank '+n.toLocaleString('en-US');}
-    map[rk(from)]=rk(r);
-    map[T.grades[from.grade]]=T.grades[r.grade];
-    ['.hero .scoreline','.t-score .big','.t-score .band','#shareCard'].forEach(function(sel){swapText(document.querySelector(sel),map);});
+    showNumbers(r);
     /* the ring is a burden meter: a full circle is index 200 (16.7% of yearly income), half is index 100 */
     var fill=Math.max(0,Math.min(100,r.idx/2));
     var ring=document.querySelector('.hero .ringmini');if(ring)ring.style.background='conic-gradient(var(--navy) 0 '+fill+'%,var(--gauge-track) '+fill+'% 100%)';
-    var row=document.querySelectorAll('#shareCard .row3 b');if(row.length>=2){row[0].textContent=T.mods[r.best];row[1].textContent=T.mods[r.top[0]];if(row[2])row[2].textContent=rankOf(r.idx).toLocaleString(KO?'ko-KR':'en-US')+(KO?'위':'');}
-    applied=r;
     try{document.dispatchEvent(new CustomEvent('ror:score',{detail:{idx:r.idx,idxLo:r.idxLo,idxHi:r.idxHi,grade:r.grade,shares:r.shares,mi:r.mi,el:r.el,elMonths:r.elMonths,incPct:incPct(r),rank:rankOf(r.idx),stage:r.stage}}));}catch(e){}
   }
   if(state.r1||state.r2)applyToPage(cur());
+  else if(cur().idx>0)showNumbers(cur());   /* the sample: the same numbers as in the circle, whatever model this device has */
 
   /* ------------------------------------------------------------------ why */
   function openWhy(){
@@ -778,7 +784,7 @@
       ft.appendChild(ex);ft.appendChild(go);body.appendChild(ft);body.appendChild(msg);m.appendChild(body);
     });
   }
-  function buildCard(){var c=el('div','card-share');c.setAttribute('data-skin','aurora');c.innerHTML='<div class="orb"></div><div class="top"><span>'+T.cardTop+' · '+T.month+'</span><span>ROR Labs</span></div><div><div class="num-big">'+Math.round(example().idx)+'</div><div class="sub">'+T.grades[example().grade]+' · '+T.cardSub+'</div></div><div class="row3"><div>'+T.strongest+'<b>—</b></div><div>'+T.working+'<b>—</b></div><div>'+T.rankTile+'<b>—</b></div></div><div class="bottom"><span>'+T.cardFoot+'</span></div>';return c;}
+  function buildCard(){var c=el('div','card-share');c.setAttribute('data-skin','aurora');c.innerHTML='<div class="orb"></div><div class="top"><span>'+T.cardTop+' · '+T.month+'</span><span>ROR Labs</span></div><div><div class="num-big" data-my="idx"></div><div class="sub"><span data-my="grade"></span> · '+T.cardSub+'</div></div><div class="row3"><div>'+T.strongest+'<b data-my="best">—</b></div><div>'+T.working+'<b data-my="top">—</b></div><div>'+T.rankTile+'<b data-my="rank">—</b></div></div><div class="bottom"><span>'+T.cardFoot+'</span></div>';showNumbers(cur(),c);return c;}
   function exportCard(card,withAmt){
     var skin=card.getAttribute('data-skin')||'aurora';var numTxt=(card.querySelector('.num-big')||{}).textContent||'';var band=(card.querySelector('.sub')||{}).textContent||'';
     var labels=[].map.call(card.querySelectorAll('.row3 div'),function(d){var b=d.querySelector('b');return [d.firstChild?d.firstChild.textContent:'',b?b.textContent:''];});

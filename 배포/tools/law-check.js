@@ -73,6 +73,7 @@ const NEXT = [
   '2. 법령 표를 다시 읽었으면: changes.json 의 read 를 읽은 날로 바꾸고 node tools/build-law.js 를 돌려요. 서버에 배포해야 화면의 확인 날짜가 바뀌어요.',
   '3. 안전 순위 표: node tools/scale/population.js --json 을 돌려 나온 KR 배열을 site/assets/ror-onboard.js 의 RANK_Q 첫 번째(한국) 배열에 넣어요.',
   '   RANK_MONTH 만 고치면 표는 안 바뀌어요. 미국 배열은 그대로 두세요.',
+  '   같은 파일 exampleAnswers 의 예시 인물에 적힌 asOf 도 RANK_MONTH 와 같은 달로 고쳐요.',
   '   표가 바뀌면 첫 화면 예시 인물의 숫자도 달라져요. node --test tools/test/law-docs.test.js 가 알려 주는 숫자로 site/ko/index.html 과',
   '   docs/rorlabs-site-manual.html 의 예시를 고치고, 그 시험이 통과하면 배포해요.',
   '4. 교통 과태료 기준(changes.json 의 base.fines)을 바꿨으면: node tools/build-law.js, node tools/law-base.js --write 를 차례로 돌리고 3번을 한 뒤 배포해야 반영돼요.',
