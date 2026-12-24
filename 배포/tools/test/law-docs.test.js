@@ -44,7 +44,7 @@ test('the policy says in the table of what is sent that the index is the one wit
 
 /* ---- the manual ---- */
 test('the manual tells the version, the fines, the five groups of questions and where they stay', () => {
-  for (const w of ['계산 엔진 ' + E.VERSION, '20261224g', 'rorlabs-ko-v87', '교통 과태료']) assert.ok(manual.includes(w), w);
+  for (const w of ['계산 엔진 ' + E.VERSION, '20261225a', 'rorlabs-ko-v88', '교통 과태료']) assert.ok(manual.includes(w), w);
   const at = manual.indexOf('<h3>6-1.'), part = manual.slice(at, manual.indexOf('<h2>7. '));
   assert.ok(at > -1, 'section 6-1');
   for (const g of GROUPS) assert.ok(part.includes('<tr><td>' + g + '</td>'), g);
