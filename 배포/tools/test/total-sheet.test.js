@@ -67,7 +67,7 @@ test('the nine areas are listed from the largest, each with its index, share and
   });
   rows[0].onclick();
   assert.ok(dialog(p).textContent.includes('위험 자세히')); assert.ok(dialog(p).textContent.includes(I.T.mods[order[0]]));
-  button(dialog(p), '9개 영역 한눈에').onclick(); assert.ok(dialog(p).textContent.includes('종합 안내'), 'and back');
+  button(dialog(p), '이전으로').onclick(); assert.ok(dialog(p).textContent.includes('종합 안내'), 'and back');
 });
 test('the grade table has the bounds of the engine, and marks one grade: the one of the result', async () => {
   const p = await visit({ 'ror-s1': ME }), I = p.win.RORLabs._, m = show(p), g = m.querySelectorAll('.tt-g');

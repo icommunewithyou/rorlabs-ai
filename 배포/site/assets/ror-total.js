@@ -29,7 +29,7 @@
     var st = document.createElement('style');
     st.textContent = '.tt-top{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}.tt-top div{flex:1 1 120px;background:var(--surface-2,#F6F6F6);border-radius:14px;padding:10px 12px}' +
       '.tt-top .k{display:block;font-size:12px;color:var(--muted,#5C5C66)}.tt-top .v{display:block;font-size:22px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}' +
-      '.ob-q[tabindex]:focus{outline:none}.tt-h{font-size:15px;font-weight:800;margin:20px 0 6px}.tt-p{font-size:14px;color:var(--muted,#5C5C66);line-height:1.55;margin:0 0 6px;word-break:keep-all}.tt-sum{font-size:15px;font-weight:700;margin:0}' +
+      '.tt-h{font-size:15px;font-weight:800;margin:20px 0 6px}.tt-p{font-size:14px;color:var(--muted,#5C5C66);line-height:1.55;margin:0 0 6px;word-break:keep-all}.tt-sum{font-size:15px;font-weight:700;margin:0}' +
       '.tt-gs{list-style:none;margin:8px 0 10px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tt-g{border:1px solid var(--line,#E4E4EA);border-radius:12px;padding:8px 10px;font-size:12px;color:var(--muted,#5C5C66)}.tt-g b{display:block;font-size:14px;color:var(--ink,#141414)}' +
       '.tt-g[aria-current]{background:var(--navy,#3F39FC);border-color:var(--navy,#3F39FC);color:var(--surface,#fff)}.tt-g[aria-current] b{color:inherit}' +
       '.tt-row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:11px 0;border:0;border-top:1px solid var(--line,#E4E4EA);background:none;color:var(--ink,#141414);font:inherit;text-align:left;cursor:pointer}' +
@@ -55,14 +55,14 @@
       if (on) li.setAttribute('aria-current', 'true');
     });
   }
-  function areas(body, r) {
+  function areas(m, body, r) {
     var mi = r.mi || {}, keys = Object.keys(mi).sort(function (a, b) { return mi[b] - mi[a]; }), most = mi[keys[0]] || 1;
     keys.forEach(function (k) {
-      var share = (r.shares || {})[k] || 0, b = put(body, 'button', 'tt-row'); b.type = 'button';
+      var share = (r.shares || {})[k] || 0, b = put(body, 'button', 'tt-row'); b.type = 'button'; b.setAttribute('data-area', k);
       put(b, 'b', '', T.mods[k]); put(b, 'span', 'v', W.index + mi[k].toFixed(1));
       put(put(b, 'span', 'bar'), 'i', '').style.width = Math.max(1, mi[k] / most * 100) + '%';
       put(b, 'small', '', W.part(Math.round(share * 100))); put(b, 'small', 'won', T.curr(r.el * share));
-      b.onclick = function () { R.openRisk(k); };
+      b.onclick = function () { var top = m.scrollTop; R.openRisk(k, function () { R.openTotal({ area: k, top: top }); }); };
     });
   }
   function foot(body, r, locked) {
@@ -75,20 +75,23 @@
   }
   function build(m) {
     var r = _.cur(), st = _.state, locked = !r.stage && !!(st.locked && st.vault), body = put(m, 'div', 'ob-body');
-    put(body, 'div', 'ob-eb', W.eb + (r.stage ? W.stage(r.stage) : ''));
+    put(body, 'div', 'ob-eb lg', W.eb + (r.stage ? W.stage(r.stage) : ''));
     put(body, 'h3', 'ob-q', T.resIdx + ' ' + titleIdx(r) + ' · ' + T.grades[r.grade]).setAttribute('tabindex', '-1');
     if (!r.stage) put(body, 'p', 'ob-note', locked ? W.locked : W.sample);
     head(body, r);
     put(body, 'h4', 'tt-h', W.meanT); put(body, 'p', 'tt-p', W.mean); put(body, 'p', 'tt-sum', W.sum(sumIdx(r), _.incPct(r)));
     put(body, 'h4', 'tt-h', W.whereT); grades(body, r);
     put(body, 'p', 'tt-p', W.range(Math.round(r.idxLo), Math.round(r.idxHi))); put(body, 'p', 'tt-p', W.versus(W.rankOf(_.rankOf(r.idx))));
-    put(body, 'h4', 'tt-h', W.areasT); put(body, 'p', 'tt-p', W.areas); areas(body, r);
+    put(body, 'h4', 'tt-h', W.areasT); put(body, 'p', 'tt-p', W.areas); areas(m, body, r);
     foot(body, r, locked);
   }
   R.totalGrades = GRADES;
-  R.openTotal = function () {
+  /* left: {area, top}, on the way back from an area: the row that led there, at the place it was left */
+  R.openTotal = function (left) {
     styles(); _.open(build);
+    var m = document.querySelector('.ob-m'), row = left && m.querySelector('.tt-row[data-area="' + left.area + '"]');
     /* open() goes to the first form button, here far below the nine areas: start at the title instead */
-    var h = document.querySelector('.ob-m .ob-q'); if (h) h.focus({ preventScroll: true });
+    (row || m.querySelector('.ob-q')).focus({ preventScroll: true });
+    if (left) m.scrollTop = left.top || 0;
   };
 })();

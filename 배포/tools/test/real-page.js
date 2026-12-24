@@ -115,11 +115,11 @@ function seal(bundle) {
 
 /* The page of the visitor. page: 'ko/index.html' | 'index.html'; at: the clock; store: what localStorage holds (values, not
    text); payload: the model's answer, null = none (then a saved one in store['ror-m'] is used, as on a real device).
-   state: what the history entry holds. edit(html) may change the page first. Returns {doc, win, store, text(selector)} */
+   state: what the history entry holds. edit(html) may change the page first. Returns {doc, win, store, text(selector), fire(type, event)}: fire is an event of the window */
 async function open({ page, at, store = {}, payload = MODEL.payload(), state = null, edit = (h) => h, scripts = ['ror-law.js', 'ror-onboard.js', 'ror-hero.js', 'ror-mine.js'] }) {
   const doc = documentOf(edit(fs.readFileSync(path.join(SITE, page), 'utf8')));
   const saved = {}; Object.keys(store).forEach((k) => { saved[k] = JSON.stringify(store[k]); });
-  const wanted = [], none = () => {};
+  const wanted = [], none = () => {}, heard = {};
   doc.currentScript = { getAttribute: () => scripts.join('|') };
   const append = doc.head.appendChild.bind(doc.head);
   doc.head.appendChild = (n) => { if (n.localName === 'script') wanted.push(n); return append(n); };
@@ -130,7 +130,7 @@ async function open({ page, at, store = {}, payload = MODEL.payload(), state = n
     fetch: (url) => (/\/model$/.test(url) && payload ? Promise.resolve({ ok: true, json: () => Promise.resolve(payload) }) : Promise.reject(new Error('offline'))),
     CustomEvent: class { constructor(type, o) { this.type = type; this.detail = (o || {}).detail; } },
     NodeFilter: { SHOW_TEXT: 4 }, location: { hash: '', search: '', pathname: '/' }, history: { state, pushState: none, replaceState: none, back: none }, navigator: {},
-    addEventListener: none, removeEventListener: none, requestAnimationFrame: () => 0, matchMedia: () => ({ matches: true }), innerWidth: 1280, innerHeight: 800, clock: Date.parse(at),
+    addEventListener: (t, fn) => { (heard[t] = heard[t] || []).push(fn); }, removeEventListener: none, requestAnimationFrame: () => 0, matchMedia: () => ({ matches: true }), innerWidth: 1280, innerHeight: 800, clock: Date.parse(at),
   };
   box.window = box.self = box;
   vm.createContext(box);
@@ -144,7 +144,7 @@ async function open({ page, at, store = {}, payload = MODEL.payload(), state = n
     const s = wanted[n]; if (s.onload) s.onload(); (s.on.load || []).forEach((fn) => fn());
     await new Promise((r) => setTimeout(r, 1));
   }
-  return { doc, win: box, store: () => Object.fromEntries(Object.keys(saved).map((k) => [k, JSON.parse(saved[k])])), text: reader(doc) };
+  return { doc, win: box, store: () => Object.fromEntries(Object.keys(saved).map((k) => [k, JSON.parse(saved[k])])), text: reader(doc), fire: (t, e) => (heard[t] || []).forEach((fn) => fn(e || {})) };
 }
 const reader = (doc) => (sel) => { const e = doc.querySelector(sel); if (!e) throw new Error('not on the page: ' + sel); return e.textContent.replace(/\s+/g, ' ').trim(); };
 /* the page before any script ran */

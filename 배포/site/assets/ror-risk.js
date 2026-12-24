@@ -126,7 +126,7 @@
     /* what each question does in the legal area; more = the second-stage groups of ror-law.js */
     fN9:{region:'사는 곳 (관할 법원의 소송 건수, 서울은 하수도 요금)',age:'나이 (국민연금을 내는 나이)',occ:'하는 일 (연금과 건강보험을 내는 방식)',income:'월 소득 (보험료)',more:'2단계 답 (집, 집을 팔 계획, 차, 연말정산, 연금)'},
     fN:{age:'나이',sex:'성별',region:'사는 곳 (행정안전부·소방청·기후에너지환경부 등 지역 통계)',occ:'하는 일',hours:'일하는 시간',house:'함께 사는 사람',income:'월 소득',health:'요즘 건강',assets:'모아 둔 돈과 투자',housing:'사는 집'},
-    start:'질문 8개로 내 지수 보기',unlock:'내 정보 열기',s2:'2단계에서 내 정보 더하기',all:'9개 영역 한눈에',close:'닫기',other:'다른 위험'
+    start:'질문 8개로 내 지수 보기',unlock:'내 정보 열기',s2:'2단계에서 내 정보 더하기',all:'9개 영역 한눈에',back:'이전',backTo:'이전으로',backAria:'이전 화면으로 돌아가기',close:'닫기',other:'다른 위험'
   }:{
     eb:'Risk details',peak:'Share of loss',score:'Stage-1 index',sampleScore:'Sample index',scoreS2:'Index',loss:'Its yearly expected loss',
     howT:'How this % is worked out',
@@ -374,13 +374,22 @@
     var x=document.getElementById('lw-'+field),g=x&&x.closest('.ob-grp');if(!g)return;
     g.scrollIntoView({block:'start'});x.focus({preventScroll:true});
   }
+  /* the screens before this one, as functions that show them again: the overall screen first when it was opened from there,
+     then the areas looked at. Korean page only, as the overall screen is. */
+  function goBack(m){var last=m._trail.pop();if(!last)return false;last();return true;}
+  function show(k,m,top){m.innerHTML='';m.appendChild(m._x);build(k,m);var h=m.querySelector('.ob-q');if(h)h.focus({preventScroll:true});m.scrollTop=top||0;}
+  function toArea(q,k,m){
+    if(q!==k&&KO){var top=m.scrollTop;m._trail.push(function(){show(k,m,top);});}
+    show(q,m);
+  }
   function build(k,m){
+    if(m._trail.length){var bk=el('button','ob-bk','← '+L.back);bk.type='button';bk.setAttribute('aria-label',L.backAria);bk.onclick=function(){goBack(m);};m.appendChild(bk);}
     var r=_.cur(),st=_.state||{},name=(T.mods&&T.mods[k])||k;
     var share=(r.shares&&r.shares[k])||0,pct=Math.round(share*100);
     var score=fx1(r.mi&&r.mi[k]);                       /* the number the user sees: this area's index */
     var body=el('div','ob-body');
-    body.appendChild(el('div','ob-eb',esc(L.eb)));
-    body.appendChild(el('h3','ob-q',esc(name)+' · '+pct+'%'));
+    body.appendChild(el('div',KO?'ob-eb lg':'ob-eb',esc(L.eb)));
+    var h3=el('h3','ob-q',esc(name)+' · '+pct+'%');h3.setAttribute('tabindex','-1');body.appendChild(h3);
     var top=el('div','rk-top');
     top.innerHTML='<div><div class="k">'+esc(r.stage===2?L.scoreS2:r.stage?L.score:L.sampleScore)+'</div><div class="v">'+score+'</div></div>'+
       '<div><div class="k">'+esc(L.peak)+'</div><div class="v">'+pct+'%</div></div>'+
@@ -435,28 +444,32 @@
     body.appendChild(el('div','rk-h',esc(L.other)));
     var chips=el('div','rk-chips');
     KEYS.forEach(function(q){var b=el('button',q===k?'on':'',esc((T.mods&&T.mods[q])||q)+' '+Math.round(((r.shares||{})[q]||0)*100)+'%');b.type='button';
-      b.onclick=function(){m.innerHTML='';m.appendChild(m._x);build(q,m);m.scrollTop=0;};chips.appendChild(b);});
+      b.onclick=function(){toArea(q,k,m);};chips.appendChild(b);});
     body.appendChild(chips);
 
     var ft=el('div','ob-ft');ft.style.justifyContent='center';ft.style.flexWrap='wrap';
     function btn(txt,cls,fn){var b=el('button','ob-b '+cls,esc(txt));b.type='button';b.onclick=fn;ft.appendChild(b);}
     if(!r.stage){if(st.locked&&st.vault)btn(L.unlock,'pri',R.openUnlock);else btn(L.start,'pri',R.openOnboard);}
     else if(r.stage===1&&R.openStage2)btn(L.s2,'pri',R.openStage2);
-    if(R.openTotal||R.openWhy)btn(L.all,'gh',function(){(R.openTotal||R.openWhy)();});   /* the overall screen (ror-total.js, Korean page, loaded after this file) */
+    var toTotal=m._fromTotal&&m._trail.length===1;   /* the screen before is the overall one: one button for one place */
+    if(m._trail.length)btn(L.backTo,'gh',function(){goBack(m);});
+    if(!toTotal&&(R.openTotal||R.openWhy))btn(L.all,'gh',function(){(R.openTotal||R.openWhy)();});   /* the overall screen (ror-total.js, Korean page, loaded after this file) */
     btn(L.close,'gh',function(){_.close();});
     body.appendChild(ft);m.appendChild(body);
     /* a page opened from here (.rk-go) leads back to this sheet: the history entry remembers which one it was */
-    [].forEach.call(body.querySelectorAll('.rk-go'),function(a){a.onclick=function(){try{history.replaceState({ror:1,risk:k},'');}catch(e){}};});
+    [].forEach.call(body.querySelectorAll('.rk-go'),function(a){a.onclick=function(){try{history.replaceState(m._fromTotal?{ror:1,risk:k,total:1}:{ror:1,risk:k},'');}catch(e){}};});
   }
 
   /* the name of one step of the engine's record, as this page writes it; ror-ask.js uses it for its reasons */
   R.stepLabel=function(s){try{var x=s.x==null?{}:s.x,S2=(R._&&R._.T&&R._.T.s2Lbl)||{};return s.f==='base'?L.base:L[s.f]?L[s.f](x):S2[s.f]?S2[s.f](x):s.f;}catch(e){return s.f;}};
   R._aliasNote=aliasNote;   /* test hook */
   R._hsP=function(o,m,st,sa){return L.hsP(o,m,st,sa);};   /* test hook: the hotspot sentence */
-  R.openRisk=function(k){
+  /* back: shows the screen this one was opened from (given by ror-total.js only) */
+  R.openRisk=function(k,back){
     if(KEYS.indexOf(k)<0)k='M1';
-    _.open(function(m){m._x=m.querySelector('.ob-x');build(k,m);});
+    var from=KO&&typeof back==='function'?back:null;
+    _.open(function(m){m._x=m.querySelector('.ob-x');m._trail=from?[from]:[];m._fromTotal=!!from;m._onBack=function(){return goBack(m);};build(k,m);});
   };
-  var left=window.history&&history.state&&history.state.risk;
-  if(KEYS.indexOf(left)>=0)setTimeout(function(){R.openRisk(left);},0);
+  var left=window.history&&history.state||{};
+  if(KEYS.indexOf(left.risk)>=0)setTimeout(function(){R.openRisk(left.risk,left.total&&function(){R.openTotal();});},0);
 })();
