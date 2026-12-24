@@ -51,6 +51,31 @@ test('a start screen that never goes away, or an empty page, fails by its pictur
   assert.strictEqual(judge(GOOD, true, null).problems.length, 1);
 });
 
+/* 2026-12-24, run 51677208160: the app had opened, but the one picture was taken before the page had drawn (0.41). */
+const pictures = (values) => {
+  let time = 0, taken = 0;
+  const shoot = async () => { time += 20; return values[Math.min(taken++, values.length - 1)]; };
+  return { shoot, options: { wait: 100, every: 5, now: () => time, sleep: async (ms) => { time += ms; } }, taken: () => taken };
+};
+
+test('a page that is still drawing gets another picture, and the first drawn one ends the wait', async () => {
+  const { pictureWhenDrawn } = await load();
+  const p = pictures([0.05, null, 0.41, 6.04, 0.05]);
+  assert.strictEqual(await pictureWhenDrawn(p.shoot, p.options), 6.04);
+  assert.strictEqual(p.taken(), 4);
+});
+
+test('a screen that stays empty ends the wait and still fails, and an app that closed is not waited for', async () => {
+  const { pictureWhenDrawn, judge } = await load();
+  const empty = pictures([0.41]);
+  const seen = await pictureWhenDrawn(empty.shoot, empty.options);
+  assert.strictEqual(judge(GOOD, true, seen).problems.length, 1);
+  assert.strictEqual(empty.taken(), 5); // at 20, 45, 70, 95 and 120 of the 100 allowed
+  const closed = pictures([0.41]);
+  await pictureWhenDrawn(closed.shoot, { ...closed.options, alive: () => false });
+  assert.strictEqual(closed.taken(), 1);
+});
+
 test('a page that only logs an error is reported but does not fail the check', async () => {
   const { judge } = await load();
   const r = judge(GOOD + '\n⚡️  [error] - weather: 503', true, DRAWN);
