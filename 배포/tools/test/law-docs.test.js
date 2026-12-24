@@ -44,7 +44,7 @@ test('the policy says in the table of what is sent that the index is the one wit
 
 /* ---- the manual ---- */
 test('the manual tells the version, the fines, the five groups of questions and where they stay', () => {
-  for (const w of ['계산 엔진 ' + E.VERSION, '20261225a', 'rorlabs-ko-v88', '교통 과태료']) assert.ok(manual.includes(w), w);
+  for (const w of ['계산 엔진 ' + E.VERSION, '20261225b', 'rorlabs-ko-v89', '교통 과태료']) assert.ok(manual.includes(w), w);
   const at = manual.indexOf('<h3>6-1.'), part = manual.slice(at, manual.indexOf('<h2>7. '));
   assert.ok(at > -1, 'section 6-1');
   for (const g of GROUPS) assert.ok(part.includes('<tr><td>' + g + '</td>'), g);
@@ -83,6 +83,8 @@ test('the record has the sources, what was not confirmed, the limits and what to
 });
 
 /* ---- the sample person on the home page ---- */
+/* the particle after a number, by how its last digit is read: 96이, 95가 · 96으로, 95로, 97로 */
+const subject = (idx) => idx + ('013678'.includes(idx.slice(-1)) ? '이' : '가'), toward = (idx) => idx + ('036'.includes(idx.slice(-1)) ? '으로' : '로');
 const sample = () => {
   const s1 = Function('return ' + onboard.match(/return KO\?(\{sido:[\s\S]*?\}\})/)[1])();
   const rankOf = Function('RANK_Q', onboard.match(/function rankOf\(idx\)\{.*\}/)[0] + 'return rankOf;')(JSON.parse(onboard.match(/RANK_Q=KO\?(\[[^\]]*\])/)[1]));
@@ -97,11 +99,11 @@ test('the sample numbers in the page are what the engine gives for the month of 
   assert.equal(r.grade, 'ok');
   for (const w of [`위험 지수 샘플 ${idx} 연소득의 ${pct} 손실위험 안전 순위 ${rank} / 1만 명`, `지수 ${idx}`, `연소득의 ${pct}를`,
     `1년에 예상되는 손해 ${won} 연소득의 ${pct} 손실위험 · 위험 지수 ${idx} 양호 · 안전 순위 ${rank} / 1만 명 · 오차 범위 ${range}`,
-    `지금 · ${idx}`, `지수 ${idx}이 나온 이유`, `${idx} 양호 · 100`, `1년에 예상되는 손해 ${won}`, `안전 순위 ${rank}`]) assert.ok(t.includes(flat(w)), w);
-  assert.ok(home.includes(`104에서 ${idx}으로 내려감`));
+    `지금 · ${idx}`, `지수 ${subject(idx)} 나온 이유`, `${idx} 양호 · 100`, `1년에 예상되는 손해 ${won}`, `안전 순위 ${rank}`]) assert.ok(t.includes(flat(w)), w);
+  assert.ok(home.includes(`104에서 ${toward(idx)} 내려감`));
   const names = { M4: '돈', M5: '집' };
   assert.ok(home.includes(`<div>가장 안전<b data-my="best">${names[r.best]}</b></div><div>손보는 중<b data-my="top">${names[r.top[0]]}</b></div><div>안전 순위<b data-my="rank">${rank}</b></div>`));
-  for (const old of ['1,860', '3,350,000', '7.7%', '74~115', '지수 92']) assert.ok(!home.includes(old), old);
+  for (const old of ['1,860', '3,350,000', '7.7%', '74~115', '지수 92', '1,983', '3,500,000', '8.0%', '78~119', '지수 96']) assert.ok(!home.includes(old), old);
 });
 test('the manual tells the same sample, with its later years', () => {
   const { s1, run, r, rankOf } = sample(), idx = n(r.idx);
