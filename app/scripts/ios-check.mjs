@@ -1,5 +1,5 @@
 /* Opens the built app on a virtual iPhone (GitHub's macOS machine), reads its log and takes a picture of the screen.
-   Usage: node scripts/ios-check.mjs <App.app built for the simulator> <folder for the log and the picture>
+   Usage: node scripts/ios-check.mjs <App.app built for the simulator> <folder for the log and the picture> [iOS major version]
    Exit 1 when the page did not open or drew nothing, a script failed at start or the app closed by itself. */
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -15,14 +15,14 @@ const FATAL = /STARTUP JS ERROR|ERROR: Unable to|WebView failed|WebView process 
 const BRIDGE = /bridge ready on ios/;
 const LOADED = /WebView loaded/;
 
-/** The newest iOS that has an iPhone ready to start. `list` is what `simctl list devices available -j` prints. */
-export function pickPhone(list) {
+/** The newest iOS (of the wanted major version, if one is given) that has an iPhone ready to start. `list` is what `simctl list devices available -j` prints. */
+export function pickPhone(list, major) {
   const version = (key) => (key.match(/\.iOS-(\d+)-(\d+)/) || []).slice(1).map(Number);
   const found = Object.entries(list.devices)
-    .filter(([key]) => version(key).length)
+    .filter(([key]) => version(key).length && (!major || version(key)[0] === major))
     .sort(([a], [b]) => version(b)[0] - version(a)[0] || version(b)[1] - version(a)[1])
     .flatMap(([, devices]) => devices.filter((d) => d.isAvailable && /^iPhone/.test(d.name)));
-  if (!found.length) throw new Error('no iPhone simulator on this machine');
+  if (!found.length) throw new Error('no iPhone simulator' + (major ? ' with iOS ' + major : '') + ' on this machine');
   return found[0];
 }
 
@@ -49,10 +49,10 @@ export function judge(log, alive, seen) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const simctl = (...args) => execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: SIMCTL_MS });
 
-async function main([app, out]) {
-  if (!app || !out) throw new Error('usage: ios-check.mjs <App.app> <output folder>');
+async function main([app, out, major]) {
+  if (!app || !out) throw new Error('usage: ios-check.mjs <App.app> <output folder> [iOS major version]');
   mkdirSync(out, { recursive: true });
-  const phone = pickPhone(JSON.parse(simctl('list', 'devices', 'available', '-j')));
+  const phone = pickPhone(JSON.parse(simctl('list', 'devices', 'available', '-j')), Number(major) || 0);
   console.log('phone: ' + phone.name + ' ' + phone.udid);
   const start = Date.now(), at = (what) => console.log(Math.round((Date.now() - start) / 1000) + 's ' + what);
   simctl('bootstatus', phone.udid, '-b'); at('phone started');

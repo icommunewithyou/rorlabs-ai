@@ -25,6 +25,8 @@ test('the newest iOS with an iPhone is chosen, never an iPad, a watch or a devic
   };
   assert.strictEqual(pickPhone({ devices }).udid, 'NEW');
   assert.throws(() => pickPhone({ devices: {} }), /iPhone/);
+  assert.strictEqual(pickPhone({ devices: { ...devices, 'com.apple.CoreSimulator.SimRuntime.iOS-18-6': [phone('iPhone 16', 'EIGHTEEN')] } }, 18).udid, 'EIGHTEEN');
+  assert.throws(() => pickPhone({ devices }, 18), /iOS 18/);
 });
 
 test('an app that opened its page and its bridge passes', async () => {
@@ -61,5 +63,5 @@ test('the workflow runs the check, keeps the picture and drops older waiting run
   assert.match(yml, /node scripts\/ios-check\.mjs/);
   assert.match(yml, /name: rorlabs-ios-screen/);
   assert.match(yml, /concurrency:\s*\n\s*group: [^\n]+\n\s*cancel-in-progress: false/); // never cuts off an upload that is running
-  assert.match(yml, /runs-on: \$\{\{ inputs\.runner \|\| 'macos-\d+-intel' \}\}/);
+  assert.deepStrictEqual(yml.match(/runs-on: [\w-]+/g), ['runs-on: macos-26-intel', 'runs-on: macos-15-intel']); // the arm64 machines are the scarce ones
 });
