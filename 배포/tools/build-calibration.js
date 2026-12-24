@@ -17,7 +17,7 @@
      M3 교통   도로교통공단 사상자 비용 + 물적피해(차량 파손 등) + 자동차보험 침수 손해 (road-data.js; 사회기관비용은 넣지 않는다)
      M4 돈     실업자 수 (경제활동인구조사) × 평균 임금 소득 × 12
      M5 집     HUG 전세보증 사고금액 (연평균) + 주거시설 화재 재산피해 (소방청)
-     M6 범죄   개인이 피해자인 재산범죄 피해액 − 회수액 (검찰청, fraud-data.js; 횡령·배임 제외)
+     M6 범죄   개인이 피해자인 재산범죄 피해액 − 회수액 (검찰청, fraud-data.js; 횡령·배임 제외, 사기는 법인·국가 몫 제외: tools/crime-base.js)
      M7 재해   자연재난 사유시설 피해(주택·농어가 시설) + 인명피해 × 교통사고 1인당 사상자 비용 (행정안전부 5년 평균, 도로교통공단)
                + 산불 주택·인명 피해 (중대본 발표, tools/data/calib/manual.json wildfire) + 자동차 화재 재산피해 (소방청, 3년 평균).
                공공시설과 공장·창고·가게 화재는 개인 몫이 아니라 뺀다
@@ -116,8 +116,8 @@ const COURT = { '서울특별시': ['서울중앙', '서울동부', '서울남�
   L.M5 = { won: hug + fireHome, quality: 'news', parts: [{ k: 'hug', won: hug, years: hugYears }, { k: 'fireHome', won: fireHome, years: fireYears }],
     source: manual.hug.source + ' + 소방청 화재 장소별 재산피해 주거 (KOSIS 156/DT_15601N_009) · ' + fireYears.join('~') };
 
-  /* M6 crime: property crimes whose victims are people, net of what was recovered (fraud-data.js) */
-  L.M6 = { won: fraud.meta.crimeLossEok * 1e8, quality: 'official', parts: [], source: '검찰청 범죄분석 재산피해 − 회수, 개인이 피해자인 죄명만 (KOSIS 135/DT_13501N_A016) · ' + fraud.meta.fYear };
+  /* M6 crime: property crimes whose victims are people, net of what was recovered (fraud-data.js, crime-base.js) */
+  L.M6 = Object.assign({ quality: 'official', parts: [] }, require('./crime-base.js').crimeLoss(fraud.meta));
 
   /* M7 disaster: natural-disaster damage to private property (homes, farm and fishery households) and people (5y)
      + wildfire homes and people (manual.json, over the fire years) + car fires (3y); region multiplier from the same.

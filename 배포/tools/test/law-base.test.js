@@ -20,8 +20,9 @@ test('the base is civil suits plus traffic fines: 72,946 won per adult', () => {
   assert.deepEqual(CAL.L.M9.parts.filter(p => p.k === 'trafficFines'), [{ k: 'trafficFines', won: 1313600000000, year: 2025 }]);
   assert.match(CAL.L.M9.source, /경찰청/);
 });
-test('the other eight areas keep their loss rates', () => {
-  const OLD = { F: 0.088377, W: { M1: .35, M2: .095, M3: .145, M4: .205, M5: .01, M6: .109, M7: .043, M8: .032 } };
+/* M6 has changed since: tools/crime-base.js and its test */
+test('the other areas keep their loss rates', () => {
+  const OLD = { F: 0.088377, W: { M1: .35, M2: .095, M3: .145, M4: .205, M5: .01, M7: .043, M8: .032 } };
   for (const k in OLD.W) assert.ok(Math.abs(CAL.meta.F * CAL.W[k] / (OLD.F * OLD.W[k]) - 1) < 1e-6, k);
   assert.ok(Math.abs(Object.values(CAL.W).reduce((a, b) => a + b, 0) - 1) < 1e-9);
   near(CAL.meta.F * CAL.W.M9, CAL.L.M9.f, 1e-12);

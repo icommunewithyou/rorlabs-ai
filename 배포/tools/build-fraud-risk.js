@@ -9,6 +9,8 @@
    - KOSIS 135 / DT_13501N_A016 검찰청 범죄분석 재산피해 — the crime area's loss and the share f of it that voice
      phishing stands for. Only crimes whose victims are people are counted (절도·강도·공갈·장물·손괴·사기), net of what
      was recovered. 횡령·배임 are left out: their victims are almost always employers and companies.
+   - KOSIS 132 / DT_132004_A074 경찰청 범죄통계 사기 피해자 유형 — the share of companies and the state, taken out of the
+     fraud loss (tools/crime-base.js; by number of victims, as no statistic gives it by amount).
 
    Engine use (engine.js fraudEffect): M6 loss × (1 − f + f × ageRR × regionRR) → points = −100·log2(that).
    ageRR  = victims per 100k in the age band ÷ all ages (latest year; "20대 이하" over the 15–29 population).
@@ -17,6 +19,7 @@
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
+const { personalShare } = require('./crime-base.js');
 
 function kosisKey() {   /* KOSIS_API_KEY env, or the kosis MCP entry in ~/.claude.json (same as build-calibration.js) */
   if (process.env.KOSIS_API_KEY) return process.env.KOSIS_API_KEY;
@@ -90,17 +93,25 @@ const r1 = v => Math.round(v * 1000) / 1000;
     const v = o => { const r = crime.find(x => x.C1 === o && x.C2 === c); if (!r) throw new Error('범죄분석 ' + PERSONAL_CRIMES[c] + ' ' + o); return +r.DT * 1e5; };
     byCrime[PERSONAL_CRIMES[c]] = { lossEok: Math.round(v('15135AB8A0') / 1e8), recoveredEok: Math.round(v('15135AB8A2') / 1e8) };
   }
-  const crimeWon = Object.values(byCrime).reduce((s, x) => s + (x.lossEok - x.recoveredEok) * 1e8, 0), vpF = vpRow(fYear);
+  /* fraud victims by type, same year: companies (B06) and the state (B07) are not people; B02 = no victim */
+  const VICTIM = { all: 'B01', none: 'B02', company: 'B06', state: 'B07' };
+  const vic = await get({ orgId: '132', tblId: 'DT_132004_A074', itmId: 'T001', objL1: 'A0507', objL2: Object.values(VICTIM).join('+'), startPrdDe: fYear, endPrdDe: fYear });
+  const victims = { year: +fYear };
+  for (const k in VICTIM) { const r = vic.find(x => x.C2 === VICTIM[k]); if (!r) throw new Error('사기 피해자 유형 ' + k + ' ' + fYear); victims[k] = +r.DT; }
+  byCrime.사기 = Object.assign({}, byCrime.사기, { victims: victims });
+  const net = x => (x.lossEok - x.recoveredEok) * (x.victims ? personalShare(x.victims) : 1);
+  const crimeWon = Object.values(byCrime).reduce((s, x) => s + net(x) * 1e8, 0), vpF = vpRow(fYear);
   if (!vpF) throw new Error('no voice-phishing row for ' + fYear);
-  const f = r1((+vpF[2] + +vpF[5]) * 1e8 / crimeWon);
+  const vpWon = (+vpF[2] + +vpF[5]) * 1e8, f = r1(vpWon / crimeWon);
+  const fAll = r1(vpWon / Object.values(byCrime).reduce((s, x) => s + (x.lossEok - x.recoveredEok) * 1e8, 0));   /* companies and the state in: the U.S. keeps it */
 
   const out = {
-    meta: { built: new Date().toISOString().slice(0, 10), year: +year, fYear: +fYear, f: f,
+    meta: { built: new Date().toISOString().slice(0, 10), year: +year, fYear: +fYear, f: f, us: { f: fAll },
       nat: { cases: cases, lossEok: lossEok, perCase: Math.round(lossEok * 1e8 / cases), per100k: Math.round(cases / natPop * 1e6) / 10, perCap: Math.round(natPerCap),
         impersonation: { cases: +vpY[1], lossEok: +vpY[2] }, loan: { cases: +vpY[4], lossEok: +vpY[5] } },
       crimeLossEok: Math.round(crimeWon / 1e8), crimeByType: byCrime,
-      crimeMethod: '절도·강도·공갈·장물·손괴·사기의 발생 피해액 − 회수액 (횡령·배임 제외: 피해자가 대부분 회사)',
-      sources: ['경찰청 보이스피싱 현황·피해자 연령별 현황·시도청별 피해금액 현황 (공공데이터포털)', '행정안전부 주민등록연앙인구 (KOSIS 101/DT_1B040M5_1)', '검찰청 범죄분석 재산피해 − 회수 (KOSIS 135/DT_13501N_A016)'] },
+      crimeMethod: '절도·강도·공갈·장물·손괴·사기의 발생 피해액 − 회수액 (횡령·배임 제외: 피해자가 대부분 회사). 사기는 피해자 수로 본 법인·국가 몫을 뺌',
+      sources: ['경찰청 보이스피싱 현황·피해자 연령별 현황·시도청별 피해금액 현황 (공공데이터포털)', '행정안전부 주민등록연앙인구 (KOSIS 101/DT_1B040M5_1)', '검찰청 범죄분석 재산피해 − 회수 (KOSIS 135/DT_13501N_A016)', '경찰청 범죄통계 사기 피해자 유형 (KOSIS 132/DT_132004_A074)'] },
     age: ageOut, agency: agency, north: Object.values(NORTH)
   };
   const body = JSON.stringify(out);

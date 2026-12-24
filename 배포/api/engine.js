@@ -165,9 +165,10 @@
   }
   /* ---- voice phishing (전화금융사기) — fraud-data.js from tools/build-fraud-risk.js (경찰청 + KOSIS population).
      The crime area's loss is scaled by (1 − f + f × ageRR × regionRR), f = voice phishing's share of property-crime
-     damage (검찰청), so the adjustment in points is −100·log2 of that factor. */
+     damage (검찰청), so the adjustment in points is −100·log2 of that factor. The Korean f is over the loss people bear;
+     the U.S. keeps the one from before the companies' share was taken out (meta.us, tools/build-fraud-risk.js). */
   function fraudData() { return get('RORFraud', 'fraud-data.js'); }
-  function fraudEffect(age, sido, sgg) {
+  function fraudEffect(age, sido, sgg, country) {
     var FD = fraudData(); if (!FD) return null;
     age = +age || 40; var band = FD.age[0];
     for (var i = 0; i < FD.age.length; i++) if (age >= FD.age[i].from) band = FD.age[i];
@@ -181,7 +182,7 @@
       var rrs = {}; for (var a in FD.agency) if (has(KR_MERGED[ds], FD.agency[a].sido)) rrs[FD.agency[a].sido] = FD.agency[a].rr;
       var mix = sidoValue(rrs, ds, null); if (mix != null) agency = { rr: Math.round(mix * 1000) / 1000 };
     }
-    var rrR = agency ? agency.rr : 1, f = FD.meta.f, factor = 1 - f + f * band.rr * rrR;
+    var rrR = agency ? agency.rr : 1, f = country === 'US' && FD.meta.us ? FD.meta.us.f : FD.meta.f, factor = 1 - f + f * band.rr * rrR;
     return { v: Math.round(-100 * Math.log(factor) / Math.LN2 * 10) / 10, band: band.band, rrAge: band.rr, rrRegion: rrR, agency: name,
       perCap: FD.meta.nat.perCap, perCase: FD.meta.nat.perCase, mine: Math.round(FD.meta.nat.perCap * band.rr * rrR), f: f, year: FD.meta.year, fYear: FD.meta.fYear };
   }
@@ -401,7 +402,7 @@
     else { var rc = s.regionCat != null ? s.regionCat : regionCat(s.sido, s.sgg); for (k in REGION) add(k, REGION[k][rc] || 0, 'regionType', { cat: rc, sido: s.sido, sgg: s.sgg }); }
     if (hz) add('M7', hz.v, 'hazard', hz);
     var co = KR ? courtEffect(s.sido, s.sgg) : null; if (co) add('M9', co.v, 'court', co);
-    var fe = fraudEffect(s.age, s.sido, s.sgg); if (fe) add('M6', fe.v, 'fraud', fe);
+    var fe = fraudEffect(s.age, s.sido, s.sgg, s.country); if (fe) add('M6', fe.v, 'fraud', fe);
     var re = roadEffect(s.age); if (re) add('M3', re.v, 'roadAge', re);
     var he = healthEffect(s.sido, s.sgg); if (he) add('M1', he.v, 'medCost', he);
     var o = OCC[s.occ] || OCC[0];

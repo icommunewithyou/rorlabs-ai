@@ -22,7 +22,7 @@ test('weights by country: the U.S. keeps its own, Korea is E.W, no country is Ko
 test('burden and shares read the weights of the country they are given', () => {
   const us = PINS.people[0], r = E.stage1(us.s1);
   assert.ok(Math.abs(E.burden(r.m, 'US') / E.T * 100 - r.idx) < 0.06); assert.deepEqual(E.shares(r.m, 'US'), r.shares);
-  assert.ok(E.burden(r.m) > E.burden(r.m, 'US')); assert.deepEqual(E.burden(r.m), E.burden(r.m, 'KR'));
+  assert.notEqual(E.burden(r.m), E.burden(r.m, 'US')); assert.deepEqual(E.burden(r.m), E.burden(r.m, 'KR'));
 });
 test('a model saved before the U.S. values were kept uses the one set it has', () => {
   const fs = require('node:fs'), path = require('node:path'), old = JSON.parse(JSON.stringify(CAL));
