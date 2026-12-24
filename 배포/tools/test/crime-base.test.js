@@ -62,7 +62,19 @@ test('the counts of victims stay on the server', () => {
   for (const k of ['crimeByType', 'crimeLossEok', 'crimeMethod']) assert.equal(k in sent, false, k);
   assert.equal(sent.f, 0.049); assert.deepEqual(sent.us, { f: 0.044 });
 });
-test('a full rebuild takes the same loss and source', () => {
+test('a full rebuild: the U.S. values are taken before the companies\' share goes out, and Korea ends the same', () => {
+  const { withFines } = require('../law-base.js'), base = JSON.parse(JSON.stringify(CAL)), m9 = base.L.M9, M6 = B.grossLoss(FD.meta);
+  assert.equal(M6.won, 192905 * 1e8); assert.ok(!M6.source.includes('경찰청'));
+  /* the calibration as build-calibration.js has it before the last two steps */
+  Object.assign(base.meta, { F: CAL.meta.us.F }); base.W = Object.assign({}, CAL.meta.us.W); delete base.meta.us; delete base.court.c;
+  Object.assign(base.L.M6, M6, { perAdult: 421536, f: 421536 / CAL.meta.Yref });
+  const civil = m9.parts.filter(p => p.k === 'civil'), won = m9.won - m9.parts.find(p => p.k === 'trafficFines').won;
+  base.L.M9 = { won: won, quality: m9.quality, parts: civil, source: m9.source.split(' + 경찰청')[0], perAdult: Math.round(won / CAL.meta.adults), f: m9.us.f, rel: m9.us.rel };
+  const out = B.withCrime(withFines(base, require('../data/law/changes.json').base.fines), FD.meta);
+  assert.deepEqual(out.meta.us, CAL.meta.us); assert.deepEqual(out.L.M9.us, CAL.L.M9.us);
+  assert.deepEqual(out.L.M6, CAL.L.M6);
+  for (const k in CAL.W) near(out.W[k], CAL.W[k], 1e-9);
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'build-calibration.js'), 'utf8');
-  assert.match(src, /require\('\.\/crime-base\.js'\)\.crimeLoss\(fraud\.meta\)/);
+  assert.match(src, /require\('\.\/crime-base\.js'\)\.grossLoss\(fraud\.meta\)/);
+  assert.match(src, /withCrime\(require\('\.\/law-base\.js'\)\.withFines\(base, [^)]*\)\.base\.fines\), fraud\.meta\)/);
 });
