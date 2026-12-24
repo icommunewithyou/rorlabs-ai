@@ -32,6 +32,7 @@ class El {
   get id() { return this.attrs.id || ''; } set id(v) { this.attrs.id = v; }
   get className() { return this.attrs.class || ''; } set className(v) { this.attrs.class = v; }
   get hidden() { return 'hidden' in this.attrs; } set hidden(v) { if (v) this.attrs.hidden = ''; else delete this.attrs.hidden; }
+  get value() { return this.typed !== undefined ? this.typed : this.attrs.value || ''; } set value(v) { this.typed = String(v); }
   get classList() {
     const el = this, has = (c) => el.className.split(/\s+/).includes(c), put = (c, on) => { const l = el.className.split(/\s+/).filter((x) => x && x !== c); el.className = (on ? l.concat(c) : l).join(' '); };
     return { contains: has, add: (c) => put(c, true), remove: (c) => put(c, false), toggle: (c, on) => { on = on === undefined ? !has(c) : on; put(c, on); return on; } };
