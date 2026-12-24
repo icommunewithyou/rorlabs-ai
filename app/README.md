@@ -6,7 +6,7 @@
 | 경로 | 내용 |
 |---|---|
 | `native/native.js`, `native/native.css` | 앱 전용 브리지. 웹에는 없는 파일이며 앱에서만 로드됨 |
-| `scripts/sync.mjs` | `배포/site` → `www/` 복사 + 앱용 패치(브리지 삽입, `/`·`/ko/` → 파일 경로, `viewport-fit=cover`, sw·manifest 제거) |
+| `scripts/sync.mjs` | `배포/site` → `www/` 복사 + 앱용 패치(브리지 삽입, `/`·`/ko/` → 파일 경로, `viewport-fit=cover`, sw·manifest 제거, 글자 인식 언어 파일 압축 풀기) |
 | `scripts/make-assets.mjs` | Orbit 로고 SVG → 앱 아이콘·스플래시 원본 PNG, 알림 상태바 아이콘, 웹 `icons/*.png` |
 | `android/`, `ios/` | 네이티브 프로젝트 (앱 ID `ai.rorlabs.app`, 이름 "ROR Labs") |
 | `../.github/workflows/app-android.yml`, `app-ios.yml` | GitHub Actions 빌드 |
@@ -44,6 +44,8 @@ npm run cap:sync     # 배포/site → www → android/ios 로 복사
 ## 앱에서 웹과 다르게 동작하는 것
 
 - **API**: `https://rorlabs.ai/api`로 직접 호출(서버가 `https://localhost`·`capacitor://localhost` 출처에 CORS 허용).
+- **`/api/…` 요청**: 웹 코드가 기본 주소 없이 `/api/…`를 불러도 `native.js`가 서버로 보냄(피드, 도로 날씨).
+- **글자 인식 언어 파일**: 안드로이드 빌드가 `.gz`를 풀고 이름에서 떼어 내므로, `sync.mjs`가 미리 풀어 넣고 앱의 `ror-ocr.js`는 `gzip:false`로 찾음.
 - **저장소**: `ror-*` localStorage 키를 네이티브 저장소(Preferences)에 미러링. WebView 저장소가 비워져도 첫 실행 때 복구 후 한 번 새로고침.
 - **푸시**: Web Push 대신 FCM/APNs 토큰. 저장 형식은 같고 endpoint가 `native:<platform>:<token>`.
 - **알림·GPS**: `Notification`은 로컬 알림 플러그인으로, `navigator.geolocation`·`permissions.query`는 Geolocation 플러그인으로 대체(권한 창은 OS 기본).
