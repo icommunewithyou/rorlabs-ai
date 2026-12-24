@@ -219,7 +219,7 @@
     if(!CRYPTO||state.plain&&!state.vault&&state.skipVault){ls('ror-s1',state.s1);ls('ror-s2',state.s2);state.plain=true;cb&&cb();return;}
     if(state.key){vaultWrite().then(function(){updateLockBadge();cb&&cb();});return;}
     /* locked data on this device: ask for its passphrase, never start a new sign-up over it. What was just answered is kept. */
-    if(state.vault&&state.locked){var s1=state.s1,s2=state.s2;openUnlock(function(){if(s1)state.s1=s1;if(s2)state.s2=s2;persistSensitive(cb);});return;}
+    if(state.vault&&state.locked){var s1=state.s1,s2=state.s2;openUnlock(function(){if(s1)state.s1=s1;if(s2)state.s2=s2;hydrate();applyToPage(cur());persistSensitive(cb);});return;}
     openSetup(function(){cb&&cb();},false);
   }
   function reopenWith(render){open(function(mm){mm.appendChild(el('div','ob-body'));render(mm);});}
@@ -468,7 +468,8 @@
     if(state.s2){state.r2=E.stage2(s1,state.s2);}
     applyToPage(cur());   /* now, not on a button: the window can be closed at any point after this */
     sync(state.r1);
-    persistSensitive(function(){if(m.isConnected)renderRes1(m);else reopenWith(renderRes1);});
+    /* and once more when it is saved: the day's record, and the tile that reads it, begin only then */
+    persistSensitive(function(){if(!state.r1)return;applyToPage(cur());if(m.isConnected)renderRes1(m);else reopenWith(renderRes1);});
   }
   function renderRes1(m){
     if(window.RORWeek)window.RORWeek.record();   /* the result is on screen: note today's index on this device */
@@ -564,7 +565,7 @@
     if(btn){btn.disabled=true;btn.textContent=T.s2Computing;}
     /* stage 2 is computed only on this device: its inputs never leave it (privacy policy §3). Only the score is synced. */
     state.r2=E.stage2(state.s1,state.s2);state.where='device';applyToPage(cur());
-    sync(state.r2).then(function(ok){state.r2.synced=ok;if(m&&m.isConnected)renderRes2(m);else reopenWith(renderRes2);});
+    sync(state.r2).then(function(ok){if(!state.r2)return;state.r2.synced=ok;if(m&&m.isConnected)renderRes2(m);else reopenWith(renderRes2);});
   }
   /* stage 2 again with what state.s2 holds now, no window opened (ror-mind-ui.js: the SNS numbers changed). Same flow as computeStage2. */
   function recompute(){if(!state.s1)return null;state.r2=state.s2?E.stage2(state.s1,state.s2):null;if(state.r2){state.where='device';sync(state.r2);}applyToPage(cur());return state.r2;}
@@ -665,7 +666,7 @@
       });
       body.appendChild(tb);body.appendChild(el('div','ob-note',T.whyRule+' · '+T.resEl+' '+T.curr(r.el)));
       var ft=el('div','ob-ft');ft.style.justifyContent='center';
-      if(!r.stage){var b1=el('button','ob-b pri',T.whyBtn);b1.type='button';b1.onclick=openOnboard;ft.appendChild(b1);}
+      if(!r.stage){var b1=el('button','ob-b pri',T.whyBtn);b1.type='button';b1.onclick=gate(openOnboard);ft.appendChild(b1);}
       var b2=el('button','ob-b gh',T.close);b2.type='button';b2.onclick=function(){close();};ft.appendChild(b2);
       body.appendChild(ft);m.appendChild(body);
     });

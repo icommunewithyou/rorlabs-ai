@@ -106,5 +106,5 @@ test('the badge and the opened row name the rating base date and how to look it 
   assert.match(s, /' · 리포트 등급 ' \+ dateLabel\(data\.sources\.ratings\.asOf\)/);
   assert.match(s, /'리포트 투자등급 비율\(' \+ dateLabel\(r\.asOf\) \+ ' 기준, 그 전 1년\)'/);
   assert.ok(s.includes("'협회에서 직접 보기'"));
-  assert.match(s, /'협회 화면의 기준일자 칸에 ' \+ r\.asOf \+ '을 넣고 검색하면 같은 숫자가 나와요\.'/);
+  assert.match(s, /'협회 화면의 기준일자 칸에 ' \+ r\.asOf \+ ' 날짜를 넣고 검색하면 같은 숫자가 나와요\.'/);
 });

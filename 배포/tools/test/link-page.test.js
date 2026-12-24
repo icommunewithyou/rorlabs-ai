@@ -5,7 +5,11 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const { webcrypto } = require('crypto');
+const { webcrypto: real } = require('crypto');
+/* the real crypto, counting what is still being worked out: on a busy computer a fixed wait is too short */
+let working = 0;
+const counted = (fn) => (...args) => { working += 1; return fn.apply(real.subtle, args).finally(() => { working -= 1; }); };
+const webcrypto = { getRandomValues: (a) => real.getRandomValues(a), subtle: Object.fromEntries(['importKey', 'deriveKey', 'deriveBits', 'encrypt', 'decrypt', 'digest'].map((k) => [k, counted(real.subtle[k])])) };
 
 const SITE = path.join(__dirname, '../../site');
 const read = (f) => fs.readFileSync(path.join(SITE, f), 'utf8');
@@ -61,7 +65,7 @@ function setup(opts) {
   };
   win.window = win;
   vm.runInNewContext(SOURCE, win);
-  const settle = async () => { for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r)); await new Promise(r => setTimeout(r, 60)); for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
+  const settle = async () => { await new Promise(r => setTimeout(r, 60)); for (let quiet = 0; quiet < 40; quiet++) { await new Promise(r => setImmediate(r)); if (working) quiet = 0; } };
   const button = (words) => modal.all().find(e => e.tag === 'button' && e.own === words);
   const input = (ph) => modal.all().find(e => e.tag === 'input' && e.placeholder === ph);
   return { win, sent, store, ls, state, toasts, settle, button, input, modal: () => modal, words: () => (modal ? modal.textContent : ''), cards: () => cards, consents: () => consents, pushes: () => pushes };

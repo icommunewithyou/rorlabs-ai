@@ -16,7 +16,7 @@ const SCRIPTS = ['ror-law.js', 'ror-sealed.js', 'ror-onboard.js', 'ror-week.js',
 const none = { change: null, enough: false };
 const SNS = { use: { change: 1.2, enough: true }, night: { change: 1.2, enough: true }, harsh: none, burden: none, care: none, width: none };
 
-const settle = () => new Promise((r) => setTimeout(r, 20));   /* the tile of the week is written after the day's record */
+const settle = () => new Promise((r) => setTimeout(r, 80));   /* the tile of the week is written after the day's record */
 const visit = async (store) => { const p = await P.open({ page: PAGE, at: AT, scripts: SCRIPTS, store: store || {} }); await settle(); return p; };
 const dialog = (p) => p.doc.querySelector('.ob-m');
 function press(p, words) {
@@ -33,9 +33,9 @@ async function until(p, words) {
 const SPOTS = ['.score .num', '.score .inc', '.score .rank', '#mine .mine-top', '.hero .lead', '#today .sec-head [data-onboard]', '.t-score', '.t-story', '.t-ask', '.t-future', '#shareCard', '.fut-out'];
 const screen = (p) => ({ ...Object.fromEntries(SPOTS.map((s) => [s, p.text(s)])), graph: p.doc.querySelector('.t-score svg').getAttribute('aria-label'), futSample: p.doc.getElementById('fSample').hidden, sample: p.doc.querySelector('.score .smp').hidden });
 /* the 8 questions, filled in with ME and answered to the end */
-function answerAll(p) {
+function answerAll(p, as) {
   const R = p.win.RORLabs, I = R._;
-  I.state.s1 = { ...ME }; I.hydrate(); I.state.s1 = null; I.state.r1 = null;   /* the form starts filled in, nothing is answered yet */
+  I.state.s1 = { ...(as || ME) }; I.hydrate(); I.state.s1 = null; I.state.r1 = null;   /* the form starts filled in, nothing is answered yet */
   R.openOnboard();
   for (let i = 0; i < 8; i++) dialog(p).querySelector('.ob-ft .pri').onclick();
 }
@@ -55,6 +55,58 @@ test('answers finished but not saved (the sign-up window closed) are on the page
   answerAll(p);
   closeWindow(p);
   for (const s of ['.score .num', '#today .sec-head [data-onboard]', '.fut-out', '.t-ask']) assert.equal(p.text(s), own[s]);
+});
+
+test('a first visitor who saves without a passphrase: the whole page is theirs, the tile of the week too', async () => {
+  const p = await visit(), own = screen(await visit({ 'ror-s1': ME })), I = p.win.RORLabs._;
+  answerAll(p);
+  press(p, I.T.vSkip);
+  await until(p, I.T.resTitle);
+  press(p, I.T.apply); await settle();
+  assert.deepEqual(screen(p), own);
+});
+
+test('answers given while locked are the result after the passphrase, not the old ones', async () => {
+  const p = await visit({ 'ror-s1': ME }), I = p.win.RORLabs._, salt = p.win.crypto.getRandomValues(new Uint8Array(16));
+  const old = p.text('.score .num'), YOUNG = { ...ME, age: 30 }, right = (await visit({ 'ror-s1': YOUNG })).text('.score .num');
+  assert.notEqual(right, old);
+  Object.assign(I.state, { key: await I.deriveKey('여섯자이상구절', salt), vault: { salt: I.b64(salt) } });
+  await I.vaultWrite(); I.vaultLock();
+  answerAll(p, YOUNG);
+  const pass = dialog(p).querySelectorAll('input')[0]; pass.value = '여섯자이상구절';
+  press(p, I.T.vUnlock);
+  await until(p, I.T.resTitle); await settle();
+  assert.equal(p.text('.score .num'), right);
+  assert.ok(dialog(p).textContent.includes(I.T.resIdx + ' ' + right), dialog(p).textContent.slice(0, 200));
+});
+
+test('while locked, the questions behind the why window ask for the passphrase first', async () => {
+  const p = await visit({ 'ror-s1': ME }), I = p.win.RORLabs._;
+  I.state.vault = { salt: 'x', iv: 'x', ct: 'x' }; I.vaultLock();
+  p.win.RORLabs.openWhy();
+  press(p, I.T.whyBtn);
+  assert.ok(dialog(p).textContent.includes(I.T.vUnlockTitle), dialog(p).textContent.slice(0, 200));
+});
+
+test('locking also empties the line read out to screen readers', async () => {
+  const p = await visit({ 'ror-s1': ME }), I = p.win.RORLabs._, line = p.doc.querySelector('.mine-live');
+  p.doc.querySelector('.mine-r').onclick();
+  assert.match(line.textContent, /내 지수/);
+  I.state.vault = { salt: 'x', iv: 'x', ct: 'x' }; I.vaultLock();
+  assert.equal(line.textContent, '');
+});
+
+test('locking while a stage-2 score is on its way ends quietly on the sample', async () => {
+  const p = await visit({ 'ror-s1': ME, 'ror-s2': { credit: 350, tenure: 0 } }), sample = await visit(), I = p.win.RORLabs._;
+  const failed = [], note = (e) => failed.push(e);
+  process.on('unhandledRejection', note);
+  try {
+    I.computeStage2(null, null);
+    I.state.vault = { salt: 'x', iv: 'x', ct: 'x' }; I.vaultLock(); await settle();
+  } finally { process.removeListener('unhandledRejection', note); }
+  assert.deepEqual(failed.map(String), []);
+  assert.equal(dialog(p), null);
+  assert.equal(p.text('.score .num'), sample.text('.score .num'));
 });
 
 test('a stage-2 result closed with × is on the page', async () => {

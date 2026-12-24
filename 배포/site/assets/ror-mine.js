@@ -171,7 +171,7 @@
     box.hidden = false;
     if (moving) { clearTimeout(sayTimer); sayTimer = setTimeout(function () { live.textContent = T.me + ' ' + b + '. ' + diffBox.textContent; }, SAY_AFTER_MS); }
   }
-  function set(res) { if (res && res.mi) r = res; paint(); }
+  function set(res) { clearTimeout(sayTimer); live.textContent = ''; if (res && res.mi) r = res; paint(); }   /* what was read out belonged to the result before */
   try { set(L.cur()); } catch (e) { box.hidden = true; }
   /* a new result, or the vault opening: the event carries the same fields this card reads */
   document.addEventListener('ror:score', function (e) { set(e.detail); });

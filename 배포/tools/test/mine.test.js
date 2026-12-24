@@ -160,7 +160,7 @@ test('review fixes: a saved value a hair over 100 is read as 100; the sliders st
   assert.strictEqual(M.clean(over).M8, 100);
   assert.match(src, /if \(k !== moving\) c\.s\.value = String\(p\[k\]\);/);
   assert.match(css, /\.mine-c input\{[^}]*touch-action:pan-x pinch-zoom\}/);
-  assert.match(src, /function set\(res\) \{ if \(res && res\.mi\) r = res; paint\(\); \}/, 'an event without the area indices does not hide the card');
+  assert.match(src, /function set\(res\) \{[^}]*if \(res && res\.mi\) r = res; paint\(\); \}/, 'an event without the area indices does not hide the card');
 });
 
 test('the sliders start where the cards above stand: each area’s share of the index', () => {

@@ -233,7 +233,6 @@
   function eok(v){return KO?(v>=1e12?(v/1e12).toFixed(1)+'조 원':(v/1e8).toFixed(1).replace(/\.0$/,'')+'억 원'):(v>=1e12?(v/1e12).toFixed(1)+' trillion KRW':(v/1e6).toFixed(0)+'M KRW');}
   function man(v){return KO?Math.round(v/1e4).toLocaleString('ko-KR')+'만 원':(v/1e6).toFixed(1)+'M KRW';}
   /* 은/는 by the last syllable's final consonant */
-  /* 예요 after a number read with a final vowel (2 이, 4 사, 5 오, 9 구), 이에요 otherwise (0 영, 1 일, 3 삼, 6 육, 7 칠, 8 팔) */
   function eun(w){var c=String(w).charCodeAt(String(w).length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'은':'는');}
   function pct(v){return Math.round(v*1000)/10+'%';}
   function snsChg(x){var c=x&&x.change;if(typeof c!=='number'||!isFinite(c))return '';var p=Math.round(Math.abs(c)*100);return p<5?' · 평소와 비슷해요':' · 평소보다 '+p+'% '+(c>0?'늘었어요':'줄었어요');}   /* SNS steps (마음·관계): how far my own record moved */
