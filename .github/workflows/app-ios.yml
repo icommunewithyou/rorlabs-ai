@@ -5,10 +5,23 @@ on:
     branches: [master]
     paths: ['app/**', '배포/site/**', '.github/workflows/app-ios.yml']
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS machine to build on
+        type: choice
+        default: macos-26-intel
+        options: [macos-26-intel, macos-15-intel, macos-26, macos-15]
+
+# A newer push replaces an older run that is still waiting for a machine.
+concurrency:
+  group: app-ios-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   ios:
-    runs-on: macos-15
+    # Intel on purpose: GitHub is short of arm64 macOS machines, and a job that gets none within 15 minutes ends as failed
+    # without having built anything (2026-12-22 and 2026-12-24).
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +42,7 @@ jobs:
       - name: Build (unsigned) — proves the project compiles for a real device
         working-directory: app/ios/App
         run: |
+          set -o pipefail
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" \
             -skipPackagePluginValidation -skipMacroValidation \
@@ -43,6 +57,29 @@ jobs:
         with:
           name: rorlabs-ios-unsigned-app
           path: ${{ runner.temp }}/ROR-Labs-unsigned.app.zip
+
+      # Debug, because only a debug build writes the page's log out.
+      - name: Build for the virtual iPhone
+        working-directory: app/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            -skipPackagePluginValidation -skipMacroValidation \
+            ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO \
+            build | tail -60
+
+      - name: Open the app on a virtual iPhone and check its first screen
+        working-directory: app
+        timeout-minutes: 15
+        run: node scripts/ios-check.mjs "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/ios-check"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: rorlabs-ios-screen
+          path: ${{ runner.temp }}/ios-check
+          if-no-files-found: ignore
 
       # ---- Signed archive + TestFlight upload. Runs only when the App Store Connect secrets exist:
       #   IOS_P12_BASE64, IOS_P12_PASSWORD           (Apple Distribution certificate)
@@ -77,6 +114,7 @@ jobs:
         env:
           IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
         run: |
+          set -o pipefail
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -skipPackagePluginValidation -skipMacroValidation \

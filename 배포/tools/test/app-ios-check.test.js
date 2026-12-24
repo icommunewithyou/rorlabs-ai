@@ -1,0 +1,57 @@
+/* The iPhone check on GitHub: which virtual iPhone it starts, and what in the app's log counts as a failure (2026-12-24). */
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const { pathToFileURL } = require('url');
+
+const REPO = path.join(__dirname, '..', '..', '..');
+const load = () => import(pathToFileURL(path.join(REPO, 'app', 'scripts', 'ios-check.mjs')).href);
+const phone = (name, udid) => ({ name, udid, isAvailable: true });
+const GOOD = [
+  '⚡️  Loading app at capacitor://localhost...',
+  '⚡️  [log] - [ror-native] bridge ready on ios',
+  '⚡️  WebView loaded',
+].join('\n');
+
+test('the newest iOS with an iPhone is chosen, never an iPad, a watch or a device that cannot start', async () => {
+  const { pickPhone } = await load();
+  const devices = {
+    'com.apple.CoreSimulator.SimRuntime.iOS-26-2': [phone('iPhone 17', 'OLD')],
+    'com.apple.CoreSimulator.SimRuntime.iOS-26-10': [phone('iPad Air', 'PAD'), { ...phone('iPhone 16', 'OFF'), isAvailable: false }, phone('iPhone 17', 'NEW')],
+    'com.apple.CoreSimulator.SimRuntime.watchOS-27-0': [phone('Apple Watch', 'WATCH')],
+  };
+  assert.strictEqual(pickPhone({ devices }).udid, 'NEW');
+  assert.throws(() => pickPhone({ devices: {} }), /iPhone/);
+});
+
+test('an app that opened its page and its bridge passes', async () => {
+  const { judge } = await load();
+  assert.deepStrictEqual(judge(GOOD, true), { problems: [], warnings: [] });
+});
+
+test('a blank screen, a script error and an app that closed by itself each fail', async () => {
+  const { judge } = await load();
+  const count = (log, alive) => judge(log, alive).problems.length;
+  assert.strictEqual(count('⚡️  Loading app at capacitor://localhost...\n⚡️  WebView loaded', true), 1);
+  assert.strictEqual(count(GOOD.replace('⚡️  WebView loaded', ''), true), 1);
+  assert.strictEqual(count(GOOD, false), 1);
+  for (const bad of ['⚡️  ------ STARTUP JS ERROR ------', '⚡️  ERROR: Unable to load /public/index.html', '⚡️  WebView failed to load', '⚡️  WebView failed provisional navigation', '⚡️  WebView process terminated', '⚡️ ❌  Capacitor: FATAL ERROR'])
+    assert.strictEqual(count(GOOD + '\n' + bad, true), 1, bad);
+});
+
+test('a page that only logs an error is reported but does not fail the check', async () => {
+  const { judge } = await load();
+  const r = judge(GOOD + '\n⚡️  [error] - weather: 503', true);
+  assert.deepStrictEqual(r.problems, []);
+  assert.deepStrictEqual(r.warnings, ['⚡️  [error] - weather: 503']);
+});
+
+test('the workflow runs the check, keeps the picture and drops older waiting runs', () => {
+  const yml = fs.readFileSync(path.join(REPO, '.github', 'workflows', 'app-ios.yml'), 'utf8');
+  assert.match(yml, /node scripts\/ios-check\.mjs/);
+  assert.match(yml, /name: rorlabs-ios-screen/);
+  assert.match(yml, /concurrency:\s*\n\s*group: [^\n]+\n\s*cancel-in-progress: true/);
+  assert.match(yml, /runs-on: \$\{\{ inputs\.runner \|\| 'macos-\d+-intel' \}\}/);
+});
