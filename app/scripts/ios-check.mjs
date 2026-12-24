@@ -80,6 +80,8 @@ async function main([app, out, major]) {
   while (alive && Date.now() < end && !(LOADED.test(log) && BRIDGE.test(log))) await sleep(500);
   at('first screen waited for');
   await sleep(SETTLE_MS);
+  const keepLog = () => writeFileSync(join(out, 'app.log'), log);
+  keepLog();                   /* now too, in case the pictures take so long that the step is stopped */
   const picture = join(out, 'screen.png');
   const seen = await pictureWhenDrawn(async () => {
     try {
@@ -89,7 +91,7 @@ async function main([app, out, major]) {
       return value;
     } catch (e) { console.log('::warning::' + e.message); return null; }
   }, { alive: () => alive });
-  writeFileSync(join(out, 'app.log'), log);
+  keepLog();
   const result = judge(log, alive, seen);
   run.kill();
 
