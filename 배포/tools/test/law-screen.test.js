@@ -2,6 +2,7 @@
    (docs/superpowers/specs/2026-12-23-법제도-지수-design.md §7). Real page scripts on a stand-in page; the engine is api/engine.js
    with the month and the names the browser core adds (web-src/ror-core.js). */
 'use strict';
+require('./law-pin.js').install();   /* the table the expected numbers were written for */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

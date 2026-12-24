@@ -2,6 +2,7 @@
    (docs/superpowers/specs/2026-12-23-법제도-지수-design.md §9). A jump in the legal area, or in the overall index, would give
    a plan to sell a home away: whatever leaves the device is what it was before any of them was answered. */
 'use strict';
+require('./law-pin.js').install();   /* the table the expected numbers were written for */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const E = require('../../api/engine.js');

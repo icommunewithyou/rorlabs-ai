@@ -7,16 +7,15 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFileSync, spawnSync } = require('child_process');
 const C = require('../law-check.js');
+const { pinned } = require('./law-pin.js');
 
 const ROOT = path.join(__dirname, '../..');
 const RANK = '2027-01';
 
 /* the real table with the facts these tests rest on pinned: it will be updated, the tests stay */
 function table() {
-  const t = JSON.parse(JSON.stringify(require('../data/law/changes.json')));
+  const t = pinned(require('../data/law/changes.json'));
   t.read = '2026-12-23';
-  t.series.ltcRate = t.series.ltcRate.filter(e => e.from <= '2027-01');
-  t.series.ltcRate[t.series.ltcRate.length - 1].status = 'pending';
   return t;
 }
 /* nothing but what the test puts in */
@@ -131,7 +130,8 @@ test('the command prints the list and ends with 1 when something is due', () => 
   /* what to do after looking, once */
   assert.equal(r.stdout.split('확인한 다음에 할 일').length, 2);
   for (const words of ['node tools/build-law.js', 'status', '"final"', 'read', 'npm run build:public', 'node tools/scale/population.js --json',
-    'RANK_Q', 'site/assets/ror-onboard.js', 'RANK_MONTH']) assert.ok(r.stdout.includes(words), words);
+    'RANK_Q', 'site/assets/ror-onboard.js', 'RANK_MONTH', 'base.fines', 'node tools/law-base.js --write', 'node --test tools/test/law-docs.test.js',
+    'site/ko/index.html', 'docs/rorlabs-site-manual.html', '배포해야']) assert.ok(r.stdout.includes(words), words);
 });
 test('it ends with 0 when nothing is due, and with 2 on a bad date', () => {
   const r = cli('2020-01-01');

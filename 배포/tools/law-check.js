@@ -60,17 +60,23 @@ function due(T, today, rankMonth) {
   return out;
 }
 
-/* printed once under the list */
+/* printed once under the list. The law tests run on a pinned table (tools/test/law-pin.js), so confirming a rule leaves
+   them as they are; the rank table and the sample person follow the amounts */
 const NEXT = [
   '확인한 다음에 할 일 (명령은 배포 폴더에서)',
   '1. 확정된 변화: tools/data/law/changes.json 에서 series 항목과 items 의 steps 항목의 status 를 둘 다 "final" 로 바꾸고, ref 를 공포된 법령으로 적어요.',
-  '   값이 발표와 다르면 v 와 change 글도 고쳐요. soon 에 있던 변화가 확정됐다면 계산에 넣는 작업이 따로 필요해요. 아직이면 state 와 when 만 고쳐요.',
-  '   그다음 node tools/build-law.js 를 돌리고, 서버에 배포해야 사이트에 반영돼요. 지금 값을 적어 둔 시험(tools/test/law-data.test.js)도 맞춰 주세요.',
+  '   값이 발표와 다르면 v 와 change 글, tools/test/law-data.test.js 에 적힌 값도 고쳐요.',
+  '   soon 에 있던 변화가 확정됐다면 계산에 넣는 작업이 따로 필요해요. 아직이면 state 와 when 만 고쳐요.',
+  '   그다음 node tools/build-law.js 를 돌리고, 서버에 배포해야 사이트에 반영돼요.',
   '   법령 값만 바꿨으면 npm run build:public 은 필요 없어요. api/law-tax.js, law-calc.js, engine.js 나 web-src/ 를 고쳤을 때만 tools 폴더에서 돌려요.',
   '   모두에게 해당하는 금액(국민연금·건강보험·장기요양 보험료, 서울 하수도 요금)이 바뀌었으면 3번도 해요.',
-  '2. 법령 표를 다시 읽었으면: changes.json 의 read 를 읽은 날로 바꾸고 node tools/build-law.js 를 돌려요.',
+  '2. 법령 표를 다시 읽었으면: changes.json 의 read 를 읽은 날로 바꾸고 node tools/build-law.js 를 돌려요. 서버에 배포해야 화면의 확인 날짜가 바뀌어요.',
   '3. 안전 순위 표: node tools/scale/population.js --json 을 돌려 나온 KR 배열을 site/assets/ror-onboard.js 의 RANK_Q 첫 번째(한국) 배열에 넣어요.',
-  '   RANK_MONTH 만 고치면 표는 안 바뀌어요. 미국 배열은 그대로 두고, 첫 화면 샘플 순위(site/ko/index.html)도 확인해 주세요.'
+  '   RANK_MONTH 만 고치면 표는 안 바뀌어요. 미국 배열은 그대로 두세요.',
+  '   표가 바뀌면 첫 화면 예시 인물의 숫자도 달라져요. node --test tools/test/law-docs.test.js 가 알려 주는 숫자로 site/ko/index.html 과',
+  '   docs/rorlabs-site-manual.html 의 예시를 고치고, 그 시험이 통과하면 배포해요.',
+  '4. 교통 과태료 기준(changes.json 의 base.fines)을 바꿨으면: node tools/build-law.js, node tools/law-base.js --write 를 차례로 돌리고 3번을 한 뒤 배포해야 반영돼요.',
+  '   이때는 지금 값을 적어 둔 시험(tools/test 의 law-base, law-engine, law-docs)과 설명서의 평균값도 맞춰요.'
 ].join('\n');
 
 module.exports = { due };

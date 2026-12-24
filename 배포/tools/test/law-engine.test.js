@@ -1,5 +1,6 @@
 'use strict';
 /* engine 3.4.0: the won amount of coming rule changes (api/law-calc.js) goes into the legal area (M9) */
+require('./law-pin.js').install();   /* the table the expected numbers were written for */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

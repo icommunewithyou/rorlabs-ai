@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const SRC = require('../data/law/changes.json');
 const B = require('../build-law.js');
+const { pinned } = require('./law-pin.js');
 const TAX = require('../data/law/research-verify-tax.json').tables;
 
 const copy = () => JSON.parse(JSON.stringify(SRC));
@@ -52,11 +53,13 @@ test('a missing, non-finite or impossible number is refused', () => {
 });
 test('an items step and its series entry must agree about pending', () => {
   const step = (t) => t.items.find(i => i.id === 'ltc').steps[1];
-  assert.ok(bad(t => { delete step(t).status; }));
-  assert.ok(bad(t => { t.series.ltcRate[2].status = 'final'; }));
-  assert.ok(bad(t => { t.items[0].steps[0].status = 'pending'; }));
-  assert.ok(bad(t => { t.items[0].steps[0].status = 'maybe'; }));
-  const both = copy(); delete step(both).status; both.series.ltcRate[2].status = 'final';
+  const waiting = () => pinned(SRC), refused = (f) => { const t = waiting(); f(t); return B.check(t).length > 0; };
+  assert.deepEqual(B.check(waiting()), []);
+  assert.ok(refused(t => { delete step(t).status; }));
+  assert.ok(refused(t => { t.series.ltcRate[2].status = 'final'; }));
+  assert.ok(refused(t => { t.items[0].steps[0].status = 'pending'; }));
+  assert.ok(refused(t => { t.items[0].steps[0].status = 'maybe'; }));
+  const both = waiting(); delete step(both).status; both.series.ltcRate[2].status = 'final';
   assert.deepEqual(B.check(both), []);
 });
 test('the car margin is an estimate with its basis, not a rule, and the basis stays on the server', () => {
@@ -108,8 +111,10 @@ test('one text for everybody is refused where the values tell people apart', () 
     assert.match(plain(id, from), new RegExp(id + ' step ' + from + '.*one text for'), id + ' ' + from);
   for (const [id, from] of [['nps', '2027-01'], ['car', '2026-07'], ['card', '2027-01'], ['rent', '2027-01'], ['toll', '2028-01'], ['sewer', '2028-01']]) assert.equal(plain(id, from), '');
 });
-test('the long-term care rate for 2027 waits until a person confirms it', () => {
-  assert.equal(SRC.series.ltcRate.find(x => x.from === '2027-01').status, 'pending');
+test('the long-term care rate for 2027 is waiting or confirmed, in the series and in its step alike', () => {
+  const rate = SRC.series.ltcRate.find(x => x.from === '2027-01'), step = SRC.items.find(i => i.id === 'ltc').steps.find(x => x.from === '2027-01');
+  assert.ok(['pending', 'final'].includes(rate.status), rate.status);
+  assert.equal(step.status === 'pending', rate.status === 'pending');
 });
 test('premium rates and limits are the ones in the laws and notices', () => {
   assert.deepEqual(steps('npsRate'), [['2025-01', .09], ['2026-01', .095], ['2027-01', .10], ['2028-01', .105], ['2029-01', .11],
@@ -141,7 +146,7 @@ test('the visitor lists are complete', () => {
 });
 test('the device gets the table without source notes', () => {
   const m = require('../../api/model.js')._bundle();
-  assert.equal(m.RORLaw.read, '2026-12-23');
+  assert.equal(m.RORLaw.read, SRC.read);
   assert.equal(m.RORLaw.series.npsRate[0].ref, undefined);
   assert.ok(Object.values(m.RORLaw.series).every(s => s.every(x => x.ref === undefined)));
   assert.equal(m.RORLaw.base, undefined);

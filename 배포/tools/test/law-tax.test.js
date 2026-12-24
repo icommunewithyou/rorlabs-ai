@@ -1,4 +1,5 @@
 /* the tax formulas (api/law-tax.js) against worked examples: the research files and an independent prototype */
+require('./law-pin.js').install();   /* the table the expected numbers were written for */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const T = require('../../api/law-data.js');

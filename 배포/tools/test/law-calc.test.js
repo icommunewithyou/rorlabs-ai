@@ -1,4 +1,5 @@
 /* the 12-month comparison (api/law-calc.js): what a person pays more or less because of the rules alone */
+require('./law-pin.js').install();   /* the table the expected numbers were written for */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const T = require('../../api/law-data.js');

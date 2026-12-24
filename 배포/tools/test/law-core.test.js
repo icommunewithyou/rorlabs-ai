@@ -1,6 +1,7 @@
 'use strict';
 /* The browser core (web-src/ror-core.js with the two law modules and the engine inlined) run as the page runs it, unobfuscated:
    the page gets the law result and short lists, never the tables, and the rule changes are counted from the Korean month. */
+require('./law-pin.js').install();   /* the table the expected numbers were written for */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

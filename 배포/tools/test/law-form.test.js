@@ -2,6 +2,7 @@
    pension (site/assets/ror-law.js, shown by ror-onboard.js): which ones a person sees, what the form says about answers
    that cannot be right, and what is saved. The calculation (api/law-calc.js) is the judge of what is needed. */
 'use strict';
+require('./law-pin.js').install();   /* the table the expected numbers were written for */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
