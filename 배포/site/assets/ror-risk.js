@@ -84,6 +84,8 @@
     hsScale:function(y){return '대형·중대 사고가 되풀이된 곳 ('+y+')';},
     rwT:'지금 근처 고속도로 날씨',rwNote:'고속도로 CCTV 영상을 분석한 기상청 값이에요. 시·군 이름이 붙은 가까운 CCTV만 보여드려요.',
     rwWx:{'현상없음':'비·눈·안개 없음','비':'비','눈':'눈','안개':'안개','약':'약한','중':'','강':'강한','화면이상':'확인 불가','흔들림':'확인 불가'},
+    fineT:'교통 과태료는 얼마나 될까',
+    fineP:function(f){var eok=Math.round(f.won/1e8);return f.year+'년에 매긴 교통 과태료와 범칙금은 '+Math.floor(eok/1e4)+'조 '+(eok%1e4).toLocaleString('ko-KR')+'억 원이에요. 어른 한 사람 몫으로 나누면 1년에 약 '+(Math.round(f.perAdult/100)*100).toLocaleString('ko-KR')+'원이에요. '+f.org+' 자료를 인용한 보도의 값이고, 회사 차에 매긴 돈도 섞여 있어요.';},
     courtT:'소송은 얼마나 흔할까',
     courtP:function(c){var y=c.civil.firstInstance,cl=c.civil.claim2025;return '2025년 1심 민사소송이 '+Math.round(y['2025']/1e4)+'만 건 접수됐어요. 인구 100명당 '+(c.civil.perPerson['2025']*100).toFixed(1)+'건이에요. 그중 '+Math.round(cl.upTo10m/cl.total*100)+'%는 다투는 금액이 1,000만 원 이하예요. 10년 전('+Math.round(y['2016']/1e4)+'만 건)보다는 줄었어요.';},
     insolT:'빚 때문에 법원을 찾는 사람',
@@ -117,9 +119,12 @@
     srcT:'자료',model:function(v){return 'ROR Labs 위험 엔진 v'+v+' — 공공 통계로 만든 추정치이고, 지금은 검증 4단계 중 1단계예요.';},
     none:'1단계 질문으로는 아직 움직이지 않는 영역이에요. 모든 사람이 같은 출발점에서 시작하고, 반영할 자료를 준비하고 있어요.',
     sampleT:'지금 보이는 건 샘플이에요',
-    sample:function(n,b){return '아직 내 답이 없어서 모든 사람의 출발점(지수 '+b+')으로 계산했어요. 질문 8개에 답하면 '+n+' 카드가 내 숫자로 바뀌어요.';},
+    who:function(a,occ){return (SHORT_SIDO[a.sido]||a.sido)+' '+a.sgg+', '+a.age+'세, '+occ+', 월 소득 '+a.income.toLocaleString('ko-KR')+'만 원';},
+    sample:function(n,w){return '아직 내 답이 없어서 예시 인물('+w+')로 계산했어요. 질문 8개에 답하면 '+n+' 카드가 내 숫자로 바뀌어요.';},
     movesT:'이 위험을 움직이는 질문',
     lockedT:'내 정보가 잠겨 있어요',locked:'잠금을 열면 내 지수와 근거로 보여드려요.',
+    /* what each question does in the legal area; more = the second-stage groups of ror-law.js */
+    fN9:{region:'사는 곳 (관할 법원의 소송 건수, 서울은 하수도 요금)',age:'나이 (국민연금을 내는 나이)',occ:'하는 일 (연금과 건강보험을 내는 방식)',income:'월 소득 (보험료)',more:'2단계 답 (집, 집을 팔 계획, 차, 연말정산, 연금)'},
     fN:{age:'나이',sex:'성별',region:'사는 곳 (행정안전부·소방청·기후에너지환경부 등 지역 통계)',occ:'하는 일',hours:'일하는 시간',house:'함께 사는 사람',income:'월 소득',health:'요즘 건강',assets:'모아 둔 돈과 투자',housing:'사는 집'},
     start:'질문 8개로 내 지수 보기',unlock:'내 정보 열기',s2:'2단계에서 내 정보 더하기',all:'9개 영역 한눈에',close:'닫기',other:'다른 위험'
   }:{
@@ -202,7 +207,8 @@
     srcT:'Sources',model:function(v){return 'ROR Labs risk engine v'+v+' — an estimate built from public statistics, now at stage 1 of 4 in validation.';},
     none:'Stage-1 questions do not move this area yet. Everyone starts from the same point while we prepare data for it.',
     sampleT:'This is a sample',
-    sample:function(n,b){return 'You have not answered yet, so this uses everyone\'s starting point (index '+b+'). Answer 8 questions and the '+n+' card switches to your numbers.';},
+    who:function(a,occ){return 'age '+a.age+', '+occ+', $'+a.income.toLocaleString('en-US')+' a month';},
+    sample:function(n,w){return 'You have not answered yet, so this uses a sample person ('+w+'). Answer 8 questions and the '+n+' card switches to your numbers.';},
     movesT:'Questions that move this risk',
     lockedT:'Your details are locked',locked:'Unlock to see your own index and its working.',
     fN:{age:'Age',sex:'Sex',region:'Where you live (government area statistics)',occ:'Work',hours:'Weekly hours',house:'Household',income:'Monthly income',health:'Health',assets:'Savings and investments',housing:'Home'},
@@ -340,6 +346,7 @@
     if(k==='M3'&&st&&st.s1&&!st.locked)roadWeather(body,st.s1.sido,st.s1.sgg);
     if(k==='M2'&&st&&st.s1&&!st.locked&&E.facts&&st.s1.country!=='US'){var wf=E.facts('work',st.s1.occ);if(wf)add(L.workT(opt(2,st.s1.occ)),L.workP(wf));}
     if(k==='M7'&&window.RORFacts){var F=RORFacts.flood,mineF=sido&&F.sido[sido];add(L.floodT(mineF?area:L.npNat),L.floodP(mineF||F.all,F.all));}
+    if(k==='M9'&&KO&&window.RORFacts&&RORFacts.fines)add(L.fineT,L.fineP(RORFacts.fines));
     if(k==='M9'&&window.RORFacts)add(L.courtT,L.courtP(RORFacts.court));
     if(k==='M4'&&window.RORFacts)add(L.insolT,L.insolP(RORFacts.court));
     if(k==='M4'&&KO){var inv=+((st&&st.s2&&st.s2.invest)||0)>0||+((st&&st.s1&&st.s1.assets&&st.s1.assets.stock)||0)>0;add(L.downT,L.downP(inv));body.appendChild(el('p','rk-p','<a href="/downturn.html">하락장 점검 보기 →</a>'));}   /* Korean site only: KOFIA numbers, no ranking */
@@ -347,13 +354,19 @@
     if(k==='M3'&&KO){add(L.insT,L.insP(!!(st&&st.s2&&st.s2.carIns)));body.appendChild(el('p','rk-p','<a href="/insurance.html#auto">자동차보험 보험금 점검 보기 →</a>'));}
   }
   /* each rule change with its amount, day and law (ror-law.js, Korean page only). Without that file, or with an older saved
-     model that has no rules, the screen goes on as it was */
+     model that has no rules, the screen goes on as it was. Before any answer, or while locked, r is the sample person's:
+     the section says so, and there is no form to open yet. true: the section was drawn */
   function lawSection(body,r,st){
-    var U=KO&&window.RORLawUI,SEEN='ror-law-seen',info=U&&U.section&&E.lawInfo?E.lawInfo():null;if(!info)return;
+    var U=KO&&window.RORLawUI,SEEN='ror-law-seen',info=U&&U.section&&E.lawInfo?E.lawInfo():null;if(!info)return false;
+    var won=function(v){return Math.round(v).toLocaleString('ko-KR')+'원';};
+    if(!r.stage)return U.section(body,r,info,{el:el,won:won,s1:_.exampleAnswers(),s2:null,sample:sampleWho(),month:E.month()});
     var first=U.widened(_.sealed?_.sealed.get('hist'):null,_.ls(SEEN));
-    var drawn=U.section(body,r,info,{el:el,won:function(v){return Math.round(v).toLocaleString('ko-KR')+'원';},openForm:lawForm,s1:st.s1,s2:st.s2,first:first});
+    var drawn=U.section(body,r,info,{el:el,won:won,openForm:lawForm,s1:st.s1,s2:st.s2,first:first});
     if(drawn&&first)_.ls(SEEN,true);
+    return drawn;
   }
+  /* who the numbers on the page belong to before any answer */
+  function sampleWho(){var a=_.exampleAnswers();return L.who(a,opt(2,a.occ));}
   /* the second-stage form, with the group of this question in view */
   function lawForm(field){
     _.open(function(m){m.appendChild(el('div','ob-body'));_.renderForm(m);});
@@ -372,7 +385,7 @@
       '<div><div class="k">'+esc(L.peak)+'</div><div class="v">'+pct+'%</div></div>'+
       '<div><div class="k">'+esc(L.loss)+'</div><div class="v">'+esc(T.curr?T.curr(r.el*share):Math.round(r.el*share))+'</div></div>';
     body.appendChild(top);
-    if(k==='M9'&&r.stage)lawSection(body,r,st);
+    var lawDrawn=k==='M9'&&lawSection(body,r,st);
 
     body.appendChild(el('div','rk-h',esc(L.howT)));
     body.appendChild(el('p','rk-p',esc(L.how(name,score,pct,Math.round(r.idx||0)))));
@@ -381,9 +394,9 @@
     if(!r.stage){                                             /* sample, or details locked */
       var locked=st.locked&&st.vault;
       body.appendChild(el('div','rk-h',esc(locked?L.lockedT:L.sampleT)));
-      body.appendChild(el('p','rk-p',esc(locked?L.locked:L.sample(name,fx1(startIdx(r,k))))));
+      body.appendChild(el('p','rk-p',esc(locked?L.locked:L.sample(name,sampleWho()))));
       body.appendChild(el('div','rk-h',esc(L.movesT)));
-      if(MOVES[k].length){var ul=el('ul','rk-src');MOVES[k].forEach(function(f){ul.appendChild(el('li','',esc(L.fN[f])));});body.appendChild(ul);}
+      if(MOVES[k].length){var ul=el('ul','rk-src');var own=lawDrawn&&L.fN9;MOVES[k].concat(own?['more']:[]).forEach(function(f){ul.appendChild(el('li','',esc((own||L.fN)[f])));});body.appendChild(ul);}
       else body.appendChild(el('p','rk-p',esc(L.none)));
     } else {
       var s1=r.stage===2&&r.m1?fx1(idxAt(r,k,r.m1[k])):score;

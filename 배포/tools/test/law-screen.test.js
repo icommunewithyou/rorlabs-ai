@@ -51,13 +51,14 @@ function page(o) {
   const document = { documentElement: { lang: o.lang || 'ko' }, body, head, createElement: (t) => new El(t), createTextNode: (t) => { const n = new El('#text'); n.own = t; return n; },
     querySelector: (s) => body.querySelector(s), querySelectorAll: (s) => body.querySelectorAll(s), getElementById: (id) => body.all().find((x) => x.attrs.id === id) || null,
     addEventListener() {}, removeEventListener() {}, dispatchEvent() {}, createTreeWalker: () => ({ nextNode: () => null }) };
-  const dated = (s) => (o.old ? s : { ...s, asOf: month });
+  const dated = (s) => (o.old || s.asOf ? s : { ...s, asOf: month });   /* as in web-src/ror-core.js: the sample keeps its own month */
   const E = { ...ENGINE, month: () => month, lawInfo: () => (o.old ? null : info(o.table || LAW)), stage1: (s) => ENGINE.stage1(dated(s)), stage2: (a, b) => ENGINE.stage2(dated(a), b) };
   const win = { document, console, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
     ROREngine: E, crypto: require('node:crypto').webcrypto, TextEncoder, TextDecoder, atob, btoa, NodeFilter: { SHOW_TEXT: 4 }, CustomEvent: class {}, history: { state: null, pushState() {}, back() {} }, location: { hash: '' }, navigator: {},
     fetch: () => Promise.reject(new Error('offline')), requestAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {}, addEventListener() {} };
   win.window = win; win.self = win; vm.createContext(win);
   if (o.law !== false) vm.runInContext(read('assets/ror-law.js'), win);
+  if (o.facts) vm.runInContext(read('assets/facts-data.js'), win);
   vm.runInContext(read('assets/ror-onboard.js'), win);
   vm.runInContext(read('assets/ror-risk.js'), win);
   const I = win.RORLabs._;
@@ -278,13 +279,64 @@ test('without ror-law.js the screen works and names the step', () => {
   const p = page({ law: false, s2: SALE });
   assert.equal(p.sec, null); assert.ok(steps(p).some((x) => x.includes(STEP)));
 });
-test('locked, or with no answers yet, there is no amount of a rule change', () => {
+/* ---- before any answer, or locked: the sample person's changes, said to be the sample's ---- */
+const WHO = '서울 서초구, 40세, 사무·관리, 월 소득 363만 원';
+test('locked, or with no answers yet, the rule changes of the sample person are listed and said to be theirs', () => {
   for (const o of [{ locked: true }, { s1: null }]) {
     const p = page(o);
-    assert.equal(p.sec, null); assert.ok(!/[+−][\d,]+원/.test(p.text)); assert.ok(!p.text.includes('국민연금'));
-    for (const w of ['사는 곳', '나이', '하는 일', '월 소득']) assert.ok(p.m.querySelectorAll('li').some((x) => x.textContent.startsWith(w)), w);
+    assert.ok(p.sec, 'the section is there'); assert.equal(p.sec.children[0].textContent, '예시 인물(' + WHO + ')로 계산한 금액이에요. 2027년 1월부터 1년을 셌어요.');
+    assert.equal(p.m.querySelector('.lw-sum').textContent, '+114,660원');
+    assert.equal(rows(p).length, 2); assert.ok(rows(p)[0].includes('국민연금 보험료')); assert.ok(rows(p)[1].includes('서울 하수도 요금'));
+    assert.ok(p.text.includes('늘 있는 부담: 민사소송 · 교통 과태료(전국 평균)'));
+    for (const x of LAW.soon.concat(LAW.maybe)) assert.ok(p.text.includes(x.name), x.name);
+    assert.ok(p.text.indexOf('제도 변화로 앞으로') < p.text.indexOf('이 %는 이렇게 나왔어요'), 'first on the screen');
   }
   assert.ok(page({ locked: true }).text.includes('내 정보가 잠겨 있어요'));
+});
+test('the sample names what more answers would count, with no button to a form that is not open yet', () => {
+  for (const o of [{ locked: true }, { s1: null }]) {
+    const p = page(o);
+    for (const id of p.I.cur().law.missing) assert.ok(asked(p).some((x) => x.startsWith(LAW.items.find((i) => i.id === id).name)), id);
+    assert.equal(p.button('2단계에서 답하기'), undefined);
+  }
+  assert.ok(page().button('2단계에서 답하기'));
+});
+test('the sample is counted for its own month, but a day to come is judged by today', () => {
+  const p = page({ s1: null, month: '2027-07' }), li = (w) => coming(p).find((x) => x.includes(w));
+  assert.equal(p.m.querySelector('.lw-sum').textContent, '+114,660원');
+  assert.ok(li('상습 교통위반 과태료 더 물리기').includes('예정일이 지났어요'));
+  assert.ok(!li('상습 교통위반 과태료 더 물리기').includes('2027-06-03'));
+});
+test('the sample does not use up the notice for those with an older result', () => {
+  const hist = [{ d: '2026-12-01', v: 100, m: {}, st: 1, ver: '3.3.0', fp: 'a' }], p = page({ s1: null, hist });
+  assert.ok(!p.text.includes('위험이 커진 게 아니라')); assert.ok(!('ror-law-seen' in p.store));
+});
+test('the sample is said to be a person, not everyone\'s starting point, in every area', () => {
+  const p = page({ s1: null });
+  for (const k of ['M1', 'M4', 'M9']) {
+    p.win.RORLabs.openRisk(k); const t = p.body.querySelectorAll('.ob-m').at(-1).textContent;
+    assert.ok(t.includes('예시 인물(' + WHO + ')로 계산했어요'), k); assert.ok(!t.includes('모든 사람의 출발점'), k);
+  }
+});
+test('the legal area says what each question does there, the second-stage ones too', () => {
+  const p = page({ s1: null }), li = p.m.querySelectorAll('.rk-src')[0].children.map((x) => x.textContent);
+  assert.deepEqual(li, ['사는 곳 (관할 법원의 소송 건수, 서울은 하수도 요금)', '나이 (국민연금을 내는 나이)', '하는 일 (연금과 건강보험을 내는 방식)', '월 소득 (보험료)', '2단계 답 (집, 집을 팔 계획, 차, 연말정산, 연금)']);
+  for (const o of [{ old: true }, { law: false }]) { const q = page({ s1: null, ...o }); assert.equal(q.sec, null); assert.ok(q.text.includes('지역 통계') && !q.text.includes('2단계 답 ('), 'nothing is told of changes that are not counted'); }
+  p.win.RORLabs.openRisk('M7'); assert.ok(p.body.querySelectorAll('.ob-m').at(-1).textContent.includes('지역 통계'), 'other areas keep their words');
+});
+test('traffic fines are told next to lawsuits, before them, with the amount of the table', () => {
+  const F = require('../../site/assets/facts-data.js'), CAL = require('../../api/calib-data.js');
+  assert.equal(F.fines.won, LAW.base.fines.won); assert.equal(F.fines.year, LAW.base.fines.year); assert.equal(F.fines.org, LAW.base.fines.org);
+  assert.equal(F.court.regional, undefined, 'the table by court stays with the calculation');
+  assert.equal(F.fines.perAdult, Math.round(LAW.base.fines.won / CAL.meta.adults));
+  for (const o of [{ s1: null }, {}]) {
+    const t = page({ ...o, facts: true }).text;
+    assert.ok(t.includes('교통 과태료는 얼마나 될까'));
+    assert.ok(t.includes('2025년에 매긴 교통 과태료와 범칙금은 1조 3,136억 원이에요. 어른 한 사람 몫으로 나누면 1년에 약 28,700원이에요.'), t);
+    assert.ok(t.includes('경찰청 자료를 인용한 보도의 값이고, 회사 차에 매긴 돈도 섞여 있어요.'));
+    assert.ok(t.indexOf('교통 과태료는 얼마나') < t.indexOf('소송은 얼마나 흔할까'));
+  }
+  assert.ok(!/traffic fines/i.test(page({ lang: 'en', law: false, s1: null, facts: true }).text));
 });
 test('the English page has the two step names, and nothing else is new', () => {
   const p = page({ lang: 'en', law: false, s2: { ...SALE, carYears: 4 } });

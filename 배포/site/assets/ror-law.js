@@ -285,6 +285,7 @@
 
   /* ---- the legal area screen: what the confirmed rule changes cost this person in the next 12 months ---- */
   var SAY = {
+    sample: function (who, month) { return '예시 인물(' + who + ')로 계산한 금액이에요. ' + month.slice(0, 4) + '년 ' + +month.slice(5, 7) + '월부터 1년을 셌어요.'; },
     first: '위험이 커진 게 아니라 세금·보험료·과태료까지 계산하게 됐어요.',
     head: '제도 변화로 앞으로 1년에 달라지는 돈', none: '앞으로 1년, 지금 답으로는 달라지는 돈이 없어요.',
     below: '줄어드는 돈이 더 커서 지수에는 0으로 넣었어요.', over: '금액이 커서 지수에는 일부만 반영했어요.',
@@ -339,7 +340,8 @@
   }
 
   /* r: the result on the page, info: the names of the rules (lawInfo() of the core). h: {el, won(amount) → words,
-     openForm(field), s1, s2, first: say once that more is counted now}. false, and nothing drawn, without either: an older
+     openForm(field) (none: no button), s1, s2, first: say once that more is counted now, sample: who the amounts are for
+     when it is not the reader, month: today's month when r was counted for another}. false, and nothing drawn, without either: an older
      saved model has no rules. Everything is written as text */
   function section(body, r, info, h) {
     var law = r && r.law;
@@ -349,11 +351,12 @@
     function put(to, tag, cls, words) { var n = h.el(tag, cls); if (words) n.textContent = words; to.appendChild(n); return n; }
     function signed(won) { return (won > 0 ? '+' : won < 0 ? '−' : '') + h.won(Math.abs(won)); }
     function rule(id) { return info.items[id] || { name: SAY.item }; }
+    if (h.sample) put(box, 'p', 'ob-note', SAY.sample(h.sample, law.asOf));
     if (h.first) put(box, 'p', 'ob-note', SAY.first);
     counted(box, law, put, signed, rule, h);
     unchanged(box, law, put, rule, h);
     put(box, 'p', 'lw-p', noFines(r) ? SAY.alwaysNoCar : SAY.always);
-    if (info.soon && info.soon.length) coming(box, info.soon, law.asOf, put);
+    if (info.soon && info.soon.length) coming(box, info.soon, h.month || law.asOf, put);
     if (info.maybe && info.maybe.length) named(folded(box, SAY.maybe, put), info.maybe, put, function (s) { return s.who; });
     waiting(box, law, put, rule, h);
     put(put(box, 'p', 'lw-p', SAY.end), 'span', 'lw-d', info.read);
@@ -418,6 +421,7 @@
     if (!rows.length) return;
     put(box, 'h4', 'rk-h', SAY.ask);
     named(put(box, 'ul', 'lw-ask'), rows, put, function (s) { return s.words; });
+    if (!h.openForm) return;
     var go = put(box, 'button', 'ob-b pri', SAY.go); go.type = 'button';
     go.onclick = function () { h.openForm(FIELDS.filter(function (f) { return fields.indexOf(f) >= 0; })[0] || FIELDS[0]); };
   }
