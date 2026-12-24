@@ -191,9 +191,14 @@
   }
   new MutationObserver(applyBars).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyBars);
+  /* iOS drops a hide() that comes before the logo has finished appearing, and says nothing: on a slow start the logo would
+     stay for good, with touches off (seen on GitHub's virtual iPhone, 2026-12-25). So there it is asked again, at growing
+     gaps; once the logo is gone a further hide does nothing. Android takes it at any time. */
+  var SPLASH_HIDE_MS = platform === 'ios' ? [150, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000] : [150];
+  function hideSplash() { P.SplashScreen.hide().catch(noop); }
   function ready() {
     applyBars();
-    if (P.SplashScreen) setTimeout(function () { P.SplashScreen.hide().catch(noop); }, 150);
+    if (P.SplashScreen) SPLASH_HIDE_MS.forEach(function (ms) { setTimeout(hideSplash, ms); });
   }
   if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
 
