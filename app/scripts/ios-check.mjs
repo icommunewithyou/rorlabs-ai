@@ -1,14 +1,16 @@
 /* Opens the built app on a virtual iPhone (GitHub's macOS machine), reads its log and takes a picture of the screen.
    Usage: node scripts/ios-check.mjs <App.app built for the simulator> <folder for the log and the picture>
-   Exit 1 when the page did not open, a script failed at start or the app closed by itself. */
+   Exit 1 when the page did not open or drew nothing, a script failed at start or the app closed by itself. */
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const APP_ID = 'ai.rorlabs.app';
-const OPEN_WAIT_MS = 120000;   /* the first start on a fresh virtual phone is slow */
+const SIMCTL_MS = 480000;      /* a hung simulator must end here, with a message, not at the job's limit */
+const OPEN_WAIT_MS = 180000;   /* the first start on a fresh virtual phone is slow */
 const SETTLE_MS = 15000;       /* time for the first screen to draw before the picture */
+const DRAWN = 0.8;             /* picture entropy: the logo-only start screen is under 0.1, a drawn page above 1.5 */
 const FATAL = /STARTUP JS ERROR|ERROR: Unable to|WebView failed|WebView process terminated|FATAL ERROR/;
 const BRIDGE = /bridge ready on ios/;
 const LOADED = /WebView loaded/;
@@ -24,28 +26,37 @@ export function pickPhone(list) {
   return found[0];
 }
 
-/** What the app's log says: problems fail the check, warnings are only shown. */
-export function judge(log, alive) {
+/** How much there is to see in a picture (0 = one flat colour). */
+export async function entropy(file) {
+  const { default: sharp } = await import('sharp');
+  const small = await sharp(readFileSync(file)).resize(390, 844, { fit: 'cover' }).toBuffer();
+  return (await sharp(small).stats()).entropy;
+}
+
+/** What the app's log and picture say: problems fail the check, warnings are only shown. `seen` is null without a picture. */
+export function judge(log, alive, seen) {
   const lines = log.split(/\r?\n/);
   const problems = [
     ...(alive ? [] : ['the app closed by itself']),
     ...(LOADED.test(log) ? [] : ['the page did not open']),
     ...(BRIDGE.test(log) ? [] : ['the app bridge did not start']),
+    ...(seen === null ? ['no picture of the screen'] : seen < DRAWN ? ['the screen is empty or still shows the logo'] : []),
     ...lines.filter((l) => FATAL.test(l)),
   ];
   return { problems, warnings: lines.filter((l) => /\[error\]/.test(l)) };
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const simctl = (...args) => execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const simctl = (...args) => execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: SIMCTL_MS });
 
 async function main([app, out]) {
   if (!app || !out) throw new Error('usage: ios-check.mjs <App.app> <output folder>');
   mkdirSync(out, { recursive: true });
   const phone = pickPhone(JSON.parse(simctl('list', 'devices', 'available', '-j')));
   console.log('phone: ' + phone.name + ' ' + phone.udid);
-  simctl('bootstatus', phone.udid, '-b');
-  simctl('install', phone.udid, app);
+  const start = Date.now(), at = (what) => console.log(Math.round((Date.now() - start) / 1000) + 's ' + what);
+  simctl('bootstatus', phone.udid, '-b'); at('phone started');
+  simctl('install', phone.udid, app); at('app installed');
 
   let log = '', alive = true;
   const run = spawn('xcrun', ['simctl', 'launch', '--console-pty', '--terminate-running-process', phone.udid, APP_ID, '-AppleLanguages', '(ko)', '-AppleLocale', 'ko_KR']);
@@ -55,11 +66,15 @@ async function main([app, out]) {
 
   const end = Date.now() + OPEN_WAIT_MS;
   while (alive && Date.now() < end && !(LOADED.test(log) && BRIDGE.test(log))) await sleep(500);
+  at('first screen waited for');
   await sleep(SETTLE_MS);
-  const result = judge(log, alive);
-  simctl('io', phone.udid, 'screenshot', join(out, 'screen.png'));
   writeFileSync(join(out, 'app.log'), log);
+  const picture = join(out, 'screen.png');
+  let seen = null;
+  try { simctl('io', phone.udid, 'screenshot', picture); seen = await entropy(picture); } catch (e) { console.log('::warning::' + e.message); }
+  const result = judge(log, alive, seen);
   run.kill();
+  console.log('picture entropy: ' + (seen === null ? 'none' : seen.toFixed(2)));
 
   for (const w of result.warnings.slice(0, 10)) console.log('::warning::' + w);
   for (const p of result.problems) console.log('::error::' + p);

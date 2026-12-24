@@ -9,6 +9,7 @@ const { pathToFileURL } = require('url');
 const REPO = path.join(__dirname, '..', '..', '..');
 const load = () => import(pathToFileURL(path.join(REPO, 'app', 'scripts', 'ios-check.mjs')).href);
 const phone = (name, udid) => ({ name, udid, isAvailable: true });
+const DRAWN = 3;
 const GOOD = [
   '⚡️  Loading app at capacitor://localhost...',
   '⚡️  [log] - [ror-native] bridge ready on ios',
@@ -28,12 +29,12 @@ test('the newest iOS with an iPhone is chosen, never an iPad, a watch or a devic
 
 test('an app that opened its page and its bridge passes', async () => {
   const { judge } = await load();
-  assert.deepStrictEqual(judge(GOOD, true), { problems: [], warnings: [] });
+  assert.deepStrictEqual(judge(GOOD, true, DRAWN), { problems: [], warnings: [] });
 });
 
 test('a blank screen, a script error and an app that closed by itself each fail', async () => {
   const { judge } = await load();
-  const count = (log, alive) => judge(log, alive).problems.length;
+  const count = (log, alive) => judge(log, alive, DRAWN).problems.length;
   assert.strictEqual(count('⚡️  Loading app at capacitor://localhost...\n⚡️  WebView loaded', true), 1);
   assert.strictEqual(count(GOOD.replace('⚡️  WebView loaded', ''), true), 1);
   assert.strictEqual(count(GOOD, false), 1);
@@ -41,9 +42,16 @@ test('a blank screen, a script error and an app that closed by itself each fail'
     assert.strictEqual(count(GOOD + '\n' + bad, true), 1, bad);
 });
 
+test('a start screen that never goes away, or an empty page, fails by its picture', async () => {
+  const { judge, entropy } = await load();
+  const splash = await entropy(path.join(REPO, 'app', 'ios', 'App', 'App', 'Assets.xcassets', 'Splash.imageset', 'splash-2732x2732.png'));
+  assert.strictEqual(judge(GOOD, true, splash).problems.length, 1);
+  assert.strictEqual(judge(GOOD, true, null).problems.length, 1);
+});
+
 test('a page that only logs an error is reported but does not fail the check', async () => {
   const { judge } = await load();
-  const r = judge(GOOD + '\n⚡️  [error] - weather: 503', true);
+  const r = judge(GOOD + '\n⚡️  [error] - weather: 503', true, DRAWN);
   assert.deepStrictEqual(r.problems, []);
   assert.deepStrictEqual(r.warnings, ['⚡️  [error] - weather: 503']);
 });
@@ -52,6 +60,6 @@ test('the workflow runs the check, keeps the picture and drops older waiting run
   const yml = fs.readFileSync(path.join(REPO, '.github', 'workflows', 'app-ios.yml'), 'utf8');
   assert.match(yml, /node scripts\/ios-check\.mjs/);
   assert.match(yml, /name: rorlabs-ios-screen/);
-  assert.match(yml, /concurrency:\s*\n\s*group: [^\n]+\n\s*cancel-in-progress: true/);
+  assert.match(yml, /concurrency:\s*\n\s*group: [^\n]+\n\s*cancel-in-progress: false/); // never cuts off an upload that is running
   assert.match(yml, /runs-on: \$\{\{ inputs\.runner \|\| 'macos-\d+-intel' \}\}/);
 });

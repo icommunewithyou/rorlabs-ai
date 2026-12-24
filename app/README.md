@@ -28,6 +28,10 @@ npm run cap:sync     # 배포/site → www → android/ios 로 복사
 - `rorlabs-android-debug-apk`: 안드로이드 폰에 바로 설치해 볼 수 있는 APK
 - `rorlabs-android-release-aab`: Play Console 업로드용. 서명 시크릿이 없으면 서명 없이 만들어지고 이름이 `rorlabs-android-release-aab-UNSIGNED`가 돼요(Play Console이 받지 않음)
 - `rorlabs-ios-unsigned-app`: 컴파일 확인용. 실기기 설치·TestFlight는 아래 서명 시크릿 필요
+- `rorlabs-ios-screen`: 가상 아이폰에서 앱을 켠 화면 사진(`screen.png`)과 앱 기록(`app.log`)
+
+아이폰 검증(`app-ios.yml`)은 세 가지를 봐요. 실제 아이폰용으로 컴파일되는지, 가상 아이폰에서 앱이 켜지는지, 첫 화면이 스크립트 오류 없이 열리는지예요(`scripts/ios-check.mjs`). 하나라도 안 되면 실패로 끝나요.
+기계는 `macos-26-intel`을 써요. arm64 기계(`macos-15`, `macos-26`)는 GitHub에 모자라서 15분 안에 못 받으면 빌드를 시작도 못 하고 실패로 끝났어요(2026-12-22, 12-24). 인텔 기계도 모자라면 Actions 탭 → App · iOS → Run workflow에서 다른 기계를 고를 수 있어요. 새로 올리면 앞서 기다리던 실행은 취소돼요.
 
 **로컬** — Android는 Android Studio(JDK 21)에서 `npx cap open android`, iOS는 Mac의 Xcode 15+에서 `npx cap open ios` (Swift Package Manager 방식이라 CocoaPods 불필요).
 

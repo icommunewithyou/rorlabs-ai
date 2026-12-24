@@ -10,12 +10,12 @@ on:
         description: macOS machine to build on
         type: choice
         default: macos-26-intel
-        options: [macos-26-intel, macos-15-intel, macos-26, macos-15]
+        options: [macos-26-intel, macos-26]   # both have Xcode 26, which the App Store requires
 
-# A newer push replaces an older run that is still waiting for a machine.
+# A newer push replaces an older run that is still waiting; a run that has started is left to finish (it may be uploading).
 concurrency:
   group: app-ios-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   ios:
@@ -71,7 +71,7 @@ jobs:
 
       - name: Open the app on a virtual iPhone and check its first screen
         working-directory: app
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: node scripts/ios-check.mjs "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/ios-check"
 
       - uses: actions/upload-artifact@v4
