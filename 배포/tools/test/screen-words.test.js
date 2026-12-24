@@ -63,9 +63,13 @@ test('the number that marks a record has one name in Korean: 무작위 번호', 
   for (const f of ['ko/index.html', 'privacy.html', 'terms.html', 'assets/ror-onboard.js', 'assets/ror-keep.js']) assert.ok(!/가명 토큰|익명 번호|익명 지수 번호|이름 대신 쓰는 번호/.test(read(f)), f);
 });
 
-test('the receipt lists everything that went to the server: nine area indexes and the group label too', () => {
-  assert.ok(onboard.includes("['영역 지수','9개']"));
+test('the receipt lists everything that went to the server: eight area indexes, without health, and the group label too', () => {
+  const E = require('../../api/engine.js'), s1 = { age: 40, sex: 'm', occ: 0, house: 1, income: 363, health: 1, housing: 0, sido: '서울특별시', sgg: '서초구', country: 'KR', assets: { dep: 100 } };
+  const sent = Object.keys(E.serverPayload('t', s1, E.stage1(s1)).index_modules); assert.equal(sent.length, 8); assert.ok(!sent.includes('M1'));
+  assert.ok(onboard.includes("['영역 지수 (건강 제외)','8개']"));
+  assert.ok(page.includes('종합 지수와 건강을 뺀 영역 지수 <b>8</b>개'), 'the band under the first screen');
+  assert.ok(!/영역 지수 (<b>)?9|영역 9개\)/.test(page) && !/9 areas\)/.test(read('index.html')));
   assert.ok(onboard.includes("['그룹 표시 (나라·나이대·시·도·직업군)','있음']"));
-  assert.ok(onboard.includes("['Area indexes','9']"));
+  assert.ok(onboard.includes("['Area indexes (without health)','8']"));
   assert.ok(onboard.includes("['Group label (country, age band, region, job group)','yes']"));
 });

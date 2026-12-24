@@ -158,7 +158,8 @@ test('no-fines works without a month and is not one of the new answers', () => {
   const r = E.stage2({ ...P, asOf: undefined }, { carYears: 4 }); assert.ok(step(r.trace2, 'noFines').v > 0); assert.equal(r.law, undefined); assert.equal(r.shared, undefined);
 });
 
-/* ---- the error band: 20% of the won of the rule changes, 40% of the won of the fines, as the points they move ---- */
+/* ---- the error band: 20% of the won of the rule changes, 40% of the won of the fines, as the points they move, up or down, whichever is
+   more: points are a logarithm, so less won moves further than more won ---- */
 const lossOf = (points) => CAL.meta.F * CAL.W.M9 * Math.pow(2, (500 - points) / 100);         /* a share of income */
 const without = (tr, f) => ({ ...tr, M9: (tr.M9 || []).filter((s) => !f.includes(s.f)) });
 test('a step that brings its own error is counted with it, and in place of the first stage one', () => {
@@ -169,26 +170,29 @@ test('a step that brings its own error is counted with it, and in place of the f
   assert.equal(of([{ f: 'law', v: -300, x: { err: 25 } }], [{ f: 'law2', v: -200, x: { raw: -500, err: 28 } }], { M9: { law: 1 } }), want(28));
   assert.equal(of([], [{ f: 'noFines', v: 100, x: { err: 50 } }]), want(50));
 });
-test('the employee: the error is what 20% more won would move', () => {
+test('the employee: the error is what 20% less won would move, more than 20% more would', () => {
   const r = E.stage1(P), s = step(r.trace, 'law'), before = lossOf(500 + step(r.trace, 'court').v), x = 108900 / r.A;
-  near(s.x.err, 100 * Math.log2((before + 1.2 * x) / (before + x)), 0.01); assert.ok(s.x.err > 10 && s.x.err < 100 * Math.log2(1.2));
+  near(s.x.err, 100 * Math.log2((before + x) / (before + 0.8 * x)), 0.01); assert.ok(s.x.err > 100 * Math.log2((before + 1.2 * x) / (before + x)) && s.x.err < 100 * Math.log2(1 / 0.8));
   assert.deepEqual([r.band, r.idxLo, r.idxHi], [28, 80.7, 119]);
 });
-test('SALE: far over the limit, 20% more would show nothing, so the step adds no width', () => {
+test('SALE: far over the limit, 20% more or less would show nothing, so the step adds no width', () => {
   const r = E.stage2(P, SALE);
   assert.equal(step(r.trace2, 'law2').x.err, 0);
   assert.equal(r.band, E.bandOf(without(r.trace, ['law']), r.shares, without(r.trace2, ['law2'])));
   assert.deepEqual([r.band, r.idxLo, r.idxHi], [50, 111.3, 222.5]);                          /* 158, 52.6 ~ 470.5 when it was 20% of the points */
 });
-test('just under the limit only the part that still shows counts', () => {
+test('near the limit the side that shows more counts, and only what shows of it', () => {
   const before = 500 + E.courtEffect(P.sido, P.sgg).v, A = 363 * 12 * 10000, wonAt = (score) => Math.round(A * (lossOf(score) - lossOf(before)));
-  near(step(withSum(wonAt(5)).stage1(P).trace, 'law').x.err, 5, 0.01);
-  near(step(withSum(wonAt(100)).stage1(P).trace, 'law').x.err, 100 * Math.log2(1 + 0.2 * (1 - lossOf(before) / lossOf(100))), 0.01);
+  const less = (score) => -100 * Math.log2(1 - 0.2 * (1 - lossOf(before) / lossOf(score))), err = (score) => step(withSum(wonAt(score)).stage1(P).trace, 'law').x.err;
+  near(err(5), less(5), 0.01); near(err(100), less(100), 0.01); assert.ok(less(5) > 30);     /* 20% more would show 5 points and no more */
+  near(err(0), less(0), 0.01); near(err(-10), less(-10) - 10, 0.01);                         /* over it: 20% more shows nothing, 20% less does */
+  assert.equal(err(-40), 0);
+  const at = withSum(wonAt(-10)).stage1(P); assert.deepEqual([at.m.M9, at.law.over], [0, true]); assert.ok(at.band > E.bandOf(without(at.trace, ['law']), at.shares));
 });
 test('the second stage hands over the error of its own amount', () => {
   const car = { carKind: 1, carYm: 202704, carPrice: 3000 }, r = E.stage2(P, car), s = step(r.trace2, 'law2');
   const before = lossOf(500 + step(r.trace, 'court').v), x = r.law.sum / r.A;
-  near(s.x.err, 100 * Math.log2((before + 1.2 * x) / (before + x)), 0.01);
+  near(s.x.err, 100 * Math.log2((before + x) / (before + 0.8 * x)), 0.01);
   assert.equal(r.band, E.bandOf(r.trace, r.shares, r.trace2, { M9: { law: 1 } }));
 });
 test('no fines: the error is what 40% more fines taken out would move', () => {

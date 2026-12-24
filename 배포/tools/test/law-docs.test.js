@@ -23,9 +23,18 @@ const SECRET = [/0\.0195/, /(^|[^\d.])5\.4\s?%/, /지수(로)?\s?(약\s?)?64(?!\
 /* ---- the privacy policy ---- */
 test('the policy names the new second-stage answers among what stays on the device', () => {
   const kept = policy.slice(policy.indexOf('<h2>2. '), policy.indexOf('<h2>3. '));
-  const item = (kept.match(/<li>[\s\S]*?<\/li>/g) || []).find((s) => s.includes('이 답을 뺀 지수만 서버로 갑니다'));
-  assert.ok(item, 'the item in section 2');
-  for (const w of ['2단계', '부동산', '차량', '연말정산', '집을 팔 계획', '연금', '이 기기에서만', '기업 제안', '가족', '잠근 사본', '열 수 없어요']) assert.ok(item.includes(w), w);
+  const items = kept.match(/<li>[\s\S]*?<\/li>/g) || [], item = (w) => items.find((s) => s.includes(w)) || assert.fail(w);
+  const has = (li, words) => words.forEach((w) => assert.ok(li.includes(w), w));
+  has(item('2단계의 법·제도 질문에 넣은 답(모두 선택)'), ['부동산', '차량', '연말정산', '집을 팔 계획', '연금', '이 기기에서만']);
+  has(item('이 답을 뺀 지수만 서버로 가요'), ['기업 제안', '가족', '잠근 사본', '열 수 없어요']);
+  assert.ok(!policy.includes('서버로 갑니다'));
+});
+test('the policy says everything the visitor\'s own share card shows, all of it with the new answers in', () => {
+  const li = (policy.match(/<li>내가 직접 만드는 공유 카드[\s\S]*?<\/li>/) || [''])[0];
+  for (const w of ['이 답까지 모두 넣어', '종합 지수', '등급', '안전 순위', '가장 안전한 영역', '위험이 가장 큰 영역', '금액 표시를 켜면', '1년에 예상되는 손해']) assert.ok(li.includes(w), w);
+  /* what is on the card of the page: a new number there must be named in the policy too */
+  const card = home.slice(home.indexOf('id="shareCard"'), home.indexOf('class="controls"'));
+  assert.deepEqual([...card.matchAll(/data-my="(\w+)"/g)].map((m) => m[1]), ['idx', 'grade', 'el', 'best', 'top', 'rank']);
 });
 test('the policy says in the table of what is sent that the index is the one without them, and dates the change', () => {
   const row = policy.match(/<tr><td>지수 기록:[\s\S]*?<\/tr>/)[0];
@@ -59,6 +68,11 @@ test('neither the manual nor a page text tells the engine\'s weight or limit of 
 test('no page says that the legal area is lawsuits only', () => {
   for (const f of ['site/privacy.html', 'site/ko/index.html', 'site/business.html']) assert.doesNotMatch(text(read(f)), /법·제도[^.]{0,20}(소송만|소송 건수)/, f);
   assert.doesNotMatch(manual, /<tr><td>법·제도<\/td>(?!.*교통 과태료).*민사/);
+});
+
+test('the manual says what the site says: eight area indexes on the server, 15 years or older for offers', () => {
+  assert.ok(manual.includes('종합 지수와 건강을 뺀 영역 지수 8개, 오차 범위')); assert.ok(policy.includes('만 15세 이상이라고 확인한 사실'));
+  assert.match(manual, /<b>서버로 가는 것:<\/b>[^<]*만 15세 이상 확인/); assert.ok(!manual.includes('만 14세 이상'));
 });
 
 /* ---- the record ---- */

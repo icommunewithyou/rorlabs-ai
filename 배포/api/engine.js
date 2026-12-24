@@ -370,11 +370,13 @@
     var c = LAW_CALC.compute(LAW, { age: numberOf(s.age), occ: numberOf(s.occ), monthly: monthly, sido: s.sido, a: a }, s.asOf), used = Math.max(0, c.sum);
     return { v: used ? pts(1 + used / (lossRate('M9', m9) * A)) : 0, used: used, change: c };
   }
-  /* the points M9 would move if an amount in it (a share of income; below 0 when it was taken out) were `rel` larger. Only
-     what shows inside 0-1000 counts: far over the limit 20% more changes nothing. m9 = the score before it is clipped. */
+  /* the points M9 would move if an amount in it (a share of income; below 0 when it was taken out) were `rel` larger or
+     smaller, whichever is more: near the limit one side shows little or nothing. Only what shows inside 0-1000 counts: far
+     over the limit 20% changes nothing. m9 = the score before it is clipped. */
   function moved(m9, share, rel) {
     function shown(v) { return Math.max(0, Math.min(1000, v)); }
-    return Math.abs(shown(m9) - shown(m9 + pts(Math.max(0, 1 + rel * share / lossRate('M9', m9)))));
+    function by(part) { return Math.abs(shown(m9) - shown(m9 + pts(Math.max(0, 1 + part * share / lossRate('M9', m9))))); }
+    return Math.max(by(rel), by(-rel));
   }
   /* m9 = the score with the change in, before it is clipped to 0-1000 */
   function lawResult(e, m9) { var c = e.change; return { asOf: c.asOf, sum: c.sum, used: e.used, over: m9 < 0, items: c.items, missing: c.missing, past: c.past }; }

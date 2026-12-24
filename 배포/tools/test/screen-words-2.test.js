@@ -13,7 +13,7 @@ const onboard = read('assets/ror-onboard.js');
 test('the receipt card names what really leaves the device: up to three risk factors, the range and the group label', () => {
   assert.ok(!ko.includes('위험 요인 2개'), 'no fixed count of two');
   assert.ok(ko.includes('구간으로만 뭉뚱그린 위험 요인 최대 3개'));
-  assert.ok(ko.includes('지수 10개(종합 1개와 영역 9개), 오차 범위'));
+  assert.ok(ko.includes('지수 9개(종합 1개와 건강을 뺀 영역 8개), 오차 범위'));
   assert.ok(ko.includes('그룹 표시(나라·나이대·시·도·직업군)'));
   assert.ok(ko.includes('담기지 않는 것: 소득, 건강 관련 답변, 상세 주소'));
   assert.ok(!/two risk factors|2 risk factors/.test(en));
