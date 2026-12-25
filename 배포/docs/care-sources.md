@@ -16,6 +16,47 @@
 
 그림 보기 전체: 10.1136/bmjopen-2020-043549, "13 of the 14 studies on self-reported stress reported reductions"; 무작위 비교 연구 4개.
 
+## 그림 목록
+
+| file | area | 작품, 화가, 연도 | The Met | licence |
+|---|---|---|---|---|
+| museum.jpg | M1 | 14번가 시절의 메트로폴리탄 미술관, 프랭크 월러, 1881년 | https://www.metmuseum.org/art/collection/search/13124 | CC0 |
+| sideshow.jpg | M1 | 서커스 사이드쇼, 조르주 쇠라, 1887~88년 | https://www.metmuseum.org/art/collection/search/437654 | CC0 |
+| jatte.jpg | M1 | 〈그랑드자트섬의 일요일 오후〉 습작, 조르주 쇠라, 1884년 | https://www.metmuseum.org/art/collection/search/437658 | CC0 |
+| piano.jpg | M1 | 피아노 치는 두 소녀, 오귀스트 르누아르, 1892년 | https://www.metmuseum.org/art/collection/search/459112 | CC0 |
+| dance.jpg | M2 | 무용 수업, 에드가르 드가, 1874년 | https://www.metmuseum.org/art/collection/search/438817 | CC0 |
+| barre.jpg | M2 | 바에서 연습하는 무용수들, 에드가르 드가, 1877년 | https://www.metmuseum.org/art/collection/search/436139 | CC0 |
+| whip.jpg | M2 | 손잡고 달리기 놀이, 윈즐로 호머, 1872년 | https://www.metmuseum.org/art/collection/search/11140 | CC0 |
+| steps.jpg | M2 | 첫걸음, 밀레를 따라, 빈센트 반 고흐, 1890년 | https://www.metmuseum.org/art/collection/search/436526 | CC0 |
+| boulevard.jpg | M3 | 겨울 아침의 몽마르트르 대로, 카미유 피사로, 1897년 | https://www.metmuseum.org/art/collection/search/437310 | CC0 |
+| carriage.jpg | M3 | 삼등 열차, 오노레 도미에, 1864년 | https://www.metmuseum.org/art/collection/search/436095 | CC0 |
+| jalais.jpg | M3 | 퐁투아즈의 잘레 언덕, 카미유 피사로, 1867년 | https://www.metmuseum.org/art/collection/search/437299 | CC0 |
+| bridge.jpg | M3 | 빌뇌브라가렌의 다리, 알프레드 시슬레, 1872년 | https://www.metmuseum.org/art/collection/search/437680 | CC0 |
+| harvesters.jpg | M4 | 추수하는 사람들, 피터르 브뤼헐, 1565년 | https://www.metmuseum.org/art/collection/search/435809 | CC0 |
+| bubbles.jpg | M4 | 비눗방울, 장 시메옹 샤르댕, 1733~34년경 | https://www.metmuseum.org/art/collection/search/435888 | CC0 |
+| cypress.jpg | M4 | 사이프러스가 있는 밀밭, 빈센트 반 고흐, 1889년 | https://www.metmuseum.org/art/collection/search/436535 | CC0 |
+| hostess.jpg | M4 | 여관 주인에게 셈을 치르는 사람, 피터르 더 호흐, 1670년경 | https://www.metmuseum.org/art/collection/search/436677 | CC0 |
+| pitcher.jpg | M5 | 물 주전자를 든 여인, 요하네스 페르메이르, 1662년경 | https://www.metmuseum.org/art/collection/search/437881 | CC0 |
+| couple.jpg | M5 | 젊은 부부가 있는 실내, 피터르 더 호흐, 1662~65년경 | https://www.metmuseum.org/art/collection/search/436675 | CC0 |
+| vase.jpg | M5 | 꽃병 옆에 앉은 여인, 에드가르 드가, 1865년 | https://www.metmuseum.org/art/collection/search/436121 | CC0 |
+| waterbed.jpg | M5 | 물 주전자를 든 여인과 침대 옆의 남자, 피터르 더 호흐, 1667~70년경 | https://www.metmuseum.org/art/collection/search/436676 | CC0 |
+| maid.jpg | M6 | 잠든 하녀, 요하네스 페르메이르, 1656~57년경 | https://www.metmuseum.org/art/collection/search/437878 | CC0 |
+| goldsmith.jpg | M6 | 공방의 금세공사, 페트루스 크리스투스, 1449년 | https://www.metmuseum.org/art/collection/search/459052 | CC0 |
+| girl.jpg | M6 | 젊은 여인 습작, 요하네스 페르메이르, 1665~67년경 | https://www.metmuseum.org/art/collection/search/437879 | CC0 |
+| lute.jpg | M6 | 류트를 든 젊은 여인, 요하네스 페르메이르, 1662~63년경 | https://www.metmuseum.org/art/collection/search/437880 | CC0 |
+| oxbow.jpg | M7 | 폭풍이 지나간 뒤, 홀리오크산에서 본 풍경, 토머스 콜, 1836년 | https://www.metmuseum.org/art/collection/search/10497 | CC0 |
+| andes.jpg | M7 | 안데스의 심장, 프레더릭 에드윈 처치, 1859년 | https://www.metmuseum.org/art/collection/search/10481 | CC0 |
+| rockies.jpg | M7 | 로키산맥, 랜더스 피크, 앨버트 비어슈타트, 1863년 | https://www.metmuseum.org/art/collection/search/10154 | CC0 |
+| lake.jpg | M7 | 조지 호수, 존 프레더릭 켄셋, 1869년 | https://www.metmuseum.org/art/collection/search/11311 | CC0 |
+| drawing.jpg | M8 | 마리 조제핀 샤를로트 뒤 발 도녜, 마리 드니즈 빌레르, 1801년 | https://www.metmuseum.org/art/collection/search/437903 | CC0 |
+| irises.jpg | M8 | 붓꽃, 빈센트 반 고흐, 1890년 | https://www.metmuseum.org/art/collection/search/436528 | CC0 |
+| seashore.jpg | M8 | 바닷가에서, 오귀스트 르누아르, 1883년 | https://www.metmuseum.org/art/collection/search/437430 | CC0 |
+| reading.jpg | M8 | 책 읽는 여인, 카미유 코로, 1869~70년 | https://www.metmuseum.org/art/collection/search/435991 | CC0 |
+| letter.jpg | M9 | 호기심, 헤라르트 테르보르흐, 1660~62년경 | https://www.metmuseum.org/art/collection/search/435714 | CC0 |
+| loveletter.jpg | M9 | 연애편지, 장 오노레 프라고나르, 1770년대 초 | https://www.metmuseum.org/art/collection/search/436322 | CC0 |
+| ochter.jpg | M9 | 연애편지, 야코프 오흐터르벌트, 1670년대 초 | https://www.metmuseum.org/art/collection/search/437227 | CC0 |
+| aristotle.jpg | M9 | 호메로스의 흉상을 보는 아리스토텔레스, 렘브란트, 1653년 | https://www.metmuseum.org/art/collection/search/437394 | CC0 |
+
 ## 책과 저작권
 
 - 『뇌가 힘들 땐 미술관에 가는 게 좋다』(윌북), 『그림의 힘』 1·2(세계사)는 본문을 읽지 못했습니다. 출판사 소개와 서점의 목차로 주제만 확인했습니다. 책이 말한 것처럼 적지 않습니다.
