@@ -124,7 +124,7 @@ jobs:
   # Opens the app on a virtual iPhone. iOS 18, because an iOS 26 one hangs while starting on GitHub's machines.
   screen:
     runs-on: macos-15-intel
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -154,7 +154,7 @@ jobs:
 
       - name: Open the app on a virtual iPhone and check its first screen
         working-directory: app
-        timeout-minutes: 25
+        timeout-minutes: 40   # room for a second start of the phone
         run: node scripts/ios-check.mjs "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/ios-check" 18
 
       - uses: actions/upload-artifact@v4
