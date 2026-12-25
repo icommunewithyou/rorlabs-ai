@@ -171,9 +171,16 @@
     });
     return best;
   }
-  function addVisit(visits,point,at){
+  /* zones of different kinds can lie over one spot: when the centre of one is inside the other, going by there is one visit */
+  function sameSpot(a,b){return !!(near(a[2],a[3],[b],100)||near(b[2],b[3],[a],100));}
+  function addVisit(visits,point,at,points){
     var out=(visits||[]).filter(function(v){return at-v.at<=VISIT_DAYS*DAY;});
-    var dup=out.some(function(v){return v.id===point[0]&&Math.abs(at-v.at)<HOUR;});
+    var dup=out.some(function(v){
+      if(Math.abs(at-v.at)>=HOUR)return false;
+      if(v.id===point[0])return true;
+      var before=(points||[]).filter(function(p){return p[0]===v.id;})[0];
+      return !!before&&sameSpot(before,point);
+    });
     return dup?out:out.concat([{id:point[0],n:point[1],at:at}]);
   }
 
@@ -395,7 +402,7 @@
       var hit=near(c.latitude,c.longitude,pts.p,(pts.meta&&pts.meta.radius)||100),at=Date.now();
       if(!hit||(lastHit.id===hit[0]&&at-lastHit.at<HOUR))return;
       lastHit={id:hit[0],at:at};
-      sealed.update('visits',function(v){return addVisit(v,hit,at);});
+      sealed.update('visits',function(v){return addVisit(v,hit,at,pts.p);});
     }
     /* location permission taken away later: stop the log the same way the switch does, tell the switch and the visitor */
     function onWatchError(err){

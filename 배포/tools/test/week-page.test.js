@@ -85,6 +85,19 @@ test('near: 99 m in, 101 m out, nearest wins, own radius wins', () => {
   assert.strictEqual(W.near(lat, lon, [], 100), null);
 });
 
+test('addVisit: two zones over the same spot are one visit within the hour, two places apart are two', () => {
+  const t0 = Date.UTC(2026, 11, 7), at = (id, m, r) => [id, 'p' + id, 37.5 + m / 111195, 127, 5, 0, 'k', 'old', r];
+  const a = at(1, 0, 150), b = at(2, 120, 150), far = at(3, 200, 150), small = at(4, 120, 100), all = [a, b, far, small];
+  const v = W.addVisit([], a, t0, all);
+  assert.strictEqual(W.addVisit(v, b, t0 + 60000, all).length, 1);
+  assert.strictEqual(W.addVisit(v, small, t0 + 60000, all).length, 1);
+  assert.strictEqual(W.addVisit(W.addVisit([], small, t0, all), a, t0 + 60000, all).length, 1);
+  assert.strictEqual(W.addVisit(v, far, t0 + 60000, all).length, 2);
+  assert.strictEqual(W.addVisit(v, b, t0 + 61 * 60000, all).length, 2);
+  assert.strictEqual(W.addVisit([{ id: 99, n: 'gone', at: t0 }], b, t0 + 60000, all).length, 2);
+  assert.match(fs.readFileSync(path.join(__dirname, '../../site/assets/ror-week.js'), 'utf8'), /addVisit\(v,hit,at,pts\.p\)/);
+});
+
 test('addVisit: 59 min skipped, 61 min added, 91-day-old dropped', () => {
   const pt = [7, '교차로', 37, 127, 4, 0, 'a|b'];
   const t0 = NOW;
