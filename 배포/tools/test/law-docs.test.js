@@ -103,7 +103,7 @@ test('the sample numbers in the page are what the engine gives for the month of 
   assert.ok(home.includes(`104에서 ${toward(idx)} 내려감`));
   const names = { M4: '돈', M5: '집' };
   assert.ok(home.includes(`<div>가장 안전<b data-my="best">${names[r.best]}</b></div><div>손보는 중<b data-my="top">${names[r.top[0]]}</b></div><div>안전 순위<b data-my="rank">${rank}</b></div>`));
-  for (const old of ['1,860', '3,350,000', '7.7%', '74~115', '지수 92', '1,983', '3,500,000', '8.0%', '78~119', '지수 96']) assert.ok(!home.includes(old), old);
+  for (const old of ['1,833', '3,260,000', '7.5%', '72~113', '지수 90', '1,860', '3,350,000', '7.7%', '74~115', '1,983', '3,500,000', '8.0%', '78~119', '지수 96']) assert.ok(!home.includes(old), old);
 });
 test('the manual tells the same sample, with its later years', () => {
   const { s1, run, r, rankOf } = sample(), idx = n(r.idx);

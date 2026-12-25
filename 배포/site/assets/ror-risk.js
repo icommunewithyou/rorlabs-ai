@@ -40,6 +40,7 @@
         disaster:function(x){return '사는 곳 · 자연재난 피해 · '+(SHORT_SIDO[x.sido]||x.sido);},
         court:function(x){return '사는 곳 · 소송 건수 · '+(x.part?(x.part==='north'?'의정부지법 관할':'수원지법 관할'):(SHORT_SIDO[x.sido]||x.sido));},
         invest:function(x){return '투자 · 1년 예상 손실 '+won0(x.loss);},
+        macro:function(x){return '환율·대출금리 상승 · 1년 예상 '+won0(x.loss);},macro2:function(x){return '환율·대출금리 상승 · 1년 예상 '+won0(x.loss);},
             s2T:'2단계 연결 자료로 바뀐 점',
     assets2:function(x){return '연결한 잔액 · 비상자금 '+x.months+'개월치';},invest2:function(x){return '연결한 투자 잔액 · 1년 예상 손실 '+won0(x.loss||0);},
     credit:function(x){return '신용점수 '+x.score;},dsr:function(x){return '소득 대비 원리금 '+x.dsr+'%';},debt:function(x){return '대출이 연 소득의 '+x.ratio+'배';},
@@ -92,6 +93,13 @@
     courtP:function(c){var y=c.civil.firstInstance,cl=c.civil.claim2025;return '2025년 1심 민사소송이 '+Math.round(y['2025']/1e4)+'만 건 접수됐어요. 인구 100명당 '+(c.civil.perPerson['2025']*100).toFixed(1)+'건이에요. 그중 '+Math.round(cl.upTo10m/cl.total*100)+'%는 다투는 금액이 1,000만 원 이하예요. 10년 전('+Math.round(y['2016']/1e4)+'만 건)보다는 줄었어요.';},
     insolT:'빚 때문에 법원을 찾는 사람',
     insolP:function(c){var r=c.insolvency.personalRehab,b=c.insolvency.personalBankruptcy;return '2025년 개인회생 신청이 '+(r['2025']/1e4).toFixed(1)+'만 건으로 2021년('+(r['2021']/1e4).toFixed(1)+'만 건)의 '+(r['2025']/r['2021']).toFixed(1)+'배가 됐어요. 개인파산은 '+(b['2025']/1e4).toFixed(1)+'만 건이에요. 1단계 질문으로는 개인별 차이를 아직 계산하지 않고, 참고로 보여드려요.';},
+    mcT:'환율과 금리가 오르면',mcYear:'보통 1년',mcWorst:'가장 많이 오른 1년',
+    mcWon:'물건값이 오르는 만큼',mcWonOf:function(x){return '1년에 쓰는 돈 '+man(x.spend)+'으로 계산';},
+    mcLoan:'대출 이자가 느는 만큼',mcLoanOf:function(x){return !x.debt?'변동금리 대출이 없어요':'변동금리 대출 '+man(x.debt)+(x.own?' · 내가 적은 잔액':' · 비슷한 사람의 평균으로 어림');},
+    mcP:function(x){return '보통 1년은 '+x.since+'년부터 '+x.to+'년까지 매달을 시작점으로 잡고, 그 뒤 1년 동안 환율과 대출금리가 올라서 더 낸 돈을 평균한 값이에요. 내린 때는 0으로 셌어요. 가장 많이 오른 1년은 환율이 '+ym(x.won.from)+', 대출금리가 '+ym(x.loan.from)+'에 시작했어요. 돈 지수에는 보통 1년 금액만 들어가요.';},
+    mcGuess:'변동금리 대출이 얼마인지 몰라서 같은 나이대와 집 형태의 평균 빚으로 어림했어요. 2단계에서 잔액을 적으면 그 금액으로 다시 계산해요.',
+    mcSample:'지금 금액은 샘플 인물의 것이에요. 질문에 답하면 내 금액으로 바뀌어요.',
+    mcNot:'환율이나 금리 때문에 일자리와 집값이 바뀌는 영향은 넣지 않았어요.',
     downT:'증시 하락장 점검',
     downP:function(hasInvest){return hasInvest?'투자하고 계시면, 급락장에서 증권사 쪽 사정으로 더 잃는 길과 증권사별 공시 숫자를 먼저 보세요.':'급락장에서 계좌가 잃는 세 가지 길과 증권사별 공시 숫자예요.';},
     insT:'보험금 점검',
@@ -108,6 +116,7 @@
       hours:'근무시간대별 일 스트레스 통계를 반영해요.',house:'함께 사는 사람에 따라 이 위험이 달라져요.',income:'소득이 많을수록 돈 위험을 버틸 힘이 커요.',
       health:'스스로 답한 건강 상태를 반영해요.',assets:'모아 둔 돈으로 몇 달을 버틸 수 있는지 반영해요.',tenure:'사는 집 형태와 보증금 보호 상태에 따른 보증금 위험을 반영해요.',
       housing:'사는 집 형태에 따른 차이를 반영해요.',invest:'투자 금액과 종류별로 값이 떨어졌던 해의 손실을 반영해요.',invest2:'연결한 투자 잔액으로 투자 손실을 다시 계산했어요.',
+      macro:'환율이 올라 물건값이 비싸지거나 대출금리가 올라서 더 내는 돈이에요. 자세한 금액은 아래 ‘환율과 금리가 오르면’에 있어요.',macro2:'2단계 답을 넣어 환율과 대출금리 몫을 다시 계산했어요.',
       assets2:'연결한 잔액으로 버틸 수 있는 기간을 다시 계산했어요.',jobType:'1단계 직업 추정 대신 실제 고용 형태를 썼어요.',chronic:'1단계 건강 답 대신 만성질환 정보를 썼어요.',
       krChronic:'1단계 건강 답 대신, 만성질환 수에 따른 같은 나이대 의료비 통계를 썼어요.',krCredit:'점수대별 불량률 통계를 반영해요. 반영 몫 25%는 우리가 정한 가정이에요.',
       krJobYears:'근속 기간별 일자리 이동 통계를 반영해요. 실직만 센 통계가 아니라 근사치이고, 반영 몫 25%는 우리가 정한 가정이에요.',krCarYears:'보험 가입기간별 사고 발생률 통계를 반영해요. 운전자 기준 통계라 근사치이고, 반영 몫 25%는 우리가 정한 가정이에요.'},
@@ -144,6 +153,7 @@
         hazard:function(x){return 'Area · air, fire and natural-disaster damage';},
         disaster:function(x){return 'Area · natural-disaster damage';},
         court:function(x){return 'Area · lawsuits';},
+        macro:function(x){return 'Weaker won and dearer loans · '+won0(x.loss)+' a year';},macro2:function(x){return 'Weaker won and dearer loans · '+won0(x.loss)+' a year';},
         invest:function(x){return 'Investments · expected loss '+won0(x.loss)+' a year';},
             s2T:'What your connected data changed',
     assets2:function(x){return 'Connected balances · '+x.months+' months of cover';},invest2:function(x){return 'Connected investments · expected loss '+won0(x.loss||0);},
@@ -200,6 +210,7 @@
       hours:'Reflects work-stress statistics by weekly hours.',house:'Who you live with changes this risk.',income:'A higher income gives you more room to absorb money shocks.',
       health:'Reflects the health you reported.',assets:'Reflects how many months your savings would last.',tenure:'Reflects deposit risk for your type of home and how the deposit is protected.',
       housing:'Reflects differences by type of home.',invest:'Reflects what you invest and the losses each asset type has had in down years.',invest2:'Investment loss recalculated from your linked balances.',
+      macro:'Reflects what you would pay more when the won weakens or loan rates rise.',macro2:'Recalculated with your second-stage answers.',
       assets2:'Savings runway recalculated from your linked balances.',jobType:'Your actual employment type replaces the stage-1 guess.',chronic:'Chronic-condition data replaces your stage-1 health answer.'},
     joblessQ:' Research finds that losing a job raises burnout among young people.',
     mag:function(v){if(Math.abs(v)<2)return 'About the same';var p=lossPct(v);return 'Loss '+(p>0?'+':'−')+Math.abs(p)+'%';},
@@ -220,7 +231,7 @@
     start:'Get my index in 8 questions',unlock:'Unlock my details',s2:'Add my records in stage 2',all:'All 9 areas',close:'Close',other:'Other risks'
   };
   /* which stage-1 answers can move each area */
-  var MOVES={M1:['age','sex','region','health'],M2:['age','sex','region','occ'],M3:['age','region','occ'],M4:['occ','house','income','assets','housing'],
+  var MOVES={M1:['age','sex','region','health'],M2:['age','sex','region','occ'],M3:['age','region','occ'],M4:(KO?['age']:[]).concat('occ','house','income','assets','housing'),
              M5:['housing'],M6:['sex','region','age'],M7:['region'],M8:['age','sex','region','occ','hours','house'],M9:KO?['region','age','occ','income']:['region']};   /* the English page is not told of the rule changes */
 
   var css=document.createElement('style');
@@ -276,7 +287,7 @@
     ['법원행정처','National Court Administration'],['한국거래소','Korea Exchange'],['업비트','Upbit'],['금융감독원','Financial Supervisory Service'],['경찰청','Korean National Police Agency'],
     ['고용노동부','Ministry of Employment and Labor'],['한국산업안전보건공단','Korea Occupational Safety and Health Agency'],['국토교통부','Ministry of Land, Infrastructure and Transport'],
     ['건강보험심사평가원','Health Insurance Review and Assessment Service'],['기상청','Korea Meteorological Administration'],['보험개발원','Korea Insurance Development Institute'],['중앙재난안전대책본부','Central Disaster and Safety Countermeasures Headquarters'],['기후에너지환경부','Ministry of Climate, Energy and Environment'],['WHO','World Health Organization'],['한국국토정보공사','Korea Land and Geospatial Informatix Corporation'],['KDI국제정책대학원','KDI School of Public Policy and Management'],
-    ['통계개발원','Statistics Research Institute']];
+    ['통계개발원','Statistics Research Institute'],['한국은행','Bank of Korea'],['국제통화기금','International Monetary Fund']];
   function sourcesFor(k,trace,trace2,country){
     var seen={},out=[];
     function add(t){t=String(t||'');AGENCY.map(function(a){return[t.indexOf(a[0]),a];}).filter(function(x){return x[0]>-1;}).sort(function(a,b){return a[0]-b[0];})
@@ -342,6 +353,20 @@
     else{body.appendChild(el('p','rk-p',esc(L.hsP(o,H.meta,stt,sa))));body.appendChild(rows(o.top));}
     if(o&&o.scale&&o.scale.length){body.appendChild(el('div','rk-h',esc(L.hsScale(H.meta.scale.year))));body.appendChild(rows(o.scale,true));}
     if(o&&o.n)body.appendChild(el('p','rk-p',esc(L.hsNote)));
+  }
+  /* 200808 → 2008년 8월 */
+  function ym(v){v=String(v);return v.slice(0,4)+'년 '+(+v.slice(4))+'월';}
+  /* what a weaker won and dearer loans cost this person (r.macro, api/engine.js macroEffect): a usual year, which is in the
+     index, and the year they rose most, which is not. Korean page only; an older saved model has no such numbers */
+  function macroSection(body,r){
+    var x=KO&&r.macro;if(!x||!x.won||!x.loan)return;
+    var line=function(name,of,p){return '<tr><td>'+esc(name)+'<small>'+esc(of)+'</small></td><td class="me">'+esc(won0(p.loss))+'</td><td>'+esc(won0(p.worst))+'</td></tr>';};
+    body.appendChild(el('div','rk-h',esc(L.mcT)));
+    if(!r.stage)body.appendChild(el('p','rk-p',esc(L.mcSample)));
+    body.appendChild(el('table','rk-np','<tr><th></th><th>'+esc(L.mcYear)+'</th><th>'+esc(L.mcWorst)+'</th></tr>'+line(L.mcWon,L.mcWonOf(x.won),x.won)+line(L.mcLoan,L.mcLoanOf(x.loan),x.loan)));
+    body.appendChild(el('p','rk-p',esc(L.mcP(x))));
+    if(r.stage&&!x.loan.own)body.appendChild(el('p','rk-p',esc(L.mcGuess)));
+    body.appendChild(el('p','rk-p',esc(L.mcNot)));
   }
   /* reference figures per area (information only) */
   function factSections(k,body,st){
@@ -441,6 +466,7 @@
     }
 
     if(k==='M1'&&window.RORNpay)npaySection(body,st);
+    if(k==='M4')macroSection(body,r);
     factSections(k,body,st);
     if(k==='M8'&&KO&&window.RORMind&&window.RORMind.card)window.RORMind.card(body);   /* 내 SNS 기록 (ror-mind-ui.js) */
 

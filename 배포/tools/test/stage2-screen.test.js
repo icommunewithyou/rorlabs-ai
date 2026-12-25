@@ -14,10 +14,12 @@ const FIELDS = ['credit', 'annualIncome', 'tenure', 'deposits', 'invest', 'deriv
 const onboard = read('ror-onboard.js');
 const koForm = between(onboard, 's2Groups:[', 's2Keep:');
 
-test('the Korean form asks for exactly the eight fields the engine reads', () => {
+/* the floating loan (floatLoan) is asked too. It only sharpens the won amount of a step that is always there, so the engine
+   does not count it among the fields that make the result more complete */
+test('the Korean form asks for the eight counted fields and the floating loan', () => {
   const names = [...koForm.matchAll(/\['([A-Za-z0-9]+)','[^']*','(?:num|sel)'/g)].map(m => m[1]);
-  assert.deepEqual(names.slice().sort(), FIELDS.slice().sort());
-  assert.equal(E.stage2({ age: 40, sex: 'm', occ: 0, house: 1, income: 400, health: 1, housing: 1, country: 'KR', assets: {} }, {}).s2Fields, names.length);
+  assert.deepEqual(names.slice().sort(), FIELDS.concat('floatLoan').sort());
+  assert.equal(E.stage2({ age: 40, sex: 'm', occ: 0, house: 1, income: 400, health: 1, housing: 1, country: 'KR', assets: {} }, {}).s2Fields, FIELDS.length);
 });
 test('the Korean form names the bureau, and offers the bands the statistics have', () => {
   assert.ok(koForm.includes('KCB(올크레딧) 신용점수'));
