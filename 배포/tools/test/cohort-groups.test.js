@@ -30,7 +30,7 @@ test('49 people give nothing, and the number of people is rounded down to ten', 
 });
 
 test('the nine deciles of the index, in whole numbers', () => {
-  assert.deepEqual(S.groupStats(many(101, (i) => rec('50-59', '', 'home', 100 - i)), 'KR', now).groups['middle||home'].q, [10, 20, 30, 40, 50, 60, 70, 80, 90]);
+  assert.deepEqual(S.groupStats(many(101, (i) => rec('50-59', '', 'home', 100 - i)), 'KR', now).groups['mature||home'].q, [10, 20, 30, 40, 50, 60, 70, 80, 90]);
 });
 
 test('former province names count with today\'s; other countries and broken records do not count', () => {
@@ -49,7 +49,7 @@ test('the page and the server name the groups alike, and job groups are in the o
   const s1 = (occ, age) => ({ sido: '서울특별시', sgg: '서초구', age, sex: 'm', occ, hours: 2, house: 1, income: 400, health: 1, housing: 0, country: 'KR', assets: { dep: 0, stock: 0, deriv: 0, coin: 0 } });
   const label = (occ, age) => E.serverPayload('', s1(occ, age), E.stage1(s1(occ, age))).cohort_key;
   S.OCCS.forEach((o, i) => assert.equal(label(i, 40).occ, o));
-  for (const [age, stage] of [[15, 'young'], [39, 'young'], [40, 'middle'], [59, 'middle'], [60, 'old'], [99, 'old']]) assert.equal(S.STAGES[label(0, age).age_band], stage, String(age));
+  for (const [age, stage] of [[15, 'teen'], [19, 'teen'], [20, 'young'], [39, 'young'], [40, 'middle'], [49, 'middle'], [50, 'mature'], [59, 'mature'], [60, 'old'], [99, 'old']]) assert.equal(S.STAGES[label(0, age).age_band], stage, String(age));
 });
 
 test('GET /api/cohort/groups through the server; an erased record leaves at once', async (t) => {

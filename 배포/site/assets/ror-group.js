@@ -7,8 +7,8 @@
 (function (root) {
   'use strict';
   var MIN_GROUP = 50, DECILES = 9, MIDDLE = 4, RETRY_MS = 60 * 1000;
-  var STAGES = { '10-19': 'young', '20-29': 'young', '30-39': 'young', '40-49': 'middle', '50-59': 'middle', '60-69': 'old', '70+': 'old' };
-  var STAGE_NAMES = [['young', '청년층 (15~39세)'], ['middle', '중장년층 (40~59세)'], ['old', '노년층 (60세 이상)']];
+  var STAGES = { '10-19': 'teen', '20-29': 'young', '30-39': 'young', '40-49': 'middle', '50-59': 'mature', '60-69': 'old', '70+': 'old' };
+  var STAGE_NAMES = [['teen', '청소년기 (15~19세)'], ['young', '청년기 (20~39세)'], ['middle', '중년기 (40~49세)'], ['mature', '장년기 (50~59세)'], ['old', '노년기 (60세 이상)']];
   /* in the order of the answers to "하는 일은?" (OCC_GROUP in the engine) */
   var OCCS = ['office', 'professional', 'it', 'sales', 'education', 'care', 'field', 'driving', 'self', 'public', 'creative', 'student', 'home', 'jobless', 'retired'];
 

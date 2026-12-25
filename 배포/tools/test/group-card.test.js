@@ -53,7 +53,7 @@ test('as served, the card has no 준비 중, says when it opens, and calls its n
 
 test('the three lists: life stages, every 시·도, the job groups of the questions', async () => {
   const p = await visit({}), options = (id) => p.el(id).querySelectorAll('option').map((o) => o.textContent);
-  assert.deepEqual(options('grpStage'), ['모든 연령', '청년층 (15~39세)', '중장년층 (40~59세)', '노년층 (60세 이상)']);
+  assert.deepEqual(options('grpStage'), ['모든 생애주기', '청소년기 (15~19세)', '청년기 (20~39세)', '중년기 (40~49세)', '장년기 (50~59세)', '노년기 (60세 이상)']);
   assert.equal(options('grpRegion').length, 17);
   assert.ok(options('grpRegion').includes('전남광주통합특별시'));
   assert.equal(options('grpOcc').length, 16);
@@ -61,8 +61,8 @@ test('the three lists: life stages, every 시·도, the job groups of the questi
 });
 
 test('a visitor starts at their own life stage and sees that group and their place in it', async () => {
-  const p = await visit({ 'middle||': of(1230) }, { 'ror-s1': ME });
-  assert.equal(p.el('grpStage').value, 'middle');
+  const p = await visit({ 'mature||': of(1230) }, { 'ror-s1': ME });
+  assert.equal(p.el('grpStage').value, 'mature');
   assert.match(p.rows(), /약 1,230명/);
   assert.match(p.rows(), /지수 100/);
   assert.match(p.rows(), /(안전|위험)한 쪽 \d0% 안/);
@@ -71,7 +71,7 @@ test('a visitor starts at their own life stage and sees that group and their pla
 });
 
 test('choosing age, region and job group shows that group, without asking the server again', async () => {
-  const p = await visit({ 'middle||': of(300), 'young|서울특별시|it': of(70, Q.map((v) => v + 7)) }, { 'ror-s1': ME });
+  const p = await visit({ 'mature||': of(300), 'young|서울특별시|it': of(70, Q.map((v) => v + 7)) }, { 'ror-s1': ME });
   p.choose('grpStage', 'young'); p.choose('grpRegion', '서울특별시');
   assert.match(p.rows(), /– .*– .*–/, 'a group that is not open shows no numbers at all');
   assert.match(p.note(), WHEN);
@@ -109,7 +109,7 @@ test('without answers the groups can be looked at, but there is no place in them
 });
 
 test('the card forgets the visitor when the answers are locked away', async () => {
-  const p = await visit({ 'middle||': of(60) }, { 'ror-s1': ME }), I = p.win.RORLabs._;
+  const p = await visit({ 'mature||': of(60) }, { 'ror-s1': ME }), I = p.win.RORLabs._;
   I.state.s1 = I.state.r1 = I.state.r2 = null;
   p.doc.dispatchEvent({ type: 'ror:score', detail: {} });
   assert.equal(p.el('grpStage').value, '');

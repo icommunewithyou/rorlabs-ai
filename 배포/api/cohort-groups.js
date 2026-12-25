@@ -3,12 +3,12 @@
    group is left out entirely. The number of people is rounded down to ten, so a small group that is left out cannot be
    worked out by taking the groups that are given from the group that holds them all.
    One answer holds every open group of a country, so the server never learns which group a visitor is looking at.
-   Life stages follow the national life-stage statistics (청년 15-39, 중장년 40-64, 노년 65+) as far as the kept
-   ten-year age label allows: the line between the last two is drawn at 60. */
+   The life stages are 청소년기 15-19, 청년기 20-39, 중년기 40-49, 장년기 50-59 and 노년기 60+. They are built from the ten-year
+   age label that is kept, so their edges fall on whole tens (노년기 starts at 60, not at the 65 of public statistics). */
 'use strict';
 const { MIN_GROUP, cachedBy } = require('./cohort-ages.js');
 
-const STAGES = { '10-19': 'young', '20-29': 'young', '30-39': 'young', '40-49': 'middle', '50-59': 'middle', '60-69': 'old', '70+': 'old' };
+const STAGES = { '10-19': 'teen', '20-29': 'young', '30-39': 'young', '40-49': 'middle', '50-59': 'mature', '60-69': 'old', '70+': 'old' };
 const OCCS = ['office', 'professional', 'it', 'sales', 'education', 'care', 'field', 'driving', 'self', 'public', 'creative', 'student', 'home', 'jobless', 'retired'];
 const COUNTRY = /^[A-Z]{2}$/;
 const ROUND_TO = 10;
