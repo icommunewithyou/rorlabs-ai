@@ -47,6 +47,6 @@ function injuryTable(raw) {
   cell.all = BANDS.map((b, i) => ({ n: cell.m[i].n + cell.f[i].n, pop: cell.m[i].pop + cell.f[i].pop }));
   const mean = sum(cell.all.map(c => c.n)) / sum(cell.all.map(c => c.pop)), ratio = c => +(c.n / c.pop / mean).toFixed(3);
   const s = raw.activity['전체']['업무중'] / rest(raw.activity['전체']);
-  return { year: raw.year, s: +s.toFixed(4), per100k: Math.round(mean * 1e5), bands: BANDS.map(([, from], i) => ({ from, m: ratio(cell.m[i]), f: ratio(cell.f[i]), all: ratio(cell.all[i]) })) };
+  return { year: raw.year, s: +s.toFixed(4), bands: BANDS.map(([, from], i) => ({ from, m: ratio(cell.m[i]), f: ratio(cell.f[i]), all: ratio(cell.all[i]) })) };
 }
 module.exports = { fetchRaw, injuryTable, BANDS };

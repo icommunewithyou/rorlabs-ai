@@ -39,9 +39,9 @@ test('work illnesses do not count as work accidents: more of them changes nothin
   const more = copy(RAW); for (const t of [more.work, more.illness]) t['60세 이상'] += 9000;
   assert.deepEqual(injuryTable(more), injuryTable(RAW));
 });
-test('the average admission rate stays on the server', () => {
-  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../api/model.js'), 'utf8');
-  assert.match(src, /RORWork: \[[^\]]*'injury\.per100k'/);
+test('only what the engine reads goes out: no rates or counts', () => {
+  assert.deepEqual(Object.keys(WORK.injury), ['year', 's', 'bands']);
+  for (const b of WORK.injury.bands) assert.deepEqual(Object.keys(b), ['from', 'm', 'f', 'all']);
 });
 test('Korea: sex and age move the accident area by the table, and the old hand-set steps are gone', () => {
   const { s, bands } = WORK.injury;
