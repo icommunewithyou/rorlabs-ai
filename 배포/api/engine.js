@@ -199,13 +199,21 @@
       perCap: RD.meta.natPerCap, mine: Math.round(RD.meta.natPerCap * band.rr), year: RD.meta.year };
   }
   /* ---- work risk — work-data.js from tools/build-work-risk.js.
-     Accident (M2): my industry's injury rate against the average adult (only e of adults work), scaled by s, the share of
-     injuries that happen at work: −100·log2(1 − s + s·ratio). Non-workers have no work exposure (ratio 0).
+     Accident (M2), outside traffic: (1 − s)·nw + s·ratio of the average adult's. s = the share that happens at work;
+     nw = the rest for my sex and age (hospital admissions, 질병관리청), step 'injury'; ratio = my industry's injury rate against
+     the average adult (only e of adults work), step 'occInj'. Non-workers have no work exposure (ratio 0).
      Mind (M8): weekly hours change the work-related part of depression and anxiety (근로환경조사), s8 = 0.5, capped. */
-  function workEffect(occ) {
+  function injuryEffect(age, sex) {
+    var WD = dataFile('RORWork', 'work-data.js'); if (!WD || !WD.injury) return null;
+    var I = WD.injury, i = 0, k = sex === 'm' || sex === 'f' ? sex : 'all'; age = +age || 40;
+    while (i + 1 < I.bands.length && age >= I.bands[i + 1].from) i++;
+    var nw = I.bands[i][k], next = I.bands[i + 1];
+    return { v: Math.round(-100 * Math.log((1 - I.s) * nw + I.s) / Math.LN2 * 10) / 10, nw: nw, from: I.bands[i].from, to: next ? next.from - 1 : null, sex: k, year: I.year };
+  }
+  function workEffect(occ, nw) {
     var WD = dataFile('RORWork', 'work-data.js'); if (!WD) return null;
     var o = WD.occ[+occ || 0]; if (!o) return null;
-    var s = WD.meta.s, ratio = o.work ? o.ratio : 0, factor = 1 - s + s * ratio;
+    var s = WD.meta.s, ratio = o.work ? o.ratio : 0, own = (1 - s) * (nw == null ? 1 : nw), factor = (own + s * ratio) / (own + s);
     return { v: Math.round(-100 * Math.log(factor) / Math.LN2 * 10) / 10, occ: +occ || 0, work: o.work, rate: o.rate, death: o.death, ratio: ratio, s: s, e: WD.meta.e,
       allRate: WD.meta.allRate, year: WD.meta.year, ind: o.ind, pay: o.pay };
   }
@@ -258,7 +266,7 @@
   /* ---- uncertainty: every step carries a relative error (data-driven steps less, hand-set tables more), every area
      carries the error of its national calibration; the band is 1.96 × the share-weighted combination. A step that adds or
      takes out a won amount (law, law2, noFines) has the error of that amount: worked out in points by moved(), in x.err. */
-  var REL = { hazard: .35, district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3, law: .2 };
+  var REL = { hazard: .35, district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, injury: .25, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3, law: .2 };
   var REL2 = { krChronic: .3, krCarYears: .35, krCredit: .45, krJobYears: .45, law2: .2, noFines: .4 };   /* other second-stage steps: .2 */
   function ownErr(s) { return s.x && typeof s.x.err === 'number' ? s.x.err : null; }
   function bandOf(tr, sh, tr2, replaced, country) {
@@ -392,10 +400,11 @@
     var m = {}, tr = {}, k, KR = s.country !== 'US';
     for (k in BASE) { m[k] = BASE[k]; tr[k] = [{ f: 'base', v: BASE[k] }]; }
     function add(mod, v, f, x) { if (!v) return; m[mod] += v; tr[mod].push({ f: f, v: r1(v), x: x }); }
-    var e = ageEffect(s.age), ma = KR ? medAgeEffect(s.age) : null;
-    for (k in e) if (!(k === 'M1' && ma)) add(k, e[k], 'age', +s.age || 40);
+    var e = ageEffect(s.age), ma = KR ? medAgeEffect(s.age) : null, ie = KR ? injuryEffect(s.age, s.sex) : null;
+    for (k in e) if (!(k === 'M1' && ma) && !(k === 'M2' && ie)) add(k, e[k], 'age', +s.age || 40);
+    if (ie) add('M2', ie.v, 'injury', ie);
     if (ma) add('M1', ma.v, 'medAge', ma);
-    if (SEX[s.sex]) for (k in SEX[s.sex]) add(k, SEX[s.sex][k], 'sex', s.sex);
+    if (SEX[s.sex]) for (k in SEX[s.sex]) if (!(k === 'M2' && ie)) add(k, SEX[s.sex][k], 'sex', s.sex);
     var su = KR ? suicideEffect(s.age, s.sex) : null; if (su) add('M8', su.v, 'suicide', su);
     var de = s.regionCat == null ? districtEffect(s.sido, s.sgg) : null, hz = KR ? hazardEffect(s.sido, s.sgg) : null;
     if (de) { for (k in de.e) if (!(k === 'M7' && hz && hz.fire)) add(k, de.e[k], 'district', { sido: s.sido, sgg: s.sgg, level: de.level, src: de.src, years: de.years }); }
@@ -406,7 +415,7 @@
     var re = roadEffect(s.age); if (re) add('M3', re.v, 'roadAge', re);
     var he = healthEffect(s.sido, s.sgg); if (he) add('M1', he.v, 'medCost', he);
     var o = OCC[s.occ] || OCC[0];
-    var we = KR ? workEffect(s.occ) : null;                         /* Korean injury statistics replace the M2 column of OCC */
+    var we = KR ? workEffect(s.occ, ie ? ie.nw : 1) : null;                         /* Korean injury statistics replace the M2 column of OCC */
     if (we) add('M2', we.v, 'occInj', we); else add('M2', o[0], 'occ', s.occ);
     add('M3', o[1], 'occ', s.occ); add('M4', o[2], 'occ', s.occ); add('M8', o[3], 'occ', s.occ);
     var hw = KR ? hoursEffect(s.hours, s.occ) : null; if (hw) add('M8', hw.v, 'hours', hw);

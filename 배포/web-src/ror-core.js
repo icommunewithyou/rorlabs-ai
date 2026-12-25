@@ -42,7 +42,7 @@
   /* what each step may show: 1 = the user's own answer as given, [..] = these fields only (no coefficients) */
   var SHOW={age:1,sex:1,occ:1,house:1,health:1,housing:1,healthIns:1,carIns:1,empIns:1,owned:1,
     medAge:['from'],suicide:['from','sex'],district:['sido','sgg','level'],regionType:['cat'],hazard:['sido','sgg','level'],disaster:['sido'],
-    court:['sido','part'],fraud:['band','agency'],roadAge:['from','to'],medCost:['level','sgg'],occInj:['occ','work'],hours:['band'],
+    court:['sido','part'],fraud:['band','agency'],roadAge:['from','to'],medCost:['level','sgg'],injury:['from','to','sex'],occInj:['occ','work'],hours:['band'],
     income:['income'],assets:['months','risky'],tenure:['i','p'],invest:['loss'],
     assets2:['months'],invest2:['loss'],credit:['score'],dsr:['dsr'],debt:['ratio'],jobType:['jt'],jobYears:['years'],visits:['n'],chronic:['c'],
     pension:['monthly'],driving:['score'],accidents:['n'],steps:['n'],screen:['h'],

@@ -173,13 +173,13 @@ test('a step that brings its own error is counted with it, and in place of the f
 test('the employee: the error is what 20% less won would move, more than 20% more would', () => {
   const r = E.stage1(P), s = step(r.trace, 'law'), before = lossOf(500 + step(r.trace, 'court').v), x = 108900 / r.A;
   near(s.x.err, 100 * Math.log2((before + x) / (before + 0.8 * x)), 0.01); assert.ok(s.x.err > 100 * Math.log2((before + 1.2 * x) / (before + x)) && s.x.err < 100 * Math.log2(1 / 0.8));
-  assert.deepEqual([r.band, r.idxLo, r.idxHi], [28, 79.9, 117.8]);
+  assert.deepEqual([r.band, r.idxLo, r.idxHi], [28, 76.7, 113.1]);
 });
 test('SALE: far over the limit, 20% more or less would show nothing, so the step adds no width', () => {
   const r = E.stage2(P, SALE);
   assert.equal(step(r.trace2, 'law2').x.err, 0);
   assert.equal(r.band, E.bandOf(without(r.trace, ['law']), r.shares, without(r.trace2, ['law2'])));
-  assert.deepEqual([r.band, r.idxLo, r.idxHi], [51, 109.8, 222.7]);                          /* 158, 52.6 ~ 470.5 when it was 20% of the points */
+  assert.deepEqual([r.band, r.idxLo, r.idxHi], [52, 106.3, 218.6]);                          /* 158, 52.6 ~ 470.5 when it was 20% of the points */
 });
 test('near the limit the side that shows more counts, and only what shows of it', () => {
   const before = 500 + E.courtEffect(P.sido, P.sgg).v, A = 363 * 12 * 10000, wonAt = (score) => Math.round(A * (lossOf(score) - lossOf(before)));
