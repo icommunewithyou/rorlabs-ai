@@ -1,7 +1,7 @@
 /* Build the flat accident-hotspot points file the browser checks on the device (visit log, no server).
    Usage: node tools/build-hotspot-points.js
    Reads tools/data/molit/cmpnt-<latest>.json (국토교통부 사고누적지점, radius meta.radius) and, when present,
-   tools/data/koroad/zones-<kind>-<year>.json (도로교통공단 다발지역, radius 150; run tools/fetch-koroad-hotspots.js).
+   tools/data/koroad/zones-<kind>-<year>.json (한국도로교통공단 다발지역, radius 150; run tools/fetch-koroad-hotspots.js).
    Writes site/assets/hotspot-points.js: RORHotspotPoints = {meta, p: [[id, name, lat, lon, accidents, deaths, "시도|시군구", kind, radius?], …]}. */
 'use strict';
 const fs = require('fs');
@@ -49,7 +49,7 @@ function build() {
   const mol = molit.pts.slice().sort(byKeyThenName), kor = koroad.pts.slice().sort(byKeyThenName);
   const p = mol.concat(kor).map(fileRow);
   const sources = ['국토교통부 사고누적지점 조회 서비스 (교통사고원인조사, 공공데이터포털) · 기준 ' + molit.year + '년'];
-  if (koroad.pts.length) sources.push('도로교통공단 다발지역 조회 서비스 (공공데이터포털)');
+  if (koroad.pts.length) sources.push('한국도로교통공단 교통사고분석시스템(TAAS) 교통사고 다발지역 (https://opendata.koroad.or.kr/)');
   return {
     meta: { year: molit.year, source: sources.join(' · '), built: new Date().toISOString().slice(0, 10), radius: MOLIT_RADIUS },
     p, koroadFiles: koroad.used
