@@ -53,6 +53,21 @@ test('an answer equal to the guess, or none, changes nothing', () => {
   const one = E.stage1(ME), two = E.stage2(ME, {});
   assert.equal(two.idx, one.idx); assert.deepEqual(two.macro, one.macro); assert.ok(!two.trace2.M4);
 });
+test('a guess given back as an answer gives the same result', () => {
+  const one = E.stage1(ME); near(E.stage2(ME, { floatLoan: one.macro.loan.debt / 1e4 }).idx, one.idx, 0.05);
+});
+test('with linked investments the loan still counts in full, won for won', () => {
+  const who = { ...ME, assets: { dep: 1000, coin: 5000 } };
+  for (const more of [{ derivCoin: 5000 }, { derivCoin: 0 }, { invest: 3000 }, { derivCoin: 5000, annualIncome: 8000 }]) {
+    const a = E.stage2(who, { deposits: 1000, ...more, floatLoan: 0 }), b = E.stage2(who, { deposits: 1000, ...more, floatLoan: 100000 });
+    near((m4(b) - m4(a)) / (b.macro.loss - a.macro.loss), 1, 0.03);
+  }
+});
+test('another income in the second stage: the new share of both parts, nothing of the old', () => {
+  const a = E.stage2(ME, { annualIncome: 9000, floatLoan: 0 }), b = E.stage2(ME, { annualIncome: 9000, floatLoan: 100000 });
+  assert.equal(b.A, 9e7); near((m4(b) - m4(a)) / (b.macro.loss - a.macro.loss), 1, 0.03);
+  assert.equal(a.macro.won.loss, E.stage1({ ...ME, income: 750 }).macro.won.loss);
+});
 test('nonsense is not an amount', () => {
   for (const v of ['', null, -5, 'abc', NaN, Infinity]) assert.equal(E.stage2(ME, { floatLoan: v }).idx, E.stage1(ME).idx, String(v));
 });

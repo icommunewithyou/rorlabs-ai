@@ -488,8 +488,8 @@
     var iv2 = investEffect(a2, fx, A, m.M4 - (r1s.investV || 0));
     add('M4', (iv2 ? iv2.v : 0) - (r1s.investV || 0), 'invest2', iv2 || { loss: 0 });
   }
-  /* the won and the loans again with the answers of the second stage. First of its steps: M4 still holds the amount of the
-     first stage in full. Shares of income, as the yearly income may have changed too */
+  /* the won and the loans again with the answers of the second stage, after the linked balances: those take the first stage's
+     investments out as a factor, which would shrink an amount added before. Shares of income, as that may have changed too */
   function krMacro(s1, s2, r1s, A, m, add) {
     var was = r1s.macro, e = was && macroEffect(s1, s2.floatLoan, A); if (!e) return was;
     var more = e.loss / A - was.loss / r1s.A;
@@ -612,8 +612,8 @@
     var fx = s1.fx || 10000;
     var annual = +s2.annualIncome > 0 ? +s2.annualIncome : (+s1.income || 0) * 12, monthly = annual / 12;   /* 만원 */
     var A = Math.max(annual * fx, 18000000);
-    var macro = krMacro(s1, s2, r1s, A, m, add);
     linkedBalances(s2, r1s, monthly, fx, A, m, add);
+    var macro = krMacro(s1, s2, r1s, A, m, add);
     var S = CAL && CAL.stage2;
     if (S) {
       if (S.credit) krCredit(S.credit, s2, add);
