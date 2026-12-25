@@ -15,7 +15,7 @@ function tile(cls) {
 }
 
 test('each unbuilt feature is marked', () => {
-  for (const cls of ['t-pulse', 't-mind']) assert.match(tile(cls), /class="tag soon">[^<]*준비 중/, cls);
+  for (const cls of ['t-mind']) assert.match(tile(cls), /class="tag soon">[^<]*준비 중/, cls);
   assert.match(tile('t-score'), /class="tag soon">준비 중<\/span> 내 12개월 추이/);
   assert.match(page, /class="tag soon">모바일 앱 · 준비 중/);
   assert.match(page, /class="tag soon">읽을거리 · 준비 중/);
@@ -23,7 +23,7 @@ test('each unbuilt feature is marked', () => {
 });
 
 test('built features are not marked', () => {
-  for (const cls of ['t-ask', 't-share', 't-future', 't-story']) assert.ok(!/tag soon/.test(tile(cls)), cls);
+  for (const cls of ['t-pulse', 't-ask', 't-share', 't-future', 't-story']) assert.ok(!/tag soon/.test(tile(cls)), cls);
 });
 
 test('the sample group trends no longer look live, and the sample article cannot be saved', () => {
@@ -51,5 +51,5 @@ test('"준비 중" has its own style', () => {
 
 test('no mark promises a time ("곧 ... 예정")', () => {
   assert.ok(!/곧 (개발|출시) 예정/.test(page));
-  assert.strictEqual((page.match(/class="tag soon">[^<]*준비 중/g) || []).length, 5);
+  assert.strictEqual((page.match(/class="tag soon">[^<]*준비 중/g) || []).length, 4);
 });

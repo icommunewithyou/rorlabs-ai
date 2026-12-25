@@ -37,7 +37,7 @@ const score = (token, region) => ({ token, stage: 1, index_total: 90, index_modu
 test.before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kr-only-'));
   /* a score saved before this change with a U.S. state in its group */
-  fs.writeFileSync(path.join(dir, 'scores.json'), JSON.stringify({ '11111111-1111-4111-8111-111111111111': { stage: 1, index_total: 90, ck: 'US|40s|NY|office' } }));
+  fs.writeFileSync(path.join(dir, 'scores.json'), JSON.stringify(Object.fromEntries(Array.from({ length: 50 }, (_, i) => ['11111111-1111-4111-8111-1111111111' + String(i).padStart(2, '0'), { stage: 1, index_total: 90, ck: 'US|40s|NY|office' }]))));
   child = spawn(process.execPath, [path.join(ROOT, 'api', 'server.js')], { env: Object.assign({}, process.env, { PORT: String(PORT), DATA_DIR: dir, PUSH_ADMIN_KEY: 'test-only-key' }), stdio: 'ignore' });
   for (let i = 0; i < 50; i++) {
     try { if ((await call('GET', '/api/health')).status === 200) return; } catch (e) { /* not listening yet */ }
@@ -59,8 +59,8 @@ test('a score is kept with a 시·도 (new or former name) or no region, never a
 });
 
 test('a score saved before with a U.S. state keeps its group without the state', async () => {
-  assert.equal((await call('GET', '/api/cohort?country=US&age_band=40s&region=NY&occ=office')).data.n, 0);
-  assert.equal((await call('GET', '/api/cohort?country=US&age_band=40s&region=&occ=office')).data.n, 1);
+  assert.equal((await call('GET', '/api/cohort?country=US&age_band=40s&region=NY&occ=office')).data.k_anonymous, false);
+  assert.equal((await call('GET', '/api/cohort?country=US&age_band=40s&region=&occ=office')).data.n, 50);
   await new Promise((r) => setTimeout(r, 1500));
   assert.ok(!/\|NY\|/.test(fs.readFileSync(path.join(dir, 'scores.json'), 'utf8')));
 });

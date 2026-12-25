@@ -1,7 +1,8 @@
 /* ROR Labs API — two jobs, deliberately small.
    POST /api/scores   : Risk Store. Accepts ONLY the whitelisted score payload (§4.5). Any raw field is rejected with 400.
-   GET  /api/cohort   : k>=50 aggregate for a cohort key; below 50 returns n only.
+   GET  /api/cohort   : k>=50 aggregate for a cohort key; below 50 nothing is given, not even n.
    GET  /api/cohort/ages : per country, the median of each area for every age band of 50 or more; smaller bands are left out.
+   GET  /api/cohort/groups : per country, size and index deciles of every life stage × 시·도 × job group of 50 or more.
    GET  /api/model    : the engine's calibration tables for on-device scoring, encrypted per response (model.js).
                         Nothing personal is sent to get it; the tables are no longer published as static files.
    DELETE /api/scores/:token : erase a token's record.
@@ -79,6 +80,7 @@ const scores = mapStore(FILE, 'scores'), store = scores.data;
 const HEALTH = require('./health-area.js');
 /* age-group figures for the future projection: groups of 50 or more only, one answer per country per hour */
 const cohortAges = require('./cohort-ages.js').cachedAges(() => Object.values(store));
+const cohortGroups = require('./cohort-groups.js').cachedGroups(() => Object.values(store), (r) => { const now = E.currentSido(r); return Object.prototype.hasOwnProperty.call(E.KR_REGIONS, now) ? now : ''; });
 const persist = scores.save;
 /* 의견 받기: tips visitors leave, shown only after the operator approves them (suggest.js) */
 const suggest = require('./suggest.js').init(DATA_DIR);
@@ -178,7 +180,7 @@ function cohortStats(key) {
   const want = cohortNow(key);
   const vals = Object.values(store).filter(r => typeof r.ck === 'string' && cohortNow(r.ck) === want && typeof r.index_total === 'number').map(r => r.index_total).sort((a, b) => a - b);
   const n = vals.length;
-  if (n < 50) return { n, median: null, k_anonymous: false };
+  if (n < 50) return { n: null, median: null, k_anonymous: false };
   return { n, median: vals[Math.floor(n / 2)], k_anonymous: true };
 }
 
@@ -260,13 +262,14 @@ const server = http.createServer(async (req, res) => {
     }
 
     const del = req.method === 'DELETE' && url.pathname.match(/^\/api\/scores\/([0-9a-f-]{36})$/i);
-    if (del) { const had = !!store[del[1]]; delete store[del[1]]; persist(); if (had) cohortAges.forget(); return json(res, 200, { ok: true, deleted: had }); }
+    if (del) { const had = !!store[del[1]]; delete store[del[1]]; persist(); if (had) { cohortAges.forget(); cohortGroups.forget(); } return json(res, 200, { ok: true, deleted: had }); }
 
     if (req.method === 'GET' && url.pathname === '/api/cohort') {
       const key = cohortKey({ country: url.searchParams.get('country') || '', age_band: url.searchParams.get('age_band') || '', region: url.searchParams.get('region') || '', occ: url.searchParams.get('occ') || '' });
       return json(res, 200, cohortStats(key));
     }
     if (req.method === 'GET' && url.pathname === '/api/cohort/ages') return json(res, 200, cohortAges(url.searchParams.get('country') || ''));
+    if (req.method === 'GET' && url.pathname === '/api/cohort/groups') return json(res, 200, cohortGroups(url.searchParams.get('country') || ''));
     /* ---- offers from businesses. The list is the same for everyone and asks for no account, so fetching it says nothing
        about who is asking; the browser of someone who agreed applies each filter itself and shows what fits. ---- */
     if (req.method === 'GET' && url.pathname === '/api/offers') return json(res, 200, offers.list());

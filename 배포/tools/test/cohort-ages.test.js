@@ -103,7 +103,7 @@ test('GET /api/cohort counts scores kept under 광주광역시·전라남도 wit
     assert.strictEqual(r.data.n, 51, region);
     assert.strictEqual(r.data.k_anonymous, true, region);
   }
-  assert.strictEqual((await ask('서울특별시')).data.n, 0);
+  assert.deepStrictEqual((await ask('서울특별시')).data, { n: null, median: null, k_anonymous: false }, 'a small group: not even its size');
 });
 
 test('an answer is kept for an hour, an empty one for a minute, and both are dropped when a record is erased', () => {

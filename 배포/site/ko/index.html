@@ -32,8 +32,8 @@
 <link rel="stylesheet" href="/assets/fonts/sora/sora.css">
 <link rel="stylesheet" href="/assets/fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="/assets/fonts/phosphor/phosphor.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261225h">
-<script src="/assets/ror-hero-wait.js?v=20261225h"></script>
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261225i">
+<script src="/assets/ror-hero-wait.js?v=20261225i"></script>
 </head>
 <body>
 <nav class="nav">
@@ -112,13 +112,18 @@
         <div class="foot">예시 요약 보기</div>
       </div>
       <div class="tile t-pulse">
-        <span class="tag soon">그룹 동향 · 준비 중</span>
-        <div class="pulse">
-          <div><span>뭔가 바꾼 사람</span><b class="num">2,140</b></div>
-          <div><span>그 사람들 지수 변화</span><b class="num" style="color:var(--good)">−8</b></div>
-          <div><span>참고 · 이 그룹에서 내 위치</span><b class="num">상위 34%</b></div>
+        <span class="tag">그룹 동향</span>
+        <div class="grp-sel">
+          <select id="grpStage" aria-label="연령"><option value="">모든 연령</option></select>
+          <select id="grpRegion" aria-label="지역"><option value="">전국</option></select>
+          <select id="grpOcc" aria-label="직업군"><option value="">모든 직업군</option></select>
         </div>
-        <p>예시 숫자예요. 열리면 50명 이상 모인 그룹의 합계만 보여 드리고, 각자 입력한 내용은 각자의 기기에 남아요.</p>
+        <div class="pulse" id="grpRows">
+          <div><span>이 그룹에 모인 사람</span><b class="num">2,140명</b></div>
+          <div><span>그룹의 가운데 지수</span><b class="num">지수 105</b></div>
+          <div><span>참고 · 이 그룹에서 내 위치</span><b class="num">안전한 쪽 40% 안</b></div>
+        </div>
+        <p id="grpNote">그룹마다 50명 이상 모이면 확인할 수 있어요. 지금 보이는 숫자는 예시예요.</p>
       </div>
       <div class="tile t-ask">
         <span class="tag">물어보기 · 내 기기 안에서</span>
@@ -384,13 +389,13 @@
 })();
 </script>
 <nav class="chap" aria-label="섹션 이동"><a href="#today">지수</a><a href="#feed">이야기</a><a href="#share">공유</a><a href="#future">미래</a><a href="#ideas">의견</a><a href="#privacy">내 정보</a></nav>
-<script src="/assets/hotspot-data.js?v=20261225h" defer></script>
-<script src="/assets/npay-data.js?v=20261225h" defer></script>
-<script src="/assets/facts-data.js?v=20261225h" defer></script>
-<script src="/assets/building-data.js?v=20261225h" defer></script>
-<script src="/assets/ror-core.js?v=20261225h" defer data-load="/assets/ror-sealed.js?v=20261225h|/assets/ror-law.js?v=20261225h|/assets/ror-onboard.js?v=20261225h|/assets/ror-future.js?v=20261225h|/assets/ror-ask.js?v=20261225h|/assets/ror-read.js?v=20261225h|/assets/ror-ocr.js?v=20261225h|/assets/ror-files.js?v=20261225h|/assets/ror-mind-words.js?v=20261225h|/assets/ror-mind-parse.js?v=20261225h|/assets/ror-mind-parse2.js?v=20261225h|/assets/ror-mind.js?v=20261225h|/assets/ror-zip.js?v=20261225h|/assets/ror-mind-remind.js?v=20261225h|/assets/ror-mind-week.js?v=20261225h|/assets/ror-mind-cap.js?v=20261225h|/assets/ror-mind-ui.js?v=20261225h|/assets/ror-places.js?v=20261225h|/assets/ror-keep.js?v=20261225h|/assets/ror-mind-sync.js?v=20261225h|/assets/ror-account.js?v=20261225h|/assets/ror-link.js?v=20261225h|/assets/ror-offers.js?v=20261225h|/assets/ror-building.js?v=20261225h|/assets/ror-streak.js?v=20261225h|/assets/ror-actions.js?v=20261225h|/assets/ror-week.js?v=20261225h|/assets/ror-care.js?v=20261225h|/assets/ror-risk.js?v=20261225h|/assets/ror-total.js?v=20261225h|/assets/ror-hero.js?v=20261225h|/assets/ror-family.js?v=20261225h|/assets/ror-mine.js?v=20261225h"></script>
-<script src="/assets/ror-suggest.js?v=20261225h" defer></script>
-<script src="/assets/ror-feed.js?v=20261225h" defer></script>
-<script src="/assets/ror-visits.js?v=20261225h" defer></script>
+<script src="/assets/hotspot-data.js?v=20261225i" defer></script>
+<script src="/assets/npay-data.js?v=20261225i" defer></script>
+<script src="/assets/facts-data.js?v=20261225i" defer></script>
+<script src="/assets/building-data.js?v=20261225i" defer></script>
+<script src="/assets/ror-core.js?v=20261225i" defer data-load="/assets/ror-sealed.js?v=20261225i|/assets/ror-law.js?v=20261225i|/assets/ror-onboard.js?v=20261225i|/assets/ror-future.js?v=20261225i|/assets/ror-ask.js?v=20261225i|/assets/ror-read.js?v=20261225i|/assets/ror-ocr.js?v=20261225i|/assets/ror-files.js?v=20261225i|/assets/ror-mind-words.js?v=20261225i|/assets/ror-mind-parse.js?v=20261225i|/assets/ror-mind-parse2.js?v=20261225i|/assets/ror-mind.js?v=20261225i|/assets/ror-zip.js?v=20261225i|/assets/ror-mind-remind.js?v=20261225i|/assets/ror-mind-week.js?v=20261225i|/assets/ror-mind-cap.js?v=20261225i|/assets/ror-mind-ui.js?v=20261225i|/assets/ror-places.js?v=20261225i|/assets/ror-keep.js?v=20261225i|/assets/ror-mind-sync.js?v=20261225i|/assets/ror-account.js?v=20261225i|/assets/ror-link.js?v=20261225i|/assets/ror-offers.js?v=20261225i|/assets/ror-building.js?v=20261225i|/assets/ror-streak.js?v=20261225i|/assets/ror-actions.js?v=20261225i|/assets/ror-week.js?v=20261225i|/assets/ror-care.js?v=20261225i|/assets/ror-risk.js?v=20261225i|/assets/ror-total.js?v=20261225i|/assets/ror-hero.js?v=20261225i|/assets/ror-family.js?v=20261225i|/assets/ror-mine.js?v=20261225i|/assets/ror-group.js?v=20261225i"></script>
+<script src="/assets/ror-suggest.js?v=20261225i" defer></script>
+<script src="/assets/ror-feed.js?v=20261225i" defer></script>
+<script src="/assets/ror-visits.js?v=20261225i" defer></script>
 </body>
 </html>
