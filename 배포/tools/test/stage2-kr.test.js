@@ -75,6 +75,33 @@ test('income and linked balances still work as before', () => {
   assert.ok(step(r, 'M4', 'assets2')); assert.equal(r.A, 6000 * 10000); assert.equal(r.s2Filled, 4);
 });
 
+/* the money score stops at 0, but the investment step is recorded in full: the second stage has to take out both or neither */
+const RICH = (coin, dep = 0) => ({ country: 'KR', age: 40, sex: 'm', occ: 0, income: 200, sido: '서울특별시', sgg: '서초구', house: 1, health: 1, housing: 0,
+  assets: { dep, coin } });
+test('investments past the limit of the money score, then linked balances of zero: as if there had been none', () => {
+  const none = E.stage1(RICH(0));
+  for (const coin of [1000, 10000, 50000, 500000]) {
+    const r = E.stage2(RICH(coin), { deposits: 0, derivCoin: 0 });
+    assert.ok(Math.abs(r.m.M4 - none.m.M4) <= 1, coin + ': ' + r.m.M4 + ' vs ' + none.m.M4);
+  }
+});
+test('with linked balances the first answer about savings and investments no longer matters', () => {
+  const linked = { deposits: 2000, invest: 3000, derivCoin: 1000 }, want = E.stage2(RICH(0), linked).m.M4;
+  assert.ok(want > 0 && want < 1000);
+  for (const [coin, dep] of [[5000, 0], [50000, 0], [500000, 100000]]) {
+    const got = E.stage2(RICH(coin, dep), linked).m.M4;
+    assert.ok(Math.abs(got - want) <= 1, coin + ': ' + got + ' vs ' + want);
+  }
+});
+test('past the limit the recorded steps of both stages still add up to the money score', () => {
+  const r = E.stage2(RICH(50000), { deposits: 0, derivCoin: 0 });
+  const sum = r.trace.M4.concat(r.trace2.M4).reduce((a, s) => a + s.v, 0);
+  assert.ok(Math.abs(sum - r.m.M4) <= 1, sum + ' vs ' + r.m.M4);
+});
+test('past the limit and linked balances as large: the score stays at the limit', () => {
+  assert.equal(E.stage2(RICH(50000), { deposits: 0, derivCoin: 100000 }).m.M4, 0);
+});
+
 test('the U.S. branch keeps its old rules', () => {
   const a = E.stage1(US), b = E.stage2(US, { healthIns: true, carIns: true, employmentInsured: true });
   assert.deepEqual([b.m.M1 - a.m.M1, b.m.M3 - a.m.M3, b.m.M4 - a.m.M4], [15, 12, 8]);
