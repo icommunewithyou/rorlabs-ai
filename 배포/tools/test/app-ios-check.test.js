@@ -76,6 +76,65 @@ test('a screen that stays empty ends the wait and still fails, and an app that c
   assert.strictEqual(closed.taken(), 1);
 });
 
+/* 2026-12-25, run 51694696992: the app was open and in front, but the Mac's graphics had restarted and the whole virtual screen,
+   the clock too, stayed one flat colour; Settings did not open either. That says nothing about the app. */
+const BLANK = 'the screen is empty or still shows the logo';
+const tries = (results, works) => {
+  const seen = { opened: 0, asked: 0, restarted: 0 };
+  return { seen, steps: { open: async () => results[seen.opened++], screenWorks: async () => { seen.asked++; return works; }, restart: async () => { seen.restarted++; } } };
+};
+const result = (...problems) => ({ problems, warnings: [] });
+
+test('a phone whose own screen has stopped is started again, and the app is checked on it once more', async () => {
+  const { openUntilSure } = await load();
+  const t = tries([result(BLANK), result()], false);
+  const r = await openUntilSure(t.steps);
+  assert.deepStrictEqual(r.problems, []);
+  assert.match(r.warnings[0], /screen has stopped/);
+  assert.deepStrictEqual(t.seen, { opened: 2, asked: 1, restarted: 1 });
+});
+
+test('an empty app on a phone that does show Settings is the app’s fault: it fails at once', async () => {
+  const { openUntilSure } = await load();
+  const t = tries([result(BLANK), result()], true);
+  assert.deepStrictEqual((await openUntilSure(t.steps)).problems, [BLANK]);
+  assert.deepStrictEqual(t.seen, { opened: 1, asked: 1, restarted: 0 });
+});
+
+test('any other fault fails at once, also next to an empty screen', async () => {
+  const { openUntilSure } = await load();
+  for (const problems of [['the app closed by itself'], [BLANK, 'the app closed by itself'], ['STARTUP JS ERROR', BLANK]]) {
+    const t = tries([result(...problems), result()], false);
+    assert.deepStrictEqual((await openUntilSure(t.steps)).problems, problems);
+    assert.deepStrictEqual(t.seen, { opened: 1, asked: 0, restarted: 0 });
+  }
+});
+
+test('a phone that stops again does not pass: the check says that it could not look', async () => {
+  const { openUntilSure } = await load();
+  const t = tries([result(BLANK), result(BLANK)], false);
+  const r = await openUntilSure(t.steps);
+  assert.strictEqual(r.problems.length, 1);
+  assert.match(r.problems[0], /could not be checked/);
+  assert.deepStrictEqual(t.seen, { opened: 2, asked: 2, restarted: 1 });
+});
+
+test('what a blank app looks like to openUntilSure is what judge says', async () => {
+  const { judge } = await load();
+  assert.deepStrictEqual(judge(GOOD, true, 0).problems, [BLANK]);
+});
+
+test('Settings over an empty page is a changed picture; the clock alone is not', async () => {
+  const { changed } = await load();
+  const sharp = require('node:module').createRequire(path.join(REPO, 'app', 'package.json'))('sharp');
+  const picture = (boxes) => sharp({ create: { width: 402, height: 874, channels: 3, background: '#fff' } })
+    .composite(boxes.map(([left, top, width, height]) => ({ input: { create: { width, height, channels: 3, background: '#555' } }, left, top }))).png().toBuffer();
+  const [empty, clock, settings] = await Promise.all([picture([]), picture([[40, 20, 60, 18]]), picture([[20, 100, 360, 90], [20, 220, 360, 90]])]);
+  assert.strictEqual(await changed(empty, empty), false);
+  assert.strictEqual(await changed(empty, clock), false);
+  assert.strictEqual(await changed(empty, settings), true);
+});
+
 test('a page that only logs an error is reported but does not fail the check', async () => {
   const { judge } = await load();
   const r = judge(GOOD + '\n⚡️  [error] - weather: 503', true, DRAWN);
