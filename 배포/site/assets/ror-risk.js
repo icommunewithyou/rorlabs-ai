@@ -69,6 +69,8 @@
     roadPer:function(p){return '한 사람당 비용: 사망 '+eok(p.death)+' · 중상 '+man(p.serious)+' · 경상 '+man(p.slight)+' · 부상신고 '+man(p.reported)+'.';},
     floodT:function(a){return '풍수해 보험금 · 최근 5년 · '+a;},
     floodP:function(o,all){return '주택 피해로 보험금을 받은 건 '+o.houseN.toLocaleString('ko-KR')+'건, 1건 평균 '+man(o.houseN?o.houseWon/o.houseN:0)+'이에요 (전국 '+all.houseN.toLocaleString('ko-KR')+'건, 평균 '+man(all.houseWon/all.houseN)+'). 보험에 든 사람만 집계돼서 지수에는 넣지 않았어요.';},
+    accT:'교통사고는 제외했어요',accP:'교통사고로 생기는 손해는 ‘교통’ 항목에서 따로 계산해요. 여기에는 넘어지거나 떨어지고, 부딪히고, 베이고, 데는 것처럼 생활하다 다치는 사고와 일하다 다치는 사고만 들어가요.',
+    injury:function(x){return '나이'+(x.sex==='all'?'':'·성별')+' · '+(x.to?x.from+'~'+x.to+'세':x.from+'세 이상')+(x.sex==='all'?'':x.sex==='f'?' 여성':' 남성');},
     occInj:function(x){return '하는 일 · '+opt(2,x.occ)+(x.work?'':' · 일터 사고 없음');},
             hours:function(x){return '일하는 시간 · 주 '+x.band;},
             workT:function(n){return '일하다 다치면 · '+n;},
@@ -97,10 +99,11 @@
     fraud:function(x){return '보이스피싱 · '+x.band+(x.agency?' · '+x.agency+'경찰청 관할':'');},
         qd:{base:'이 영역의 전국 평균에서 출발해요. 내 답에 따라 아래 줄들이 예상 손해를 늘리거나 줄여요.',
       age:'나이에 따라 다치거나 아플 가능성이 달라져요.',medAge:'같은 나이대 사람들이 병원비를 얼마나 쓰는지 반영해요.',sex:'성별에 따른 통계 차이를 반영해요.',
-      suicide:'같은 나이·성별의 마음건강 통계를 반영해요.',district:'사는 지역의 안전 통계(교통·화재·범죄 등)를 반영해요.',regionType:'시·군·구 통계가 없어 지역 유형으로 대신했어요.',
+      suicide:'같은 나이·성별의 마음건강 통계를 반영해요.',district:'사는 지역의 안전 통계(교통·화재·범죄 등)를 반영해요.',districtM2:'사는 지역의 생활안전 등급(행정안전부 지역안전지수)을 반영해요. 교통 등급은 넣지 않았어요.',regionType:'시·군·구 통계가 없어 지역 유형으로 대신했어요.',
       hazard:'사는 지역의 초미세먼지, 가까운 공장·발전소·소각장, 화재와 자연재난 피해 통계를 반영해요.',disaster:'사는 지역의 자연재난 피해 통계를 반영해요.',court:'관할 법원의 소송 통계를 반영해요.',
       law:'확정된 제도 변화로 앞으로 1년에 늘어나는 돈을 반영해요.',law2:'2단계 답까지 넣어 다시 계산했어요. 1단계에서 넣은 금액과 달라진 만큼이에요.',
       fraud:'나이대와 지역의 보이스피싱 피해 통계를 반영해요.',roadAge:'나이대별 교통사고 피해 통계를 반영해요.',medCost:'사는 지역의 의료비 수준을 반영해요.',
+      injury:'같은 나이대와 성별이 사고로 입원하는 비율을 반영해요. 교통사고와 일하다 다친 사고는 빼고 셌어요.',
       occInj:'하는 일의 업종별 산업재해 통계를 반영해요.',occInj0:'지금은 일터에서 다칠 일이 없어서 일하다 다치는 위험이 빠져요.',occ:'하는 일에 따라 이 위험이 달라져요.',
       hours:'근무시간대별 일 스트레스 통계를 반영해요.',house:'함께 사는 사람에 따라 이 위험이 달라져요.',income:'소득이 많을수록 돈 위험을 버틸 힘이 커요.',
       health:'스스로 답한 건강 상태를 반영해요.',assets:'모아 둔 돈으로 몇 달을 버틸 수 있는지 반영해요.',tenure:'사는 집 형태와 보증금 보호 상태에 따른 보증금 위험을 반영해요.',
@@ -166,6 +169,7 @@
     roadPer:function(p){return 'Per person: death '+eok(p.death)+' · serious '+man(p.serious)+' · slight '+man(p.slight)+' · minor '+man(p.reported)+'.';},
     floodT:function(a){return 'Storm and flood insurance · last 5 years · '+a;},
     floodP:function(o,all){return o.houseN.toLocaleString('en-US')+' home claims paid, '+man(o.houseN?o.houseWon/o.houseN:0)+' on average (Korea: '+all.houseN.toLocaleString('en-US')+', '+man(all.houseWon/all.houseN)+'). Only insured homes are counted, so it is not in the index.';},
+    injury:function(x){return 'Age'+(x.sex==='all'?'':' and sex')+' · '+(x.to?x.from+'-'+x.to:x.from+'+')+(x.sex==='all'?'':x.sex==='f'?' female':' male');},
     occInj:function(x){return 'Work · '+opt(2,x.occ)+(x.work?'':' · no workplace exposure');},
             hours:function(x){return 'Weekly hours · '+x.band;},
             workT:function(n){return 'If you get hurt at work · '+n;},
@@ -191,6 +195,7 @@
       suicide:'Reflects mental-health statistics for your age and sex.',district:'Reflects your area\'s safety statistics (traffic, fire, crime and more).',regionType:'No district statistics here, so the area type is used instead.',
       hazard:'Reflects fine dust, nearby factories, power plants and incinerators, and fire and natural-disaster losses in your area.',disaster:'Reflects natural-disaster losses in your area.',court:'Reflects lawsuit statistics for your court district.',
       fraud:'Reflects voice-phishing losses for your age group and area.',roadAge:'Reflects road-casualty statistics for your age group.',medCost:'Reflects the level of medical spending in your area.',
+      injury:'Reflects how often people of your age and sex are admitted to hospital for accidents, without road crashes and work injuries.',
       occInj:'Reflects workplace-injury statistics for your industry.',occInj0:'You are not exposed to workplace accidents right now, so that part is left out.',occ:'Your work changes this risk.',
       hours:'Reflects work-stress statistics by weekly hours.',house:'Who you live with changes this risk.',income:'A higher income gives you more room to absorb money shocks.',
       health:'Reflects the health you reported.',assets:'Reflects how many months your savings would last.',tenure:'Reflects deposit risk for your type of home and how the deposit is protected.',
@@ -259,6 +264,7 @@
     var Q=L.qd||{};
     if(s.x&&s.x.own===true)return (s.x.over===true&&s.f==='snsUse'?L.snsOver:L.snsOwn)||'';   /* SNS steps come from the person's own record, not a public statistic */
     if(s.f==='occInj'&&s.x&&!s.x.work)return Q.occInj0||'';
+    if(k==='M2'&&s.f==='district'&&Q.districtM2)return Q.districtM2;
     var t=Q[s.f]||'';
     if(s.f==='occ'&&k==='M8'&&s.x===13)t+=L.joblessQ;
     return t;
@@ -399,6 +405,7 @@
 
     body.appendChild(el('div','rk-h',esc(L.howT)));
     body.appendChild(el('p','rk-p',esc(L.how(name,score,pct,Math.round(r.idx||0)))));
+    if(k==='M2'&&KO){body.appendChild(el('div','rk-h',esc(L.accT)));body.appendChild(el('p','rk-p',esc(L.accP)));}
 
     var trace=r.trace&&r.trace[k];
     if(!r.stage){                                             /* sample, or details locked */

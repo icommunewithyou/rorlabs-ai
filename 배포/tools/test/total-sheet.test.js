@@ -45,7 +45,7 @@ test('own result: index, grade, range, share of income, loss and rank are those 
 });
 test('no answers yet: the numbers are said to be the sample person\'s, and the 8 questions are offered', async () => {
   const p = await visit(), m = show(p);
-  assert.ok(m.textContent.includes('예시 인물의 숫자예요. 질문 8개에 답하면 내 숫자로 바뀌어요.')); assert.ok(m.textContent.includes('위험 지수 95'));
+  assert.ok(m.textContent.includes('예시 인물의 숫자예요. 질문 8개에 답하면 내 숫자로 바뀌어요.')); assert.ok(m.textContent.includes('위험 지수 90'));
   button(m, '질문 8개로 내 지수 보기').onclick(); assert.ok(dialog(p).querySelector('.ob-prog'));
 });
 test('locked: the sample, and the way to open it is the passphrase', async () => {
