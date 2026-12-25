@@ -303,9 +303,9 @@ function page(o) {
 }
 const chosen = (sel) => (sel.children.find((c) => c.selected) || sel.children[0]).value;
 
-test('the Korean form shows the eight questions as before, then the new ones with their own label', () => {
+test('the Korean form shows the first questions as before, then the new ones with their own label', () => {
   const p = page();
-  assert.equal(p.modal().querySelectorAll('.ob-grp').length, 5 + 5);
+  assert.equal(p.modal().querySelectorAll('.ob-grp').length, 6 + 5);
   assert.ok(p.words().includes('모두 선택이에요. 답은 이 기기에서만 계산하고, 우리는 볼 수 없어요.'));
   for (const f of C.FIELDS) {
     const label = p.modal().all().find((x) => x.tag === 'label' && x.attrs.for === 'lw-' + f);
@@ -408,8 +408,8 @@ test('a save keeps the new answers with the old ones, 0 too, and drops what was 
   assert.deepEqual(JSON.parse(p.store['ror-s2']), { credit: 700, homesHouse: 0, tollYear: 0 });
 });
 test('the list before the form has one line for the new questions, filled only by answers that are seen', () => {
-  const line = (s2) => { const p = page({ s2 }); p.win.RORLabs.openStage2(); const rows = p.modal().querySelector('.ob-src').children.map((x) => x.textContent); return [rows.length, rows[5]]; };
-  assert.equal(line(null)[0], 6); assert.match(line(null)[1], /집·차·연말정산·연금.*입력 전/); assert.match(line({ homesHouse: 0 })[1], /입력됨/);
+  const line = (s2) => { const p = page({ s2 }); p.win.RORLabs.openStage2(); const rows = p.modal().querySelector('.ob-src').children.map((x) => x.textContent); return [rows.length, rows[6]]; };
+  assert.equal(line(null)[0], 7); assert.match(line(null)[1], /집·차·연말정산·연금.*입력 전/); assert.match(line({ homesHouse: 0 })[1], /입력됨/);
   assert.match(line({ credit: 700, joint: 1 })[1], /입력 전/);
 });
 test('nothing of the new answers is sent or written elsewhere', async () => {
@@ -423,7 +423,7 @@ test('the English page, and a Korean page without the new script, keep their for
   const groups = (o) => page(o).modal().querySelectorAll('.ob-grp').length;
   const en = page({ lang: 'en' }), was = page({ lang: 'en', law: false });
   assert.equal(en.words(), was.words()); assert.equal(groups({ lang: 'en' }), en.I.T.s2Groups.length); assert.doesNotMatch(en.words(), /[가-힣]/);
-  assert.equal(groups({ law: false }), 5); assert.equal(groups({ noMonth: true }), 5);
+  assert.equal(groups({ law: false }), 6); assert.equal(groups({ noMonth: true }), 6);
   const stored = { ...SALE, sellYm: 202612, tollYear: 0, carPrice: '3000' };
   for (const o of [{ law: false }, { noMonth: true }]) { const p = page({ ...o, s2: { credit: 700, visits: 3, ...stored } }); p.save(); assert.deepEqual(plain(p.I.state.s2), { credit: 700, ...stored }); }
   const names = read('assets/ror-onboard.js').match(/var LAW_KEYS='([^']*)'/)[1].split(' ');

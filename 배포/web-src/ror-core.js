@@ -42,14 +42,14 @@
   /* what each step may show: 1 = the user's own answer as given, [..] = these fields only (no coefficients) */
   var SHOW={age:1,sex:1,occ:1,house:1,health:1,housing:1,healthIns:1,carIns:1,empIns:1,owned:1,
     medAge:['from'],suicide:['from','sex'],district:['sido','sgg','level'],regionType:['cat'],hazard:['sido','sgg','level'],disaster:['sido'],
-    court:['sido','part'],fraud:['band','agency'],roadAge:['from','to'],medCost:['level','sgg'],occInj:['occ','work'],hours:['band'],
-    income:['income'],assets:['months','risky'],tenure:['i','p'],invest:['loss'],
+    court:['sido','part'],fraud:['band','agency'],roadAge:['from','to'],medCost:['level','sgg'],injury:['from','to','sex'],occInj:['occ','work'],hours:['band'],
+    income:['income'],assets:['months','risky'],tenure:['i','p'],invest:['loss'],macro:['loss'],macro2:['loss'],
     assets2:['months'],invest2:['loss'],credit:['score'],dsr:['dsr'],debt:['ratio'],jobType:['jt'],jobYears:['years'],visits:['n'],chronic:['c'],
     pension:['monthly'],driving:['score'],accidents:['n'],steps:['n'],screen:['h'],
     krChronic:['n','band','org','year'],krCredit:['score','org','year','assumed'],krJobYears:['years','org','year','approx','assumed'],krCarYears:['i','org','year','approx','assumed'],
     law:[],law2:[],noFines:[],   /* the errors and unrounded points are the engine's own; the amounts are in r.law */
     snsUse:['change','own','over'],snsNight:['change','own','over'],snsHarsh:['change','own'],snsBurden:['change','own'],snsCare:['change','own'],snsWidth:['change','own']};   /* own: from the person's own record, not a public statistic. over: above the reference level too */
-  var KEEP=['stage','m','mi','idx','idxLo','idxHi','grade','band','el','elLo','elHi','elMonths','A','T','top','best','shares','version','months','risky','region','stage1Idx','m1','dsr','skipped2','s2Filled','s2Fields','shared','law'];   /* shared = the result without SNS steps: what leaves the device (api/engine.js serverPayload) */
+  var KEEP=['stage','m','mi','idx','idxLo','idxHi','grade','band','el','elLo','elHi','elMonths','A','T','top','best','shares','version','months','risky','region','stage1Idx','m1','dsr','skipped2','s2Filled','s2Fields','shared','law','macro'];   /* shared = the result without SNS steps: what leaves the device (api/engine.js serverPayload) */
   function step(s){
     var a=SHOW[s.f],x=s.x,o;
     if(a===1)o=x;
@@ -103,6 +103,7 @@
       if(Ai&&used('hazard'))push(Ai.meta.source);
       if(cal&&used('court'))push('법원행정처');
       if(cal&&cal.invest&&(used2('invest')||used2('invest2')))(cal.invest.sources||[]).forEach(push);
+      if(cal&&cal.macro&&(used2('macro')||used2('macro2')))push(cal.macro.source);
       if(Wk&&(used('occInj')||k==='M2'))(Wk.meta.sources||[]).forEach(push);
       if(Wk&&used('hours'))push(Wk.meta.hoursSource);
       return out;
