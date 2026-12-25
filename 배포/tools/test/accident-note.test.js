@@ -27,6 +27,11 @@ test('the sex-and-age step reads in plain words in both languages', () => {
   assert.equal(f[1]({ from: 45, to: 54, sex: 'f' }), 'Age and sex · 45-54 female');
   assert.equal((risk.match(/injury:'[^']+'/g) || []).length, 2);
 });
+test('the area line of the accident window does not name traffic: only the life-safety grade is used there', () => {
+  assert.match(read('api/engine.js'), /e\.M2 = gd\(3, 5\);\s+\/\* 사고: life-safety grade \*\//);
+  assert.equal(grab(/districtM2:'([^']*)'/), '사는 지역의 생활안전 등급(행정안전부 지역안전지수)을 반영해요. 교통 등급은 넣지 않았어요.');
+  assert.ok(risk.includes("if(k==='M2'&&s.f==='district'&&Q.districtM2)return Q.districtM2;"));
+});
 test('the browser engine lets out the band and the sex, never the ratio', () => {
   assert.match(read('web-src/ror-core.js'), /injury:\['from','to','sex'\]/);
 });

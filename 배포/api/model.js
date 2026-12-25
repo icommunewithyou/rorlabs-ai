@@ -21,7 +21,7 @@ const DROP = {
   RORFraud: ['meta.built', 'meta.crimeLossEok', 'meta.crimeByType', 'meta.crimeMethod', 'meta.nat.impersonation', 'meta.nat.loan'],
   RORRoad: ['meta.built', 'meta.trend', 'meta.pages', 'meta.casualtyWon', 'meta.propertyWon', 'meta.agencyWon', 'meta.floodWon', 'meta.floodYears', 'meta.personalWon', 'meta.popSource'],
   RORHealth: ['meta.built', 'meta.rateByAge'],
-  RORWork: ['meta.built', 'hours.dep', 'hours.anx', 'hours.depWork', 'hours.anxWork', 'hours.depAll', 'hours.anxAll'],
+  RORWork: ['meta.built', 'injury.per100k', 'hours.dep', 'hours.anx', 'hours.depWork', 'hours.anxWork', 'hours.depAll', 'hours.anxAll'],
   RORFire: ['meta.built'],
   RORAir: ['meta.built', 'meta.quality', 'meta.year', 'meta.rr10', 'meta.cf', 'meta.ugInd', 'meta.ugWaste', 'meta.capUg', 'meta.dpmNat', 'd.*.ind', 'd.*.pmLevel'],
   RORLaw: ['series.*.*.ref', 'assume.*.basis', 'base'],

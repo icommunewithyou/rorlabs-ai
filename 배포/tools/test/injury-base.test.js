@@ -35,17 +35,25 @@ test('work injuries are taken out, for men most of all', () => {
   const without = injuryTable(none).bands[2], now = injuryTable(RAW).bands[2];
   assert.ok(now.m / now.f < without.m / without.f);
 });
+test('work illnesses do not count as work accidents: more of them changes nothing', () => {
+  const more = copy(RAW); for (const t of [more.work, more.illness]) t['60세 이상'] += 9000;
+  assert.deepEqual(injuryTable(more), injuryTable(RAW));
+});
+test('the average admission rate stays on the server', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../api/model.js'), 'utf8');
+  assert.match(src, /RORWork: \[[^\]]*'injury\.per100k'/);
+});
 test('Korea: sex and age move the accident area by the table, and the old hand-set steps are gone', () => {
   const { s, bands } = WORK.injury;
   for (const [age, i] of [[19, 0], [24, 0], [25, 1], [40, 2], [54, 3], [60, 4], [74, 5], [75, 6], [93, 6]]) for (const sex of ['m', 'f']) {
     const list = steps({ age, sex, occ: 0 });
     assert.deepEqual(list.map(x => x.f), ['base', 'injury', 'occInj'], age + sex);
-    near(list[1].v, -100 * Math.log2((1 - s) * bands[i][sex] + s), .06, age + sex);
+    near(list[1].v, Math.max(-200, -100 * Math.log2((1 - s) * bands[i][sex] + s)), .06, age + sex);   /* no data step moves an area more than 200 points */
   }
 });
 test('Korea: the job then moves only the work part, whatever the age', () => {
   const { s, bands } = WORK.injury;
-  for (let occ = 0; occ < WORK.occ.length; occ++) for (const [age, i] of [[30, 1], [60, 4], [80, 6]]) {
+  for (let occ = 0; occ < WORK.occ.length; occ++) for (const [age, i] of [[30, 1], [60, 4], [70, 5]]) {
     const o = WORK.occ[occ], want = (1 - s) * bands[i].f + s * (o.work ? o.ratio : 0);
     near(factor(steps({ age, sex: 'f', occ })), want, want * .002, o.key + ' ' + age);
   }

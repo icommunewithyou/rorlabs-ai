@@ -99,7 +99,7 @@
     fraud:function(x){return '보이스피싱 · '+x.band+(x.agency?' · '+x.agency+'경찰청 관할':'');},
         qd:{base:'이 영역의 전국 평균에서 출발해요. 내 답에 따라 아래 줄들이 예상 손해를 늘리거나 줄여요.',
       age:'나이에 따라 다치거나 아플 가능성이 달라져요.',medAge:'같은 나이대 사람들이 병원비를 얼마나 쓰는지 반영해요.',sex:'성별에 따른 통계 차이를 반영해요.',
-      suicide:'같은 나이·성별의 마음건강 통계를 반영해요.',district:'사는 지역의 안전 통계(교통·화재·범죄 등)를 반영해요.',regionType:'시·군·구 통계가 없어 지역 유형으로 대신했어요.',
+      suicide:'같은 나이·성별의 마음건강 통계를 반영해요.',district:'사는 지역의 안전 통계(교통·화재·범죄 등)를 반영해요.',districtM2:'사는 지역의 생활안전 등급(행정안전부 지역안전지수)을 반영해요. 교통 등급은 넣지 않았어요.',regionType:'시·군·구 통계가 없어 지역 유형으로 대신했어요.',
       hazard:'사는 지역의 초미세먼지, 가까운 공장·발전소·소각장, 화재와 자연재난 피해 통계를 반영해요.',disaster:'사는 지역의 자연재난 피해 통계를 반영해요.',court:'관할 법원의 소송 통계를 반영해요.',
       law:'확정된 제도 변화로 앞으로 1년에 늘어나는 돈을 반영해요.',law2:'2단계 답까지 넣어 다시 계산했어요. 1단계에서 넣은 금액과 달라진 만큼이에요.',
       fraud:'나이대와 지역의 보이스피싱 피해 통계를 반영해요.',roadAge:'나이대별 교통사고 피해 통계를 반영해요.',medCost:'사는 지역의 의료비 수준을 반영해요.',
@@ -264,6 +264,7 @@
     var Q=L.qd||{};
     if(s.x&&s.x.own===true)return (s.x.over===true&&s.f==='snsUse'?L.snsOver:L.snsOwn)||'';   /* SNS steps come from the person's own record, not a public statistic */
     if(s.f==='occInj'&&s.x&&!s.x.work)return Q.occInj0||'';
+    if(k==='M2'&&s.f==='district'&&Q.districtM2)return Q.districtM2;
     var t=Q[s.f]||'';
     if(s.f==='occ'&&k==='M8'&&s.x===13)t+=L.joblessQ;
     return t;

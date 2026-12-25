@@ -6,8 +6,9 @@
    - 177 / DT_11760NP54, NP55  질병관리청 퇴원손상심층조사 손상환자의 퇴원환자수·퇴원율, 성별·연령별 (count ÷ rate = population)
    - 177 / DT_11760NP28        운수사고 손상환자의 퇴원환자수, 성별·연령별
    - 177 / DT_11760NP15        손상시 활동별, 성별: 업무중 ÷ (전체 − 미상 − 이동중) = the work share of the rest
-   - 118 / DT_11806_N003       산업재해 연령별 재해자수: how the work injuries spread over the ages. Its last band, 60+, is split
-                               by the number of workers (101 / DT_1DA7024S). The same spread is used for men and women. */
+   - 118 / DT_11806_N003, N036 산업재해 연령별 재해자수 − 업무상질병 연령별: how the work accidents spread over the ages (work
+                               illnesses, mostly at 60+, are no accidents). The last band, 60+, is split by the number of
+                               workers (101 / DT_1DA7024S). The same spread is used for men and women. */
 'use strict';
 const BANDS = [['15-24세', 15], ['25-34세', 25], ['35-44세', 35], ['45-54세', 45], ['55-64세', 55], ['65-74세', 65], ['75세이상', 75]];
 const CHILD = '0-14세', SEX = { m: '남자', f: '여자' };
@@ -20,17 +21,18 @@ async function fetchRaw(kosis) {
   const table = (orgId, tblId, period) => kosis(Object.assign({ orgId, tblId, objL2: 'ALL' }, period));
   const cells = (rows, item) => { const o = {}; for (const r of rows) if (r.ITM_NM === item && r.DT !== '-' && isFinite(+r.DT)) (o[r.C1_NM] = o[r.C1_NM] || {})[r.C2_NM.replace(/^ㆍ/, '')] = +r.DT; return o; };
   const injured = await table('177', 'DT_11760NP54', { newEstPrdCnt: '1' }), year = injured[0].PRD_DE, same = { startPrdDe: year, endPrdDe: year };
-  const [rate, road, activity, work, employed] = await Promise.all([table('177', 'DT_11760NP55', same), table('177', 'DT_11760NP28', same),
-    table('177', 'DT_11760NP15', same), table('118', 'DT_11806_N003', same), table('101', 'DT_1DA7024S', same)]);
+  const [rate, road, activity, work, illness, employed] = await Promise.all([table('177', 'DT_11760NP55', same), table('177', 'DT_11760NP28', same),
+    table('177', 'DT_11760NP15', same), table('118', 'DT_11806_N003', same), table('118', 'DT_11806_N036', same), table('101', 'DT_1DA7024S', same)]);
   return { year: +year, injured: cells(injured, '퇴원환자수'), rate: cells(rate, '퇴원율'), road: cells(road, '퇴원환자수'), activity: cells(activity, '퇴원환자수'),
-    work: cells(work, work[0].ITM_NM)['총계'], employed: cells(employed, employed[0].ITM_NM)['계'] };
+    work: cells(work, work[0].ITM_NM)['총계'], illness: cells(illness, illness[0].ITM_NM)['총계'], employed: cells(employed, employed[0].ITM_NM)['계'] };
 }
 
 /** Each band's share of all work injuries. */
 function workSpread(raw) {
-  const n = BANDS.map((b, i) => sum((WORK_BANDS[i] || []).map(k => raw.work[k])));
+  const accidents = k => raw.work[k] - raw.illness[k];
+  const n = BANDS.map((b, i) => sum((WORK_BANDS[i] || []).map(accidents)));
   const workers = sum(OLD_WORKERS.map(([k]) => raw.employed[k]));
-  for (const [k, i] of OLD_WORKERS) n[i] += raw.work[OLD] * raw.employed[k] / workers;
+  for (const [k, i] of OLD_WORKERS) n[i] += accidents(OLD) * raw.employed[k] / workers;
   return n.map(x => x / sum(n));
 }
 /** {year, s, bands:[{from, m, f, all}]}: rate ÷ the average adult's rate; s = the work share of accidents outside traffic. */

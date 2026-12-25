@@ -208,7 +208,7 @@
     var I = WD.injury, i = 0, k = sex === 'm' || sex === 'f' ? sex : 'all'; age = +age || 40;
     while (i + 1 < I.bands.length && age >= I.bands[i + 1].from) i++;
     var nw = I.bands[i][k], next = I.bands[i + 1];
-    return { v: Math.round(-100 * Math.log((1 - I.s) * nw + I.s) / Math.LN2 * 10) / 10, nw: nw, from: I.bands[i].from, to: next ? next.from - 1 : null, sex: k, year: I.year };
+    return { v: Math.round(capped(-100 * Math.log((1 - I.s) * nw + I.s) / Math.LN2) * 10) / 10, nw: nw, from: I.bands[i].from, to: next ? next.from - 1 : null, sex: k, year: I.year };
   }
   function workEffect(occ, nw) {
     var WD = dataFile('RORWork', 'work-data.js'); if (!WD) return null;
