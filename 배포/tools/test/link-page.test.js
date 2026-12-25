@@ -295,8 +295,8 @@ test('the operator page shows how many accounts there are and how many devices t
 });
 
 test('the page version and the offline cache name moved on with this change', () => {
-  assert.ok(page.includes('ror-core.js?v=20261225f') && englishPage.includes('ror-core.js?v=20261225f'));
-  assert.ok(read('sw.js').includes("'rorlabs-ko-v93'"));
+  assert.ok(page.includes('ror-core.js?v=20261225g') && englishPage.includes('ror-core.js?v=20261225g'));
+  assert.ok(read('sw.js').includes("'rorlabs-ko-v94'"));
 });
 
 test('joining: when this device cannot save after the server added it, the words say to remove it from the list and try again', async () => {

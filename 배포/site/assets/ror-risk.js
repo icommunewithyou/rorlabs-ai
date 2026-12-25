@@ -471,6 +471,7 @@
     if(k==='M8'&&KO&&window.RORMind&&window.RORMind.card)window.RORMind.card(body);   /* 내 SNS 기록 (ror-mind-ui.js) */
 
     var ab=window.RORActions?window.RORActions.areaBlock(k):null;if(ab)body.appendChild(ab);
+    var cb=window.RORCare?window.RORCare.block(k):null;if(cb)body.appendChild(cb);   /* a painting and one calming thing to try (ror-care.js) */
     body.appendChild(el('div','rk-h',esc(L.srcT)));
     var src=el('ul','rk-src');sourcesFor(k,trace,r.trace2&&r.trace2[k],KO&&!(st.s1&&st.s1.country==='US')?'KR':'US').forEach(function(t){src.appendChild(el('li','',esc(t)));});body.appendChild(src);
 
