@@ -22,7 +22,7 @@ test('the money window shows both parts, for a usual year and for the worst one'
   const p = await visit(ME), t = words(p), x = p.win.RORLabs._.state.r1.macro;
   assert.ok(t.includes(TITLE)); assert.ok(x.won.loss > 0 && x.loan.loss > 0);
   for (const v of [x.won.loss, x.won.worst, x.loan.loss, x.loan.worst]) assert.ok(t.includes(p.win.RORLabs._.T.curr(v)), String(v));
-  assert.ok(/2008년/.test(t) && /2022년/.test(t)); assert.ok(t.includes('어림'), 'the debt is a guess and is said to be one');
+  assert.ok(/2008년/.test(t) && /2022년/.test(t)); assert.ok(t.includes('2000년(대출금리는 통계가 시작된 2001년)부터')); assert.ok(t.includes('어림'), 'the debt is a guess and is said to be one');
   assert.ok(t.includes('한국은행'), 'who published it');
 });
 test('the own answer is shown as the own answer, and none as no loan', async () => {

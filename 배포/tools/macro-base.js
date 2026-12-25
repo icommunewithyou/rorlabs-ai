@@ -76,7 +76,7 @@ function debts(d) {
 }
 function macro(raw) {
   const D = debts(raw.debt);
-  return { won: expected(priceLosses(raw.won.filter(x => x[0] >= FROM))), loan: expected(loanLosses(raw)), spend: spending(raw.spend),
+  return { won: expected(priceLosses(raw.won.filter(x => x[0] >= FROM))), loan: Object.assign(expected(loanLosses(raw)), { from: raw.loanAll[0][0].slice(0, 4) }), spend: spending(raw.spend),
     debt: D, floating: r(raw.floatingShare[1] / 100, 3), from: FROM.slice(0, 4), to: raw.won[raw.won.length - 1][0].slice(0, 4), source: raw.source };
 }
 function withMacro(cal, raw) { return Object.assign({}, cal, { macro: macro(raw) }); }

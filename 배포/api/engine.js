@@ -371,7 +371,7 @@
     var spend = Math.round(A * lerp(X.spend, A / CAL.meta.Yref)), home = i === 2 ? (h[1] + h[2]) / 2 : i === 3 ? h[2] : h[i] || 1;   /* 반전세: between 전세 and 월세 */
     var debt = Math.round(own ? +floatLoan * MAN : A * D.all * band(D.age, +s.age || 40)[1] * home * X.floating);
     var won = { spend: spend, loss: Math.round(spend * X.won.rate), worst: Math.round(spend * X.won.worst), from: X.won.worstFrom };
-    var loan = { debt: debt, own: own, loss: Math.round(debt * X.loan.rate), worst: Math.round(debt * X.loan.worst), from: X.loan.worstFrom };
+    var loan = { debt: debt, own: own, loss: Math.round(debt * X.loan.rate), worst: Math.round(debt * X.loan.worst), from: X.loan.worstFrom, since: X.loan.from };
     return { loss: won.loss + loan.loss, won: won, loan: loan, since: X.from, to: X.to };
   }
 
