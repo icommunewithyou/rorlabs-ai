@@ -100,7 +100,7 @@
   /* ------------------------------------------------------------------ device location → district name */
   function getPos(){return new Promise(function(res,rej){if(!navigator.geolocation)return rej('na');navigator.geolocation.getCurrentPosition(function(p){res(p.coords);},function(){rej('denied');},{timeout:12000,maximumAge:60000});});}
   /* the district boundaries are a file on this site, fetched on first use: the coordinates never leave the device */
-  var DISTRICTS_URL='/assets/kr-districts.js?v=20261225b', districtsP=null;
+  var DISTRICTS_URL='/assets/kr-districts.js?v=20261225c', districtsP=null;
   function loadDistricts(){
     if(window.RORDistricts)return Promise.resolve(window.RORDistricts);
     if(!districtsP)districtsP=new Promise(function(res,rej){
@@ -288,7 +288,7 @@
   }
 
   /* nav entry */
-  function addNav(){var nav=document.querySelector('.nav .wrap');if(!nav||nav.querySelector('.ob-placebtn'))return;var b=el('button','ob-placebtn','<i class="ph ph-map-pin" aria-hidden="true"></i><span class="lbl"> '+T.nav+'</span>');b.type='button';b.setAttribute('aria-label',T.nav);b.style.cssText='border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap';b.onclick=openPlaces;var ref=nav.querySelector('.ob-lockbtn,.ob-listbtn,.theme,.lang');nav.insertBefore(b,ref||null);}
+  function addNav(){var nav=document.querySelector('.nav .wrap');if(!nav||nav.querySelector('.ob-placebtn'))return;var b=el('button','ob-placebtn','<i class="ph ph-map-pin" aria-hidden="true"></i><span class="lbl"> '+T.nav+'</span>');b.type='button';b.setAttribute('aria-label',T.nav);b.style.cssText='border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--radius-btn,10px);padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap';b.onclick=openPlaces;var ref=nav.querySelector('.ob-lockbtn,.ob-listbtn,.theme,.lang');nav.insertBefore(b,ref||null);}
   addNav();
   if(PUSH_OK&&pushOn()&&!state.locked){setTimeout(function(){syncSub().catch(function(){});},4000);}
   /* setTopic: used by the weekly summary to switch the Monday push on; the other topics stay as they are */

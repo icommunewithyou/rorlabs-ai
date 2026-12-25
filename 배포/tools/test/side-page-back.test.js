@@ -31,7 +31,7 @@ test('both pages have the button at the top, always in sight, and again at the e
     assert.match(h, /<script src="\/assets\/ror-back\.js\?v=\w+" defer><\/script>/);
   }
   const css = read('assets/ror-site.css');
-  assert.match(css, /\.side-nav\{[^}]*position:sticky;top:0;/); assert.match(css, /\.side-back\{[^}]*min-height:44px/);
+  assert.match(css, /\.side-nav\{[^}]*position:sticky;top:0;/); assert.match(css, /\.side-back\{[^}]*min-height:var\(--btn-h\)/);
 });
 test('it goes back to the page the reader came from', () => {
   assert.deepEqual(press({ referrer: 'https://rorlabs.ai/', length: 3 }), { back: 1, prevented: true });
@@ -44,7 +44,7 @@ test('from a search result, a new tab or an unknown place the link itself is fol
 });
 test('the links in the sheets stand out as ways to another page', () => {
   const src = read('assets/ror-risk.js'), rule = src.match(/\.rk-go\{[^}]*\}/)[0];
-  for (const w of ['font-weight:800', 'color:var(--navy', 'background:var(--navy-soft', 'min-height:44px']) assert.ok(rule.includes(w), w);
+  for (const w of ['font-weight:800', 'color:var(--navy', 'background:var(--navy-soft', 'min-height:var(--btn-h']) assert.ok(rule.includes(w), w);
   for (const l of ['<a class="rk-go" href="/downturn.html">증시 하락장 점검 보기 →</a>', '<a class="rk-go" href="/insurance.html">보험금 점검 보기 →</a>', '<a class="rk-go" href="/insurance.html#auto">자동차보험 보험금 점검 보기 →</a>']) assert.ok(src.includes(l), l);
 });
 const SCRIPTS = ['ror-law.js', 'ror-sealed.js', 'ror-onboard.js', 'ror-risk.js'];
