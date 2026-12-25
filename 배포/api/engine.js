@@ -405,8 +405,9 @@
 
   /* stage 1 input: {age, sex:'m'|'f', sido, sgg, occ, hours(0-4 weekly-hours band, workers only), house, income(만원/월), health, assets:{dep,stock,deriv,coin}(만원), housing, deposit(0 보증보험·1 1순위·2 선순위/깡통, 전세·반전세만), country:'KR'|'US', fx, asOf('YYYY-MM', the month the rule changes are counted from)} */
   function stage1(s) { return firstStage(s).r; }
-  /* {r: the result, m9: the M9 score before the rule changes, not rounded or clipped, lawV: their points}. Stage 2 puts its
-     own rule changes in from m9; neither is in the result, so the page never has them. */
+  /* {r: the result, m9: the M9 score before the rule changes, not rounded or clipped, lawV: their points, cut4: what the
+     limits of 0-1000 cut off M4, 0 for nearly everyone}. Stage 2 puts its own rule changes in from m9 and takes the
+     investments out with cut4; none of them is in the result, so the page never has them. */
   function firstStage(s) {
     /* every adjustment goes through add(), which also records it in trace[module] so the site can show
        "why is my transport score 565" step by step. The arithmetic is exactly the sum of the steps. */
@@ -452,7 +453,8 @@
       region: de ? de.level : 'type', trace: tr };
     if (lw) meta.law = lawResult(lw, m.M9);
     if (mc) meta.macro = mc;
-    return { r: finish(m, A, meta, s.country, tr), m9: m9, lawV: lw ? lw.v : 0 };
+    var cut4 = Math.round(m.M4) - clip(m.M4);                        /* before finish(), which clips m itself */
+    return { r: finish(m, A, meta, s.country, tr), m9: m9, lawV: lw ? lw.v : 0, cut4: cut4 };
   }
 
   /* stage 2 input: {credit(0-1000), annualIncome(만원), jobType(0 정규직·1 계약직·2 자영업·3 프리랜서·4 무직), tenure(years),
@@ -481,8 +483,11 @@
     if (field === 'carYears') return whole(v, 4) != null;
     var n = +v; return isFinite(n) && n >= 0 && (field !== 'credit' || n <= 1000);
   }
-  function linkedBalances(s2, r1s, monthly, fx, A, m, add) {       /* connected balances replace the self-reported savings/investments of stage 1 */
+  /* connected balances replace the self-reported savings/investments of stage 1. investV is all the points of that step, so
+     it comes out of the score before the limit (cut4 back in): out of the clipped one it would take more than was there */
+  function linkedBalances(s2, one, monthly, fx, A, m, add) {
     if (!(given(s2.deposits) || given(s2.invest) || given(s2.derivCoin))) return;
+    var r1s = one.r; m.M4 += one.cut4;
     var dc = +s2.derivCoin || 0, a2 = { dep: +s2.deposits || 0, stock: +s2.invest || 0, deriv: dc / 2, coin: dc / 2 };
     var ae2 = assetEffect(monthly, a2); add('M4', ae2.delta - (r1s.assetDelta || 0), 'assets2', { months: Math.round(ae2.months * 10) / 10 });
     var iv2 = investEffect(a2, fx, A, m.M4 - (r1s.investV || 0));
@@ -612,7 +617,7 @@
     var fx = s1.fx || 10000;
     var annual = +s2.annualIncome > 0 ? +s2.annualIncome : (+s1.income || 0) * 12, monthly = annual / 12;   /* 만원 */
     var A = Math.max(annual * fx, 18000000);
-    linkedBalances(s2, r1s, monthly, fx, A, m, add);
+    linkedBalances(s2, one, monthly, fx, A, m, add);
     var macro = krMacro(s1, s2, r1s, A, m, add);
     var S = CAL && CAL.stage2;
     if (S) {
