@@ -11,7 +11,8 @@
 #
 # Installed at /root/bin/watch-rorlabs.sh on both servers, run by cron:
 #   KVM2  */5 * * * * flock -n /root/watch/lock /root/bin/watch-rorlabs.sh
-#   KVM4  */5 * * * * WATCH_VIEW=outside WATCH_ENV=/root/ror_sites/.env flock -n /root/watch/lock /root/bin/watch-rorlabs.sh
+#   KVM4  */5 * * * * WATCH_VIEW=outside WATCH_ENV=/root/ror_sites/.env WATCH_TO=<the operator address of KVM2> flock -n /root/watch/lock /root/bin/watch-rorlabs.sh
+# WATCH_TO: KVM4's .env has its own OPERATOR_EMAIL (the English site writes to it), so the address is given here.
 # The Resend key, MAIL_FROM and OPERATOR_EMAIL are read from the site's .env only when a mail is sent: no copy is
 # kept, and the key goes to curl on stdin, never on its command line. State and its own log are in /root/watch.
 # The WATCH_* variables exist for the tests (tools/test/watch.test.js).
@@ -95,7 +96,7 @@ send_mail() {   # $1 subject, $2 text with \n between lines (already clean)
   day="$STATE/mails-$(date -u -d "@$NOW" +%Y%m%d)"
   sent=$(cat "$day" 2>/dev/null || echo 0)
   [ "$sent" -lt "$MAX_MAILS_A_DAY" ] || { say "오늘 보낼 수 있는 메일 상한($MAX_MAILS_A_DAY)에 닿아 보내지 않았어요: $1"; return 1; }
-  key=$(env_value RESEND_API_KEY); from=$(env_value MAIL_FROM); to=$(env_value OPERATOR_EMAIL)
+  key=$(env_value RESEND_API_KEY); from=$(env_value MAIL_FROM); to=${WATCH_TO:-$(env_value OPERATOR_EMAIL)}
   if [ -z "$key" ] || [ -z "$from" ] || [ -z "$to" ]; then say "메일 설정(RESEND_API_KEY, MAIL_FROM, OPERATOR_EMAIL)이 없어서 보내지 못했어요: $1"; return 1; fi
   body=$(mktemp "$STATE/mail.XXXXXX")
   printf '{"from":"%s","to":["%s"],"subject":"%s","text":"%s"}' "$(clean "$from")" "$(clean "$to")" "$1" "$2" > "$body"

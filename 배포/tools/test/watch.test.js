@@ -261,3 +261,18 @@ test('a certificate check that never answers is cut off, and the mail about the 
   assert.match(m[0].text, /인증서를 읽지 못했어요/);
   assert.match(m[0].text, /브라우저/, 'asks to look from your own browser first');
 });
+
+/* 2026-12-26: the other server's .env still had an older operator address (its own site uses it), and the test mail
+   went there. The watch can be told where to write, without touching that file. */
+test('WATCH_TO sends the mails to that address instead of the one in the env file', opts, (t) => {
+  const w = setup(t);
+  const env = { WATCH_VIEW: 'outside', WATCH_TO: 'watch@example.com', FAKE_SITE_CODE: '502' };
+  w.run(env); w.run(env);
+  assert.deepStrictEqual(w.mails()[0].to, ['watch@example.com']);
+  const ok = w.runArgs(['--test'], { WATCH_TO: 'watch@example.com' });
+  assert.strictEqual(ok.status, 0, ok.stderr);
+  assert.deepStrictEqual(w.mails()[1].to, ['watch@example.com']);
+  fs.writeFileSync(path.join(w.dir, '.env'), `RESEND_API_KEY=${KEY}\nMAIL_FROM=ROR Labs <noreply@rorlabs.ai>\n`);
+  w.run(Object.assign({}, env, { FAKE_SITE_CODE: '200' }));
+  assert.match(w.mails()[2].subject, /다시 정상/, 'works with no operator address in the env file at all');
+});
