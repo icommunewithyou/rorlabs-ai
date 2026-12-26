@@ -754,3 +754,10 @@ footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 .side-nav a{white-space:nowrap}
 @media (max-width:420px){.side-nav a[href="/privacy.html"]{display:none}}   /* no room; it is in the footer */
 .side-end{margin:28px 0 0;text-align:center}
+/* the way to 오늘의 촉 (play.html) from the first screen of the home */
+.play-link{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:16px 0 0;padding:0 6px 0 18px;border-radius:var(--radius-pill);background:var(--ink);color:var(--surface);font-family:var(--kr);font-size:14px;line-height:1.2;text-decoration:none;box-shadow:0 6px 20px rgba(20,20,20,.18)}
+.play-link b{font-weight:800}
+.play-link span{opacity:.78}
+.play-link i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--wave);color:#fff;font-size:16px}
+.play-link:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+@media (max-height:500px){.play-link{min-height:36px;margin-top:8px}.play-link span{display:none}}
