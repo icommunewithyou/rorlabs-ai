@@ -48,9 +48,10 @@
     if (day.runs.length) box.appendChild(runBlock(day.runs, o.runRow));
     return { node: box, heading: head };
   }
-  function dateField(label, value, min, max) {
+  /* any day up to today can be picked. An earliest day (the first day of the record) left a player of one day with
+     one day to pick, and put the day the field starts from below it */
+  function dateField(label, value, max) {
     var wrap = el('label', 'pl-log-field', label), input = el('input', '', null, { type: 'date', max: max });
-    if (min) input.min = min;
     input.value = value;
     wrap.appendChild(input);
     return { node: wrap, input: input };
@@ -60,10 +61,10 @@
 
   /* o: { record, today, row: an answer as a list row, runRow: the same for 연승 도전, onBack, say }. Gives { node, heading } like the other screens */
   function screen(o) {
-    var first = Object.keys(o.record.days).sort()[0] || null, month = C.span('1m', o.today);
+    var month = C.span('1m', o.today);
     var state = { kind: '1m', span: month, shown: PAGE };
     var node = el('div', 'pl-log'), h = el('h1', 'pl-h', '내 기록'), kinds = el('div', 'pl-log-kinds', null, { role: 'group', 'aria-label': '볼 기간' });
-    var own = el('div', 'pl-log-own'), from = dateField('부터', month.from, first, o.today), to = dateField('까지', o.today, first, o.today);
+    var own = el('div', 'pl-log-own'), from = dateField('부터', month.from, o.today), to = dateField('까지', o.today, o.today);
     var body = el('div', 'pl-log-body'), chips = {};
 
     /* focusAt: the day whose heading takes the keyboard (the first one "더 보기" added, as its button is gone) */

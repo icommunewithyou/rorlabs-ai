@@ -77,7 +77,7 @@ test('a period set by hand shows its days, in either order, and asks again when 
   p.button('기간 지정').click();
   assert.equal(own.hidden, false);
   const [from, to] = p.inputs();
-  assert.deepEqual([from.attrs.type, from.attrs.max, from.min], ['date', TODAY, '2024-05-05']);
+  assert.deepEqual([from.attrs.type, from.attrs.max], ['date', TODAY]);
   assert.deepEqual([from.value, to.value], ['2026-11-27', TODAY], 'it starts from the month that was showing');
   from.value = '2024-05-31'; to.value = '2024-05-01';
   from.on.change[0]();
@@ -88,6 +88,20 @@ test('a period set by hand shows its days, in either order, and asks again when 
   assert.ok(p.texts().includes('볼 기간의 첫 날과 끝 날을 골라 주세요.'));
   assert.equal(p.live.text, '볼 기간의 첫 날과 끝 날을 골라 주세요.', 'and it is said aloud, in place of the last tally');
   assert.deepEqual(dates(p), []);
+});
+
+test('with a record of today only, both dates can still be set to any day up to today', () => {
+  const p = page({ stored: stored([TODAY]) });
+  p.log.click();
+  p.button('기간 지정').click();
+  const [from, to] = p.inputs();
+  /* a first day of the record as the earliest day left one day to pick, and the day it starts from below it */
+  [from, to].forEach(f => { assert.ok(!f.min && !f.attrs.min, 'no earliest day'); assert.equal(f.attrs.max, TODAY); });
+  assert.deepEqual([from.value, to.value], ['2026-11-27', TODAY]);
+  assert.deepEqual(dates(p), [TODAY]);
+  from.value = '2026-12-01'; to.value = '2026-12-10';
+  to.on.change[0]();
+  assert.ok(p.texts().includes('이 기간에 푼 문제가 없어요.'));
 });
 
 test('a period with nothing in it says so', () => {
