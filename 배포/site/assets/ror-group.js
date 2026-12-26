@@ -7,8 +7,7 @@
 (function (root) {
   'use strict';
   var MIN_GROUP = 50, DECILES = 9, MIDDLE = 4, RETRY_MS = 60 * 1000;
-  var STAGES = { '10-19': 'teen', '20-29': 'young', '30-39': 'young', '40-49': 'middle', '50-59': 'mature', '60-69': 'old', '70+': 'old' };
-  var STAGE_NAMES = [['teen', '청소년기 (15~19세)'], ['young', '청년기 (20~39세)'], ['middle', '중년기 (40~49세)'], ['mature', '장년기 (50~59세)'], ['old', '노년기 (60세 이상)']];
+  var STAGES = ['15-24', '25-34', '35-44', '45-54', '55-64', '65-74', '75-84', '85+'];
   /* in the order of the answers to "하는 일은?" (OCC_GROUP in the engine) */
   var OCCS = ['office', 'professional', 'it', 'sales', 'education', 'care', 'field', 'driving', 'self', 'public', 'creative', 'student', 'home', 'jobless', 'retired'];
 
@@ -33,10 +32,12 @@
   var cells = at('grpRows').querySelectorAll('b'), note = at('grpNote'), selects = { stage: at('grpStage'), region: at('grpRegion'), occ: at('grpOcc') };
   var sample = Array.prototype.map.call(cells, function (c) { return c.textContent; }), sampleNote = note.textContent, NONE = ['–', '–', '–'];
   var T = {
+    stage: function (b) { return /\+$/.test(b) ? parseInt(b, 10) + '세 이상' : b.replace('-', '~') + '세'; },
     people: function (n) { return '약 ' + n.toLocaleString('ko-KR') + '명'; },
     index: function (v) { return '지수 ' + Math.round(v); },
     place: function (p) { return (p.safe ? '안전한' : '위험한') + ' 쪽 ' + p.pct + '% 안'; },
     unanswered: '질문에 답하면 보여요',
+    locked: '잠금을 풀면 보여요',
     open: '50명 이상 모인 그룹의 통계예요. 법·제도 답은 빼고 계산한 지수로 비교해요. 어떤 그룹을 골랐는지와 내 위치는 내 기기에만 있어요.',
     small: '이 그룹은 아직 50명이 안 됐어요. 50명 이상 모이면 확인할 수 있어요.',
     failed: '그룹 통계를 불러오지 못했어요. 잠시 뒤 다시 골라 주세요.',
@@ -58,10 +59,10 @@
   }
   function draw() {
     var me = mine();
-    if (!chosen) selects.stage.value = me ? STAGES[me.cohort_key.age_band] : '';
+    if (!chosen) selects.stage.value = me ? me.cohort_key.age_band : '';
     ask(me ? me.cohort_key.country : 'KR');
     var g = groupOf(groups, { stage: selects.stage.value, region: selects.region.value, occ: selects.occ.value });
-    if (g) { var p = me && placeOf(me.index_total, g.q); return show([T.people(g.n), T.index(g.q[MIDDLE]), p ? T.place(p) : T.unanswered], T.open); }
+    if (g) { var p = me && placeOf(me.index_total, g.q); return show([T.people(g.n), T.index(g.q[MIDDLE]), p ? T.place(p) : I.state.vault && I.state.locked ? T.locked : T.unanswered], T.open); }
     var words = failed ? T.failed : groups ? T.small : null;
     if (chosen) show(NONE, words || sampleNote.replace(T.sample, ''));
     else show(sample, words ? words + T.sample : sampleNote);
@@ -76,7 +77,7 @@
       groups = r.groups; draw();
     }).catch(function () { if (asked === country) { asked = null; failed = true; retryAt = Date.now() + RETRY_MS; draw(); } });
   }
-  fill(selects.stage, STAGE_NAMES);
+  fill(selects.stage, STAGES.map(function (b) { return [b, T.stage(b)]; }));
   fill(selects.region, Object.keys(E.KR_REGIONS).map(function (r) { return [r, r]; }));
   fill(selects.occ, OCCS.map(function (o, i) { return [o, I.T.q[2].o[i]]; }));
   Object.keys(selects).forEach(function (k) {

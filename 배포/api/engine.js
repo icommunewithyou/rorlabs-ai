@@ -676,7 +676,7 @@
   }
 
   function bucket(share) { var p = share * 100; return p < 10 ? '0-10%' : p < 20 ? '10-20%' : p < 30 ? '20-30%' : p < 50 ? '30-50%' : '50%+'; }
-  function ageBand(age) { age = +age || 0; return age < 20 ? '10-19' : age < 30 ? '20-29' : age < 40 ? '30-39' : age < 50 ? '40-49' : age < 60 ? '50-59' : age < 70 ? '60-69' : '70+'; }
+  function ageBand(age) { age = +age || 0; return age < 25 ? '15-24' : age < 35 ? '25-34' : age < 45 ? '35-44' : age < 55 ? '45-54' : age < 65 ? '55-64' : age < 75 ? '65-74' : age < 85 ? '75-84' : '85+'; }
   var OCC_GROUP = ['office', 'professional', 'it', 'sales', 'education', 'care', 'field', 'driving', 'self', 'public', 'creative', 'student', 'home', 'jobless', 'retired'];
   /* the only payload the server may keep (business plan §4.5) */
   /* the health area (M1) comes from answers about health: it counts toward the overall index but is not sent on its own

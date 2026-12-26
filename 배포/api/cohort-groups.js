@@ -3,12 +3,11 @@
    group is left out entirely. The number of people is rounded down to ten, so a small group that is left out cannot be
    worked out by taking the groups that are given from the group that holds them all.
    One answer holds every open group of a country, so the server never learns which group a visitor is looking at.
-   The life stages are 청소년기 15-19, 청년기 20-39, 중년기 40-49, 장년기 50-59 and 노년기 60+. They are built from the ten-year
-   age label that is kept, so their edges fall on whole tens (노년기 starts at 60, not at the 65 of public statistics). */
+   A life stage is the ten-year age band of the kept label (cohort-ages.js). */
 'use strict';
-const { MIN_GROUP, cachedBy } = require('./cohort-ages.js');
+const { MIN_GROUP, AGE_BANDS, cachedBy } = require('./cohort-ages.js');
+const { PAST_AGES } = require('./visit-groups.js');
 
-const STAGES = { '10-19': 'teen', '20-29': 'young', '30-39': 'young', '40-49': 'middle', '50-59': 'mature', '60-69': 'old', '70+': 'old' };
 const OCCS = ['office', 'professional', 'it', 'sales', 'education', 'care', 'field', 'driving', 'self', 'public', 'creative', 'student', 'home', 'jobless', 'retired'];
 const COUNTRY = /^[A-Z]{2}$/;
 const ROUND_TO = 10;
@@ -29,9 +28,10 @@ function groupStats(records, country, regionNow) {
   for (const r of records || []) {
     if (!r || typeof r.ck !== 'string' || typeof r.index_total !== 'number' || !isFinite(r.index_total)) continue;
     const [land, band, place, job] = r.ck.split('|');
-    if (land !== country || !Object.prototype.hasOwnProperty.call(STAGES, band)) continue;
-    const region = regionNow(place || ''), occ = OCCS.includes(job) ? job : '';
-    for (const s of ['', STAGES[band]]) for (const g of new Set(['', region])) for (const o of new Set(['', occ])) {
+    if (land !== country || !(AGE_BANDS.includes(band) || PAST_AGES.includes(band))) continue;
+    /* a record saved under a former age band counts in the groups of every age only */
+    const stage = AGE_BANDS.includes(band) ? band : '', region = regionNow(place || ''), occ = OCCS.includes(job) ? job : '';
+    for (const s of new Set(['', stage])) for (const g of new Set(['', region])) for (const o of new Set(['', occ])) {
       const key = [s, g, o].join('|');
       if (!lists.has(key)) lists.set(key, []);
       lists.get(key).push(r.index_total);
@@ -44,4 +44,4 @@ function cachedGroups(readRecords, regionNow, now) {
   return cachedBy((records, country) => groupStats(records, country, regionNow), 'groups', readRecords, now);
 }
 
-module.exports = { groupStats, cachedGroups, STAGES, OCCS };
+module.exports = { groupStats, cachedGroups, OCCS };

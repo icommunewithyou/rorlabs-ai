@@ -16,9 +16,9 @@ const of = (n, q) => ({ n, q: q || Q });
 const WHEN = /50명 이상 모이면 확인할 수 있어요/;
 
 test('a group counts only when it is the one chosen, whole, and 50 or more', () => {
-  const c = { stage: 'middle', region: '', occ: '' };
-  assert.equal(G.groupOf({ 'middle||': of(50) }, c).n, 50);
-  for (const bad of [null, {}, { 'middle||': of(49) }, { 'old||': of(80) }, { 'middle||': { n: 80 } }, { 'middle||': of(80, [1, 2, 'x']) }]) assert.equal(G.groupOf(bad, c), null);
+  const c = { stage: '45-54', region: '', occ: '' };
+  assert.equal(G.groupOf({ '45-54||': of(50) }, c).n, 50);
+  for (const bad of [null, {}, { '45-54||': of(49) }, { '65-74||': of(80) }, { '45-54||': { n: 80 } }, { '45-54||': of(80, [1, 2, 'x']) }]) assert.equal(G.groupOf(bad, c), null);
 });
 
 test('the place in the group is counted from the nearer end, lower being safer', () => {
@@ -53,7 +53,7 @@ test('as served, the card has no 준비 중, says when it opens, and calls its n
 
 test('the three lists: life stages, every 시·도, the job groups of the questions', async () => {
   const p = await visit({}), options = (id) => p.el(id).querySelectorAll('option').map((o) => o.textContent);
-  assert.deepEqual(options('grpStage'), ['모든 생애주기', '청소년기 (15~19세)', '청년기 (20~39세)', '중년기 (40~49세)', '장년기 (50~59세)', '노년기 (60세 이상)']);
+  assert.deepEqual(options('grpStage'), ['모든 생애주기', '15~24세', '25~34세', '35~44세', '45~54세', '55~64세', '65~74세', '75~84세', '85세 이상']);
   assert.equal(options('grpRegion').length, 17);
   assert.ok(options('grpRegion').includes('전남광주통합특별시'));
   assert.equal(options('grpOcc').length, 16);
@@ -61,8 +61,8 @@ test('the three lists: life stages, every 시·도, the job groups of the questi
 });
 
 test('a visitor starts at their own life stage and sees that group and their place in it', async () => {
-  const p = await visit({ 'mature||': of(1230) }, { 'ror-s1': ME });
-  assert.equal(p.el('grpStage').value, 'mature');
+  const p = await visit({ '55-64||': of(1230) }, { 'ror-s1': ME });
+  assert.equal(p.el('grpStage').value, '55-64');
   assert.match(p.rows(), /약 1,230명/);
   assert.match(p.rows(), /지수 100/);
   assert.match(p.rows(), /(안전|위험)한 쪽 \d0% 안/);
@@ -71,8 +71,8 @@ test('a visitor starts at their own life stage and sees that group and their pla
 });
 
 test('choosing age, region and job group shows that group, without asking the server again', async () => {
-  const p = await visit({ 'mature||': of(300), 'young|서울특별시|it': of(70, Q.map((v) => v + 7)) }, { 'ror-s1': ME });
-  p.choose('grpStage', 'young'); p.choose('grpRegion', '서울특별시');
+  const p = await visit({ '55-64||': of(300), '25-34|서울특별시|it': of(70, Q.map((v) => v + 7)) }, { 'ror-s1': ME });
+  p.choose('grpStage', '25-34'); p.choose('grpRegion', '서울특별시');
   assert.match(p.rows(), /– .*– .*–/, 'a group that is not open shows no numbers at all');
   assert.match(p.note(), WHEN);
   assert.ok(!/예시/.test(p.note()));
@@ -80,12 +80,12 @@ test('choosing age, region and job group shows that group, without asking the se
   assert.match(p.rows(), /약 70명/);
   assert.match(p.rows(), /지수 107/);
   p.doc.dispatchEvent({ type: 'ror:score', detail: {} });
-  assert.equal(p.el('grpStage').value, 'young', 'a new result does not undo the choice');
+  assert.equal(p.el('grpStage').value, '25-34', 'a new result does not undo the choice');
   assert.equal(p.asked.length, 1);
 });
 
 test('before anything is chosen a small group keeps the samples, marked as samples', async () => {
-  const p = await visit({ 'old||': of(90) }, { 'ror-s1': ME });
+  const p = await visit({ '65-74||': of(90) }, { 'ror-s1': ME });
   assert.equal(p.rows(), SAMPLE);
   assert.match(p.note(), /아직 50명이 안 됐어요/);
   assert.match(p.note(), WHEN);
@@ -108,8 +108,16 @@ test('without answers the groups can be looked at, but there is no place in them
   assert.match(p.rows(), /질문에 답하면 보여요/);
 });
 
+test('answers that are locked away are not called missing', async () => {
+  const p = await visit({ '||': of(60) }), I = p.win.RORLabs._;
+  I.state.vault = { v: 1 }; I.state.locked = true;
+  p.doc.dispatchEvent({ type: 'ror:score', detail: {} });
+  assert.match(p.rows(), /잠금을 풀면 보여요/);
+  assert.ok(!/질문에 답하면 보여요/.test(p.rows()));
+});
+
 test('the card forgets the visitor when the answers are locked away', async () => {
-  const p = await visit({ 'mature||': of(60) }, { 'ror-s1': ME }), I = p.win.RORLabs._;
+  const p = await visit({ '55-64||': of(60) }, { 'ror-s1': ME }), I = p.win.RORLabs._;
   I.state.s1 = I.state.r1 = I.state.r2 = null;
   p.doc.dispatchEvent({ type: 'ror:score', detail: {} });
   assert.equal(p.el('grpStage').value, '');

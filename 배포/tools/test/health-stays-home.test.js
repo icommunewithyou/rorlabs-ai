@@ -98,8 +98,8 @@ test('visitor groups kept before lose their health band, and the counts are merg
 
 test('the age statistics have no health area', () => {
   const store = {};
-  for (let i = 0; i < 60; i++) store['t' + i] = { ck: 'KR|40-49|서울특별시|office', index_total: 60, index_modules: Object.assign({}, MI) };
-  for (let i = 0; i < 60; i++) { const m = Object.assign({}, MI); delete m.M1; store['u' + i] = { ck: 'KR|50-59|서울특별시|office', index_total: 60, index_modules: m }; }
+  for (let i = 0; i < 60; i++) store['t' + i] = { ck: 'KR|45-54|서울특별시|office', index_total: 60, index_modules: Object.assign({}, MI) };
+  for (let i = 0; i < 60; i++) { const m = Object.assign({}, MI); delete m.M1; store['u' + i] = { ck: 'KR|55-64|서울특별시|office', index_total: 60, index_modules: m }; }
   const bands = Object.values(cohortAges.ageMedians(Object.values(store), 'KR').bands);
   assert.ok(bands.length >= 2, 'records without the health area are counted');
   for (const b of bands) assert.equal(b.mi.M1, undefined);
@@ -142,7 +142,7 @@ function call(method, pathname, body) {
   });
 }
 test.before(async () => {
-  fs.writeFileSync(path.join(DIR, 'scores.json'), JSON.stringify({ [OLD]: { stage: 1, index_total: 61, index_modules: Object.assign({}, MI), index_band_95: [50, 70], factors: [{ aru: 'M1', share_bucket: '20-30' }, { aru: 'M2', share_bucket: '10-20' }], ck: 'KR|40-49|서울특별시|office', updated_at: '2026-12-19T00:00:00.000Z' } }));
+  fs.writeFileSync(path.join(DIR, 'scores.json'), JSON.stringify({ [OLD]: { stage: 1, index_total: 61, index_modules: Object.assign({}, MI), index_band_95: [50, 70], factors: [{ aru: 'M1', share_bucket: '20-30' }, { aru: 'M2', share_bucket: '10-20' }], ck: 'KR|45-54|서울특별시|office', updated_at: '2026-12-19T00:00:00.000Z' } }));
   child = spawn(process.execPath, [path.join(__dirname, '..', '..', 'api', 'server.js')], { env: Object.assign({}, process.env, { PORT: String(PORT), DATA_DIR: DIR }), stdio: 'ignore' });
   for (let i = 0; i < 50; i++) {
     try { const r = await call('GET', '/api/health'); if (r.status === 200) return; } catch (e) { /* not listening yet */ }

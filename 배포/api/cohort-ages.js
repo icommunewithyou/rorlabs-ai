@@ -4,7 +4,7 @@
 'use strict';
 
 const MIN_GROUP = 50;
-const AGE_BANDS = ['10-19', '20-29', '30-39', '40-49', '50-59', '60-69', '70+'];
+const AGE_BANDS = ['15-24', '25-34', '35-44', '45-54', '55-64', '65-74', '75-84', '85+'];
 /* the health area (M1) is not kept on the server (health-area.js), so it is not in the figures either */
 const AREAS = ['M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
 const COUNTRY = /^[A-Z]{2}$/;
