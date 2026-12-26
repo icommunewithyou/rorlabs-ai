@@ -36,7 +36,7 @@ E = R + '/site_en'
 shutil.rmtree(E + '/ko')
 for f in ('/downturn.html', '/assets/ror-downturn.js', '/assets/ror-brokers.js', '/assets/brokers-data.js'): os.remove(E + f)   # 하락장 점검은 rorlabs.ai 전용
 for f in ('/insurance.html', '/assets/ror-insurance.js', '/assets/ror-insurers.js', '/assets/insurers-data.js'): os.remove(E + f)   # 보험금 점검은 rorlabs.ai 전용
-for f in ('/play.html', '/assets/play-data.js', '/assets/ror-play-core.js', '/assets/ror-play-view.js', '/assets/ror-play-history.js', '/assets/ror-play-ui.js', '/assets/ror-play.css'): os.remove(E + f)   # 오늘의 촉은 rorlabs.ai 전용
+for f in ('/play.html', '/assets/play-data.js', '/assets/ror-play-core.js', '/assets/ror-play-view.js', '/assets/ror-play-history.js', '/assets/ror-play-guide.js', '/assets/ror-play-ui.js', '/assets/ror-play.css'): os.remove(E + f)   # 오늘의 촉은 rorlabs.ai 전용
 sub(E + '/index.html', r"try\{\s*var saved=localStorage\.getItem\('ror-lang'\);.*?localStorage\.setItem\('ror-lang','en'\);\s*\}catch\(e\)\{\}",
     "try{localStorage.setItem('ror-lang','en');}catch(e){}", regex=True)
 sub(E + '/index.html', '<link rel="canonical" href="https://rorlabs.ai/">\n<link rel="alternate" hreflang="ko" href="https://rorlabs.ai/ko/">',

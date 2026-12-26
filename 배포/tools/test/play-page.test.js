@@ -8,7 +8,7 @@ const path = require('path');
 
 const SITE = path.join(__dirname, '..', '..', 'site');
 const read = f => fs.readFileSync(path.join(SITE, f), 'utf8');
-const GAME_SCRIPTS = ['ror-play-core.js', 'ror-play-view.js', 'ror-play-history.js', 'ror-play-ui.js', 'play-data.js'];
+const GAME_SCRIPTS = ['ror-play-core.js', 'ror-play-view.js', 'ror-play-history.js', 'ror-play-guide.js', 'ror-play-ui.js', 'play-data.js'];
 
 const policy = read('privacy.html');
 const gameItem = (policy.match(/<li>「오늘의 촉」 게임 기록:[^<]*<\/li>/) || [''])[0];
@@ -55,7 +55,7 @@ test('the game sends nothing: no request, no beacon, no form and no outside addr
 test('play.html loads only the game, the shared back link and the site styles', () => {
   const page = read('play.html');
   const scripts = Array.from(page.matchAll(/<script src="([^"?]+)/g)).map(m => m[1]);
-  assert.deepEqual(scripts, ['/assets/play-data.js', '/assets/ror-play-core.js', '/assets/ror-play-view.js', '/assets/ror-play-history.js', '/assets/ror-play-ui.js', '/assets/ror-back.js']);
+  assert.deepEqual(scripts, ['/assets/play-data.js', '/assets/ror-play-core.js', '/assets/ror-play-view.js', '/assets/ror-play-history.js', '/assets/ror-play-guide.js', '/assets/ror-play-ui.js', '/assets/ror-back.js']);
   assert.doesNotMatch(page, /https?:\/\/(?!rorlabs\.ai\/play\.html")/);
   assert.ok(page.includes('<a href="/privacy.html">개인정보처리방침</a>'));
 });
@@ -271,4 +271,26 @@ test('the English site (staywith.tech) is built without the game and its files',
   const src = lines.join('\n');
   const enMap = src.slice(src.indexOf("wr(E + '/sitemap.xml'"), src.indexOf("wr(E + '/robots.txt'"));
   assert.ok(enMap.length > 0 && !enMap.includes('play'), 'the English sitemap has no game address');
+});
+
+/* 2026-12-26: the way out read "← 돌아가기", which did not look like a way to close the game */
+test('the bar says how to leave the game in so many words, and leaving goes back to where the player came from', () => {
+  const page = read('play.html');
+  assert.ok(page.includes('<a class="side-back pl-exit" href="/" data-back><span aria-hidden="true">✕</span>게임 나가기</a>'), 'a button that says 게임 나가기');
+  assert.ok(!page.includes('← 돌아가기'));
+  assert.ok(page.includes('/assets/ror-back.js'), 'the script that goes back in the history');
+  assert.ok(page.indexOf('pl-exit') < page.indexOf('id="play"'), 'in the bar that stays at the top, on every screen of the game');
+  assert.match(read('assets/ror-play.css'), /\.pl-exit span\{/);
+});
+
+test('the guide tells that leaving in the middle loses nothing', () => {
+  const guide = read('assets/ror-play-guide.js');
+  assert.match(guide, /「게임 나가기」/);
+  assert.match(guide, /푼 문제까지 저장/);
+  /* and it is true: an answer is saved as it is given, and the day goes on from there */
+  const p = page();
+  p.answer(); p.answer();
+  const again = page({ stored: p.store['ror-play'] });
+  assert.equal(Core.answersOf(again.record(), '2026-12-26').length, 2);
+  assert.equal(again.last().kind, 'slide', 'the third question, not the first again');
 });

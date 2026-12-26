@@ -2,8 +2,8 @@
    The record stays in this browser (localStorage "ror-play"); nothing is sent anywhere. */
 (function () {
   'use strict';
-  var C = window.RORPlayCore, D = window.RORPlayData, V = window.RORPlayView, H = window.RORPlayHistory;
-  var root = document.getElementById('play'), live = document.getElementById('playLive'), wipeBtn = document.getElementById('playWipe'), logBtn = document.getElementById('playLog');
+  var C = window.RORPlayCore, D = window.RORPlayData, V = window.RORPlayView, H = window.RORPlayHistory, G = window.RORPlayGuide;
+  var root = document.getElementById('play'), live = document.getElementById('playLive'), wipeBtn = document.getElementById('playWipe'), logBtn = document.getElementById('playLog'), guideBtn = document.getElementById('playGuide');
   if (!C || !D || !V || !root) return;
 
   var KEY = 'ror-play';
@@ -51,6 +51,19 @@
   function answers() { return C.answersOf(state.record, state.key); }
   function source(s) { return s.org + ', ' + s.year + '년 통계'; }
 
+  /* ---------------- 게임 안내: a window above the page (ror-play-guide.js). It only reads: the screen under it stays */
+  function guide(tab, from) {
+    if (G) G.open({ host: document.body, core: C, record: state.sample ? null : state.record, slides: C.slidePool(D.stats).length, tab: tab, from: from, home: guideBtn });
+  }
+  /* the words that greet a new player, with the way into the guide next to them */
+  function firstWords() {
+    var box = el('div', 'pl-intro');
+    box.appendChild(el('p', '', '진짜 통계를 얼마나 맞히는지 보는 게임이에요. 하루에 다섯 문제, 1분이면 돼요.'));
+    var more = G ? button('pl-more', '하는 방법과 등급 보기', function () { guide('how', more); }) : null;
+    if (more) box.appendChild(more);
+    return box;
+  }
+
   /* ---------------- today's five */
   function top(done, at) {
     var head = el('header', 'pl-top'), steps = el('ol', 'pl-steps');
@@ -65,7 +78,7 @@
   }
   function question() {
     var done = answers(), at = done.length, q = C.questionAfter(D.stats, state.key, done), first = !Object.keys(state.record.days).length;
-    var intro = first ? el('p', 'pl-intro', '진짜 통계를 얼마나 맞히는지 보는 게임이에요. 하루에 다섯 문제, 1분이면 돼요.') : null;
+    var intro = first ? firstWords() : null;
     var last = at === C.SET.length - 1;
     var part = q.type === 'slide'
       ? V.slide({ stat: byId[q.id], area: D.areas[byId[q.id].area], source: source, nextLabel: last ? '결과 보기' : '다음 문제', onAnswer: function (stat, guess) { return answerSlide(at, stat, guess); }, onNext: next, say: say })
@@ -261,5 +274,6 @@
   });
   if (wipeBtn) wipeBtn.addEventListener('click', askWipe);
   if (logBtn) logBtn.addEventListener('click', log);
+  if (guideBtn && G) { guideBtn.hidden = false; guideBtn.addEventListener('click', function () { guide('about', guideBtn); }); }
   start();
 })();

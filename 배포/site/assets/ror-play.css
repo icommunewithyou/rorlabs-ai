@@ -4,6 +4,13 @@
 .pl-page::before{content:"";position:fixed;z-index:-1;width:70vmax;height:70vmax;right:-34vmax;top:-38vmax;border-radius:46% 54% 40% 60%/55% 45% 55% 45%;background:var(--wave);filter:blur(70px);opacity:.2;pointer-events:none}
 .pl-nav{display:flex;align-items:center;gap:16px;max-width:480px;margin:0 auto;padding:10px 20px;font-size:14px}
 .pl-nav .home{font-family:Sora,var(--kr);font-weight:800;font-size:18px;margin-right:auto;color:var(--ink)}
+.pl-guide-btn,.pl-guide-x{min-height:var(--btn-h);padding:0 14px;border-radius:var(--radius-btn);border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:800;white-space:nowrap;cursor:pointer}
+/* the way out of the game, said in so many words (ror-back.js: back to where the player came from) */
+.pl-exit{padding:0 14px}
+.pl-exit span{margin-right:7px;font-size:12px}
+.pl-guide-btn{margin-left:auto}
+@media (max-width:379px){.pl-nav .home{display:none}}   /* no room for three; 게임 나가기 leads there too */
+.pl-guide-btn:focus-visible,.pl-guide-x:focus-visible,.pl-more:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 .pl{max-width:480px;margin:0 auto;padding:16px 20px 28px;word-break:keep-all}
 .pl-sr,.pl-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pl-foot{max-width:480px;margin:0 auto;padding:8px 20px 40px;font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 14px}
@@ -22,6 +29,8 @@ html{scroll-behavior:auto}
 .pl-steps .is-done{background:var(--blue)}
 .pl-steps .is-done.s0{background:var(--muted);opacity:.55}
 .pl-intro{margin:0 0 18px;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:15px}
+.pl-intro p{margin:0}
+.pl-more{margin:6px 0 0;padding:4px 0;border:0;background:none;color:var(--blue);font:inherit;font-size:14.5px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 
 /* a question */
 .pl-who{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px;font-size:14px;font-weight:600;color:var(--muted)}
@@ -183,3 +192,39 @@ html{scroll-behavior:auto}
 .pl-log-run .pl-recap{margin-top:0}
 .pl-log-body>.pl-btn{margin-top:18px}
 .pl-log-back{margin:26px 0 10px}
+
+/* 게임 안내 (ror-play-guide.js): a window above the page. A sheet that comes up from the bottom under a thumb, a card in
+   the middle of a wide screen. Its head and its button stay; the part between them scrolls */
+.pl-guide{position:fixed;z-index:6;inset:auto 0 0;width:100%;max-width:520px;height:88vh;height:min(88dvh,760px);margin:0 auto;padding:0;border:0;border-radius:24px 24px 0 0;background:var(--ground);color:var(--ink);overflow:hidden;word-break:keep-all}
+.pl-guide[open]{display:flex;flex-direction:column}
+.pl-guide::backdrop{background:rgba(12,12,20,.5)}
+.pl-guide-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 12px}
+.pl-guide-head h2{margin:0;font-size:19px;font-weight:800;letter-spacing:-.01em}
+.pl-guide-tabs{display:flex;gap:8px;padding:0 20px 14px;border-bottom:1px solid var(--line)}
+.pl-guide-tabs .pl-chip{flex:1;padding:0 8px}
+.pl-guide-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 20px 6px;font-size:15px;line-height:1.6}
+.pl-guide-body:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
+.pl-guide-foot{padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.pl-guide-part h3{margin:24px 0 8px;font-size:16.5px;font-weight:800;letter-spacing:-.01em}
+.pl-guide-part h3:first-child{margin-top:0}
+.pl-guide-part p{margin:0 0 12px}
+.pl-guide-part ul,.pl-guide-part ol{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.pl-guide-list li{position:relative;padding-left:16px}
+.pl-guide-list li::before{content:"";position:absolute;left:2px;top:.68em;width:6px;height:6px;border-radius:50%;background:var(--blue)}
+.pl-guide-list b,.pl-guide-steps b{display:block}
+.pl-guide-steps{counter-reset:pl-step}
+.pl-guide-steps li{counter-increment:pl-step;position:relative;padding:12px 14px 12px 50px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.pl-guide-steps li::before{content:counter(pl-step);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--surface);font-family:Sora,var(--kr);font-size:13px;font-weight:800;line-height:26px;text-align:center}
+.pl-guide-part .pl-guide-k{margin:14px 0 6px;font-size:13px;font-weight:800;color:var(--muted)}
+.pl-guide-rows li{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:14.5px;line-height:1.4}
+.pl-guide-rows .pl-stars{flex:none}
+.pl-guide-fine{font-size:13.5px;color:var(--muted)}
+.pl-guide-now{padding:12px 14px;border-radius:14px;background:var(--navy-soft);color:var(--accent-ink);font-weight:800}
+.pl-guide-part .pl-guide-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+.pl-guide-grid li{padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.pl-guide-grid b{display:block;font-size:16px}
+.pl-guide-grid span{font-size:12.5px;color:var(--muted)}
+.pl-guide-grid .is-done{border-color:var(--blue)}
+.pl-guide-grid .is-done b{color:var(--blue)}
+@media (min-width:600px){.pl-guide{inset:0;margin:auto;border-radius:24px}}
+.pl-guide-rows .pl-stars svg{width:20px;height:20px}

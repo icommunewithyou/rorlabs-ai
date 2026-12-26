@@ -186,6 +186,18 @@
       : { index: index, name: rankName(index), next: rankName(index + 1), into: left, need: stepNeed(index) };
   }
 
+  /* every rank with the stars it takes to stand on it, the lowest first (게임 안내 shows the way up) */
+  function ladder() {
+    var out = [], total = 0, i;
+    for (i = 0; i <= LAST; i += 1) { out.push({ name: rankName(i), stars: total }); total += stepNeed(i); }
+    return out;
+  }
+  /* the numbers a player is told (게임 안내), as copies: the guide reads them here so it cannot say another number */
+  var RULES = {
+    slideStars: SLIDE_STARS.map(function (p) { return p.slice(); }), duelHard: DUEL_HARD, slidesADay: SLIDES_A_DAY, duelsADay: DUELS_A_DAY,
+    starsADay: SET.length * 3, seasonDays: SEASON_DAYS, seasonSteps: SEASON_STEPS.slice()
+  };
+
   /* ---------------- the record: what one device keeps. Read back as untrusted text, so every part is checked */
   function emptyRecord() { return { v: 1, stars: 0, streak: 0, lastDone: null, best: 0, days: {}, runs: {}, years: {} }; }
   function count(n, max) { return Number.isInteger(n) && n >= 0 && n <= max ? n : 0; }
@@ -370,7 +382,7 @@
 
   return {
     SET: SET, KEEP_DAYS: KEEP_DAYS, RUNS_A_DAY: RUNS_A_DAY, RUNS_KEPT: RUNS_KEPT, dayKey: dayKey, dayBefore: dayBefore, rng: rng, slidePool: slidePool, duelPool: duelPool, dailySet: dailySet, questionAfter: questionAfter, nextDuel: nextDuel,
-    scoreSlide: scoreSlide, scoreDuel: scoreDuel, rankOf: rankOf, emptyRecord: emptyRecord, read: read, isNewer: isNewer, answersOf: answersOf, isDone: isDone,
+    scoreSlide: scoreSlide, scoreDuel: scoreDuel, rankOf: rankOf, ladder: ladder, RULES: RULES, emptyRecord: emptyRecord, read: read, isNewer: isNewer, answersOf: answersOf, isDone: isDone,
     streakNow: streakNow, withAnswer: withAnswer, withBest: withBest, withRun: withRun, rings: rings, seasonOf: seasonOf, season: season, lean: lean, starsOf: starsOf,
     span: span, spanBetween: spanBetween, history: history, tally: tally
   };
