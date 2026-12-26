@@ -83,3 +83,12 @@ test('the app’s picture reader asks for the language files by the names they h
   assert.equal(opt.gzip, false);
   assert.equal(opt.langPath, '/assets/ocr/lang');
 });
+
+/* 2026-12-26: 오늘의 촉 (play.html) came with the same bar as the other side pages, and the app's copy did not let it
+   reach under the status bar: on an iPhone the bar's padding for the notch is 0 without viewport-fit=cover. */
+test('every page of the app that has the side bar lets it pad for the status bar', { skip }, (t) => {
+  const www = synced(t);
+  const pages = fs.readdirSync(www).filter(f => f.endsWith('.html') && fs.readFileSync(path.join(www, f), 'utf8').includes('class="side-nav"'));
+  assert.ok(pages.includes('play.html') && pages.includes('insurance.html'), 'the pages with the bar were found: ' + pages.join(', '));
+  for (const f of pages) assert.match(fs.readFileSync(path.join(www, f), 'utf8'), /<meta name="viewport" content="[^"]*viewport-fit=cover"/, f);
+});

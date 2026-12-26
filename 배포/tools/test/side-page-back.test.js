@@ -10,7 +10,7 @@ const vm = require('node:vm');
 const P = require('./real-page.js');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', '..', 'site', f), 'utf8');
-const PAGES = ['downturn.html', 'insurance.html'];
+const PAGES = ['downturn.html', 'insurance.html'];   /* play.html has the same bar: its own checks are in play-page.test.js and app-shell.test.js */
 
 /* press the button: o = {referrer, length, event} */
 function press(o) {
