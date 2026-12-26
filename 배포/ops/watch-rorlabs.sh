@@ -5,10 +5,13 @@
 #
 # Checks: the first page, /api/health, the two containers' healthcheck, the last rorlabs.ai backup (finished within
 # 26 hours and not failed; lines of the other services in the same log are skipped), the disk, the HTTPS certificate.
-# It cannot tell when this whole server is down: that needs a check from another machine.
+# Run on this server it cannot tell when the whole server is down (2026-12-26: it filled up, and no mail came). So the
+# same file also runs on the other server (KVM4) with WATCH_VIEW=outside, where it checks only what can be seen from
+# outside (the first page, /api/health, the certificate) and its mails say so.
 #
-# Installed at /root/bin/watch-rorlabs.sh, run by cron:
-#   */5 * * * * flock -n /root/watch/lock /root/bin/watch-rorlabs.sh
+# Installed at /root/bin/watch-rorlabs.sh on both servers, run by cron:
+#   KVM2  */5 * * * * flock -n /root/watch/lock /root/bin/watch-rorlabs.sh
+#   KVM4  */5 * * * * WATCH_VIEW=outside WATCH_ENV=/root/ror_sites/.env flock -n /root/watch/lock /root/bin/watch-rorlabs.sh
 # The Resend key, MAIL_FROM and OPERATOR_EMAIL are read from the site's .env only when a mail is sent: no copy is
 # kept, and the key goes to curl on stdin, never on its command line. State and its own log are in /root/watch.
 # The WATCH_* variables exist for the tests (tools/test/watch.test.js).
@@ -26,8 +29,14 @@ FAILS_TO_ALERT=2
 DISK_MAX_PCT=90
 CERT_MIN_DAYS=14
 BACKUP_MAX_HOURS=26
+CERT_WAIT=${WATCH_CERT_WAIT:-20}   # seconds: a server that takes the connection and never answers must not hold this run
 CONTAINERS="rorlabs_ai_web rorlabs_ai_api"
-CHECKS="site api containers backup disk cert"
+VIEW=${WATCH_VIEW:-inside}
+case "$VIEW" in
+  inside) CHECKS="site api containers backup disk cert"; TAG="" ;;
+  outside) CHECKS="site api cert"; TAG="바깥에서 볼 때 " ;;
+  *) echo "WATCH_VIEW must be inside or outside, not: $VIEW" >&2; exit 2 ;;
+esac
 
 umask 077
 mkdir -p "$STATE"
@@ -39,6 +48,7 @@ clean() { printf '%s' "$1" | tr '\r\n\t"\\' '     ' | cut -c1-200; }
 # ---- the checks: each prints nothing when fine, or one line per problem ----
 check_site() {
   code=$(curl -sS -o /dev/null -m 15 -w '%{http_code}' "$SITE/" 2>/dev/null)
+  [ "$code" = 000 ] && code=""   # curl's code for no answer at all
   [ "$code" = 200 ] || echo "첫 화면이 응답하지 않아요 (HTTP ${code:-응답 없음})"
 }
 check_api() {
@@ -65,7 +75,7 @@ check_disk() {
   [ "${pct:-0}" -lt "$DISK_MAX_PCT" ] || echo "디스크가 ${pct}% 찼어요 (/)"
 }
 check_cert() {
-  end=$(echo | openssl s_client -connect "$HOST:443" -servername "$HOST" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+  end=$(echo | timeout "$CERT_WAIT" openssl s_client -connect "$HOST:443" -servername "$HOST" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
   # an empty date would read as today: say it could not be read instead
   [ -n "$end" ] && t=$(date -u -d "$end" +%s 2>/dev/null) || { echo "HTTPS 인증서를 읽지 못했어요"; return; }
   days=$(( (t - NOW) / 86400 ))
@@ -99,7 +109,8 @@ send_mail() {   # $1 subject, $2 text with \n between lines (already clean)
 
 # ---- a test mail: sh watch-rorlabs.sh --test (checks nothing, keeps no state but the day's mail count) ----
 if [ "${1:-}" = --test ]; then
-  send_mail "[rorlabs.ai] 알림 시험" "서버 멈춤 알림이 메일을 보낼 수 있는지 확인하는 시험 메일이에요.\\n문제가 생기면 이 주소로 알려요." && exit 0
+  note=""; [ "$VIEW" = outside ] && note="\\n다른 서버(영어 사이트 서버)에서 rorlabs.ai를 지켜보는 알림이에요."
+  send_mail "[rorlabs.ai] 알림 시험" "서버 멈춤 알림이 메일을 보낼 수 있는지 확인하는 시험 메일이에요.\\n문제가 생기면 이 주소로 알려요.$note" && exit 0
   exit 1
 fi
 
@@ -129,10 +140,16 @@ mark() {   # $1 names, $2 alerted value to keep
   for name in $1; do read -r n _ < "$STATE/$name"; echo "$n $2" > "$STATE/$name"; done
 }
 if [ -n "$broke" ]; then
-  text="rorlabs.ai에서 5분 간격으로 두 번 연속 확인된 문제예요.\\n\\n$broke_text\\n확인할 곳: ssh로 KVM2에 들어가 docker ps, /root/backup/backup.log, /root/watch/watch.log\\n고쳐지면 다시 정상이라는 메일이 가요."
+  intro="rorlabs.ai에서 5분 간격으로 두 번 연속 확인된 문제예요."
+  hint="확인할 곳: ssh로 KVM2에 들어가 docker ps, /root/backup/backup.log, /root/watch/watch.log"
+  if [ "$VIEW" = outside ]; then
+    intro="다른 서버(영어 사이트 서버)에서 rorlabs.ai를 5분 간격으로 두 번 연속 확인했을 때의 문제예요."
+    hint="먼저 내 브라우저로 rorlabs.ai를 열어 보세요. 거기서도 안 열리고 첫 화면과 API가 함께 안 되면 서버(KVM2) 전체가 멈췄을 수 있어요. Hostinger에서 서버 상태를 보고, ssh로도 안 들어가지면 거기서 다시 시작해요."
+  fi
+  text="$intro\\n\\n$broke_text\\n$hint\\n고쳐지면 다시 정상이라는 메일이 가요."
   [ -n "$fixed" ] && text="$text\\n\\n그사이 풀린 것:\\n$fixed_text"
-  send_mail "[rorlabs.ai] 문제가 생겼어요" "$text" && { mark "$broke" 1; mark "$fixed" 0; }
+  send_mail "[rorlabs.ai] ${TAG}문제가 생겼어요" "$text" && { mark "$broke" 1; mark "$fixed" 0; }
 elif [ -n "$fixed" ]; then
-  send_mail "[rorlabs.ai] 다시 정상이에요" "알렸던 문제가 풀렸어요.\\n\\n$fixed_text" && mark "$fixed" 0
+  send_mail "[rorlabs.ai] ${TAG}다시 정상이에요" "알렸던 문제가 풀렸어요.\\n\\n$fixed_text" && mark "$fixed" 0
 fi
 exit 0

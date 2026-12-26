@@ -31,7 +31,10 @@ echo "Filesystem 1024-blocks Used Available Capacity Mounted on"
 echo "/dev/sda1 100 50 50 \${FAKE_DISK:-36}% /"
 `,
   openssl: `#!/bin/sh
-case "$*" in *x509*) echo "notAfter=\${FAKE_CERT_END-Feb  7 12:45:35 2027 GMT}";; *) cat > /dev/null;; esac
+case "$*" in
+  *x509*) [ -n "\${FAKE_CERT_HANG:-}" ] && { cat > /dev/null; exit 1; }; echo "notAfter=\${FAKE_CERT_END-Feb  7 12:45:35 2027 GMT}";;
+  *) cat > /dev/null; [ -n "\${FAKE_CERT_HANG:-}" ] && exec sleep 30;;
+esac
 `
 };
 
@@ -187,4 +190,74 @@ test('--test sends one test mail and checks nothing; a failed send exits non-zer
   assert.ok(!fs.existsSync(path.join(w.dir, 'state', 'site')), 'no check ran');
   const bad = w.runArgs(['--test'], { FAKE_MAIL_CODE: '401' });
   assert.notStrictEqual(bad.status, 0);
+});
+
+/* 2026-12-26: the whole server stopped answering and this script, running on it, could not say so. The same script
+   now also runs on the other server (WATCH_VIEW=outside) and checks only what can be seen from outside. */
+test('from another server only the site, the API and the certificate are checked', opts, (t) => {
+  const w = setup(t);
+  fs.rmSync(path.join(w.dir, 'backup.log'));
+  const env = { WATCH_VIEW: 'outside', FAKE_HEALTH: 'unhealthy', FAKE_DISK: '95' };
+  w.run(env); w.run(env);
+  assert.deepStrictEqual(w.mails(), [], 'containers, backup and disk belong to the other machine');
+  assert.deepStrictEqual(fs.readdirSync(path.join(w.dir, 'state')).filter((f) => /^(site|api|cert|containers|backup|disk)$/.test(f)).sort(), ['api', 'cert', 'site']);
+});
+
+test('from another server a site that does not answer is mailed as seen from outside, with what to do', opts, (t) => {
+  const w = setup(t);
+  const down = { WATCH_VIEW: 'outside', FAKE_SITE_CODE: '000', FAKE_API: 'down' };
+  w.run(down); w.run(down);
+  let m = w.mails();
+  assert.strictEqual(m.length, 1);
+  assert.match(m[0].subject, /rorlabs\.ai.*바깥.*문제/);
+  assert.match(m[0].text, /다른 서버/);
+  assert.match(m[0].text, /첫 화면.*응답 없음/);
+  assert.match(m[0].text, /API/);
+  assert.match(m[0].text, /Hostinger/, 'says where to look when the whole server is down');
+  assert.doesNotMatch(m[0].text, /docker ps/, 'the hint of the inside view is not used');
+  w.run({ WATCH_VIEW: 'outside' });
+  m = w.mails();
+  assert.strictEqual(m.length, 2);
+  assert.match(m[1].subject, /바깥.*다시 정상/);
+});
+
+test('no answer at all reads as 응답 없음, not as HTTP 000', opts, (t) => {
+  const w = setup(t);
+  w.run({ FAKE_SITE_CODE: '000' }); w.run({ FAKE_SITE_CODE: '000' });
+  const text = w.mails()[0].text;
+  assert.match(text, /첫 화면.*응답 없음/);
+  assert.doesNotMatch(text, /000/);
+  assert.match(text, /docker ps/, 'the inside view keeps its own hint');
+  assert.doesNotMatch(w.mails()[0].subject, /바깥/);
+});
+
+test('--test from another server says where it was sent from', opts, (t) => {
+  const w = setup(t);
+  const ok = w.runArgs(['--test'], { WATCH_VIEW: 'outside' });
+  assert.strictEqual(ok.status, 0, ok.stderr);
+  assert.match(w.mails()[0].subject, /알림 시험/);
+  assert.match(w.mails()[0].text, /다른 서버/);
+});
+
+test('an unknown WATCH_VIEW stops with a message instead of checking the wrong things', opts, (t) => {
+  const w = setup(t);
+  const r = w.runArgs([], { WATCH_VIEW: 'outsid' });
+  assert.notStrictEqual(r.status, 0);
+  assert.match(r.stderr, /WATCH_VIEW/);
+  assert.deepStrictEqual(w.mails(), []);
+});
+
+/* 2026-12-26, the stall this view is for: the server took connections on 443 and never answered. A certificate check
+   with no time limit would wait there, hold the lock, and no mail would ever go. */
+test('a certificate check that never answers is cut off, and the mail about the site still goes', opts, (t) => {
+  const w = setup(t);
+  const env = { WATCH_VIEW: 'outside', FAKE_SITE_CODE: '000', FAKE_API: 'down', FAKE_CERT_HANG: '1', WATCH_CERT_WAIT: '1' };
+  const started = Date.now();
+  w.run(env); w.run(env);
+  assert.ok(Date.now() - started < 25000, 'two runs did not wait for the handshake');
+  const m = w.mails();
+  assert.strictEqual(m.length, 1);
+  assert.match(m[0].text, /첫 화면.*응답 없음/);
+  assert.match(m[0].text, /인증서를 읽지 못했어요/);
+  assert.match(m[0].text, /브라우저/, 'asks to look from your own browser first');
 });
